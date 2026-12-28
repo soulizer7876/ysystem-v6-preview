@@ -2246,7 +2246,8 @@ function bindTowerAdapters(w,TA){
   TA.currencyAdapter.getStars=function(){return Promise.resolve(STARS.balance())};
   TA.currencyAdapter.awardMilestoneStars=function(p){
    p=p||{};var floor=Number(p.floor)||0,amount=Math.max(0,Number(p.amount)||0),label=p.label||'';
-   var res=STARS.award('tower:floor:'+floor,amount,{label:label});
+   var starKey=p.key?String(p.key):('tower:floor:'+floor);   /* V6.3.1: key 있으면 그 키로 멱등(예: tower:review:<날짜> 오답 복습 일 1회) */
+   var res=STARS.award(starKey,amount,{label:label});
    var out={granted:!!(res&&res.awarded),starsAdded:(res&&res.awarded)?(res.amount||amount):0,total:STARS.balance(),floor:floor,label:label,source:'ysystem_stars'};
    if(!out.granted)out.reason=(res&&res.duplicate)?'already_claimed':'not_awarded';
    return Promise.resolve(out);

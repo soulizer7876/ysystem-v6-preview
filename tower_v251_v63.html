@@ -19,13 +19,17 @@
    · 토큰  : ysystem src/styles/tokens.css(반경·간격·그림자·44px) +
              angae_baram/src/css/shell.css(셸 --shell-* · 무대 --stage-*)
    ========================================================================== */
+/* V6.3.1 폰트 — 수채화 동화책 톤: 제목·현판·버튼 Gowun Batang(따뜻한 세리프) + 본문·문항 Gowun Dodum(둥글고 또렷한 돋움). 로컬 woff2 우선, 실패 시 Pretendard/SUITE 폴백 */
+@font-face{font-family:'Gowun Batang';src:url('assets/fonts/GowunBatang-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Gowun Batang';src:url('assets/fonts/GowunBatang-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Gowun Dodum';src:url('assets/fonts/GowunDodum-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Pretendard';src:url('assets/fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920;font-style:normal;font-display:swap}
 @font-face{font-family:'SUITE';src:url('assets/fonts/SUITE-Variable.woff2') format('woff2-variations');font-weight:300 900;font-style:normal;font-display:swap}
 
 :root{
   /* ysystem tokens.css — 글자 크기·굵기·모서리·그림자·터치 */
-  --font-sans:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --font-display:'SUITE','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --font-sans:'Gowun Dodum','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:'Gowun Batang','Gowun Dodum','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
   --fs-11:.6875rem; --fs-12:.75rem; --fs-13:.8125rem; --fs-14:.875rem; --fs-15:.9375rem; --fs-16:1rem; --fs-18:1.125rem; --fs-20:1.25rem; --fs-24:1.5rem;
   --fw-semibold:600; --fw-bold:700; --fw-black:800;
   --lh-tight:1.25; --lh-snug:1.4; --lh-body:1.55;
@@ -290,6 +294,12 @@ img{display:block}
 .reward-list li img{width:19px;height:19px;object-fit:contain;flex:0 0 auto}
 .reward-list li b{font-weight:800;color:var(--stage-cream)}
 .reward-list li.none{color:var(--shell-muted)}
+/* V6.3.1 — 압축 보상 칩(아이콘 + 숫자/짧은 말): ⭐ +1 · XP +6 · 10층 안전 깃발 */
+.rew-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
+.rew-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px 4px 7px;border-radius:999px;
+  border:1px solid rgba(242,182,77,.45);background:rgba(242,182,77,.12);color:#fff3d0;
+  font-family:var(--font-display);font-size:15px;font-weight:700;line-height:1.2}
+.rew-chip img{width:20px;height:20px;object-fit:contain;flex:0 0 auto}
 
 /* V2.1 유지: 답을 낸 뒤에는 보기/힌트 조작부를 접어 피드백이 한 화면에 다 들어오게 한다(세로 스크롤 0) */
 .q.answered .choices, .q.answered .ox-row, .q.answered .sa-form, .q.answered .q-foot{display:none}
@@ -778,6 +788,11 @@ img{display:block}
 .stat b{font-size:16px; color:var(--paper-ink)}
 .badge-chip{background:rgba(168,114,42,.14); border:1px solid rgba(139,90,23,.45); color:#6b4312}
 .cer-art{border:1px solid rgba(139,90,23,.45); border-radius:10px}
+/* V6.3.1 — 세리머니·보물은 '제목 1줄 + 보상 칩 + 버튼'만 깔끔하게 */
+.ceremony .cer-title{font-size:22px; line-height:1.25}
+.rew-chip{border-color:rgba(139,90,23,.45); background:rgba(168,114,42,.14); color:var(--paper-ink)}
+.souv-reveal.souv-mini{justify-content:center; gap:8px}
+.souv-mini b{font-size:15px}
 
 /* ---- 모달 (도움말·설정·마그넷·상점) ---- */
 .modal-card.parchment{border-width:24px; border-image:url('assets/ui/ui_panel_parchment.webp') 150 fill / 24px 24px stretch}
@@ -1084,7 +1099,7 @@ img.brand-mark{
 /* 등반가 마커 — 전신 픽셀 아바타: 동그란 테두리/크롭 제거, 발이 계단에 닿게 */
 #climberMarker[data-full="1"] .cm-ring{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;display:flex;align-items:flex-end;justify-content:center}
 #climberMarker[data-full="1"] .cm-ring img{width:100%;height:100%;object-fit:contain;border-radius:0!important;image-rendering:pixelated;filter:drop-shadow(0 3px 4px rgba(20,12,4,.45))}
-#climberMarker[data-full="1"] .cm-shadow{width:46%;height:7px;bottom:-3px;background:rgba(0,0,0,.36)}
+#climberMarker[data-full="1"] .cm-shadow{width:42%;height:6px;bottom:-2px;background:rgba(0,0,0,.34)}
 </style>
 </head>
 <body>
@@ -1144,7 +1159,7 @@ img.brand-mark{
         <div class="si-row"><span>최고 층</span><b id="siBest">0층</b></div>
         <div class="si-row"><span>모은 별</span><b id="siStar">0</b></div>
         <div class="si-row"><span>기념 유물</span><b id="siSouv">0<i>/18</i></b></div>
-        <div class="si-row"><span>오늘 경험치</span><b id="siXp">0<i>/19</i></b></div>
+        <div class="si-row"><span>오늘 XP</span><b id="siXp">0<i>/19</i></b></div>
         <div class="alt-trail" id="altTrail"></div>
       </aside>
     </section>
@@ -1267,10 +1282,11 @@ const TOWER_BALANCE_CONFIG = {
     milestoneEvery: 5,      /* 5층·10층… 마디 돌파 기준 */
     spotCycle: 4,           /* (floor-1) % 4 → 계단 좌·우·좌·우 착지 */
     spots: [                /* 탑 단면 756×1344 안 실제 계단 착지 좌표(%) — 정면 아바타가 이 4점을 지그재그로 밟는다 */
-      { x:27.5, y:97.2 },   /* 0: 왼쪽 — 아래층 계단 착지 (좌) */
-      { x:56.0, y:73.2 },   /* 1: 오른쪽 — 다음 층 착지 (우) */
-      { x:29.5, y:48.8 },   /* 2: 왼쪽 — 그 위층 착지 (좌) */
-      { x:56.5, y:24.6 }    /* 3: 오른쪽 — 맨 위층 착지 (우) */
+      /* V6.3.1 — 756×1344 수채화 단면(5고도 공통)의 실제 바닥 윗선 실측값: 발끝(bottom)이 발판 위에 딱 닿는다 */
+      { x:43.0, y:92.2 },   /* 0: 1층 — 계단 아래 바닥 (좌) */
+      { x:56.0, y:71.3 },   /* 1: 2층 — 양탄자 앞 바닥 (우) */
+      { x:43.0, y:49.9 },   /* 2: 3층 — 계단 아래 바닥 (좌) */
+      { x:56.0, y:25.8 }    /* 3: 4층 — 바닥 (우) */
     ]
   },
   /* V2.3 아바타 마커 슬롯 — 독립 데모는 기본 등불 핀, ysystem 본체에서는 renderAvatarMarker({img})로 학생 아바타를 넘긴다 */
@@ -1280,7 +1296,7 @@ const TOWER_BALANCE_CONFIG = {
     interface: 'renderAvatarMarker(avatarConfig) — avatarConfig {img:url, name?:string, sizePx?48..56} | null',
     note: '이동은 transform translate3d + 미세 회전·스케일(도도도 종종걸음)만 사용(레이아웃·리페인트 없음, 60fps)'
   },
-  /* 하루 봉투(기존 값 불변): 반짝 상한 19 · 코인 상한 1 */
+  /* 하루 봉투(기존 값 불변): XP(구 '반짝' 표기 제거) 상한 19 · 코인 상한 1 */
   dailyEnvelope: {
     xpCap:19, coinCap:1, ticketsPerDay:2, runQuestions:5,
     lightsToFinish:5, finishBonusXp:3,
@@ -1663,14 +1679,21 @@ const CURRENCY_ADAPTER = {
   ledger: [],                 /* 로컬 Stub 지급 원장(층 번호) — 중복 지급 2차 방어 */
   syncLedger(){ this.ledger = Array.isArray(S.claimedStarMilestones) ? S.claimedStarMilestones.slice() : []; return this.ledger.length; },
   getStars(){ return Promise.resolve(S.stars); },
+  keys: Object.create(null),   /* V6.3.1: key 기반 멱등(예: tower:review:<날짜> 오답 복습 일 1회) */
   awardMilestoneStars(payload){
     payload = payload || {};
+    const key = payload.key ? String(payload.key) : '';
     const floor = Number(payload.floor) || 0;
     const amount = Math.max(0, Number(payload.amount) || 0);
-    if (floor && this.ledger.indexOf(floor) >= 0){
-      return Promise.resolve({ granted:false, reason:'already_claimed', floor, starsAdded:0, total:S.stars, source:'local_stub' });
+    if (key){
+      if (this.keys[key]) return Promise.resolve({ granted:false, reason:'already_claimed', floor, starsAdded:0, total:S.stars, source:'local_stub' });
+      this.keys[key] = true;
+    } else {
+      if (floor && this.ledger.indexOf(floor) >= 0){
+        return Promise.resolve({ granted:false, reason:'already_claimed', floor, starsAdded:0, total:S.stars, source:'local_stub' });
+      }
+      if (floor) this.ledger.push(floor);
     }
-    if (floor) this.ledger.push(floor);
     S.stars += amount;
     return Promise.resolve({ granted:true, starsAdded:amount, total:S.stars, floor, label:payload.label || '', source:'local_stub' });
   },
@@ -1961,7 +1984,7 @@ function freshState(){
     flags:[], souvenirs:[], stars:0, tickets:env.ticketsPerDay,
     claimedStarMilestones:[], badges:[], honorTitles:[],
     daily:{date:todayStr(), runsUsed:0, xp:0, xpCap:env.xpCap, coin:0, coinCap:env.coinCap, lights:0,
-      combo:0, comboGrants:0, windHint:0, streakXpGiven:false, treasureCoinGiven:false, finishBonusGiven:false},
+      combo:0, comboGrants:0, windHint:0, streakXpGiven:false, treasureCoinGiven:false, finishBonusGiven:false, reviewStarGiven:false},
     run:null, q:null, bundle:null, review:null, lastReveal:null, lastDrop:null, summary:null,
     recent:[], seq:0, rndState:(Date.now() & 0x7fffffff) | 1,
     view:'entry', lastIntroDate:null, introSeenDate:null, coachSeen:false,
@@ -2188,6 +2211,9 @@ function applyDrop(drop){
 }
 async function clearFloor(floor, type, firstTry){
   const rewards = [];
+  const chips = [];          /* V6.3.1 — 세리머니·피드백용 압축 보상(아이콘 + 숫자/짧은 말) */
+  let starChip = null;
+  let xpTotal = 0;
   const env = TOWER_BALANCE_CONFIG.dailyEnvelope;
   const ch = chapterOf(floor);
   /* V2.5: 검수용 등반(inspector run)은 층 점프 뒤에도 보상·마일스톤을 바로 검증할 수 있게 '최초 돌파' 자격을 준다.
@@ -2198,7 +2224,8 @@ async function clearFloor(floor, type, firstTry){
     S.bestFloor = Math.max(S.bestFloor, floor);
     const base = env.floorXp[type];
     const add = grantXp(base);
-    rewards.push({icon:'assets/ui/icon_lantern.webp', label:'층 보상', value:`경험치 +${base}${add < base ? ` (상한 적용 +${add})` : ''}`});
+    xpTotal += add;
+    rewards.push({icon:'assets/ui/icon_lantern.webp', label:'층 보상', value:`XP +${base}${add < base ? ` (상한 적용 +${add})` : ''}`});
     S.daily.lights = Math.min(env.lightsToFinish, S.daily.lights + 1);
     if (type === 'normal' && firstTry){
       S.daily.combo++;
@@ -2206,13 +2233,16 @@ async function clearFloor(floor, type, firstTry){
         S.daily.comboGrants++;
         S.daily.windHint = Math.min(env.windHintMax, S.daily.windHint + 1);
         const addS = grantXp(env.comboBonusXp);
-        rewards.push({icon:'assets/ui/icon_flag_safe.webp', label:`${env.comboStreak}연속 연승`, value:`바람 힌트 +1 · 경험치 +${addS}`});
+        xpTotal += addS;
+        chips.push({icon:'assets/ui/icon_flag_safe.webp', text:'바람 힌트 +1'});
+        rewards.push({icon:'assets/ui/icon_flag_safe.webp', label:`${env.comboStreak}연속 연승`, value:`바람 힌트 +1 · XP +${addS}`});
       }
     }
-    if (type === 'challenge') rewards.push({icon:'assets/ui/icon_challenge_banner.webp', label:'도전 깃발', value:'획득!'});
+    if (type === 'challenge'){ chips.push({icon:'assets/ui/icon_challenge_banner.webp', text:'도전 깃발'}); rewards.push({icon:'assets/ui/icon_challenge_banner.webp', label:'도전 깃발', value:'획득!'}); }
     if (type === 'treasure'){
       if (!S.daily.treasureCoinGiven && S.daily.coin < S.daily.coinCap){
         S.daily.coin++; S.daily.treasureCoinGiven = true;
+        chips.push({icon:'assets/ui/icon_chest_treasure.webp', text:`코인 +${env.firstTreasureCoin}`});
         rewards.push({icon:'assets/ui/icon_chest_treasure.webp', label:'첫 보물', value:`코인 +${env.firstTreasureCoin}`});
       }
       const sv = souvenirForFloor(floor);
@@ -2223,7 +2253,9 @@ async function clearFloor(floor, type, firstTry){
     }
     if (type === 'boss'){
       const addC = grantXp(env.checkpointXp);
-      rewards.push({icon:'assets/ui/icon_flag_safe.webp', label:'체크포인트', value:`${floor}층 안전 깃발 · 경험치 +${addC}`});
+      xpTotal += addC;
+      chips.push({icon:'assets/ui/icon_flag_safe.webp', text:`${floor}층 안전 깃발`});
+      rewards.push({icon:'assets/ui/icon_flag_safe.webp', label:'체크포인트', value:`${floor}층 안전 깃발 · XP +${addC}`});
       S.checkpoint = floor;
       if (!S.flags.includes(floor)) S.flags.push(floor);
       /* 마디 칭호·세리머니 배지 — 마디 등급(일반/희귀/전설) 차등 */
@@ -2235,6 +2267,7 @@ async function clearFloor(floor, type, firstTry){
         if (milestone.kind === 'honor'){
           rewards.push({icon:'assets/ui/icon_star.webp', label:'명예 칭호', value:`「${milestone.title}」 · 명예 배지 (재화 0)`});
         } else {
+          starChip = {icon:'assets/ui/icon_star.webp', text:`+${milestone.starsAdded}`};
           /* V2.5.1: 보상 줄에 ‘마그넷 유물’이 두 번 반복되지 않게 라벨에만 한 번 표기하고 값은 마디 이름만 쓴다 */
           rewards.push({icon:'assets/ui/icon_star.webp', label: milestone.kind === 'magnet' ? '별 최초 돌파 · 마그넷 유물' : '별 최초 돌파 · 기념 배지',
             value:`별 +${milestone.starsAdded}${milestone.bonus ? ` (기념 보너스 +${milestone.bonus})` : ''} · ${ch.zoneName} ${ch.name}`});
@@ -2251,14 +2284,20 @@ async function clearFloor(floor, type, firstTry){
     if (S.daily.lights >= env.lightsToFinish && !S.daily.finishBonusGiven){
       S.daily.finishBonusGiven = true;
       const addF = grantXp(env.finishBonusXp);
-      rewards.push({icon:'assets/ui/icon_flag_safe.webp', label:'5등불 완주', value:`경험치 +${addF}`});
+      xpTotal += addF;
+      rewards.push({icon:'assets/ui/icon_flag_safe.webp', label:'5등불 완주', value:`XP +${addF}`});
     }
   } else {
     rewards.push({icon:'assets/ui/icon_lantern.webp', label:'재등반', value:'기록만 되찾았어요 · 보상 0'});
   }
   if (S.run) S.run.floors++;
   const sv = (type === 'treasure' || type === 'boss') ? souvenirForFloor(floor) : null;
-  return {floor, type, rewards, isNewBest, souvenir: sv, milestone, grade: ch.grade, title: ch.title, ceremonyBadge: ch.ceremonyBadge};
+  /* V6.3.1 — 짧고 직관적인 보상 줄: ⭐ +1 · XP +6 · 10층 안전 깃발 … (재등반처럼 보상이 없으면 칩 0) */
+  const outChips = [];
+  if (starChip) outChips.push(starChip);
+  if (xpTotal > 0) outChips.push({icon:'assets/ui/icon_lantern.webp', text:`XP +${xpTotal}`});
+  chips.forEach(c => outChips.push(c));
+  return {floor, type, rewards, chips: outChips, isNewBest, souvenir: sv, milestone, grade: ch.grade, title: ch.title, ceremonyBadge: ch.ceremonyBadge};
 }
 
 async function startRun(){
@@ -2327,7 +2366,7 @@ async function submitAnswer(value){
     if (q.phase === 'ask'){
       if (ok) await onAskCorrect(); else onAskWrong(value);
     } else {
-      if (ok) onRetryCorrect(); else onRetryWrong(value);
+      if (ok) await onRetryCorrect(); else onRetryWrong(value);
     }
     renderAll(); save();
   } finally { q._busy = false; }
@@ -2349,10 +2388,12 @@ async function onAskCorrect(){
   const res = await clearFloor(S.floor, t, true);
   q.clearedFloor = S.floor;
   q.rewards = res.rewards;
+  q.chips = res.chips;
   const fromFloor = S.floor;
   S.floor = S.floor + 1;
   /* V2.3 수직 상승 연출 — 일반 층 1칸 틱(280ms) / 5·10·15·20…층 큰 상승(950ms·돌풍·고도 크로스페이드) */
-  q.climb = playClimb(fromFloor, S.floor);
+  /* V6.3.1 — 보물 화면은 방금 돌파한 보물 층(fromFloor)을 보여 주므로 층 배지도 fromFloor 로 유지 */
+  q.climb = playClimb(fromFloor, S.floor, t === 'treasure' ? { badgeFloor: fromFloor } : null);
   if (t === 'treasure'){
     S.lastReveal = res;
     S.view = 'treasure';
@@ -2382,7 +2423,24 @@ function startRetry(){
   q.phase = 'retry';
   renderAll(); save();
 }
-function onRetryCorrect(){ S.q.phase = 'retryPass'; S.run.correct++; }
+async function onRetryCorrect(){
+  const q = S.q;
+  q.phase = 'retryPass'; S.run.correct++;
+  /* V6.3.1 — 재화 정본 v2.0: 같은 층 오답 복습 성공(하루 1회) 별 +1. 다른 보상·층 마일스톤(21별) 불변 */
+  if (q && S.daily && !S.daily.reviewStarGiven){
+    S.daily.reviewStarGiven = true;
+    let pay = null;
+    try { pay = await CURRENCY_ADAPTER.awardMilestoneStars({ floor:S.floor, amount:1, label:'오답 복습', key:'tower:review:'+todayStr() }); }
+    catch(e){ pay = null; }
+    if (pay && pay.granted !== false){
+      if (typeof pay.total === 'number') S.stars = pay.total; else S.stars += 1;
+      q.reviewStar = (typeof pay.starsAdded === 'number' && pay.starsAdded > 0) ? pay.starsAdded : 1;
+      q.chips = [{icon:'assets/ui/icon_star.webp', text:'+' + q.reviewStar}];
+    } else {
+      S.daily.reviewStarGiven = false;
+    }
+  }
+}
 function onRetryWrong(){
   const q = S.q;
   q.tries++;
@@ -2505,7 +2563,8 @@ function applySlowVars(){
 function prefersReduced(){ try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
 function introMode(){
   if (prefersReduced()) return 'reduced';
-  if (S.lastIntroDate === todayStr()) return 'short';
+  /* V6.3.1 — 같은 날 재입장해도 매번 3,900ms full 오프닝(도착→수직 상승→구름·타이틀)을 온전히 보여 준다.
+     급하면 탭·Space·Enter 로 건너뛴다. (예전엔 lastIntroDate===today 이면 700ms short 로 줄어들었다) */
   return 'full';
 }
 function renderM00Content(){
@@ -3126,7 +3185,7 @@ function renderScene(){
     siXp.innerHTML = `${S.daily.xp}<i>/${S.daily.xpCap}</i>`;
     $('altTrail').innerHTML = ALT_BANDS.map(b => `<span class="${b.alt === liveAlt ? 'cur' : ''}">${esc(b.name)}<i>${esc(b.range)}</i></span>`).join('');
   }
-  /* 반짝 — 세리머니·보물 순간 */
+  /* 별빛 반짝임(sparkles) — 세리머니·보물 순간 */
   const sp = $('sparkles');
   if (S.view === 'ceremony' || S.view === 'treasure'){
     if (!sp.dataset.on){
@@ -3143,10 +3202,14 @@ function renderHUD(){
   const sb = $('hudSettings'); if (sb) sb.setAttribute('aria-label', `교사 설정 — 지금 ${S.grade}학년 ${subLabel(S.subjectMode)}`);
   $('hudTicketNum').textContent = Math.max(0, S.tickets - S.daily.runsUsed);
   $('hudStarNum').textContent = S.stars;
-  /* V2.4 HUD = 도전권 · 별 · 기회(등불) 3칩 — 반짝(XP) 칩 제거, 경험치는 ? 도움말·결과창에 '오늘 경험치'로 */
+  /* V2.4 HUD = 도전권 · 별 · 기회(등불) 3칩 — XP 칩 제거, XP 는 ? 도움말·결과창에 '오늘 XP'로 */
   $('hudLightNum').textContent = S.daily.lights;
   $('hudLightCap').textContent = `/${TOWER_BALANCE_CONFIG.dailyEnvelope.lightsToFinish}`;
   const hf = $('hudFloorNum'); if (hf && (!STAGE.anim || STAGE.anim.midDone)) hf.textContent = S.floor;
+}
+function chipsHTML(chips){
+  if (!chips || !chips.length) return '';
+  return `<div class="rew-chips">` + chips.map(c => `<span class="rew-chip"><img src="${assetURL(c.icon)}" alt="">${esc(c.text)}</span>`).join('') + `</div>`;
 }
 function rewardListHTML(rewards){
   if (!rewards || !rewards.length) return '';
@@ -3195,7 +3258,6 @@ function questionPanelHTML(){
   const isBossQ = q.mode === 'boss';
   const showControls = (q.phase === 'ask' || q.phase === 'retry');
   const stepLabel = isBossQ ? `수호자 도전 ${S.bundle.idx+1}/3` : `문제 ${S.run ? Math.min(S.run.served, S.run.limit) : 1}/${S.run ? S.run.limit : 5}`;
-  const diffCls = it.d === '상' ? 'diff hard' : 'diff';
   let ansHTML = '';
   if (it.t === 'mc'){
     ansHTML = `<div class="choices">` + q.order.map((oi, i) => {
@@ -3214,46 +3276,41 @@ function questionPanelHTML(){
       <button class="btn-ribbon small" type="submit" ${showControls?'':'disabled'}>확인</button>
     </form>`;
   }
-  const myAns = submittedText(q);
-  const myAnsHTML = (myAns && q.phase !== 'ask' && q.phase !== 'retry')
-    ? `<div class="fb-exp">내 답: <b>${esc(myAns)}</b></div>` : '';
   const answeredCls = showControls ? '' : ' answered';
   let fbHTML = '';
   if (q.phase === 'wrong'){
     const [main, tip] = splitExpl(it.e);
     if (isBossQ){
       fbHTML = `<div class="fb fb-wrong">
-        <div class="fb-title">아쉬워요! 이 문제는 나중에 다시 확인해요.</div>
-        ${myAnsHTML}
+        <div class="fb-title">아쉬워요!</div>
         <div class="fb-exp">${fmt(main)}</div>${tip ? `<div class="fb-tip">${fmt(tip)}</div>` : ''}
         <button class="btn-ribbon" data-act="boss-next">${S.bundle.idx < 2 ? '다음 문제 →' : '수호자 결과 보기 →'}</button>
       </div>`;
     } else {
       const d = q.drop;
+      const dropTitle = d.clamped ? `제자리예요 <span class="fb-drop">${d.from}층</span>`
+        : `${d.drop > 1 ? d.drop + '층 내려왔어요' : '한 층 내려왔어요'} <span class="fb-drop">${d.from}층 → ${d.to}층</span>`;
       fbHTML = `<div class="fb fb-wrong">
-        <div class="fb-title">${d.clamped ? '제자리예요' : (d.drop > 1 ? d.drop + '층 내려왔어요' : '한 층 내려왔어요')} <span class="fb-drop">${d.from}층 → ${d.to}층</span>${d.clamped ? '<small> (1층 아래로는 내려가지 않아요)</small>' : ''}</div>
-        ${myAnsHTML}
+        <div class="fb-title">${dropTitle}</div>
         <div class="fb-exp">${fmt(main)}</div>${tip ? `<div class="fb-tip">${fmt(tip)}</div>` : ''}
         <button class="btn-ribbon" data-act="retry">틀린 문제 다시 풀기</button>
       </div>`;
     }
   } else if (q.phase === 'cleared'){
     fbHTML = `<div class="fb fb-ok">
-      <div class="fb-title">통과! ${q.clearedFloor}층 돌파! <span class="fb-drop" style="color:var(--stage-ok)">→ ${S.floor}층</span></div>
-      ${myAnsHTML}
-      ${rewardListHTML(q.rewards)}
+      <div class="fb-title">정답! ${S.floor}층 ↑</div>
+      ${chipsHTML(q.chips)}
       <button class="btn-ribbon" data-act="next-floor">${S.run && S.run.left > 0 ? '다음 층으로 →' : '등반 마치기'}</button>
     </div>`;
   } else if (q.phase === 'bossBetween'){
     fbHTML = `<div class="fb fb-ok">
-      <div class="fb-title">통과! 좋아요.</div>
-      ${myAnsHTML}
+      <div class="fb-title">정답!</div>
       <button class="btn-ribbon" data-act="boss-next">${S.bundle.idx < 2 ? '다음 문제 →' : '수호자 결과 보기 →'}</button>
     </div>`;
   } else if (q.phase === 'retryPass'){
     fbHTML = `<div class="fb fb-ok">
-      <div class="fb-title">통과! 이 문제는 잘 풀었어요.</div>
-      ${myAnsHTML}
+      <div class="fb-title">정답!</div>
+      ${chipsHTML(q.chips)}
       <button class="btn-ribbon" data-act="after-retry">${S.review ? '다음 확인 →' : (S.run && S.run.left > 0 ? `${S.floor}층에서 다시 오르기 →` : '등반 마치기')}</button>
     </div>`;
   }
@@ -3265,7 +3322,6 @@ function questionPanelHTML(){
     <div class="q-meta">
       <span class="tag">${SUB_KO[it.s]}</span>
       <span class="tag">${esc(it.u)}</span>
-      <span class="tag ${diffCls}">난이도 ${esc(it.d)}</span>
     </div>
     <div class="q-stem">${fmt(it.q)}</div>
     ${ansHTML}
@@ -3279,14 +3335,12 @@ function questionPanelHTML(){
 function treasurePanelHTML(){
   const r = S.lastReveal;
   if (!r) return '';
-  const ch = chapterOf(r.floor);
   const sv = r.souvenir ? souvById(r.souvenir.id) : null;
+  /* V6.3.1 — 덜 말하고 직관적으로: '5층 보물 상자!' + 유물 이름 + 보상 칩 + 버튼 (설명은 마그넷 보드에서) */
   return `<div class="ceremony">
-    <span class="cer-kicker">보물 층 돌파 · <span class="grade grade-${ch.gradeKey}">${ch.grade} 등급 유물</span></span>
-    <h2 class="cer-title">보물 상자가 열렸어요!</h2>
-    ${sv ? `<div class="souv-reveal"><img src="${assetURL(`assets/souvenirs/${sv.id}.webp`)}" alt="${esc(sv.name)} 기념 유물">
-      <div><b>${esc(sv.name)}</b><span>${esc(sv.desc)}</span></div></div>` : ''}
-    ${rewardListHTML((r.rewards || []).filter(x => x.kind !== 'souvenir'))}
+    <h2 class="cer-title">${r.floor}층 보물 상자!</h2>
+    ${sv ? `<div class="souv-reveal souv-mini"><img src="${assetURL(`assets/souvenirs/${sv.id}.webp`)}" alt="${esc(sv.name)} 기념 유물"><b>${esc(sv.name)}</b></div>` : ''}
+    ${chipsHTML(r.chips)}
     <button class="btn-ribbon" data-act="next-floor">${S.run && S.run.left > 0 ? '계속 오르기 →' : '등반 마치기'}</button>
   </div>`;
 }
@@ -3294,16 +3348,15 @@ function ceremonyPanelHTML(){
   const r = S.lastReveal;
   const ch = chapterOf(r ? r.floor : S.floor);
   const sv = r && r.souvenir ? souvById(r.souvenir.id) : null;
-  const rewardRows = r ? (r.rewards || []).filter(x => x.kind !== 'souvenir') : [];
+  const f = r ? r.floor : S.floor;
+  /* V6.3.1 — 덜 말하고 직관적으로: ① '10층 돌파!' 1줄 + ② 클라이맥스 그림·유물·보상 칩(⭐ +1) + ③ 버튼.
+     칭호·세리머니 배지·설명문은 세리머니에서 빼고 '기념 마그넷 보드'(컬렉션)에서만 본다. */
   return `<div class="ceremony">
-    <span class="cer-kicker">${r ? r.floor : S.floor}층 수호자 돌파 · <span class="grade grade-${ch.gradeKey}">${ch.grade} 등급</span></span>
-    <h2 class="cer-title">${esc(ch.climaxTitle)}!</h2>
+    <h2 class="cer-title">${f}층 돌파!</h2>
     <div class="cer-art"><img src="${assetURL(ch.climax)}" alt="${esc(ch.name)} 돌파 클라이맥스"></div>
-    <div class="madi-line">${ch.zoneName} ${ch.name} · 칭호 <b>「${esc(ch.title)}」</b> · ${esc(ch.ceremonyBadge)}</div>
-    ${sv ? `<div class="souv-reveal"><img src="${assetURL(`assets/souvenirs/${sv.id}.webp`)}" alt="${esc(sv.name)} 마디 유물">
-      <div><b>${esc(sv.name)}</b><span>${esc(sv.desc)}</span></div></div>` : ''}
-    ${rewardListHTML(rewardRows)}
-    <button class="btn-ribbon" data-act="after-ceremony">${S.run && S.run.left > 0 ? '다음 마디로 →' : '등반 마치기'}</button>
+    ${sv ? `<div class="souv-reveal souv-mini"><img src="${assetURL(`assets/souvenirs/${sv.id}.webp`)}" alt="${esc(sv.name)} 마디 유물"><b>${esc(sv.name)}</b></div>` : ''}
+    ${chipsHTML(r && r.chips)}
+    <button class="btn-ribbon" data-act="after-ceremony">${S.run && S.run.left > 0 ? '계속 오르기 →' : '등반 마치기'}</button>
   </div>`;
 }
 function bossResultPanelHTML(){
@@ -3325,7 +3378,7 @@ function summaryPanelHTML(){
     <div class="summary-stats">
       <div class="stat"><span>도착한 층</span><b>${sm.floorFrom}층 → ${sm.floorTo}층</b></div>
       <div class="stat"><span>맞힌 문제</span><b>${sm.correct}문제</b></div>
-      <div class="stat"><span>오늘 경험치</span><b>${S.daily.xp}/${S.daily.xpCap}</b></div>
+      <div class="stat"><span>오늘 XP</span><b>${S.daily.xp}/${S.daily.xpCap}</b></div>
       <div class="stat"><span>오늘 등불</span><b>${S.daily.lights}/${TOWER_BALANCE_CONFIG.dailyEnvelope.lightsToFinish}</b></div>
       <div class="stat"><span>최고 층</span><b>${S.bestFloor}층</b></div>
       <div class="stat"><span>모은 별</span><b>${S.stars}개</b></div>
@@ -3515,7 +3568,11 @@ function renderModal(){
           <img src="${assetURL(`assets/souvenirs/${detail.id}.webp`)}" alt="${esc(detail.name)}">
           <div><b>${esc(detail.name)}</b><p>${esc(detail.desc)}</p><small>${souvenirFloor(detail.id)}층에서 얻은 기념 유물</small></div>
         </div>` : ''}
-        ${S.badges.length ? `<div class="badge-row" id="badgeRow">${S.badges.map(b => `<span class="badge-chip"><img src="${assetURL('assets/ui/icon_star.webp')}" alt="">${esc(b.name)}</span>`).join('')}</div>` : ''}
+        ${S.badges.length ? `<div class="badge-row" id="badgeRow">${S.badges.map(b => {
+          let label = b.name;
+          if (b.kind === 'madi'){ const c = chapterOf(b.floor); if (c && c.title) label = `「${c.title}」 ${b.name}`; }
+          return `<span class="badge-chip"><img src="${assetURL('assets/ui/icon_star.webp')}" alt="">${esc(label)}</span>`;
+        }).join('')}</div>` : ''}
         <div class="modal-actions"><button class="btn-paper" data-act="modal-close">닫기</button></div>
       </div>
     </div>`;
@@ -3545,11 +3602,11 @@ function renderModal(){
           <div class="help-row"><img class="hi" src="${assetURL('assets/ui/icon_flag_safe.webp')}" alt=""><span><b>5층</b>마다 보물 층 · <b>10층</b>마다 수호자 문 (3문제 중 2문제 이상)</span></div>
           <div class="help-row"><img class="hi" src="${assetURL('assets/ui/icon_star.webp')}" alt=""><span><b>20층</b>마다 창밖 하늘(고도)이 바뀌어요</span></div>
           <div class="help-sec">오늘</div>
-          <div class="help-row"><img class="hi" src="${assetURL('assets/ui/icon_ticket_scroll.webp')}" alt=""><span>도전권 <b>${ticketsLeft}장</b> · 오늘 경험치 <b>${S.daily.xp}/${S.daily.xpCap}</b> · 기회(등불) <b>${S.daily.lights}/${env.lightsToFinish}</b> · 바람 힌트 <b>${S.daily.windHint}</b></span></div>
+          <div class="help-row"><img class="hi" src="${assetURL('assets/ui/icon_ticket_scroll.webp')}" alt=""><span>도전권 <b>${ticketsLeft}장</b> · 오늘 XP <b>${S.daily.xp}/${S.daily.xpCap}</b> · 기회(등불) <b>${S.daily.lights}/${env.lightsToFinish}</b> · 바람 힌트 <b>${S.daily.windHint}</b></span></div>
           <div class="help-sec">창밖 고도 5단계</div>
           <div class="help-alt">${ALT_BANDS.map(b => `<span class="${b.alt===altNow?'cur':''}">${esc(b.name)} ${esc(b.range)}</span>`).join('')}</div>
           <div class="help-sec">별 보상</div>
-          <div class="help-row"><span>10~50층 10층마다 별 +1 · 60~200층 20층마다 별 +1 (100·200층 보너스 +1) · 201~300층 30층마다 별 +2 · 301층+ 50층마다 명예 칭호</span></div>
+          <div class="help-row"><span>최초 돌파(하루 상한 없음 · 총 21별): 10~50층 10층마다 +1 · 60~200층 20층마다 +1 (100·200층 +1) · 230·260·290층 +2 · 350층부터 50층마다 명예 칭호<br>같은 층 오답 복습 성공: 하루 1번 별 +1</span></div>
         </div>
         <details class="demo-tools" id="demoTools" open>
           <summary>데모 도구</summary>
@@ -4048,7 +4105,15 @@ window.addEventListener('resize', () => {
   renderAll();
   window.__TOWER_READY__ = true;
   /* 이미지·폰트 로드(load) 뒤 첫 두 프레임에서 Beat 1 시작 — Beat 1 을 처음부터 보여 준다 */
-  const startOpening = () => requestAnimationFrame(() => requestAnimationFrame(() => playIntro(introMode())));
+  /* V6.3.1 — 첫 두 프레임에서 Beat 1 시작. 웹폰트가 아직 안 붙은 채 타이틀이 뜨지 않게 fonts.ready 를 기다리되
+     오프닝 시작은 최대 900ms 안에 보장한다(로드 지연으로 감상 시간이 줄지 않게). */
+  const beginFirstFrame = () => requestAnimationFrame(() => requestAnimationFrame(() => playIntro(introMode())));
+  const startOpening = () => {
+    let started = false;
+    const go = () => { if (started) return; started = true; beginFirstFrame(); };
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go(); } catch(e){ go(); }
+    setTimeout(go, 900);
+  };
   if (document.readyState === 'complete') startOpening();
   else window.addEventListener('load', startOpening, { once: true });
 })();
