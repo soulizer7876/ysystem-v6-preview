@@ -256,6 +256,73 @@ details.sec>summary .hint{margin-left:auto;font-weight:650}
 .t-drawer-card .sub{font-size:12.5px;color:var(--muted);margin-bottom:10px}
 .t-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;max-width:min(92vw,520px);background:var(--gold);color:var(--goldink);font-weight:820;padding:10px 18px;border-radius:999px;box-shadow:0 10px 28px rgba(0,0,0,.45);font-size:13.5px;text-align:center}
 
+/* ---------- v1.1 · 콘텐츠 제어 (컨트롤 타워) ---------- */
+.lbl-short{display:none}
+.ct-wrap{display:flex;flex-direction:column;gap:14px}
+.ct-global h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ct-global .sub{margin-bottom:10px}
+.ct-gbase{display:grid;grid-template-columns:minmax(0,150px) minmax(0,150px) minmax(0,1fr);gap:10px 12px;align-items:end}
+.ct-policy .seg{flex-wrap:wrap;width:100%}
+.ct-policy .seg button{flex:1 1 auto;min-width:0;padding:0 10px;height:40px}
+.ct-subj-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin-top:12px;padding-top:12px;border-top:1px solid #223746}
+.ct-subj{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1.15fr);gap:8px;align-items:end;min-width:0}
+.ct-subj-name{font-size:12.5px;font-weight:800;color:#dfe9ee;padding-bottom:10px}
+.ct-impact{margin-top:12px;padding:9px 12px;border:1px dashed var(--line2);border-radius:10px;background:#14232f;font-size:12.5px;color:#cfdce4;line-height:1.5}
+.ct-impact b{color:#fff3cf;font-weight:820}
+.ct-impact.is-dirty{border-color:var(--gold);background:#1b3041}
+.ct-list{display:flex;flex-direction:column;gap:10px}
+.ct-mod{padding:0}
+.ct-head{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.ct-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:transparent;border:0;padding:0;cursor:pointer;text-align:left;color:inherit}
+.ct-toggle:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:8px}
+.ct-chev{flex:none;color:var(--gold2);font-size:12px;transition:transform .15s;display:inline-block}
+.ct-mod.is-open .ct-chev{transform:rotate(90deg)}
+.ct-title{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ct-title b{font-size:14.5px;font-weight:830;color:#f4efe4}
+.ct-title small{font-size:12px;color:var(--muted);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ct-badge{flex:none}
+.ct-body{padding:0 14px 14px;border-top:1px solid #223746}
+.ct-moderow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0 4px}
+.ct-modelead,.ct-prelead{font-size:11.5px;font-weight:740;color:var(--muted);margin-right:2px}
+.ct-inherit{padding:6px 0 2px}
+.ct-inherit .hint{display:block;line-height:1.55}
+.ct-inherit .chips{margin-top:8px}
+.ct-presets{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;padding:8px 0 2px}
+.ct-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;margin-top:10px;padding-top:10px;border-top:1px dashed #223746}
+.ct-fields .f-span2{grid-column:span 2}
+.ct-fields .f-span4{grid-column:span 4}
+.ct-range{display:flex;align-items:center;gap:6px;min-width:0}
+.ct-range .in{min-width:0}
+.ct-range i{font-style:normal;color:var(--dim)}
+.ct-note{margin-top:10px;padding:8px 11px;border-radius:9px;background:#1b3041;border:1px solid #2f5068;font-size:12px;color:#cfe0e8;line-height:1.5}
+.ct-note b{color:#ffe4ac}
+.ct-swrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border:1px solid #223746;border-radius:10px;background:#152634;min-width:0;min-height:40px}
+.ct-swrow b{display:block;font-size:12.5px;font-weight:760;white-space:nowrap}
+.ct-assignnote{margin:2px 0 10px;font-size:12px;color:var(--muted)}
+@media(max-width:1040px){
+ .ct-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ct-fields .f-span4{grid-column:span 2}
+ .ct-gbase{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ct-policy{grid-column:span 2}
+ .ct-subj-grid{grid-template-columns:1fr}
+}
+@media(max-width:920px){
+ .t-tabbtn .lbl-full{display:none}
+ .t-tabbtn .lbl-short{display:inline}
+}
+@media(max-width:640px){
+ .ct-gbase{grid-template-columns:1fr 1fr}
+ .ct-policy{grid-column:span 2}
+ .ct-fields{grid-template-columns:1fr}
+ .ct-fields .f-span2,.ct-fields .f-span4{grid-column:span 1}
+ .ct-subj{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);gap:6px}
+ .ct-subj-name{font-size:12px;padding-bottom:10px}
+ .ct-title small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .ct-head{padding:11px 12px;gap:8px}
+ .ct-body{padding:0 12px 12px}
+ .ct-presets{padding:6px 0 2px}
+}
+
 /* ---------- responsive ---------- */
 @media(max-width:1040px){
  .aform{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -305,15 +372,16 @@ details.sec>summary .hint{margin-left:auto;font-weight:650}
     </a>
     <div class="t-sec">업무 메뉴</div>
     <nav class="t-tabs" role="tablist" aria-label="교사실 탭">
-      <button type="button" class="t-tabbtn" role="tab" data-tab="today" aria-selected="true"><span class="n">01</span><span>오늘</span><span class="bdg" id="bdgToday" data-zero>0</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="students" aria-selected="false"><span class="n">02</span><span>학생 · 피드백</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="assign" aria-selected="false"><span class="n">03</span><span>과제 출제</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="reports" aria-selected="false"><span class="n">04</span><span>문제 신고함</span><span class="bdg" id="bdgReports" data-zero>0</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="settings" aria-selected="false"><span class="n">05</span><span>반 설정 · 이력</span></button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="today" aria-selected="true"><span class="n">01</span><span class="lbl-full">오늘</span><span class="lbl-short">오늘</span><span class="bdg" id="bdgToday" data-zero>0</span></button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="control" aria-selected="false"><span class="n">02</span><span class="lbl-full">콘텐츠 제어</span><span class="lbl-short">제어</span></button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="students" aria-selected="false"><span class="n">03</span><span class="lbl-full">학생 · 피드백</span><span class="lbl-short">학생</span></button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="assign" aria-selected="false"><span class="n">04</span><span class="lbl-full">과제 출제</span><span class="lbl-short">과제</span></button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="reports" aria-selected="false"><span class="n">05</span><span class="lbl-full">문제 신고함</span><span class="lbl-short">신고</span><span class="bdg" id="bdgReports" data-zero>0</span></button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="settings" aria-selected="false"><span class="n">06</span><span class="lbl-full">반 설정 · 이력</span><span class="lbl-short">설정</span></button>
     </nav>
     <div class="t-nav-foot">
       <button type="button" class="t-tools-btn" data-act="open-tools">테스트/미리보기 도구</button>
-      <span class="t-ver">교사실 v1.0 preview · 2026.12</span>
+      <span class="t-ver">교사실 v1.1 preview · 2026.12</span>
     </div>
   </aside>
   <div class="t-body">
@@ -327,6 +395,7 @@ details.sec>summary .hint{margin-left:auto;font-weight:650}
     </header>
     <main class="t-main" id="tMain" aria-live="off">
       <section class="t-tab" id="tab-today" role="tabpanel" aria-label="오늘"></section>
+      <section class="t-tab" id="tab-control" role="tabpanel" aria-label="콘텐츠 제어" hidden></section>
       <section class="t-tab" id="tab-students" role="tabpanel" aria-label="학생 · 피드백" hidden></section>
       <section class="t-tab" id="tab-assign" role="tabpanel" aria-label="과제 출제" hidden></section>
       <section class="t-tab" id="tab-reports" role="tabpanel" aria-label="문제 신고함" hidden></section>
@@ -374,7 +443,7 @@ var SUBJECTS_SOON=[
 ];
 var SUBJECT_LABEL={math:'수학',english:'영어',science:'과학',social:'사회',korean:'국어',changche:'창체',safety:'안전',career:'진로'};
 var PUBLISHERS=['미래엔','천재교육','비상교육','동아출판','아이스크림미디어'];
-var GRADES=['3','4','5','6'];
+var GRADES=['1','2','3','4','5','6'];
 var EVAL_TYPES=[{id:'auto',label:'자동 채점'},{id:'teacher',label:'교사 확인형'}];
 var CONTENT_OPTS=[{id:'map',label:'배움 지도'},{id:'lt',label:'꼬마 선생님'},{id:'tower',label:'무한의 탑'},{id:'our',label:'우리 반 마을'}];
 var UNITS={
@@ -476,15 +545,33 @@ function localToIso(v){if(!v)return null;var d=new Date(v+':00+09:00');return is
 function fnv(s){var h=2166136261,i;for(i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return ('0000000'+(h>>>0).toString(16)).slice(-8)}
 
 /* ============ 공용 브리지 상태 ============ */
+
+function defaultControlTower(){
+ return {
+  updatedAt:null,
+  global:{grade:5,semester:1,
+   publishers:{math:'미래엔',english:'천재교육',science:'비상교육',social:'동아출판'},
+   units:{math:'분수의 덧셈과 뺄셈',english:'Unit 3 · Weekend plans',science:'날씨와 우리 생활',social:'옛사람들의 삶과 문화'},
+   scopePolicy:'current_to'},
+  modules:{
+   learningMap:{mode:'inherit',customized:false,cfg:{grade:'5',semester:'1',subject:'math',unitFrom:'분수의 덧셈과 뺄셈',unitTo:'분수의 덧셈과 뺄셈',purpose:'lesson',gateFrom:1,gateTo:8,dailyCap:20,xpRate:'1',retry:true}},
+   littleTeacher:{mode:'inherit',customized:false,cfg:{grade:'5',semester:'1',subject:'math',unit:'분수의 덧셈과 뺄셈',purpose:'lesson',hintAllowed:true,voiceAllowed:true,difficulty:'standard'}},
+   tower:{mode:'inherit',customized:false,cfg:{subject:'math',grade:'5',unitFrom:'자연수의 혼합계산',unitTo:'분수의 덧셈과 뺄셈',purpose:'review',floorCap:300,reviewRule:'same_floor_daily'}},
+   adventure:{mode:'inherit',customized:false,cfg:{subject:'math',grade:'5',unitFrom:'자연수의 혼합계산',unitTo:'분수의 덧셈과 뺄셈',purpose:'free',constellationMax:8,dailyEntries:3}},
+   avatarOur:{mode:'inherit',customized:false,cfg:{expandPrice:300,shopSeasonal:true,visitStamp:true,treeGoal:500,treeBonus:1}}
+  }
+ };
+}
 function defaultShared(){
  return {v:1,updatedAt:nowIso(),
   classInfo:{school:'아야진초등학교',name:'5학년 1반',grade:5,teacher:'담임 선생님'},
   notices:[],assignments:[],
-  modes:{classMode:'normal',content:{our:true,tower:true,lt:true}},
+  modes:{classMode:'normal',content:{our:true,tower:true,lt:true,map:true,adventure:true}},
   feedback:[],reportsState:{},aliases:{},hiddenQuestions:[],
-  economy:{treeAuto:true,treePaused:false,treeBonusDate:null,starCap:3,season:'auto',stallRestoredAt:null,stamps:clone(STAMPS_DEFAULT)},
+  economy:{treeAuto:true,treePaused:false,treeBonusDate:null,starCap:3,season:'auto',timeOfDay:'auto',stallRestoredAt:null,stamps:clone(STAMPS_DEFAULT)},
   roster:{semester:'2026 2학기',pins:{},reissued:{}},
   teacher:{notes:{},reviewMode:false},
+  controlTower:defaultControlTower(),
   audit:[]};
 }
 function loadShared(){
@@ -494,6 +581,11 @@ function loadShared(){
  var s=Object.assign({},def,raw);
  ['classInfo','modes','economy','roster','teacher','reportsState','aliases'].forEach(function(k){s[k]=Object.assign({},def[k],raw[k]||{})});
  s.modes.content=Object.assign({},def.modes.content,(raw.modes&&raw.modes.content)||{});
+ var ctDef=defaultControlTower(),rct=(raw&&raw.controlTower&&typeof raw.controlTower==='object')?raw.controlTower:{};
+ s.controlTower={updatedAt:rct.updatedAt||null,global:Object.assign({},ctDef.global,rct.global||{}),modules:{}};
+ s.controlTower.global.publishers=Object.assign({},ctDef.global.publishers,(rct.global&&rct.global.publishers)||{});
+ s.controlTower.global.units=Object.assign({},ctDef.global.units,(rct.global&&rct.global.units)||{});
+ Object.keys(ctDef.modules).forEach(function(k){var rm=(rct.modules&&rct.modules[k])||{};s.controlTower.modules[k]={mode:rm.mode==='override'?'override':'inherit',customized:!!rm.customized,cfg:Object.assign({},ctDef.modules[k].cfg,rm.cfg||{})}});
  s.economy.stamps=Array.isArray(raw.economy&&raw.economy.stamps)?raw.economy.stamps:def.economy.stamps;
  s.teacher.notes=(raw.teacher&&raw.teacher.notes&&typeof raw.teacher.notes==='object')?raw.teacher.notes:{};
  ['notices','assignments','feedback','audit','hiddenQuestions'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
@@ -506,6 +598,7 @@ function save(){state.updatedAt=nowIso();try{localStorage.setItem(KEY,JSON.strin
 var ui={
  tab:'today',openStudent:null,selected:{},batchOpen:false,batchText:'',batchParent:false,fbDraft:{},fbParent:{},
  aliasOpen:null,qrPreview:null,semesterStep:0,semesterChecked:false,
+ ctOpen:{},ctGlobal:null,
  secOpen:{economy:true,roster:false,audit:false},
  assign:{subject:'math',grade:'5',publisher:'미래엔',unit:'약분과 통분',evalType:'auto',content:'map',qcount:10,due:defaultDue(),title:''}
 };
@@ -537,6 +630,7 @@ function undoAudit(aid){
  var restored=clone(e.base);
  restored.audit=audit;restored.v=1;restored.updatedAt=nowIso();
  state=restored;
+ ui.ctGlobal=null;assignFromGlobal();
  e.undone=true;
  state.audit.unshift({id:uid('a'),at:nowIso(),label:'되돌리기',detail:'"'+e.label+'" 작업을 되돌림',base:cur,undone:false});
  save();
@@ -786,6 +880,7 @@ function renderAssign(){
  return ''+
  '<section class="card">'+
   '<h2>새 과제 만들기</h2><p class="sub">드롭다운으로 과목·단원·콘텐츠를 고르고, 문항 수와 마감 시각(KST)을 정해 발행해요.</p>'+
+  '<p class="ct-assignnote">초기값은 <b>콘텐츠 제어 › 일괄 기준</b>('+esc(ctGlobalLabel(state.controlTower.global))+')을 따라요. <button type="button" class="chip chip--btn" data-act="goto-control" data-mod="__global">기준 바꾸기</button></p>'+
   '<div class="aform">'+
    '<label class="field f-sub"><span>과목</span><select class="in" data-af="subject" aria-label="과목">'+subOpts+'</select></label>'+
    '<label class="field f-grade"><span>학년</span><select class="in" data-af="grade" aria-label="학년">'+gradeOpts+'</select></label>'+
@@ -906,15 +1001,7 @@ function renderSettings(){
   return '<li><span class="at">'+esc(fmtClock(a.at))+'</span><span class="lbl">'+esc(a.label)+'</span><span class="dt">'+esc(a.detail||'')+'</span>'+(a.undone?'<span class="undone">되돌림</span>':'<button type="button" class="btn btn--sm" data-act="undo" data-aid="'+esc(a.id)+'">되돌리기</button>')+'</li>';
  }).join('');
  return ''+
- '<details class="sec" data-sec="economy"'+(ui.secOpen.economy?' open':'')+'><summary>우리 탭 · 재화 설정 <span class="hint">황금 나무 124/500 · 이번 주 +11조각</span></summary><div class="sec-body">'+
-  '<div class="setrow"><div><b>황금 나무 자동 적립</b><small>매일 참여로 자동 1조각 · 수동 지급 대신 상한과 일시정지만</small></div><div class="ctl"><button type="button" class="sw" role="switch" aria-checked="'+(e.treeAuto!==false)+'" data-act="tree-auto" aria-label="황금 나무 자동 적립"></button></div></div>'+
-  '<div class="setrow"><div><b>보너스 1조각 (하루 1회)</b><small>오늘 칭찬할 일이 있을 때 딱 한 번만 더해요</small></div><div class="ctl"><button type="button" class="btn btn--sm'+(bonusUsed?'':' btn--gold')+'" data-act="tree-bonus"'+(bonusUsed?' disabled':'')+'>'+(bonusUsed?'오늘 사용함 ✓':'보너스 1조각 주기')+'</button></div></div>'+
-  '<div class="setrow"><div><b>오늘 자동 적립 일시정지</b><small>시험·행사 날처럼 하루 쉬고 싶을 때</small></div><div class="ctl"><button type="button" class="sw" role="switch" aria-checked="'+(!!e.treePaused)+'" data-act="tree-pause" aria-label="오늘 자동 적립 일시정지"></button></div></div>'+
-  '<div class="setrow"><div><b>일일 별 상한</b><small>반복 활동에서 하루에 받는 별 개수 (3~4별)</small></div><div class="ctl"><div class="seg" role="group" aria-label="일일 별 상한"><button type="button" data-act="star-cap" data-n="3" aria-pressed="'+(e.starCap!==4)+'">3별</button><button type="button" data-act="star-cap" data-n="4" aria-pressed="'+(e.starCap===4)+'">4별</button></div></div></div>'+
-  '<div class="setrow"><div><b>반 계절</b><small>「우리」 탭 시간대·계절 색감</small></div><div class="ctl"><select class="in" data-set="season" aria-label="반 계절" style="height:34px;width:auto"><option value="auto"'+(e.season==='auto'?' selected':'')+'>자동 (서울 기준)</option><option value="spring"'+(e.season==='spring'?' selected':'')+'>봄</option><option value="summer"'+(e.season==='summer'?' selected':'')+'>여름</option><option value="autumn"'+(e.season==='autumn'?' selected':'')+'>가을</option><option value="winter"'+(e.season==='winter'?' selected':'')+'>겨울</option></select></div></div>'+
-  '<div class="setrow"><div><b>나눔 진열대 되돌리기</b><small>'+(e.stallRestoredAt?('마지막 되돌림 '+esc(fmtDateTime(e.stallRestoredAt))):'진열된 물건을 한 번에 주인에게 되돌려요')+'</small></div><div class="ctl"><button type="button" class="btn btn--sm" data-act="stall-restore">진열대 되돌리기</button></div></div>'+
-  '<div class="setrow" style="flex-direction:column;align-items:stretch"><div><b>부적절 도장 삭제</b><small>최근 방문 도장에서 부적절한 한 줄을 지워요</small></div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'+(stamps||'<span class="hint">최근 도장이 없어요.</span>')+'</div></div>'+
- '</div></details>'+
+ ctEconSummaryHTML()+
  '<details class="sec" data-sec="roster"'+(ui.secOpen.roster?' open':'')+'><summary>명렬 · QR 관리 <span class="hint">현재 '+esc(ro.semester)+' · '+STUDENTS.length+'명</span></summary><div class="sec-body">'+
   '<div class="setrow"><div><b>학기</b><small>'+esc(ro.semester)+' · 명렬·진도 보존, 학기 전환은 2단계 확인</small></div><div class="ctl"><button type="button" class="btn btn--sm" data-act="semester-open"'+(ui.semesterStep?' disabled':'')+'>학기 전환…</button></div></div>'+
   sem+
@@ -933,8 +1020,404 @@ function nextSemester(){
  return y+' 2학기';
 }
 
+/* ============ v1.1 · 콘텐츠 제어 (컨트롤 타워) ============ */
+var CT_ORDER=['learningMap','littleTeacher','tower','adventure','avatarOur'];
+var CT_META={
+ learningMap:{name:'배움 지도',ck:'map',desc:'단원별 관문 지도 · 매일 훈련'},
+ littleTeacher:{name:'꼬마 선생님',ck:'lt',desc:'교실 친구들에게 개념 가르치기'},
+ tower:{name:'무한의 탑',ck:'tower',desc:'한 층씩 오르는 문항 세계'},
+ adventure:{name:'아바타 모험 · 슬롯 예약',ck:'adventure',desc:'내일 안개바람 이식 예정 · 추후 펫 모험 자리'},
+ avatarOur:{name:'아바타 룸 · 우리 반 마을',ck:'our',desc:'우리 반 마을 운영 · 재화 · 계절'}
+};
+var CT_PURPOSE={lesson:'이번 단원 수업',review:'누적 복습',final:'학기말 총괄 평가',free:'자유 탐험'};
+var CT_SEASON={auto:'자동 (서울 기준)',spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
+var CT_TOD={auto:'자동 (서울 기준)',day:'낮',dusk:'해질녘',night:'밤'};
+var CT_DIFF={basic:'기초',standard:'표준',advanced:'심화'};
+var CT_FIELD_LABEL={grade:'학년',semester:'학기',subject:'과목',unitFrom:'단원 시작',unitTo:'단원 끝',unit:'단원 고정',gateFrom:'관문 시작',gateTo:'관문 끝',dailyCap:'하루 훈련 상한',xpRate:'XP 기본값',floorCap:'층수 상한',reviewRule:'오답 복습 규칙',constellationMax:'성좌 오픈 범위',dailyEntries:'일일 입장 상한',treeGoal:'황금 나무 목표',treeBonus:'황금 나무 보너스',expandPrice:'방 확장권 가격'};
+function ctSeasonLabel(v){return CT_SEASON[v]||CT_SEASON.auto}
+function ctTimeLabel(v){return CT_TOD[v]||CT_TOD.auto}
+function ctMode(k){var m=state.controlTower.modules[k];return m&&m.mode==='override'?'override':'inherit'}
+function ctCfg(k){return state.controlTower.modules[k].cfg}
+function ctEnabled(k){return state.modes.content[CT_META[k].ck]!==false}
+function ctUnitList(subject,grade){return unitOptions(subject,String(grade))}
+function ctIdx(list,name){var i=list.indexOf(name);return i<0?0:i}
+function ctRangeText(from,to,total){
+ if(from<=0&&to>=total-1)return '전 단원';
+ if(from===to)return (from+1)+'단원';
+ return (from+1)+'~'+(to+1)+'단원';
+}
+function ctGlobalScope(g,subject){
+ var list=ctUnitList(subject,g.grade),cur=(g.units||{})[subject]||list[0],ci=ctIdx(list,cur);
+ var pol=g.scopePolicy||'current_to';
+ if(pol==='only_current')return {from:ci,to:ci,ci:ci,list:list,policy:pol};
+ if(pol==='all')return {from:0,to:list.length-1,ci:ci,list:list,policy:pol};
+ return {from:0,to:ci,ci:ci,list:list,policy:pol};
+}
+function ctGlobalLabel(g){
+ var sc=ctGlobalScope(g,'math');
+ var u=sc.policy==='all'?'전 단원':((sc.ci+1)+'단원'+(sc.policy==='current_to'?'까지':''));
+ return g.grade+'학년 · '+g.semester+'학기 · '+u;
+}
+function ctInheritSummary(key){
+ var g=state.controlTower.global,off=ctEnabled(key)?'':' · 꺼짐';
+ if(key==='avatarOur')return '일괄 기본값 · 확장권 300 · 도장 ON · 계절 '+ctSeasonLabel(state.economy.season)+off;
+ var sc=ctGlobalScope(g,'math');
+ return g.grade+'-'+g.semester+' · 수학 '+ctRangeText(sc.from,sc.to,sc.list.length)+(sc.policy==='current_to'&&sc.from!==sc.to?'까지':'')+off;
+}
+function ctOverrideSummary(key){
+ var c=ctCfg(key),off=ctEnabled(key)?'':' · 꺼짐';
+ if(key==='avatarOur')return '개별 운영 · 확장권 '+c.expandPrice+' · '+(c.visitStamp?'도장 ON':'도장 OFF')+' · 목표 '+c.treeGoal+off;
+ var list=ctUnitList(c.subject,c.grade),a=ctIdx(list,c.unitFrom||c.unit),b=ctIdx(list,c.unitTo||c.unitFrom||c.unit);if(b<a)b=a;
+ var range=ctRangeText(a,b,list.length);
+ if(key==='littleTeacher'){
+  var li=ctIdx(list,c.unit);
+  return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+(li+1)+'단원 · '+CT_PURPOSE[c.purpose]+' · '+(CT_DIFF[c.difficulty]||'표준')+off;
+ }
+ if(key==='tower')return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+range+' · '+CT_PURPOSE[c.purpose]+' · '+c.floorCap+'층'+off;
+ if(key==='adventure')return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+range+' · 제'+c.constellationMax+'성좌'+off;
+ return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+range+' · '+CT_PURPOSE[c.purpose]+off;
+}
+function ctSummary(key){return ctMode(key)==='inherit'?ctInheritSummary(key):ctOverrideSummary(key)}
+function ctEffective(key){
+ var g=state.controlTower.global,m=state.controlTower.modules[key],c=m.cfg,mode=ctMode(key);
+ var out={module:key,name:CT_META[key].name,mode:mode,inherited:mode==='inherit',enabled:ctEnabled(key)};
+ if(mode==='inherit'){
+  var sc=ctGlobalScope(g,'math');
+  out.grade=String(g.grade);out.semester=String(g.semester);out.subject='math';out.publisher=(g.publishers||{}).math||'';
+  out.unitFrom=sc.list[sc.from];out.unitTo=sc.list[sc.to];out.fromIndex=sc.from+1;out.toIndex=sc.to+1;out.unitCount=sc.list.length;out.scopePolicy=g.scopePolicy||'current_to';out.purpose='global';
+  out.unit=sc.list[sc.ci];
+ }else{
+  out.grade=String(c.grade);out.semester=String(c.semester);out.subject=c.subject;out.publisher=(g.publishers||{})[c.subject]||'';
+  var list=ctUnitList(c.subject,c.grade),a=ctIdx(list,c.unitFrom||c.unit),b=ctIdx(list,c.unitTo||c.unitFrom||c.unit);if(b<a)b=a;
+  out.unitFrom=list[a];out.unitTo=list[b];out.fromIndex=a+1;out.toIndex=b+1;out.unitCount=list.length;out.purpose=c.purpose||'lesson';out.unit=c.unit||list[a];
+ }
+ if(key==='learningMap'){
+  out.gateFrom=mode==='inherit'?1:+c.gateFrom;out.gateTo=mode==='inherit'?8:+c.gateTo;out.dailyCap=mode==='inherit'?20:+c.dailyCap;out.xpRate=mode==='inherit'?'1':String(c.xpRate);out.retry=mode==='inherit'?true:!!c.retry;
+ }
+ if(key==='littleTeacher'){
+  out.hintAllowed=mode==='inherit'?true:!!c.hintAllowed;out.voiceAllowed=mode==='inherit'?true:!!c.voiceAllowed;out.difficulty=mode==='inherit'?'standard':c.difficulty;
+ }
+ if(key==='tower'){out.floorCap=mode==='inherit'?300:+c.floorCap;out.reviewRule=mode==='inherit'?'same_floor_daily':c.reviewRule}
+ if(key==='adventure'){out.constellationMax=mode==='inherit'?8:+c.constellationMax;out.dailyEntries=mode==='inherit'?3:+c.dailyEntries}
+ if(key==='avatarOur'){
+  var e=state.economy;
+  out.expandPrice=mode==='inherit'?300:+c.expandPrice;out.shopSeasonal=mode==='inherit'?true:!!c.shopSeasonal;out.visitStamp=mode==='inherit'?true:!!c.visitStamp;out.treeGoal=mode==='inherit'?500:+c.treeGoal;out.treeBonus=mode==='inherit'?1:+c.treeBonus;
+  out.season=e.season||'auto';out.timeOfDay=e.timeOfDay||'auto';out.treeAuto=e.treeAuto!==false;out.treePaused=!!e.treePaused;out.starCap=e.starCap===4?4:3;
+ }
+ return out;
+}
+function ctEffectiveAll(){var o={};CT_ORDER.forEach(function(k){o[k]=ctEffective(k)});return o}
+function ctDraft(){return ui.ctGlobal||state.controlTower.global}
+function ctDraftDirty(){return !!ui.ctGlobal&&JSON.stringify(ui.ctGlobal)!==JSON.stringify(state.controlTower.global)}
+function ctEnsureDraft(){if(!ui.ctGlobal)ui.ctGlobal=clone(state.controlTower.global);return ui.ctGlobal}
+function ctSelOpts(list,cur,fmt){return list.map(function(x){var v=String(x),lab=fmt?fmt(x):x;return '<option value="'+esc(v)+'"'+(String(cur)===v?' selected':'')+'>'+esc(lab)+'</option>'}).join('')}
+function ctGradeOpts(cur){return ctSelOpts(['1','2','3','4','5','6'],String(cur),function(x){return x+'학년'})}
+function ctSemOpts(cur){return ctSelOpts(['1','2'],String(cur),function(x){return x+'학기'})}
+function ctSubjOpts(cur){return ctSelOpts(['math','english','science','social'],cur,function(x){return subjLabel(x)})}
+function ctUnitOpts(subject,grade,cur){return ctSelOpts(ctUnitList(subject,grade),cur)}
+
+function ctSeedOverride(key){
+ var g=state.controlTower.global,c=ctCfg(key);
+ if(key==='avatarOur'){if(!c.expandPrice)c.expandPrice=300;if(c.shopSeasonal==null)c.shopSeasonal=true;if(c.visitStamp==null)c.visitStamp=true;if(!c.treeGoal)c.treeGoal=500;if(c.treeBonus==null)c.treeBonus=1;return}
+ var subj='math',list=ctUnitList(subj,g.grade),sc=ctGlobalScope(g,subj);
+ c.grade=String(g.grade);c.semester=String(g.semester);c.subject=subj;
+ if(key==='littleTeacher'){c.unit=sc.list[sc.ci];c.purpose='lesson';c.hintAllowed=true;c.voiceAllowed=true;if(!c.difficulty)c.difficulty='standard'}
+ else{c.unitFrom=sc.list[sc.from];c.unitTo=sc.list[sc.to];c.purpose=(key==='tower'?'review':(key==='adventure'?'free':'lesson'))}
+}
+function ctApplyPreset(key,p){
+ var g=state.controlTower.global,c=ctCfg(key);
+ var subj=c.subject||'math',grade=String(c.grade||g.grade);
+ var list=ctUnitList(subj,grade);
+ var curUnit=(grade===String(g.grade)&&subj==='math')?((g.units||{})[subj]||list[0]):(c.unit||c.unitTo||c.unitFrom||list[0]);
+ var ci=ctIdx(list,curUnit);
+ var from=0,to=list.length-1;
+ if(p==='lesson'){from=ci;to=ci}
+ else if(p==='review'){from=0;to=ci}
+ c.purpose=p;
+ if(key==='littleTeacher'){c.unit=list[ci]}
+ else{c.unitFrom=list[from];c.unitTo=list[to]}
+ if(key==='learningMap'){c.gateFrom=1;c.gateTo=Math.max(1,Math.min(8,to+1));c.dailyCap=(p==='final'?40:(p==='review'?30:20));c.xpRate='1';c.retry=true}
+ if(key==='littleTeacher'){c.hintAllowed=(p!=='final');c.voiceAllowed=true;c.difficulty=(p==='final'?'advanced':'standard')}
+ if(key==='tower'){c.floorCap=(p==='final'?300:(p==='review'?150:(p==='lesson'?50:300)));c.reviewRule=(p==='free'?'off':'same_floor_daily')}
+ if(key==='adventure'){c.constellationMax=(p==='final'?8:Math.max(1,Math.min(8,to+1)));c.dailyEntries=(p==='final'?5:3)}
+}
+var ctBlurring=false;
+function ctBlurActive(){
+ if(ctBlurring)return false;
+ ctBlurring=true;
+ try{if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body)document.activeElement.blur()}catch(e){}
+ setTimeout(function(){ctBlurring=false},0);
+ return true;
+}
+function ctSetField(mod,f,val){
+ var m=state.controlTower.modules[mod],c=m.cfg,name=CT_META[mod].name;
+ if(f==='grade'||f==='semester'||f==='subject'||f==='unit'||f==='unitFrom'||f==='unitTo'||f==='reviewRule'||f==='difficulty'||f==='xpRate'){
+  applyChange('콘텐츠 제어 · '+name+' '+(CT_FIELD_LABEL[f]||f),name,function(){
+   c[f]=val;
+   if(f==='subject'||f==='grade'){
+    var list=ctUnitList(c.subject,c.grade);
+    if(c.unitFrom&&list.indexOf(c.unitFrom)<0)c.unitFrom=list[0];
+    if(c.unitTo&&list.indexOf(c.unitTo)<0)c.unitTo=(c.unitFrom&&list.indexOf(c.unitFrom)>=0)?c.unitFrom:list[list.length-1];
+    if(c.unit&&list.indexOf(c.unit)<0)c.unit=list[0];
+   }
+   if(f==='unitFrom'){var l2=ctUnitList(c.subject,c.grade);if(c.unitTo&&ctIdx(l2,c.unitTo)<ctIdx(l2,c.unitFrom))c.unitTo=c.unitFrom}
+   m.customized=true;
+  });
+  return;
+ }
+ var bounds={dailyCap:[1,100],gateFrom:[1,8],gateTo:[1,8],floorCap:[10,300],constellationMax:[1,8],dailyEntries:[1,10],treeGoal:[100,2000],treeBonus:[0,5]};
+ if(bounds[f]){
+  var n=parseInt(val,10),b=bounds[f];
+  if(isNaN(n))return;
+  n=Math.max(b[0],Math.min(b[1],n));
+  applyChange('콘텐츠 제어 · '+name+' '+(CT_FIELD_LABEL[f]||f),name+' · '+n,function(){c[f]=n;m.customized=true});
+  return;
+ }
+}
+function ctFieldsLearningMap(c){
+ var gates=[1,2,3,4,5,6,7,8];
+ return '<div class="ct-fields">'+
+  '<label class="field"><span>학년</span><select class="in" data-ctf="learningMap:grade" aria-label="배움 지도 학년">'+ctGradeOpts(c.grade)+'</select></label>'+
+  '<label class="field"><span>학기</span><select class="in" data-ctf="learningMap:semester" aria-label="배움 지도 학기">'+ctSemOpts(c.semester)+'</select></label>'+
+  '<label class="field"><span>과목</span><select class="in" data-ctf="learningMap:subject" aria-label="배움 지도 과목">'+ctSubjOpts(c.subject)+'</select></label>'+
+  '<div class="field f-span2"><span>단원 범위</span><div class="ct-range"><select class="in" data-ctf="learningMap:unitFrom" aria-label="배움 지도 시작 단원">'+ctUnitOpts(c.subject,c.grade,c.unitFrom)+'</select><i>~</i><select class="in" data-ctf="learningMap:unitTo" aria-label="배움 지도 끝 단원">'+ctUnitOpts(c.subject,c.grade,c.unitTo)+'</select></div></div>'+
+  '<div class="field"><span>오픈 관문 범위 <span class="unit-tag">1~8</span></span><div class="ct-range"><select class="in" data-ctf="learningMap:gateFrom" aria-label="오픈 관문 시작">'+ctSelOpts(gates,c.gateFrom,function(x){return x+'관문'})+'</select><i>~</i><select class="in" data-ctf="learningMap:gateTo" aria-label="오픈 관문 끝">'+ctSelOpts(gates,c.gateTo,function(x){return x+'관문'})+'</select></div></div>'+
+  '<label class="field"><span>하루 훈련 상한 <span class="unit-tag">1~100</span></span><input class="in" type="number" min="1" max="100" data-ctf="learningMap:dailyCap" value="'+esc(c.dailyCap)+'" aria-label="하루 훈련 상한"></label>'+
+  '<label class="field"><span>XP 기본값</span><select class="in" data-ctf="learningMap:xpRate" aria-label="XP 기본값">'+ctSelOpts(['1','1.5','2'],String(c.xpRate),function(x){return x==='1'?'기본 1배':x+'배'})+'</select></label>'+
+  '<div class="field"><span>재도전 기본값</span><div class="ct-swrow"><b>'+(c.retry?'재도전 허용':'재도전 없음')+'</b><button type="button" class="sw" role="switch" aria-checked="'+(c.retry?'true':'false')+'" data-act="ct-flag" data-mod="learningMap" data-f="retry" aria-label="재도전 기본값"></button></div></div>'+
+ '</div>';
+}
+function ctFieldsLittleTeacher(c){
+ return '<div class="ct-fields">'+
+  '<label class="field"><span>학년</span><select class="in" data-ctf="littleTeacher:grade" aria-label="꼬마 선생님 학년">'+ctGradeOpts(c.grade)+'</select></label>'+
+  '<label class="field"><span>학기</span><select class="in" data-ctf="littleTeacher:semester" aria-label="꼬마 선생님 학기">'+ctSemOpts(c.semester)+'</select></label>'+
+  '<label class="field"><span>과목</span><select class="in" data-ctf="littleTeacher:subject" aria-label="꼬마 선생님 과목">'+ctSubjOpts(c.subject)+'</select></label>'+
+  '<label class="field"><span>단원 고정</span><select class="in" data-ctf="littleTeacher:unit" aria-label="꼬마 선생님 단원">'+ctUnitOpts(c.subject,c.grade,c.unit)+'</select></label>'+
+  '<div class="field"><span>힌트 허용</span><div class="ct-swrow"><b>'+(c.hintAllowed?'허용':'숨김')+'</b><button type="button" class="sw" role="switch" aria-checked="'+(c.hintAllowed?'true':'false')+'" data-act="ct-flag" data-mod="littleTeacher" data-f="hintAllowed" aria-label="힌트 허용"></button></div></div>'+
+  '<div class="field"><span>음성/읽어주기 허용</span><div class="ct-swrow"><b>'+(c.voiceAllowed?'허용':'숨김')+'</b><button type="button" class="sw" role="switch" aria-checked="'+(c.voiceAllowed?'true':'false')+'" data-act="ct-flag" data-mod="littleTeacher" data-f="voiceAllowed" aria-label="음성 읽어주기 허용"></button></div></div>'+
+  '<div class="field f-span2"><span>난이도</span><div class="seg" role="group" aria-label="난이도">'+['basic','standard','advanced'].map(function(d){return '<button type="button" data-act="ct-seg" data-mod="littleTeacher" data-f="difficulty" data-v="'+d+'" aria-pressed="'+(c.difficulty===d)+'">'+CT_DIFF[d]+'</button>'}).join('')+'</div></div>'+
+ '</div>';
+}
+function ctFieldsTower(c){
+ return '<div class="ct-fields">'+
+  '<label class="field"><span>기본 과목</span><select class="in" data-ctf="tower:subject" aria-label="무한의 탑 과목">'+ctSubjOpts(c.subject)+'</select></label>'+
+  '<label class="field"><span>학년</span><select class="in" data-ctf="tower:grade" aria-label="무한의 탑 학년">'+ctGradeOpts(c.grade)+'</select></label>'+
+  '<div class="field f-span2"><span>단원 범위</span><div class="ct-range"><select class="in" data-ctf="tower:unitFrom" aria-label="무한의 탑 시작 단원">'+ctUnitOpts(c.subject,c.grade,c.unitFrom)+'</select><i>~</i><select class="in" data-ctf="tower:unitTo" aria-label="무한의 탑 끝 단원">'+ctUnitOpts(c.subject,c.grade,c.unitTo)+'</select></div></div>'+
+  '<label class="field"><span>허용 층수 상한 <span class="unit-tag">10~300층</span></span><input class="in" type="number" min="10" max="300" data-ctf="tower:floorCap" value="'+esc(c.floorCap)+'" aria-label="허용 층수 상한"></label>'+
+  '<label class="field f-span2"><span>같은 층 오답 복습 규칙</span><select class="in" data-ctf="tower:reviewRule" aria-label="같은 층 오답 복습 규칙">'+ctSelOpts(['same_floor_daily','always','off'],c.reviewRule,function(x){return x==='same_floor_daily'?'같은 층 하루 1회 재도전':x==='always'?'오답 즉시 재도전':'복습 안 함'})+'</select></label>'+
+ '</div>';
+}
+function ctFieldsAdventure(c){
+ return '<div class="ct-fields">'+
+  '<label class="field"><span>출제 과목</span><select class="in" data-ctf="adventure:subject" aria-label="아바타 모험 과목">'+ctSubjOpts(c.subject)+'</select></label>'+
+  '<label class="field"><span>학년</span><select class="in" data-ctf="adventure:grade" aria-label="아바타 모험 학년">'+ctGradeOpts(c.grade)+'</select></label>'+
+  '<div class="field f-span2"><span>단원 범위(연동)</span><div class="ct-range"><select class="in" data-ctf="adventure:unitFrom" aria-label="아바타 모험 시작 단원">'+ctUnitOpts(c.subject,c.grade,c.unitFrom)+'</select><i>~</i><select class="in" data-ctf="adventure:unitTo" aria-label="아바타 모험 끝 단원">'+ctUnitOpts(c.subject,c.grade,c.unitTo)+'</select></div></div>'+
+  '<label class="field"><span>성좌/테마 오픈 범위</span><select class="in" data-ctf="adventure:constellationMax" aria-label="성좌 테마 오픈 범위">'+ctSelOpts([1,2,3,4,5,6,7,8],c.constellationMax,function(x){return '1~'+x+'성좌'})+'</select></label>'+
+  '<label class="field"><span>일일 입장 횟수 상한 <span class="unit-tag">1~10</span></span><input class="in" type="number" min="1" max="10" data-ctf="adventure:dailyEntries" value="'+esc(c.dailyEntries)+'" aria-label="일일 입장 횟수 상한"></label>'+
+ '</div>';
+}
+function ctFieldsAvatarOur(c){
+ var e=state.economy;
+ return '<div class="ct-fields">'+
+  '<div class="field f-span2"><span>방 확장권 가격</span><div class="seg" role="group" aria-label="방 확장권 가격"><button type="button" data-act="ct-seg" data-mod="avatarOur" data-f="expandPrice" data-v="300" aria-pressed="'+(+c.expandPrice!==255)+'">300 기본</button><button type="button" data-act="ct-seg" data-mod="avatarOur" data-f="expandPrice" data-v="255" aria-pressed="'+(+c.expandPrice===255)+'">255 특전</button></div></div>'+
+  '<div class="field"><span>상점 시즌·특수 품목 노출</span><div class="ct-swrow"><b>'+(c.shopSeasonal?'노출':'숨김')+'</b><button type="button" class="sw" role="switch" aria-checked="'+(c.shopSeasonal?'true':'false')+'" data-act="ct-flag" data-mod="avatarOur" data-f="shopSeasonal" aria-label="상점 시즌 특수 품목 노출"></button></div></div>'+
+  '<div class="field"><span>방문 도장</span><div class="ct-swrow"><b>'+(c.visitStamp?'ON':'OFF')+'</b><button type="button" class="sw" role="switch" aria-checked="'+(c.visitStamp?'true':'false')+'" data-act="ct-flag" data-mod="avatarOur" data-f="visitStamp" aria-label="방문 도장 켬 끔"></button></div></div>'+
+  '<label class="field"><span>황금 나무 협동 목표 <span class="unit-tag">100~2000</span></span><input class="in" type="number" min="100" max="2000" step="10" data-ctf="avatarOur:treeGoal" value="'+esc(c.treeGoal)+'" aria-label="황금 나무 협동 목표"></label>'+
+  '<label class="field"><span>황금 나무 보너스 <span class="unit-tag">조각</span></span><input class="in" type="number" min="0" max="5" data-ctf="avatarOur:treeBonus" value="'+esc(c.treeBonus)+'" aria-label="황금 나무 보너스"></label>'+
+  '<label class="field"><span>반 계절 <span class="unit-tag">반 설정 공용 키</span></span><select class="in" data-cte="season" aria-label="반 계절">'+ctSelOpts(['auto','spring','summer','autumn','winter'],e.season,function(x){return CT_SEASON[x]})+'</select></label>'+
+  '<label class="field"><span>시간대 <span class="unit-tag">반 설정 공용 키</span></span><select class="in" data-cte="timeOfDay" aria-label="시간대">'+ctSelOpts(['auto','day','dusk','night'],e.timeOfDay||'auto',function(x){return CT_TOD[x]})+'</select></label>'+
+  '<div class="field"><span>황금 나무 자동 적립</span><div class="ct-swrow"><b>'+(e.treeAuto!==false?'자동 적립':'수동 지급')+'</b><button type="button" class="sw" role="switch" aria-checked="'+(e.treeAuto!==false?'true':'false')+'" data-act="ct-econsw" data-f="treeAuto" aria-label="황금 나무 자동 적립"></button></div></div>'+
+  '<div class="field"><span>오늘 자동 적립 일시정지</span><div class="ct-swrow"><b>'+(e.treePaused?'오늘 쉼':'정상')+'</b><button type="button" class="sw" role="switch" aria-checked="'+(e.treePaused?'true':'false')+'" data-act="ct-econsw" data-f="treePaused" aria-label="오늘 자동 적립 일시정지"></button></div></div>'+
+  '<div class="field"><span>일일 별 상한</span><div class="seg" role="group" aria-label="일일 별 상한"><button type="button" data-act="ct-star" data-n="3" aria-pressed="'+(e.starCap!==4)+'">3별</button><button type="button" data-act="ct-star" data-n="4" aria-pressed="'+(e.starCap===4)+'">4별</button></div></div>'+
+ '</div>';
+}
+function ctFieldsHTML(key){
+ var c=ctCfg(key);
+ if(key==='learningMap')return ctFieldsLearningMap(c);
+ if(key==='littleTeacher')return ctFieldsLittleTeacher(c);
+ if(key==='tower')return ctFieldsTower(c);
+ if(key==='adventure')return ctFieldsAdventure(c);
+ return ctFieldsAvatarOur(c);
+}
+function ctEffectiveChips(key){
+ var cf=ctEffective(key),ch=[];
+ if(key==='avatarOur'){
+  ch.push('확장권 '+cf.expandPrice);ch.push('도장 '+(cf.visitStamp?'ON':'OFF'));ch.push('황금 나무 '+cf.treeGoal+' · 보너스 '+cf.treeBonus);ch.push('계절 '+ctSeasonLabel(cf.season));ch.push('시간대 '+ctTimeLabel(cf.timeOfDay));
+ }else{
+  ch.push(cf.grade+'-'+cf.semester);ch.push(subjLabel(cf.subject)+' '+ctRangeText(cf.fromIndex-1,cf.toIndex-1,cf.unitCount));
+  if(key==='learningMap'){ch.push('관문 '+cf.gateFrom+'~'+cf.gateTo);ch.push('하루 훈련 '+cf.dailyCap+'문제');ch.push('XP '+cf.xpRate+'배');ch.push(cf.retry?'재도전 허용':'재도전 없음')}
+  if(key==='littleTeacher'){ch.push('힌트 '+(cf.hintAllowed?'허용':'숨김'));ch.push('음성/읽어주기 '+(cf.voiceAllowed?'허용':'숨김'));ch.push('난이도 '+(CT_DIFF[cf.difficulty]||'표준'))}
+  if(key==='tower'){ch.push('층수 상한 '+cf.floorCap+'층');ch.push(cf.reviewRule==='same_floor_daily'?'같은 층 하루 1회 재도전':cf.reviewRule==='always'?'즉시 재도전':'복습 안 함')}
+  if(key==='adventure'){ch.push('1~'+cf.constellationMax+'성좌');ch.push('일일 입장 '+cf.dailyEntries+'회')}
+ }
+ return ch.map(function(x){return '<span class="chip chip--dim">'+esc(x)+'</span>'}).join('');
+}
+function ctBodyHTML(key){
+ var meta=CT_META[key],m=state.controlTower.modules[key],mode=ctMode(key),c=m.cfg;
+ var seg='<div class="seg" role="group" aria-label="'+esc(meta.name)+' 적용 방식">'+
+  '<button type="button" data-act="ct-mode" data-mod="'+key+'" data-v="inherit" aria-pressed="'+(mode==='inherit')+'">일괄 따름</button>'+
+  '<button type="button" data-act="ct-mode" data-mod="'+key+'" data-v="override" aria-pressed="'+(mode==='override')+'">개별 설정</button></div>';
+ var reset=mode==='override'?'<button type="button" class="btn btn--sm btn--ghost ct-reset" data-act="ct-reset" data-mod="'+key+'">일괄로 되돌리기</button>':'';
+ var head='<div class="ct-moderow"><span class="ct-modelead">적용 방식</span>'+seg+reset+'</div>';
+ var extra='';
+ if(key==='adventure')extra='<p class="ct-note"><b>내일 안개바람 이식 예정</b> · 지금은 슬롯 예약만 해 둬요. 추후 <b>펫 모험</b> 확장 자리가 이 카드 안에 그대로 이어져요.</p>';
+ if(mode==='inherit'){
+  var hint= key==='avatarOur'
+   ? '기본 운영값(확장권 300 · 도장 ON · 황금 나무 500 · 보너스 1조각)을 쓰고 있어요. 가격·도장·계절을 바꾸려면 <b>개별 설정</b>을 누르세요.'
+   : '지금은 <b>우리 반 일괄 기준('+esc(ctGlobalLabel(state.controlTower.global))+')</b>을 따릅니다. 이 콘텐츠만 따로 정하려면 <b>개별 설정</b>을 누르세요.';
+  return head+'<div class="ct-inherit"><p class="hint">'+hint+'</p><div class="chips">'+ctEffectiveChips(key)+'</div></div>'+extra;
+ }
+ var pre='';
+ if(key!=='avatarOur'){
+  pre='<div class="ct-presets"><span class="ct-prelead">용도 프리셋</span><div class="chips">'+
+   Object.keys(CT_PURPOSE).map(function(p){return '<button type="button" class="chip '+(c.purpose===p?'chip--gold':'chip--btn')+'" data-act="ct-preset" data-mod="'+key+'" data-p="'+p+'" aria-pressed="'+(c.purpose===p)+'">'+esc(CT_PURPOSE[p])+'</button>'}).join('')+
+   '</div></div>';
+ }
+ return head+pre+ctFieldsHTML(key)+extra;
+}
+function ctCardHTML(key){
+ var meta=CT_META[key],mode=ctMode(key),open=!!ui.ctOpen[key],en=ctEnabled(key);
+ var badge=mode==='inherit'?'<span class="chip chip--ok ct-badge">일괄 따름</span>':'<span class="chip chip--gold ct-badge">개별 설정</span>';
+ return '<article class="card ct-mod'+(open?' is-open':'')+'" data-mod="'+key+'" data-mode="'+mode+'" data-enabled="'+(en?'1':'0')+'">'+
+  '<div class="ct-head">'+
+   '<button type="button" class="ct-toggle" data-act="ct-toggle" data-mod="'+key+'" aria-expanded="'+(open?'true':'false')+'">'+
+    '<span class="ct-chev" aria-hidden="true">▸</span>'+
+    '<span class="ct-title"><b>'+esc(meta.name)+'</b><small>'+esc(ctSummary(key))+'</small></span>'+
+   '</button>'+badge+
+   '<button type="button" class="sw" role="switch" aria-checked="'+(en?'true':'false')+'" data-act="ct-enabled" data-mod="'+key+'" aria-label="'+esc(meta.name)+' 켬/끔"></button>'+
+  '</div>'+
+  '<div class="ct-body"'+(open?'':' hidden')+'>'+ctBodyHTML(key)+'</div>'+
+ '</article>';
+}
+function renderControl(){
+ var g=ctDraft(),dirty=ctDraftDirty();
+ var gradeOpts=[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'"'+(+g.grade===n?' selected':'')+'>'+n+'학년</option>'}).join('');
+ var semOpts=[1,2].map(function(n){return '<option value="'+n+'"'+(+g.semester===n?' selected':'')+'>'+n+'학기</option>'}).join('');
+ var pols=[['current_to','현재 단원까지 열기'],['only_current','이번 단원만'],['all','전 단원 자유']];
+ var polHtml='<div class="seg" role="group" aria-label="출제 범위 정책">'+pols.map(function(p){return '<button type="button" data-act="ct-policy" data-v="'+p[0]+'" aria-pressed="'+((g.scopePolicy||'current_to')===p[0])+'">'+esc(p[1])+'</button>'}).join('')+'</div>';
+ var subjRows=SUBJECTS.map(function(s){
+  var units=ctUnitList(s.id,g.grade),cur=(g.units||{})[s.id];if(units.indexOf(cur)<0)cur=units[0];
+  var pub=(g.publishers||{})[s.id]||PUBLISHERS[0];
+  return '<div class="ct-subj"><span class="ct-subj-name">'+esc(s.label)+'</span>'+
+   '<label class="field"><span>출판사</span><select class="in" data-ctg="pub:'+s.id+'" aria-label="'+esc(s.label)+' 출판사">'+ctSelOpts(PUBLISHERS,pub)+'</select></label>'+
+   '<label class="field"><span>현재 진도 단원</span><select class="in" data-ctg="unit:'+s.id+'" aria-label="'+esc(s.label)+' 현재 진도 단원">'+ctSelOpts(units,cur)+'</select></label></div>';
+ }).join('');
+ var inherits=CT_ORDER.filter(function(k){return ctMode(k)==='inherit'}).length,overrides=CT_ORDER.length-inherits;
+ var cards=CT_ORDER.map(ctCardHTML).join('');
+ return '<div class="ct-wrap">'+
+  '<div class="t-hello"><span class="d">콘텐츠 제어 · 10초 동선</span><span class="t">일괄 기준 한 번 → 콘텐츠별로 필요한 것만 개별 설정</span></div>'+
+  '<section class="card ct-global" id="ctGlobalCard">'+
+   '<h2>우리 반 일괄 기준 <span class="chip chip--gold" id="ctGlobalNow">'+esc(ctGlobalLabel(state.controlTower.global))+'</span></h2>'+
+   '<p class="sub">학년·학기·과목별 진도 단원을 한 번에 정하면 <b>일괄 따름</b> 콘텐츠가 모두 이 기준을 따라요.</p>'+
+   '<div class="ct-gbase">'+
+    '<label class="field"><span>학년</span><select class="in" data-ctg="grade" aria-label="일괄 학년">'+gradeOpts+'</select></label>'+
+    '<label class="field"><span>학기</span><select class="in" data-ctg="semester" aria-label="일괄 학기">'+semOpts+'</select></label>'+
+    '<div class="field ct-policy"><span>출제 범위 정책</span>'+polHtml+'</div>'+
+   '</div>'+
+   '<div class="ct-subj-grid">'+subjRows+'</div>'+
+   '<p class="ct-impact'+(dirty?' is-dirty':'')+'" id="ctImpact">'+(dirty?'<b>미리보기(아직 적용 전)</b> · ':'')+'일괄 따름 중인 <b>'+inherits+'개</b> 콘텐츠가 <b>'+esc(ctGlobalLabel(g))+'</b> 기준으로 바뀝니다. 개별 설정 중인 <b>'+overrides+'개</b>는 유지됩니다.</p>'+
+   '<div class="formrow"><span class="hint">'+(dirty?'[일괄 기준 적용]을 눌러야 저장돼요.':'바꾸면 여기 미리보기가 먼저 갱신돼요.')+'</span><button type="button" class="btn btn--gold" id="ctApplyBtn" data-act="ct-apply"'+(dirty?'':' disabled')+'>일괄 기준 적용</button></div>'+
+  '</section>'+
+  '<div class="ct-list" id="ctList">'+cards+'</div>'+
+ '</div>';
+}
+function ctEconSummaryHTML(){
+ var e=state.economy,today=kstDateStr(),bonusUsed=e.treeBonusDate===today;
+ var stamps=(e.stamps||[]).map(function(st){
+  return '<div class="stamp"><b>'+esc(st.by)+'</b><span>'+esc(st.text)+'</span><small>'+esc(fmtDateTime(st.at))+'</small><button type="button" class="btn btn--sm btn--danger" data-act="stamp-del" data-id="'+esc(st.id)+'">삭제</button></div>';
+ }).join('');
+ return '<details class="sec" data-sec="economy"'+(ui.secOpen.economy?' open':'')+'><summary>우리 탭 · 재화 요약 <span class="hint">계절 '+esc(ctSeasonLabel(e.season))+' · 별 상한 '+(e.starCap===4?4:3)+'별 · 황금 나무 '+(e.treeAuto!==false?'자동':'수동')+'</span></summary><div class="sec-body">'+
+  '<div class="chips" style="margin:4px 0 10px">'+
+   '<span class="chip chip--dim">반 계절 · '+esc(ctSeasonLabel(e.season))+'</span>'+
+   '<span class="chip chip--dim">시간대 · '+esc(ctTimeLabel(e.timeOfDay||'auto'))+'</span>'+
+   '<span class="chip chip--dim">별 상한 · '+(e.starCap===4?4:3)+'별</span>'+
+   '<span class="chip chip--dim">황금 나무 자동 적립 · '+(e.treeAuto!==false?'ON':'OFF')+(e.treePaused?' (오늘 일시정지)':'')+'</span>'+
+   '<span class="chip chip--dim">방문 도장 · '+(e.stamps||[]).length+'개</span>'+
+  '</div>'+
+  '<div class="setrow"><div><b>세부 조정은 콘텐츠 제어에서</b><small>반 계절·시간대·황금 나무·확장권 가격·도장은 콘텐츠 제어 › 우리 반 마을과 같은 저장 키를 써요</small></div><div class="ctl"><button type="button" class="btn btn--sm btn--gold" data-act="goto-control" data-mod="avatarOur">콘텐츠 제어 › 우리 반 마을</button></div></div>'+
+  '<div class="setrow"><div><b>보너스 1조각 (하루 1회)</b><small>오늘 칭찬할 일이 있을 때 딱 한 번만 더해요</small></div><div class="ctl"><button type="button" class="btn btn--sm'+(bonusUsed?'':' btn--gold')+'" data-act="tree-bonus"'+(bonusUsed?' disabled':'')+'>'+(bonusUsed?'오늘 사용함 ✓':'보너스 1조각 주기')+'</button></div></div>'+
+  '<div class="setrow"><div><b>나눔 진열대 되돌리기</b><small>'+(e.stallRestoredAt?('마지막 되돌림 '+esc(fmtDateTime(e.stallRestoredAt))):'진열된 물건을 한 번에 주인에게 되돌려요')+'</small></div><div class="ctl"><button type="button" class="btn btn--sm" data-act="stall-restore">진열대 되돌리기</button></div></div>'+
+  '<div class="setrow" style="flex-direction:column;align-items:stretch"><div><b>부적절 도장 삭제</b><small>최근 방문 도장에서 부적절한 한 줄을 지워요</small></div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'+(stamps||'<span class="hint">최근 도장이 없어요.</span>')+'</div></div>'+
+ '</div></details>';
+}
+function assignFromGlobal(){
+ var g=state.controlTower.global,s='math';
+ var list=unitOptions(s,String(g.grade)),u=(g.units||{})[s];if(!u||list.indexOf(u)<0)u=list[0];
+ ui.assign.subject=s;
+ ui.assign.grade=String(Math.max(1,Math.min(6,+g.grade||5)));
+ ui.assign.publisher=(g.publishers||{})[s]||ui.assign.publisher;
+ ui.assign.unit=u;
+}
+function onCtAct(act,el,e){
+ var key=el.getAttribute('data-mod'),id=el.getAttribute('data-id');
+ switch(act){
+  case 'ct-toggle': if(!CT_META[key])break; ui.ctOpen[key]=!ui.ctOpen[key]; renderTab(); break;
+  case 'ct-enabled': {
+   if(!CT_META[key])break;
+   var ck=CT_META[key].ck,cur=state.modes.content[ck]!==false,nm=CT_META[key].name;
+   applyChange('콘텐츠 '+(cur?'OFF':'ON'),nm,function(){state.modes.content[ck]=!cur});
+   break;
+  }
+  case 'ct-mode': {
+   if(!CT_META[key])break;
+   var v=el.getAttribute('data-v'),m=state.controlTower.modules[key],name=CT_META[key].name;
+   if(ctMode(key)===v)break;
+   applyChange('콘텐츠 제어 · '+name+' '+(v==='override'?'개별 설정':'일괄 따름'),name,function(){
+    if(v==='override'){if(!m.customized){ctSeedOverride(key);m.customized=true}m.mode='override'}
+    else{m.mode='inherit'}
+   });
+   break;
+  }
+  case 'ct-reset': {
+   if(!CT_META[key])break;
+   var m2=state.controlTower.modules[key],name2=CT_META[key].name,d2=defaultControlTower().modules[key];
+   applyChange('콘텐츠 제어 · '+name2+' 일괄로 되돌리기',name2,function(){m2.mode='inherit';m2.cfg=clone(d2.cfg);m2.customized=false});
+   break;
+  }
+  case 'ct-preset': {
+   if(!CT_META[key])break;
+   var p=el.getAttribute('data-p'),m3=state.controlTower.modules[key],name3=CT_META[key].name;
+   applyChange('용도 프리셋 · '+CT_PURPOSE[p],name3+' · '+CT_PURPOSE[p],function(){m3.mode='override';ctApplyPreset(key,p);m3.customized=true});
+   break;
+  }
+  case 'ct-flag': {
+   if(!CT_META[key])break;
+   var f=el.getAttribute('data-f'),m4=state.controlTower.modules[key],name4=CT_META[key].name;
+   applyChange('콘텐츠 제어 · '+name4+' '+(CT_FIELD_LABEL[f]||f),name4+' · '+(m4.cfg[f]?'ON → OFF':'OFF → ON'),function(){m4.cfg[f]=!m4.cfg[f];m4.customized=true});
+   break;
+  }
+  case 'ct-seg': {
+   if(!CT_META[key])break;
+   var f2=el.getAttribute('data-f'),v2=el.getAttribute('data-v'),m5=state.controlTower.modules[key],name5=CT_META[key].name;
+   var nv=isNaN(+v2)?v2:+v2;
+   applyChange('콘텐츠 제어 · '+name5+' '+(CT_FIELD_LABEL[f2]||f2),name5+' · '+v2,function(){m5.cfg[f2]=nv;m5.customized=true});
+   break;
+  }
+  case 'ct-econsw': {
+   var f3=el.getAttribute('data-f');
+   if(f3==='treeAuto'){applyChange('황금 나무 자동 적립 '+(state.economy.treeAuto!==false?'OFF':'ON'),'',function(){state.economy.treeAuto=!(state.economy.treeAuto!==false)})}
+   else if(f3==='treePaused'){applyChange('자동 적립 일시정지 '+(state.economy.treePaused?'해제':'설정'),'',function(){state.economy.treePaused=!state.economy.treePaused})}
+   break;
+  }
+  case 'ct-star': {var sn=el.getAttribute('data-n');applyChange('일일 별 상한 '+sn+'별','',function(){state.economy.starCap=+sn});break}
+  case 'ct-policy': {var dd=ctEnsureDraft();dd.scopePolicy=el.getAttribute('data-v');renderTab();break}
+  case 'ct-apply': {
+   if(!ui.ctGlobal){toast('바꾼 일괄 기준이 없어요.');break}
+   var dg=clone(ui.ctGlobal);
+   applyChange('일괄 기준 적용',ctGlobalLabel(dg),function(){state.controlTower.global=dg;state.controlTower.updatedAt=nowIso();ui.ctGlobal=null;assignFromGlobal();});
+   break;
+  }
+  case 'goto-control': {
+   if(key&&key!=='__global'&&CT_META[key])ui.ctOpen[key]=true;
+   switchTab('control');
+   break;
+  }
+ }
+}
+/* ============ v1.1 · 콘텐츠 제어 끝 ============ */
+
 /* ============ 탭 · 렌더 ============ */
-var TAB_TITLE={today:'오늘',students:'학생 · 피드백',assign:'과제 출제',reports:'문제 신고함',settings:'반 설정 · 이력'};
+var TAB_TITLE={today:'오늘',control:'콘텐츠 제어',students:'학생 · 피드백',assign:'과제 출제',reports:'문제 신고함',settings:'반 설정 · 이력'};
 function switchTab(tab,silent){
  if(!TAB_TITLE[tab])tab='today';
  ui.tab=tab;
@@ -958,6 +1441,7 @@ function renderTab(){
  var pane=document.getElementById('tab-'+tab);
  if(pane){
   if(tab==='today')pane.innerHTML=renderToday();
+  else if(tab==='control')pane.innerHTML=renderControl();
   else if(tab==='students')pane.innerHTML=renderStudents();
   else if(tab==='assign')pane.innerHTML=renderAssign();
   else if(tab==='reports')pane.innerHTML=renderReports();
@@ -1064,6 +1548,7 @@ function onAct(act,el,e){
    applyChange('콘텐츠 '+(cur?'OFF':'ON'),nm,function(){state.modes.content[k]=!cur});
    break;
   }
+  case 'ct-toggle': case 'ct-enabled': case 'ct-mode': case 'ct-reset': case 'ct-preset': case 'ct-flag': case 'ct-seg': case 'ct-econsw': case 'ct-star': case 'ct-policy': case 'ct-apply': case 'goto-control': onCtAct(act,el,e); break;
   case 'toggle-row': {
    if(e&&e.target&&e.target.closest&&e.target.closest('input,select,textarea,button,a,label'))break;
    ui.openStudent=(ui.openStudent===id)?null:id;
@@ -1177,9 +1662,19 @@ document.addEventListener('change',function(e){
  if(t.matches('[data-af]')){
   var f=t.getAttribute('data-af');
   ui.assign[f]=(f==='qcount')?(Math.max(1,Math.min(50,parseInt(t.value||'10',10)||10))):t.value;
-  if(f==='subject'||f==='grade')assignUnitReset();
+  if(f==='subject'){var gg=state.controlTower.global,ll=unitOptions(ui.assign.subject,ui.assign.grade),gu=(gg.units||{})[ui.assign.subject];ui.assign.publisher=(gg.publishers||{})[ui.assign.subject]||ui.assign.publisher;ui.assign.unit=(gu&&ll.indexOf(gu)>=0)?gu:ll[0]}
+  else if(f==='grade'){var gg2=state.controlTower.global,ll2=unitOptions(ui.assign.subject,ui.assign.grade),gu2=(gg2.units||{})[ui.assign.subject];if(String(gg2.grade)===ui.assign.grade&&gu2&&ll2.indexOf(gu2)>=0)ui.assign.unit=gu2;else assignUnitReset()}
   renderTab();return;
  }
+ if(t.matches('[data-ctg]')||t.matches('[data-ctf]')||t.matches('[data-cte]')){if(!ctBlurActive())return}
+ if(t.matches('[data-ctg]')){var ck=t.getAttribute('data-ctg'),cv=t.value,dd=ctEnsureDraft();
+  if(ck==='grade'){dd.grade=+cv;SUBJECTS.forEach(function(s){var ll=ctUnitList(s.id,dd.grade);if(ll.indexOf(dd.units[s.id])<0)dd.units[s.id]=ll[0]})}
+  else if(ck==='semester'){dd.semester=+cv}
+  else if(ck.indexOf('pub:')===0){dd.publishers[ck.slice(4)]=cv}
+  else if(ck.indexOf('unit:')===0){dd.units[ck.slice(5)]=cv}
+  renderTab();return}
+ if(t.matches('[data-ctf]')){var qf=t.getAttribute('data-ctf').split(':');ctSetField(qf[0],qf[1],t.value);return}
+ if(t.matches('[data-cte]')){var efield=t.getAttribute('data-cte'),ev2=t.value;applyChange(efield==='season'?'반 계절':'반 시간대',efield==='season'?ctSeasonLabel(ev2):ctTimeLabel(ev2),function(){state.economy[efield]=ev2});return}
  if(t.matches('[data-set="season"]')){var sv=t.value;applyChange('반 계절',sv==='auto'?'자동':sv,function(){state.economy.season=sv});return}
  if(t.id==='semCheck'){ui.semesterChecked=t.checked;renderTab();return}
  if(t.matches('[data-parent]')){ui.fbParent[t.getAttribute('data-parent')]=t.checked;return}
@@ -1210,7 +1705,7 @@ function init(){
  var t=q&&q.get('tab');
  if(!t||!TAB_TITLE[t]){try{t=sessionStorage.getItem(TABKEY)}catch(e){}}
  if(!t||!TAB_TITLE[t])t='today';
- assignUnitReset();
+ assignFromGlobal();
  ui.tab=t;
  renderTab();
  try{history.replaceState(null,'','?tab='+t)}catch(e){}
@@ -1218,7 +1713,7 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
-window.YSYS_TEACHER={version:'1.0.0-preview',getState:function(){return clone(state)},getUI:function(){return ui},switchTab:switchTab,render:renderTab,publishNotice:publishNotice,publishAssignment:publishAssignment,sendFeedback:sendFeedback,resolveReport:resolveReport,undoAudit:undoAudit,exportCSV:exportCSV,reportScore:reportScore,students:STUDENTS,reports:REPORTS};
+window.YSYS_TEACHER={version:'1.1.0-preview',getState:function(){return clone(state)},getUI:function(){return ui},switchTab:switchTab,render:renderTab,publishNotice:publishNotice,publishAssignment:publishAssignment,sendFeedback:sendFeedback,resolveReport:resolveReport,undoAudit:undoAudit,exportCSV:exportCSV,reportScore:reportScore,students:STUDENTS,reports:REPORTS,controlTower:function(){return clone(state.controlTower)},effectiveConfig:ctEffective,effectiveAll:ctEffectiveAll,setOpen:function(k,v){ui.ctOpen[k]=!!v}};
 })();
 </script>
 </body>
