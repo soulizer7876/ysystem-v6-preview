@@ -7,11 +7,8 @@
 <title>우리 반 작은 마을 — 우리 탭 V2.2.1 도트 마을</title>
 <style>
 /* ============ 「우리」 탭 V2 — 우리 반 작은 마을 (1단계 독립 데모) ============ */
-@font-face{font-family:'Gowun Batang';src:url(../fonts/GowunBatang-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'Gowun Batang';src:url(../fonts/GowunBatang-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:'Gowun Dodum';src:url(../fonts/GowunDodum-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'PretendardV';src:url(../fonts/PretendardVariable.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'SUITE';src:url(../fonts/SUITE-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+/* V6.5 — 본체 플랫폼·아바타룸과 같은 Pretendard 단일 폰트 (동일 woff2 · 100–900 가변) */
+@font-face{font-family:'Pretendard';src:url(../y6_media/751dabda4176eb8528af1785cf3f58a30aa0f9c274db03c83aee05b881d007ba.woff2) format('woff2');font-weight:100 900;font-display:swap}
 
 :root{
   --px:2px;
@@ -20,9 +17,9 @@
   --gold:#FFC93C; --gold-l:#FFE27A; --gold-d:#B57A16;
   --coral:#E9685A; --sky:#5B8FD9; --lav:#A07BD6; --butter:#F2C85B; --mint:#4FB58C;
   --green:#4CAF50; --green-d:#2E7D32; --red:#C0392B;
-  /* V2.2: 본체 V6.3.1(무한의 탑)과 같은 동화 폰트 — 제목·버튼 Gowun Batang / 본문·칩 Gowun Dodum */
-  --font-ui:'Gowun Dodum','PretendardV','Pretendard','Noto Sans CJK KR','Noto Sans KR','Malgun Gothic',sans-serif;
-  --font-disp:'Gowun Batang','Gowun Dodum','PretendardV','Noto Sans KR',sans-serif;
+  /* V6.5 — 본체·아바타룸과 같은 Pretendard (제목 800 / 본문 500–600 / 버튼 800) */
+  --font-ui:Pretendard,'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+  --font-disp:Pretendard,'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#171522;color:#3a2a1a;font-family:var(--font-ui);-webkit-font-smoothing:antialiased;touch-action:manipulation}
@@ -32,7 +29,7 @@ img.starwebp{image-rendering:auto}   /* 무한의 탑 icon_star.webp — 수채�
 [hidden]{display:none !important}
 
 #fitwrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 30%,#2a2740 0%,#15131f 100%)}
-#fitwrap:has(#app.embedded){background:#8FD3F8}  /* V6.4 — 호스트 임베드 여백 = 마을 하늘색 */
+#fitwrap:has(#app.embedded){background:#152430}  /* V6.5 — 호스트 임베드 여백 = 짙은 남색(플랫폼 바탕) */
 #app{
   --px:2px;
   position:relative;width:390px;height:844px;flex:none;
@@ -606,6 +603,290 @@ img.starwebp{image-rendering:auto}   /* 무한의 탑 icon_star.webp — 수채�
    ===================================================================== */
 #app.embedded .hud,#app.embedded .tabbar,#app.embedded .sidebar{display:none !important}
 
+</style>
+<style id="v65Theme">
+/* =====================================================================
+   V6.5 — 「우리」 탭 내부 UI 통일 테마 (본체 플랫폼 · 아바타룸의 짙은 남색 + 금색 카드 체계)
+   · 표면 #152430 / 카드 #1d2f3e · #182a38 · 선 #2f4556 · #354d60 · 금 #e0a845 · #edc37a
+   · 글자 #f4efe4 (제목 800) · #b7c4cf (보조 500–600) · 버튼 최소 44px · Pretendard 단일 폰트
+   · 마을 맵 배경·건물·아바타·소품·픽셀 마커(pixelated)는 그대로 보존
+   ===================================================================== */
+:root{
+  --v65-bg:#152430; --v65-card:#1d2f3e; --v65-card-2:#182a38; --v65-inset:#0e1a24; --v65-deep:#101d26;
+  --v65-line:#2f4556; --v65-line-2:#354d60; --v65-gold-line:rgba(237,195,122,.24);
+  --v65-ink:#f4efe4; --v65-ink-2:#dbe4ea; --v65-muted:#b7c4cf; --v65-dim:#8fa3b3;
+  --v65-gold:#e0a845; --v65-gold-l:#edc37a; --v65-gold-deep:#a97c36; --v65-on-gold:#152430;
+  --v65-cream:#f6f0e2; --v65-cream-ink:#1e3140;
+  --font-ui:Pretendard,'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+  --font-disp:Pretendard,'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+}
+html,body{background:var(--v65-bg);color:var(--v65-ink);font-family:var(--font-ui);font-weight:500;letter-spacing:-.01em}
+#fitwrap{background:radial-gradient(120% 90% at 50% 28%,#1b2f40 0%,#152430 55%,#0d1822 100%)}
+#fitwrap:has(#app.embedded){background:#152430}
+#app{background:#101d26}
+button{font-family:inherit}
+img.starwebp{image-rendering:auto}
+
+/* ---- 상단 HUD(단독 모드) · 하단 4탭도 같은 남색 체계 ---- */
+.hud{background:linear-gradient(180deg,#101d26,#101d26);border-bottom:1px solid #2b3f4e;height:54px}
+.hud-title{font-family:var(--font-disp);font-weight:800;font-size:15.5px;color:var(--v65-ink);letter-spacing:-.02em}
+.hud-ic{width:44px;height:44px;border-radius:10px;border:1px solid var(--v65-line-2);background:#1d2f3e}
+.hud-ic:hover{background:#223646}
+.hud-ic img{width:20px;height:20px;background:var(--v65-cream);border-radius:6px;padding:2px;box-sizing:border-box;object-fit:contain}
+.hud-sound img{width:24px;height:24px}
+.hud-chip{height:30px;border:1px solid var(--v65-line-2);background:var(--v65-card-2);color:var(--v65-gold-l);font-family:var(--font-ui);font-weight:800;font-size:12px}
+.tabbar{background:#101d26;border-top:1px solid #2b3f4e}
+.tab{font-family:var(--font-disp);font-weight:700;color:rgba(244,246,239,.62)}
+.tab.active{color:var(--v65-ink)}
+.tab.active:before{background:rgba(244,246,239,.14)}
+
+/* ---- 오버레이·시트(모달) : 짙은 남색 카드 + 금색 헤어라인 ---- */
+.overlay{background:rgba(5,12,18,.68);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.sheet,.roomcard,.minecard{
+  background:linear-gradient(180deg,var(--v65-card) 0%,#172836 100%);
+  color:var(--v65-ink);
+  border:1px solid var(--v65-gold-line);
+  box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.sheet{border-radius:16px 16px 0 0;max-height:90dvh}
+.roomcard,.minecard{border-radius:14px;overflow:hidden}
+.sheet-head,.roomhead{
+  background:var(--v65-bg);
+  border-bottom:1px solid #2b3f4e;
+  padding:8px 8px 8px 14px;
+  gap:9px;
+  flex:none;
+}
+.sheet-head>img,.roomhead>img{
+  width:30px!important;height:30px!important;flex:none;object-fit:contain;
+  background:var(--v65-cream);border:1px solid #2b3f4e;border-radius:8px;padding:2px;box-sizing:border-box;
+}
+.sheet-title{font-family:var(--font-disp);font-weight:800;font-size:16.5px;color:var(--v65-ink);letter-spacing:-.025em}
+.sheet-sub{color:var(--v65-muted);font-weight:600}
+.xbtn{
+  width:42px;height:42px;border-radius:10px;border:1px solid #2b3f4e;background:var(--v65-cream);
+  box-shadow:0 2px 0 rgba(0,0,0,.4);color:var(--v65-cream-ink);
+}
+.xbtn:hover{background:#fffaf0}
+.xbtn:active{transform:translateY(1px);box-shadow:none}
+.xbtn img{width:18px;height:18px}
+.sheet-body{padding:12px;gap:10px;background:transparent}
+
+/* ---- 카드 ---- */
+.card{
+  background:var(--v65-card-2);
+  border:1px solid var(--v65-line);
+  border-radius:12px;
+  padding:12px 13px;
+  color:var(--v65-ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+}
+.card h3{
+  font-family:var(--font-disp);font-weight:800;font-size:15px;letter-spacing:-.02em;
+  color:var(--v65-ink);margin:0 0 8px;display:flex;align-items:center;gap:7px;
+}
+.card h3 img,.card h3 img.starwebp{
+  width:24px!important;height:24px!important;flex:none;object-fit:contain;
+  background:var(--v65-cream);border:1px solid #2b3f4e;border-radius:6px;padding:2px;box-sizing:border-box;
+  filter:none;
+}
+.muted{color:var(--v65-muted);font-weight:500}
+.small{font-size:12px}
+
+/* ---- 황금 나무 : 진행 바·마일스톤 ---- */
+.frameBox{filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.frameDone{background:var(--v65-gold-l);color:var(--v65-on-gold);border:2px solid var(--v65-bg);font-weight:800;font-family:var(--font-disp)}
+.progline{font-family:var(--font-disp);font-weight:800;color:var(--v65-ink);letter-spacing:-.02em}
+.progline .pnum{color:var(--v65-gold-l);font-weight:800;font-variant-numeric:tabular-nums}
+.pbar{height:12px;background:var(--v65-inset);border:1px solid var(--v65-line-2);border-radius:999px;overflow:hidden}
+.pbar>i{background:linear-gradient(90deg,#e0a845,#edc37a);border-radius:999px}
+.miles{gap:7px}
+.mile{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:10px;color:var(--v65-ink-2);font-weight:700}
+.mile img{width:26px;height:26px;flex:none;object-fit:contain;background:var(--v65-cream);border-radius:7px;padding:2px;box-sizing:border-box}
+.mile.on{background:#223646;border-color:rgba(237,195,122,.55);color:var(--v65-ink)}
+.mile.off img{filter:grayscale(1);opacity:.42}
+.mile .mtag{color:var(--v65-gold-l);font-weight:800}
+.mile.off .mtag{color:var(--v65-dim)}
+.howto{color:var(--v65-ink-2);font-weight:500;line-height:1.62}
+.howto b{color:var(--v65-gold-l);font-weight:800}
+
+/* ---- 증표 게시판 ---- */
+.emblems{gap:7px}
+.emb{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:10px;color:var(--v65-ink-2);font-weight:700}
+.emb img{width:44px;height:44px;object-fit:contain;background:var(--v65-cream);border-radius:8px;padding:3px;box-sizing:border-box}
+.emb.on{background:#223646;border-color:rgba(237,195,122,.55);color:var(--v65-ink)}
+.emb.off img{filter:grayscale(1);opacity:.42}
+.framePrev{background:var(--v65-inset);border:1px solid var(--v65-line-2);border-radius:10px}
+.stampheap{background:#14222e;border:1px dashed var(--v65-line-2);border-radius:10px}
+.stampheap .emptytxt{color:var(--v65-dim);font-weight:600}
+
+/* ---- 나눔 진열대 · 친구 목록 ---- */
+.itemcard{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:10px;color:var(--v65-ink-2);font-weight:700}
+.itemcard:hover:not(.disabled){background:#223646;border-color:#4a6478}
+.itemcard img{background:var(--v65-cream);border-radius:7px;padding:2px;box-sizing:border-box;object-fit:contain}
+.itemcard .rar{border:1px solid #455e72;background:#223646;color:var(--v65-ink-2);font-weight:800}
+.itemcard .rar.common{background:#223646;color:#dbe4ea}
+.itemcard .rar.rare{background:#1f3d5a;border-color:#3f6a8e;color:#cfe6ff}
+.itemcard .rar.epic{background:#463615;border-color:#8a6a2e;color:#ffe2a1}
+.itemcard.sel{background:#223646;border-color:var(--v65-gold-l);box-shadow:0 0 0 2px var(--v65-gold-l) inset}
+.itemcard.mine{border-style:dashed}
+.itemcard.disabled{opacity:.45}
+.itemcard .tbtn.plain.sm{margin-top:3px}
+.tradebar{gap:8px}
+
+.fcell{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:10px;color:var(--v65-ink)}
+.fcell:hover{background:#223646;border-color:rgba(237,195,122,.5)}
+.fcell:active{transform:translateY(1px)}
+.fcell .fname{color:var(--v65-ink);font-weight:800}
+.fcell .ftag{color:var(--v65-gold-l);font-weight:700}
+.fcell.viewonly{background:#14222e}
+.fcell.viewonly .ftag{color:#93a7b6}
+.fcell.locked{opacity:.55}
+.fcell img.face{background:var(--v65-cream);border-radius:9px;padding:1px;box-sizing:border-box}
+
+/* ---- 버튼 : 기본 = 금색 / 보조 = 남색 반투명 ---- */
+.tbtn{
+  border:0;border-radius:10px;min-height:44px;padding:10px 18px;
+  background:linear-gradient(180deg,#edc37a 0%,#e0a845 100%);
+  color:var(--v65-on-gold);font-family:var(--font-disp);font-weight:800;font-size:14.5px;letter-spacing:-.02em;
+  box-shadow:0 2px 0 var(--v65-gold-deep);cursor:pointer;
+}
+.tbtn:hover:not(:disabled){filter:brightness(1.05)}
+.tbtn:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 var(--v65-gold-deep)}
+.tbtn.plain{background:#223646;color:#e6edf2;border:1px solid var(--v65-line-2);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.tbtn.plain:hover:not(:disabled){background:#294152}
+.tbtn:disabled{background:#2c3b47;color:#7f93a3;box-shadow:none;cursor:not-allowed}
+.tbtn.sm{min-height:36px;font-size:12.5px;padding:6px 12px}
+.tbtn:focus-visible,.seg button:focus-visible,.tchips button:focus-visible,.choice:focus-visible,.oxbtn:focus-visible,.fcell:focus-visible,.stampbtn:focus-visible,.itemcard:focus-visible{outline:3px solid var(--v65-gold);outline-offset:2px}
+
+.seg{gap:5px}
+.seg button{background:#223646;border:1px solid var(--v65-line-2);border-radius:9px;color:#dbe4ea;font-weight:700;min-height:36px}
+.seg button:hover{border-color:#4a6478}
+.seg button.on{background:linear-gradient(180deg,#edc37a,#e0a845);border-color:var(--v65-gold-l);color:var(--v65-on-gold);font-weight:800;box-shadow:none}
+
+/* ---- 교사 설정 ---- */
+.ttabs{background:var(--v65-bg);border-bottom:1px solid #2b3f4e;padding:0 10px;gap:2px}
+.ttab{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:11px 12px;font-family:var(--font-ui);font-size:13.5px;font-weight:700;color:#9fb2c1;margin-bottom:0;min-height:44px}
+.ttab.on{border-bottom-color:var(--v65-gold-l);color:var(--v65-gold-l);padding-bottom:11px}
+.tnote{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:10px;color:var(--v65-ink-2);font-weight:600}
+.tnote.blue{background:#14222e;border:1px solid rgba(120,170,255,.32);color:#cfe3f6}
+.tnote b{color:var(--v65-gold-l)}
+.tnote.blue{background:#14222e;border:1px solid rgba(120,170,255,.32);color:#cfe3f6}
+.tsub{color:var(--v65-muted)}
+.tset{background:var(--v65-card-2);border:1px solid var(--v65-line);border-radius:10px;color:var(--v65-ink)}
+.tset.off{background:#14222e;border-color:#253644}
+.tset .tt{font-family:var(--font-disp);font-weight:800;color:var(--v65-ink)}
+.tset .td{color:var(--v65-muted);font-weight:500}
+.tset.off .tt{color:#7f93a3}
+.sw{border:1px solid var(--v65-line-2);background:#2a3d4d}
+.sw:after{background:var(--v65-muted);border:1px solid var(--v65-bg)}
+.sw.on{background:var(--v65-gold)}
+.sw.on:after{background:var(--v65-bg);left:24px}
+.tchips button{background:#223646;border:1px solid var(--v65-line-2);border-radius:9px;color:#dbe4ea;font-weight:700;min-height:36px}
+.tchips button:hover{border-color:#4a6478}
+.tchips button.on{background:linear-gradient(180deg,#edc37a,#e0a845);border-color:var(--v65-gold-l);color:var(--v65-on-gold);font-weight:800}
+
+/* ---- 보물상자 문제 ---- */
+.qmeta{gap:6px}
+.qchip{background:#223646;border:1px solid var(--v65-line-2);border-radius:999px;color:#dbe4ea;font-weight:800;font-size:11.5px;padding:3px 9px}
+.qchip.sub{background:#3b2f17;border-color:#7c6029;color:#ffd98f}
+.qstem{font-family:var(--font-ui);font-weight:700;color:var(--v65-ink);font-size:16.5px;line-height:1.55;letter-spacing:-.01em}
+.choice{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:10px;color:#e9eff4;font-weight:600;min-height:50px}
+.choice:hover:not(:disabled){background:#223646;border-color:rgba(237,195,122,.5)}
+.choice .ck{background:#223646;border:1px solid #455e72;color:var(--v65-gold-l);border-radius:8px;font-weight:800}
+.choice.correct{background:#17382c;border-color:#3f8a6f;color:#def4e8}
+.choice.correct .ck{background:#3f8a6f;border-color:#3f8a6f;color:#0f261d}
+.choice.wrong{background:#3d1f1c;border-color:#b15548;color:#ffd9d2}
+.choice.wrong .ck{background:#b15548;border-color:#b15548;color:#2b0f0c}
+.oxbtn{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:12px;color:var(--v65-ink);font-family:var(--font-disp);font-weight:800}
+.oxbtn:hover:not(:disabled){background:#223646;border-color:rgba(237,195,122,.5)}
+.oxbtn span{color:var(--v65-muted);font-weight:600}
+.oxbtn.correct{background:#17382c;border-color:#3f8a6f;color:#def4e8}
+.oxbtn.wrong{background:#3d1f1c;border-color:#b15548;color:#ffd9d2}
+.result{background:#1e3342;border:1px solid rgba(237,195,122,.35);border-radius:12px;color:var(--v65-ink)}
+.result.bad{background:#2c2028;border-color:rgba(200,96,82,.5)}
+.result .rtitle{font-family:var(--font-disp);font-weight:800;color:var(--v65-ink)}
+.result p{color:var(--v65-ink-2);font-weight:500}
+.cheer{color:var(--v65-gold-l);font-weight:800}
+
+/* ---- 친구 방 · 우리 집(단독/로컬 미리보기) ---- */
+.roompanel{background:transparent}
+.roompanel h4{font-family:var(--font-disp);font-weight:800;color:var(--v65-ink)}
+.roomstage .rnote{background:rgba(21,36,48,.96);border:1px solid var(--v65-gold-line);color:var(--v65-ink);font-weight:700}
+.roomhead .rtitle{color:var(--v65-ink)}
+.roomhead .backbtn{background:#223646;border:1px solid var(--v65-line-2);border-radius:9px;color:var(--v65-ink);font-weight:800;box-shadow:none}
+.roomhead .backbtn img{background:var(--v65-cream);border-radius:5px;padding:1px;box-sizing:border-box}
+.viewnotice{background:#14222e;border:1px solid var(--v65-line-2);border-radius:10px;color:#cfe3f6;font-weight:600}
+.viewnotice b{color:var(--v65-gold-l)}
+.rchip{background:#223646;border:1px solid rgba(237,195,122,.42);color:#ffe2a1;font-weight:800}
+.rchip img{background:var(--v65-cream);border-radius:5px;padding:1px;box-sizing:border-box}
+.stamprow{gap:5px}
+.stampbtn{background:var(--v65-card-2);border:1px solid var(--v65-line-2);border-radius:10px;box-shadow:none}
+.stampbtn img{background:var(--v65-cream);border-radius:7px;padding:2px;box-sizing:border-box}
+.stampbtn:hover:not(:disabled){background:#223646;border-color:rgba(237,195,122,.5)}
+.minebody p{color:var(--v65-muted);font-weight:500}
+.mineroom .mhome{background:var(--v65-bg);border:1px solid var(--v65-gold-line);color:var(--v65-ink);font-weight:800}
+.mineroom .mhome img{background:var(--v65-cream);border-radius:4px;padding:1px;box-sizing:border-box}
+
+/* ---- 토스트 ---- */
+#toast{
+  background:var(--v65-bg);color:var(--v65-ink);border:1px solid rgba(237,195,122,.45);border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);font-family:var(--font-ui);font-weight:700;font-size:13.5px;
+  padding:11px 17px;letter-spacing:-.01em;
+}
+
+/* ---- 마을 위 떠 있는 배지·이름표·말풍선 : 짙은 남색 또는 크림 단단한 알약 ---- */
+.badge{
+  display:inline-flex;align-items:center;gap:3px;border-radius:999px;border:2px solid var(--v65-bg);
+  background:var(--v65-cream);color:var(--v65-cream-ink);
+  font-family:var(--font-ui);font-weight:800;letter-spacing:-.02em;
+  box-shadow:0 2px 0 rgba(9,19,28,.55);
+}
+.badge.gold{background:linear-gradient(180deg,#f4cf86 0%,#e0a845 100%);color:var(--v65-on-gold);border-color:var(--v65-bg)}
+.badge.green{background:#cfe9c3;color:#143322}
+.badge.blue{background:#cfe3f4;color:#142c42}
+.badge.coral{background:#ffcdbd;color:#4a1d12}
+.badge.gray{background:#d9dde0;color:#34444f}
+.badge.purple{background:#e3d6fa;color:#2c1a4d}
+.badge .bd{background:#e9685a;border:1px solid var(--v65-bg)}
+.badge img{background:transparent}
+.badge.locked{opacity:.9}
+
+.bub,.bub2,.sbub,.namebub,.hot .namebub,.mark .namebub,.plate,.signhot .plate,.mark-sign .plate{
+  background:var(--v65-bg);color:var(--v65-cream);border:1.5px solid rgba(237,195,122,.42);border-radius:8px;
+  font-family:var(--font-ui);font-weight:800;letter-spacing:-.01em;box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
+.bub:after,.bub2:after,.sbub:after,.namebub:after,.hot .namebub:after,.mark .namebub:after{
+  background:var(--v65-bg);border-right:1.5px solid rgba(237,195,122,.42);border-bottom:1.5px solid rgba(237,195,122,.42);
+}
+
+/* 무대 위 버튼(단독 모드) — 임베드에서는 슬림 바 '친구' 칩이 대신한다 */
+.friendsbtn{background:linear-gradient(180deg,#edc37a,#e0a845);border:1px solid var(--v65-bg);border-radius:12px;box-shadow:0 3px 0 #0b1620}
+.friendsbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #0b1620}
+.friendsbtn img.fbi{background:var(--v65-cream);border-radius:8px;padding:2px;box-sizing:border-box}
+.friendsbtn .fblabel{background:var(--v65-bg);color:var(--v65-cream);border:1px solid rgba(237,195,122,.42);box-shadow:0 4px 12px rgba(0,0,0,.4);font-weight:800}
+.classcard{background:radial-gradient(120% 90% at 50% 22%,#1d3345 0%,#152430 58%,#101d26 100%)}
+.classcard .cc{background:var(--v65-card);border:1px solid var(--v65-gold-line);border-radius:14px;color:var(--v65-ink);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.classcard .ccic{background:var(--v65-cream);border-radius:12px;padding:5px;box-sizing:border-box}
+.classcard h2{font-family:var(--font-disp);font-weight:800;color:var(--v65-ink)}
+.classcard p{color:var(--v65-muted);font-weight:500}
+
+/* ---- 임베드 분기 ---- */
+#app.embedded .hud,#app.embedded .tabbar,#app.embedded .sidebar{display:none!important}
+#app.embedded .friendsbtn{display:none!important}   /* V6.5: 슬림 바 '친구' 칩으로 대체 */
+#app.embedded .stage-wrap{background:#152430}   /* V6.5: PC 임베드 좌우 여백 = 짙은 남색 프레임 */
+
+@media (min-width:900px){
+  .sidebar{background:#101d26;border-right:1px solid #2b3f4e}
+  .sb-logo{background:linear-gradient(180deg,#edc37a,#e0a845);color:var(--v65-on-gold);border:0;box-shadow:0 2px 0 var(--v65-gold-deep);font-family:var(--font-disp);font-weight:800}
+  .sb-tab{font-family:var(--font-disp);font-weight:700;color:rgba(244,246,239,.62);border:0}
+  .sb-tab.active{background:rgba(244,246,239,.14);color:var(--v65-ink)}
+  .hud-title{background:rgba(16,29,38,.92);border:1px solid var(--v65-line-2);color:var(--v65-ink);font-weight:800}
+  .sheet{border-radius:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .tbtn,.xbtn,.fcell{transition:none!important}
+}
 </style>
 </head>
 <body>
@@ -1909,7 +2190,7 @@ function renderStall() {
   }
   const mineCount = state.listings.filter(l => l.mine).length;
   const listHTML = state.listings.length ? state.listings.map(l =>
-    itemCard(l.item, { cls: 'listcard' + (stallSel.l === l.id ? ' sel' : '') + (l.mine ? ' mine' : ''), act: 'pickL', k: l.item, attr: `data-lid="${l.id}" data-rarity="${itemRarity(l.item)}"`, extra: `<span style="font-size:9.5px;color:#7a614a">${l.mine ? '내가 진열' : '어느 친구'}</span>` })
+    itemCard(l.item, { cls: 'listcard' + (stallSel.l === l.id ? ' sel' : '') + (l.mine ? ' mine' : ''), act: 'pickL', k: l.item, attr: `data-lid="${l.id}" data-rarity="${itemRarity(l.item)}"`, extra: `<span style="font-size:9.5px;color:#b7c4cf">${l.mine ? '내가 진열' : '어느 친구'}</span>` })
   ).join('') : '<p class="small muted" style="margin:4px 2px">아직 진열된 물건이 없어요.</p>';
   const bagHTML = state.bag.length ? state.bag.map((k, i) =>
     itemCard(k, { act: 'pickR', k, cls: (stallSel.r === k ? 'sel' : ''), attr: `data-i="${i}" data-rarity="${itemRarity(k)}"`, extra: '' })
@@ -2437,7 +2718,8 @@ function fit() {
   const vw = window.innerWidth, vh = window.innerHeight;
   const bw = layoutName === 'pc' ? 1200 : 390, bh = layoutName === 'pc' ? 800 : 844;
   let s = Math.min(vw / bw, vh / bh);
-  if (IS_EMBEDDED && layoutName === 'mobile') { const cover = Math.max(vw / 390, vh / 844); if (cover <= s * 1.25) s = cover; }
+  /* V6.5: 호스트 임베드 — 단독 크롬(상 52·하 66)을 뺀 마을 무대(390×726 · PC 1200×800)가 iframe 안에 꼭 맞도록 */
+  if (IS_EMBEDDED) s = layoutName === 'mobile' ? Math.min(vw / 390, vh / 726) : Math.min(vw / 1200, vh / 800);
   app.style.transform = `scale(${s})`;
 }
 function onResize() {
@@ -2457,6 +2739,7 @@ function timeTick() {
 }
 
 /* ---------------- boot ---------------- */
+let __ready65 = false;   /* V6.5: 첫 마을 화면·폰트·이미지 준비 완료 → 호스트 로딩 오버레이 해제 신호 */
 async function init() {
   layoutName = window.matchMedia('(min-width:900px)').matches ? 'pc' : 'mobile';
   L = LAYOUTS[layoutName];
@@ -2471,6 +2754,7 @@ async function init() {
   setInterval(timeTick, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) timeTick(); });
   requestAnimationFrame(frame);
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
   // 디버그/검증 훅 (읽기 전용 상태 확인용)
   window.YSYS_OUR_DEMO = {
     get state() { return JSON.parse(JSON.stringify(state)); },
@@ -2497,10 +2781,25 @@ async function init() {
     allRoutes(destKeys) { const keys = destKeys || Object.keys(L.graph.nodes); const out = {}; for (const k of keys) out[k] = routeTo(k); return out; },
     say(text, ms) { speakOnEl(me.el, text, ms || 2600); },
     placeMe(x, y) { me.busy = false; moveMeTo(x, y); },
+    get ready() { return __ready65; },
+    get barInfo() {
+      const goal = settings.goalTotal || 500;
+      const chests = (settings.visitEnabled && settings.chestEnabled)
+        ? assignedToday.filter(a => !a.friend.locked && !(state.chestToday[a.friend.id] && (state.chestToday[a.friend.id].done || state.chestToday[a.friend.id].correct))).map(a => a.friend.id)
+        : [];
+      return { progress: state.progress, goal, chestCount: chests.length, chestIds: chests, sound: !!settings.sound, date: state.date };
+    },
+    openFriends() { renderFriends(); show(mFriends); blip(720, .05); return true; },
+    openTree() { openTree(); return true; },
+    openChest() { renderFriends(); show(mFriends); blip(720, .05); return true; },
+    openStall() { openStall(); return true; },
+    openBoard() { openBoard(); return true; },
     setSound,
     answerFor(qid) { return ANSWERS[qid] || null; },
     hitAt, actObject, openTeacher, adapters: ADAPTERS, campFire: CampFire
   };
+  __ready65 = true;
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ysys:our:ready' }, (location.origin && location.origin !== 'null') ? location.origin : '*'); } catch (e) {}
 }
 init();
 })();
