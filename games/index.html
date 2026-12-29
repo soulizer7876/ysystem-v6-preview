@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#152430">
+<title>Y 아케이드 · Y-SYSTEM 게임 모음</title>
+<style>
+@font-face{font-family:'Pretendard';src:url('../assets/fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'SUITE';src:url('../assets/fonts/SUITE-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--navy:#152430;--navy2:#1d2f3e;--navy3:#284054;--navy4:#33506a;--gold:#e0a845;--gold2:#f6d27a;--cream:#f4efe4;--muted:#9fb4c4;--dim:#7a90a2;--line:rgba(244,239,228,.12);--good:#7fd6a4;
+  --font:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+  --font-d:'SUITE','Pretendard',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%;background:var(--navy);color:var(--cream);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body{background:
+  radial-gradient(900px 420px at 50% -120px, rgba(224,168,69,.16), transparent 70%),
+  radial-gradient(700px 500px at 100% 10%, rgba(90,160,190,.09), transparent 70%),
+  linear-gradient(180deg,#182b3b 0%,#152430 42%,#101d27 100%);
+  background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 20px 44px}
+/* top */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(180deg,#f6d27a,#e0a845);color:#22303a;display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 6px 18px rgba(224,168,69,.28)}
+.brand-txt b{display:block;font-family:var(--font-d);font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
+.brand-txt span{display:block;font-size:11.5px;color:var(--muted);letter-spacing:.03em}
+.top-right{display:flex;align-items:center;gap:8px}
+.back-link{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;border-radius:12px;background:rgba(29,47,62,.8);border:1px solid var(--line);font-size:13px;font-weight:700;color:#dbe6ee;transition:border-color .15s,background .15s}
+.back-link:hover{border-color:rgba(224,168,69,.5);background:var(--navy3)}
+.profile{display:flex;align-items:center;gap:9px;padding:6px 13px 6px 7px;border-radius:999px;background:rgba(29,47,62,.82);border:1px solid var(--line);min-height:46px}
+.profile.linked{border-color:rgba(224,168,69,.5);background:linear-gradient(180deg,rgba(224,168,69,.14),rgba(29,47,62,.86))}
+.profile-av{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#33506a,#1a2c3a 72%);border:1px solid rgba(224,168,69,.45);display:grid;place-items:center;overflow:hidden;flex:0 0 auto;font-family:var(--font-d);font-weight:800;color:var(--gold2);font-size:14px}
+.profile-av img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
+.profile-txt{display:flex;flex-direction:column;line-height:1.2}
+.profile-txt b{font-size:13.5px;font-weight:800;color:#fff8ea;letter-spacing:-.01em;white-space:nowrap}
+.profile-txt span{font-size:11px;color:var(--muted);white-space:nowrap}
+/* hero */
+.hero{margin-bottom:20px}
+.hero-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--gold2);background:rgba(224,168,69,.12);border:1px solid rgba(224,168,69,.32);padding:5px 12px;border-radius:999px}
+.hero h1{font-family:var(--font-d);font-size:clamp(28px,4.4vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1.18;margin:12px 0 6px;color:#fff8ea}
+.hero h1 em{font-style:normal;color:var(--gold2)}
+.hero p{font-size:14.5px;color:#c3d2dd;max-width:640px}
+/* section */
+.sec-title{display:flex;align-items:baseline;gap:9px;margin:24px 2px 10px}
+.sec-title h2{font-family:var(--font-d);font-size:18px;font-weight:800;letter-spacing:-.02em}
+.sec-title span{font-size:12.5px;color:var(--muted)}
+/* game grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.gcard{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,#22394c,#1a2e3e);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 34px rgba(4,12,18,.35);transition:transform .15s,border-color .15s,box-shadow .15s}
+.gcard.play:hover{transform:translateY(-3px);border-color:rgba(224,168,69,.6);box-shadow:0 18px 40px rgba(4,12,18,.45),0 0 0 1px rgba(224,168,69,.25)}
+.gthumb{position:relative;aspect-ratio:16/8.2;background:#12222f;overflow:hidden}
+.gthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.gcard.play:hover .gthumb img{transform:scale(1.035)}
+.gthumb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,36,48,.05) 40%,rgba(21,36,48,.82) 100%)}
+.gno{position:absolute;left:12px;top:12px;z-index:1;font-size:11px;font-weight:800;letter-spacing:.08em;color:#22303a;background:linear-gradient(180deg,#f6d27a,#e0a845);padding:3px 9px;border-radius:999px}
+.gnew{position:absolute;right:12px;top:12px;z-index:1;font-size:11px;font-weight:800;color:#fff3d6;background:rgba(21,36,48,.72);border:1px solid rgba(224,168,69,.45);padding:3px 9px;border-radius:999px}
+.gbody{padding:14px 15px 15px;display:flex;flex-direction:column;gap:7px;flex:1}
+.gtitle{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.gtitle b{font-family:var(--font-d);font-size:20px;font-weight:900;letter-spacing:-.03em;color:#fff8ea}
+.gtitle small{font-size:12px;color:var(--gold2);font-weight:700}
+.gdesc{font-size:13px;line-height:1.5;color:#c3d2dd;word-break:keep-all}
+.gtags{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.gtag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(244,239,228,.08);color:#cfdbe5;border:1px solid rgba(244,239,228,.07)}
+.grecord{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:2px}
+.grecord b{color:var(--gold2);font-weight:800}
+.gfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:9px}
+.gplay{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:13px;background:linear-gradient(180deg,#f9d987,#e0a845 62%,#c9912f);color:#22303a;font-family:var(--font-d);font-size:15.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 18px rgba(224,168,69,.28),inset 0 1px 0 rgba(255,255,255,.45);flex:1}
+.gcard.play:hover .gplay{filter:brightness(1.05)}
+.gmeta{font-size:11px;color:var(--dim);white-space:nowrap}
+.gcard.soon{border-style:dashed;border-color:rgba(244,239,228,.18);background:rgba(21,36,48,.42);box-shadow:none}
+.gcard.soon .gbody{align-items:center;justify-content:center;text-align:center;padding:26px 16px;gap:5px;min-height:210px}
+.soon-plus{width:42px;height:42px;border-radius:50%;border:1.5px dashed rgba(244,239,228,.28);display:grid;place-items:center;font-size:20px;color:var(--dim);margin-bottom:2px}
+.gcard.soon b{font-family:var(--font-d);font-size:16px;font-weight:800;color:#b9c9d6}
+.gcard.soon span{font-size:12px;color:var(--dim);line-height:1.45}
+/* link/QR info */
+.link-panel{display:grid;grid-template-columns:1.15fr .85fr;gap:12px;margin-top:12px}
+.lp{background:rgba(29,47,62,.72);border:1px solid var(--line);border-radius:18px;padding:16px 16px 15px}
+.lp h3{font-family:var(--font-d);font-size:16.5px;font-weight:800;letter-spacing:-.02em;margin-bottom:5px;color:#fff8ea}
+.lp p{font-size:13px;color:#c3d2dd;line-height:1.55;word-break:keep-all}
+.steps{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.steps li{display:flex;gap:9px;font-size:12.5px;color:#cfdbe5;line-height:1.45;align-items:flex-start}
+.steps li i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:rgba(224,168,69,.2);color:var(--gold2);font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.linkbox{display:flex;gap:6px;margin-top:11px}
+.linkbox code{flex:1;min-width:0;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:11.5px;color:#dbe6ee;background:rgba(10,20,28,.55);border:1px solid rgba(244,239,228,.1);border-radius:10px;padding:9px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.copy-btn{flex:0 0 auto;min-height:38px;padding:0 13px;border-radius:10px;background:var(--navy3);border:1px solid rgba(244,239,228,.14);font-size:12.5px;font-weight:700;color:var(--cream)}
+.copy-btn:hover{background:var(--navy4);border-color:rgba(224,168,69,.45)}
+.adp{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:11px;line-height:1.6;color:#bcd0de;background:rgba(10,20,28,.5);border:1px solid rgba(244,239,228,.08);border-radius:12px;padding:10px 12px;margin-top:9px;white-space:pre-wrap;word-break:break-word}
+.adp b{color:var(--gold2);font-weight:700}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:9px}
+.status.ok{background:rgba(127,214,164,.14);color:var(--good);border:1px solid rgba(127,214,164,.32)}
+.status.no{background:rgba(244,239,228,.07);color:var(--muted);border:1px solid rgba(244,239,228,.12)}
+/* footer */
+.foot{margin-top:28px;text-align:center;font-size:11.5px;color:var(--dim);line-height:1.7}
+.foot a{color:var(--muted);border-bottom:1px dotted rgba(244,239,228,.25)}
+/* toast */
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:50;padding:11px 18px;border-radius:14px;background:rgba(21,36,48,.95);border:1px solid rgba(224,168,69,.5);color:#fff3d6;font-size:13.5px;font-weight:700;box-shadow:0 14px 36px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){
+  .wrap{padding:14px 14px 34px}
+  .top{margin-bottom:18px;gap:8px}
+  .brand-mark{width:36px;height:36px;border-radius:11px;font-size:18px}
+  .brand-txt b{font-size:19px}
+  .top-right{width:100%;justify-content:space-between}
+  .profile{max-width:calc(100% - 110px)}
+  .hero h1{margin-top:9px}
+  .link-panel{grid-template-columns:1fr}
+  .gcard.soon .gbody{min-height:120px;padding:18px 14px}
+  .gplay{min-height:46px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Y 아케이드 홈">
+      <span class="brand-mark">✦</span>
+      <span class="brand-txt"><b>Y 아케이드</b><span>Y-SYSTEM · GAME ARCADE</span></span>
+    </a>
+    <div class="top-right">
+      <div class="profile" id="profile" title="내 프로필">
+        <span class="profile-av" id="profileAv">?</span>
+        <span class="profile-txt"><b id="profileName">손님 모드</b><span id="profileMeta">QR·연동 링크로 들어오면 이름과 아바타가 표시돼요</span></span>
+      </div>
+      <a class="back-link" href="../">← Y-SYSTEM</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <span class="hero-kicker">✦ Y-SYSTEM LEARNING GAMES</span>
+    <h1>쉬는 시간 3분, <em>배움 한 판</em>.</h1>
+    <p>선생님이 만든 배움 게임을 골라 바로 시작하세요. 점수와 정답 기록은 게임이 끝나면 이 아케이드로 모여요.</p>
+  </section>
+
+  <div class="sec-title"><h2>게임 모음</h2><span>카드가 늘어나는 모듈형 그리드</span></div>
+  <section class="grid" id="gameGrid" aria-label="게임 목록">
+    <!-- 1호 게임 -->
+    <article class="gcard play" id="cardSurvivor">
+      <a class="gthumb" id="linkSurvivorThumb" href="./survivor/" aria-label="별빛 서바이벌 시작">
+        <img src="./survivor/assets/title_keyart.webp" alt="밤숲과 황금 들판, 세 영웅이 황금 보물상자를 향해 서 있는 그림">
+        <span class="gno">GAME 01</span><span class="gnew">NEW</span>
+      </a>
+      <div class="gbody">
+        <div class="gtitle"><b>별빛 서바이벌</b><small>뱀서 학습 서바이벌</small></div>
+        <p class="gdesc">끝없이 펼쳐진 밤숲과 황금 들판에서 3분을 버텨라! 레벨업할 때마다 문제를 맞히고, 무기를 진화시켜 왕슬라임·책의 수호자·별빛 골렘을 물리쳐요.</p>
+        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">무한 맵</span><span class="gtag">진화 4종</span><span class="gtag">보스 3종</span></div>
+        <div class="grecord" id="recordSurvivor">첫 도전을 기다리는 중이에요</div>
+        <div class="gfoot">
+          <a class="gplay" id="linkSurvivor" href="./survivor/">바로 플레이 →</a>
+          <span class="gmeta" id="metaSurvivor">조이스틱 · WASD</span>
+        </div>
+      </div>
+    </article>
+    <!-- 준비 중 슬롯 -->
+    <article class="gcard soon" aria-label="준비 중인 게임">
+      <div class="gbody">
+        <span class="soon-plus">＋</span>
+        <b>다음 게임 자리 · 2호</b>
+        <span>준비 중이에요. 새 학습 게임이 이 자리에 차곡차곡 들어와요.</span>
+      </div>
+    </article>
+    <article class="gcard soon" aria-label="준비 중인 게임">
+      <div class="gbody">
+        <span class="soon-plus">＋</span>
+        <b>다음 게임 자리 · 3호</b>
+        <span>준비 중이에요. 교실에서 쓰고 싶은 게임 아이디어는 선생님께!</span>
+      </div>
+    </article>
+  </section>
+
+  <div class="sec-title"><h2>QR · 연동 안내</h2><span>학생별 이름·아바타·기록을 이어 붙이는 자리</span></div>
+  <section class="link-panel">
+    <div class="lp">
+      <h3>QR이나 연동 링크로 들어오면</h3>
+      <p>게시물·교실 화면에 붙인 QR을 찍거나 링크를 열면, 오른쪽 위(모바일은 위쪽)에 <b>내 아바타와 이름 뱃지</b>가 자동으로 떠요. 게임을 골라 들어가면 과목·학년도 함께 이어져요.</p>
+      <ol class="steps">
+        <li><i>1</i><span>교사실이나 게시물의 QR · 링크를 연다</span></li>
+        <li><i>2</i><span>주소에 <code>?pupil=1&amp;student=학번&amp;name=이름&amp;grade=5&amp;class=반</code>이 붙어 있으면 내 뱃지가 표시된다</span></li>
+        <li><i>3</i><span>게임을 골라 플레이하면 결과가 이 아케이드로 다시 모인다</span></li>
+      </ol>
+      <div class="linkbox"><code id="sampleLink">…/games/?pupil=1&amp;student=2026-0501&amp;name=별빛&amp;grade=5&amp;class=5-2</code><button class="copy-btn" id="btnCopy" type="button">링크 복사</button></div>
+      <div class="status no" id="linkStatus">지금은 연동 정보 없이 손님 모드로 보고 있어요.</div>
+    </div>
+    <div class="lp">
+      <h3>기록 · 연결 자리</h3>
+      <p>게임이 끝나면 결과가 아래 경계로 전달돼요. 지금은 이 브라우저에 최고 기록을 저장하고, 나중에 본체·교사실 DB와 연결하면 그대로 쓸 수 있어요.</p>
+      <div class="adp"><b>window.YSYS_ARCADE_ADAPTERS</b>
+getProfile()      → { name, grade, classId, student, pupil }
+getLaunchConfig() → 게임에 넘길 과목·학년·학번
+onGameFinish(id, summary) → 결과 저장 · 본 DB 연결 자리
+registerGame(def) → 새 게임 카드 추가
+setProfile(p) / setAvatar(dataURL)</div>
+      <div class="status no" id="adapterStatus">연결 대기 · 로컬 저장 모드</div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }];
+  var profile = { pupil: false, student: '', name: '', grade: null, classId: '', linked: false };
+  var avatarURL = null;
+
+  function qs() { try { return new URLSearchParams(location.search); } catch (e) { return null; } }
+  function readProfile() {
+    var sp = qs(); if (!sp) return;
+    var pupil = sp.get('pupil') === '1' || sp.has('pupil');
+    var student = sp.get('student') || sp.get('studentId') || '';
+    var name = sp.get('name') || sp.get('studentName') || '';
+    var grade = sp.get('grade') ? Number(sp.get('grade')) : null;
+    var classId = sp.get('class') || sp.get('classId') || '';
+    if (pupil || student || name) {
+      profile = { pupil: true, student: student, name: name || '학생', grade: (grade && grade >= 1 && grade <= 6) ? grade : null, classId: classId, linked: true };
+      try { sessionStorage.setItem('ysys.arcade.profile', JSON.stringify(profile)); } catch (e) { }
+    } else {
+      try {
+        var saved = JSON.parse(sessionStorage.getItem('ysys.arcade.profile') || 'null');
+        if (saved && saved.linked) profile = saved;
+      } catch (e) { }
+    }
+    // 호스트/부모 주입 프로필 우선
+    try {
+      var H = window.YSYS_ARCADE_HOST || (window.parent && window.parent !== window ? window.parent.YSYS_ARCADE_HOST : null);
+      if (H && H.profile) { var hp = H.profile; profile = { pupil: true, student: hp.student || profile.student || '', name: hp.name || profile.name || '학생', grade: hp.grade || profile.grade || null, classId: hp.classId || profile.classId || '', linked: true }; }
+      if (H && H.avatar) setAvatar(H.avatar);
+    } catch (e) { }
+  }
+  function findAvatar() {
+    if (avatarURL) return;
+    try {
+      var ks = ['ysys.survivor.avatar', 'ysys.avatar.full', 'ysysV63.avatar'];
+      for (var i = 0; i < ks.length; i++) { var v = localStorage.getItem(ks[i]); if (v && /^data:image\//.test(v) && v.length < 600000) { setAvatar(v); return; } }
+    } catch (e) { }
+    try {
+      var P = window.parent && window.parent !== window ? window.parent : null; if (!P) return;
+      if (P.YSYS_V63 && typeof P.YSYS_V63.towerFullAvatar === 'function') { var u = P.YSYS_V63.towerFullAvatar(); if (u) setAvatar(u); }
+    } catch (e) { }
+  }
+  function setAvatar(u) {
+    if (!u || typeof u !== 'string' || !/^data:image\//.test(u)) { if (u && typeof u === 'object') { u = u.dataURL || u.img || u.url; } else return false; }
+    if (typeof u !== 'string' || !/^data:image\//.test(u)) return false;
+    avatarURL = u; renderProfile(); return true;
+  }
+  function renderProfile() {
+    var el = $('profile'), av = $('profileAv'), nm = $('profileName'), mt = $('profileMeta');
+    el.classList.toggle('linked', !!profile.linked);
+    if (avatarURL) { av.innerHTML = ''; var im = document.createElement('img'); im.alt = '내 아바타'; im.src = avatarURL; av.appendChild(im); }
+    else if (profile.linked) { av.textContent = (profile.name || '학').slice(0, 1); }
+    else { av.textContent = '✦'; }
+    if (profile.linked) {
+      nm.textContent = profile.name + (profile.grade ? ' · ' + profile.grade + '학년' : '') + (profile.classId ? ' ' + profile.classId : '');
+      mt.textContent = '연동됨' + (profile.student ? ' · 학번 ' + profile.student : '') + ' · 내 아바타 뱃지';
+    } else {
+      nm.textContent = '손님 모드';
+      mt.textContent = 'QR·연동 링크로 들어오면 이름과 아바타가 표시돼요';
+    }
+    var st = $('linkStatus');
+    if (profile.linked) { st.className = 'status ok'; st.textContent = '연동됨 · ' + profile.name + ' 님의 뱃지가 표시되고 있어요'; }
+    else { st.className = 'status no'; st.textContent = '지금은 연동 정보 없이 손님 모드로 보고 있어요.'; }
+  }
+  function launchConfig(gameId) {
+    var sp = qs(), subject = sp ? (sp.get('subject') || '') : '';
+    return { gameId: gameId || 'survivor', subject: subject || null, grade: profile.grade || null, classId: profile.classId || null, pupil: profile.pupil, student: profile.student || null, name: profile.name || null };
+  }
+  function updateLinks() {
+    var sp = qs(); var keep = sp ? sp.toString() : '';
+    var suffix = keep ? ('?' + keep) : '';
+    $('linkSurvivor').href = './survivor/' + suffix;
+    $('linkSurvivorThumb').href = './survivor/' + suffix;
+    var base = location.origin + location.pathname;
+    var sample = base + '?pupil=1&student=2026-0501&name=별빛&grade=' + (profile.grade || 5) + '&class=' + (profile.classId || '5-2');
+    $('sampleLink').textContent = sample.replace(/^https?:\/\//, '');
+  }
+  function fmtTime(sec) { sec = Math.max(0, Math.floor(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function loadRecord(gameId) {
+    try { return JSON.parse(localStorage.getItem('ysys.arcade.record.' + gameId) || 'null'); } catch (e) { return null; }
+  }
+  function saveRecord(gameId, summary) {
+    try {
+      var prev = loadRecord(gameId);
+      var better = !prev || (summary.victory && !prev.victory) || (summary.victory === prev.victory && (summary.level || 0) >= (prev.level || 0));
+      var rec = better ? { victory: !!summary.victory, level: summary.level || 1, kills: summary.kills || 0, timeSec: summary.timeSec || 0, firstTryRate: (summary.quiz && summary.quiz.firstTryRate) || 0, name: profile.name || '', kills_ts: Date.now() } : prev;
+      rec.last = { victory: !!summary.victory, level: summary.level || 1, kills: summary.kills || 0, timeSec: summary.timeSec || 0, firstTryRate: (summary.quiz && summary.quiz.firstTryRate) || 0, ts: Date.now() };
+      localStorage.setItem('ysys.arcade.record.' + gameId, JSON.stringify(rec));
+      return rec;
+    } catch (e) { return null; }
+  }
+  function renderRecord() {
+    var r = loadRecord('survivor'), el = $('recordSurvivor');
+    if (!r) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
+    var last = r.last || r;
+    el.innerHTML = '최고 기록 <b>Lv.' + (r.level || 1) + ' · 처치 ' + (r.kills || 0) + ' · ' + (r.victory ? '승리 🏆' : '생존 ' + fmtTime(r.timeSec)) + '</b>' + (profile.name && r.name ? ' · ' + r.name : '');
+  }
+  var toastT = null;
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2600); }
+
+  // ---- 공개 어댑터 자리 (본 DB / 교사실 연결용) ----
+  var adapters = {
+    version: '0.1.0', gameId: 'arcade',
+    games: GAMES,
+    getProfile: function () { return JSON.parse(JSON.stringify(profile)); },
+    getLaunchConfig: launchConfig,
+    setProfile: function (p) { if (p && typeof p === 'object') { profile = Object.assign({ pupil: true, student: '', name: '학생', grade: null, classId: '', linked: true }, profile, p, { linked: true }); renderProfile(); renderRecord(); } return profile; },
+    setAvatar: setAvatar,
+    onGameFinish: function (gameId, summary) {
+      var rec = saveRecord(gameId, summary || {});
+      renderRecord();
+      var ok = summary && summary.victory;
+      toast((summary && summary.gameId === 'survivor' ? '별빛 서바이벌' : '게임') + ' 결과 도착! ' + (ok ? '🏆 별빛 골렘 격파!' : 'Lv.' + ((summary && summary.level) || 1) + ' · 처치 ' + ((summary && summary.kills) || 0)) + ' · 첫 도전 정답률 ' + (((summary && summary.quiz && summary.quiz.firstTryRate) || 0)) + '%');
+      return rec;
+    },
+    registerGame: function (def) { if (def && def.id) { GAMES.push(def); } },
+    toast: toast
+  };
+  window.YSYS_ARCADE_ADAPTERS = adapters;
+
+  // 결과 수신 (게임 iframe 또는 팝업/직접 호출)
+  window.addEventListener('message', function (e) {
+    var d = e.data; if (!d || typeof d !== 'object') return;
+    if (d.type === 'ysys:arcade:finish' && d.summary) { adapters.onGameFinish(d.gameId || (d.summary && d.summary.gameId) || 'survivor', d.summary); }
+    else if (d.type === 'ysys:arcade:profile' && d.profile) { adapters.setProfile(d.profile); }
+    else if (/avatar/i.test(String(d.type || '')) && (d.dataURL || d.img || d.avatar)) { setAvatar(d.dataURL || d.img || d.avatar); }
+  });
+  // 다른 탭/창에서 게임을 마친 경우(storage 이벤트는 같은 key 변경 시)
+  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('ysys.arcade.record.') === 0) renderRecord(); try { var last = localStorage.getItem('ysys.survivor.lastFinish'); if (last) { handleLastFinish(JSON.parse(last)); } } catch (_) { } });
+  function handleLastFinish(s) { if (!s || !s.ts) return; var seen = Number(sessionStorage.getItem('ysys.arcade.seenFinish') || 0); if (s.ts > seen) { sessionStorage.setItem('ysys.arcade.seenFinish', String(s.ts)); adapters.onGameFinish('survivor', s); } }
+  // survivor가 결과를 localStorage에도 남기면(팝업 없이 전체 페이지 이동으로 돌아온 경우) 여기서 읽는다
+  try { var lf = localStorage.getItem('ysys.survivor.lastFinish'); if (lf) handleLastFinish(JSON.parse(lf)); } catch (_) { }
+
+  $('btnCopy').addEventListener('click', function () {
+    var txt = location.origin + location.pathname + (location.search || '?pupil=1&student=2026-0501&name=별빛&grade=5&class=5-2');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('연동 링크를 복사했어요'); }, function () { toast(txt); });
+      else toast(txt);
+    } catch (e) { toast(txt); }
+  });
+
+  readProfile(); findAvatar(); renderProfile(); updateLinks(); renderRecord();
+  window.addEventListener('resize', updateLinks);
+})();
+</script>
+</body>
+</html>
