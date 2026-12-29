@@ -158,14 +158,24 @@ h1,h2,h3,p{margin:0}
         </div>
       </div>
     </article>
-    <!-- 준비 중 슬롯 -->
-    <article class="gcard soon" aria-label="준비 중인 게임">
+    <!-- 2호 게임 -->
+    <article class="gcard play" id="cardSlime">
+      <a class="gthumb" id="linkSlimeThumb" href="./slime/" aria-label="슬라임 진화 머지 시작">
+        <img src="./slime/arcade_thumbnail_16x9.webp" alt="초원 마당에서 반짝이는 슬라임과 24가지 먹이 재료들">
+        <span class="gno">GAME 02</span><span class="gnew">NEW</span>
+      </a>
       <div class="gbody">
-        <span class="soon-plus">＋</span>
-        <b>다음 게임 자리 · 2호</b>
-        <span>준비 중이에요. 새 학습 게임이 이 자리에 차곡차곡 들어와요.</span>
+        <div class="gtitle"><b>슬라임 진화 머지</b><small>먹이고 합치는 진화 머지</small></div>
+        <p class="gdesc">무엇을 먹으면 어떤 모습으로 진화할까요? 재료를 1~2개 골라 먹이고 문제를 맞히면 새 슬라임이 뿅! 175종 명작 레시피와 6,300가지 외형을 발견하고 「최초 발견」 전광판에 이름을 올려 보세요.</p>
+        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">레시피 175종</span><span class="gtag">외형 6,300가지</span><span class="gtag">월드챗 전광판</span></div>
+        <div class="grecord" id="recordSlime">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
+        <div class="gfoot">
+          <a class="gplay" id="linkSlime" href="./slime/">바로 플레이 →</a>
+          <span class="gmeta" id="metaSlime">탭 · 클릭</span>
+        </div>
       </div>
     </article>
+    <!-- 준비 중 슬롯 -->
     <article class="gcard soon" aria-label="준비 중인 게임">
       <div class="gbody">
         <span class="soon-plus">＋</span>
@@ -202,7 +212,7 @@ setProfile(p) / setAvatar(dataURL)</div>
   </section>
 
   <footer class="foot">
-    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
+    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="./slime/">슬라임 진화 머지</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
   </footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -211,7 +221,7 @@ setProfile(p) / setAvatar(dataURL)</div>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }];
+  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v1_state_v1' }];
   var profile = { pupil: false, student: '', name: '', grade: null, classId: '', linked: false };
   var avatarURL = null;
 
@@ -281,6 +291,8 @@ setProfile(p) / setAvatar(dataURL)</div>
     var suffix = keep ? ('?' + keep) : '';
     $('linkSurvivor').href = './survivor/' + suffix;
     $('linkSurvivorThumb').href = './survivor/' + suffix;
+    $('linkSlime').href = './slime/' + suffix;
+    $('linkSlimeThumb').href = './slime/' + suffix;
     var base = location.origin + location.pathname;
     var sample = base + '?pupil=1&student=2026-0501&name=별빛&grade=' + (profile.grade || 5) + '&class=' + (profile.classId || '5-2');
     $('sampleLink').textContent = sample.replace(/^https?:\/\//, '');
@@ -304,6 +316,21 @@ setProfile(p) / setAvatar(dataURL)</div>
     if (!r) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
     var last = r.last || r;
     el.innerHTML = '최고 기록 <b>Lv.' + (r.level || 1) + ' · 처치 ' + (r.kills || 0) + ' · ' + (r.victory ? '승리 🏆' : '생존 ' + fmtTime(r.timeSec)) + '</b>' + (profile.name && r.name ? ' · ' + r.name : '');
+  }
+  function loadSlimeProgress() {
+    try {
+      var s = JSON.parse(localStorage.getItem('slime_merge_v1_state_v1') || 'null');
+      if (!s || typeof s !== 'object') return null;
+      var found = s.discovered && typeof s.discovered === 'object' ? Object.keys(s.discovered).length : 0;
+      return { found: found, solved: s.solved | 0, fed: s.totalFed | 0, nick: (s.settings && typeof s.settings.nick === 'string') ? s.settings.nick : '' };
+    } catch (e) { return null; }
+  }
+  function renderSlimeRecord() {
+    var el = $('recordSlime'); if (!el) return;
+    var p = loadSlimeProgress();
+    if (!p || (!p.found && !p.solved && !p.fed)) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
+    var nick = p.nick && p.nick !== '나' ? ' · ' + p.nick.replace(/[<>&"']/g, '') : '';
+    el.innerHTML = '도감 <b>' + p.found + '종</b> 발견 · 소화한 문제 <b>' + p.solved + '개</b>' + nick;
   }
   var toastT = null;
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2600); }
@@ -336,7 +363,8 @@ setProfile(p) / setAvatar(dataURL)</div>
     else if (/avatar/i.test(String(d.type || '')) && (d.dataURL || d.img || d.avatar)) { setAvatar(d.dataURL || d.img || d.avatar); }
   });
   // 다른 탭/창에서 게임을 마친 경우(storage 이벤트는 같은 key 변경 시)
-  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('ysys.arcade.record.') === 0) renderRecord(); try { var last = localStorage.getItem('ysys.survivor.lastFinish'); if (last) { handleLastFinish(JSON.parse(last)); } } catch (_) { } });
+  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('ysys.arcade.record.') === 0) renderRecord(); if (e.key === 'slime_merge_v1_state_v1') renderSlimeRecord(); try { var last = localStorage.getItem('ysys.survivor.lastFinish'); if (last) { handleLastFinish(JSON.parse(last)); } } catch (_) { } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { renderRecord(); renderSlimeRecord(); } });
   function handleLastFinish(s) { if (!s || !s.ts) return; var seen = Number(sessionStorage.getItem('ysys.arcade.seenFinish') || 0); if (s.ts > seen) { sessionStorage.setItem('ysys.arcade.seenFinish', String(s.ts)); adapters.onGameFinish('survivor', s); } }
   // survivor가 결과를 localStorage에도 남기면(팝업 없이 전체 페이지 이동으로 돌아온 경우) 여기서 읽는다
   try { var lf = localStorage.getItem('ysys.survivor.lastFinish'); if (lf) handleLastFinish(JSON.parse(lf)); } catch (_) { }
@@ -349,7 +377,7 @@ setProfile(p) / setAvatar(dataURL)</div>
     } catch (e) { toast(txt); }
   });
 
-  readProfile(); findAvatar(); renderProfile(); updateLinks(); renderRecord();
+  readProfile(); findAvatar(); renderProfile(); updateLinks(); renderRecord(); renderSlimeRecord();
   window.addEventListener('resize', updateLinks);
 })();
 </script>
