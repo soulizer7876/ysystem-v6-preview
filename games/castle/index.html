@@ -388,6 +388,8 @@ body[data-screen="play"] .ticker { display: flex; }
   font-size: 34px; background: linear-gradient(#ffe28a, #ffbe35); border: 2px solid #fff3c4; box-shadow: 0 5px 0 #c98a10, 0 8px 16px rgba(120, 70, 0, .25);
 }
 .start-title h1 { margin: 0; font-size: 27px; font-weight: 900; color: var(--navy); letter-spacing: -.02em; line-height: 1.15; }
+.start-snd { margin-left: auto; align-self: flex-start; }
+.start-back { text-decoration: none; }
 .start-sub { margin: 3px 0 0; font-size: 13px; font-weight: 800; color: #6a5a3a; display: flex; align-items: center; gap: 5px; }
 .start-sub i { color: #c98a10; font-style: normal; }
 .start-room { margin: 4px 0 0; font-size: 13px; font-weight: 800; color: #1a5fa8; }
@@ -888,6 +890,7 @@ body[data-screen="play"] .ticker { display: flex; }
         <h1 id="startTitle">뚝딱 성 공성전</h1>
         <p class="start-sub"><span>📝 문제</span><i>→</i><span>🧱 블록</span><i>→</i><span>💣 투석기</span></p>
       </div>
+      <button id="btnSoundStart" class="icon-btn sound-on start-snd" type="button" aria-label="소리 끄기" aria-pressed="true" title="소리 켜짐 (누르면 끄기)"><span id="btnSoundStartIcon" aria-hidden="true">🔊</span></button>
     </div>
     <p class="start-room" id="startRoomChip" hidden></p>
     <div class="av-label">내 기사 고르기 <small id="avPickName">너구리 기사</small></div>
@@ -903,6 +906,7 @@ body[data-screen="play"] .ticker { display: flex; }
       <button class="host-btn teacher-only" id="btnHostStart" type="button">🏫 방 만들기 · QR</button>
       <button class="ghost-btn" id="btnHelpStart" type="button">? 규칙</button>
       <button class="ghost-btn teacher-only" id="btnStartTeacher" type="button">⚙ 교사 설정</button>
+      <a class="ghost-btn start-back" id="arcadeBackStart" href="../">← Y 아케이드로</a>
     </div>
   </div>
 </div>
@@ -3531,18 +3535,22 @@ const Castle3D = (function () {
   function cameraTargets() {
     const wide = S.layout.wide;
     const look = new T.Vector3(), pos = new T.Vector3();
+    /* 성이 높아지면 카메라가 살짝 물러나며 위로 따라감 (높은 성이 화면을 벗어나지 않게) */
+    let topLevel = 2;
+    if (S.my) S.my.blocks.forEach(function (r) { if (r.level > topLevel) topLevel = r.level; });
+    const extra = Math.max(0, Math.min(12, topLevel - 2));
     if (S.view === 'top') {
       /* 위에서: 높은 부감으로 성 전체·섬 한눈에 */
-      look.set(0, wide ? 4.0 : 4.4, 0.1);
-      if (wide) pos.set(0, look.y + 21.5, 13.5); else pos.set(0, look.y + 21.5, 15.5);
+      look.set(0, (wide ? 4.0 : 4.4) + extra * 0.3, 0.1);
+      if (wide) pos.set(0, look.y + 21.5 + extra * 0.6, 13.5 + extra * 0.5); else pos.set(0, look.y + 21.5 + extra * 0.6, 15.5 + extra * 0.5);
     } else if (S.view === 'big') {
       /* 크게: 성 꼭대기 클로즈업 (도크 위로 올려 프레임) */
-      look.set(0.2, wide ? 1.75 : 2.4, 0.2);
-      if (wide) pos.set(0.2, look.y + 4.4, 15.6); else pos.set(0.2, look.y + 5.0, 21.6);
+      look.set(0.2, (wide ? 1.75 : 2.4) + extra * 0.5, 0.2);
+      if (wide) pos.set(0.2, look.y + 4.4, 15.6 + extra * 2.0); else pos.set(0.2, look.y + 5.0, 21.6 + extra * 1.6);
     } else {
-      /* 정면(기본): 내 섬 1개 정중앙 크게 */
-      look.set(0, wide ? 1.45 : 4.0, 0.15);
-      if (wide) pos.set(0, look.y + 5.0, 19.0); else pos.set(0, look.y + 5.6, 27.0);
+      /* 정면(기본): 내 섬 1개 정중앙 크게 (성 높이에 따라 뒤로 물러나며 위로 추적) */
+      look.set(0, (wide ? 1.45 : 4.0) + extra * 0.52, 0.15);
+      if (wide) pos.set(0, look.y + 5.0, 19.0 + extra * 2.9); else pos.set(0, look.y + 5.6, 27.0 + extra * 2.0);
     }
     const yaw = S.dragYaw + Math.sin(S.t * 0.24) * 0.03;
     const off = pos.clone().sub(look);
@@ -4968,6 +4976,22 @@ function endGame() {
       '<span class="er-cubes">🧱' + k.total + '<small>개</small></span>';
     er.appendChild(row);
   });
+  /* 허브 연동: 결과 요약을 localStorage + 부모/오프너 창으로 전송 (ysys:arcade:finish) */
+  try {
+    const tot = (state.me.stats.correct || 0) + (state.me.stats.wrong || 0);
+    const summary = {
+      ts: Date.now(), gameId: 'castle', mode: IN_ROOM ? 'room' : 'solo',
+      score: c.total, cubes: c.total, rank: myPos, players: rank.length, victory: myPos === 1,
+      quiz: { correct: state.me.stats.correct || 0, wrong: state.me.stats.wrong || 0, firstTryRate: tot ? Math.round((state.me.stats.correct || 0) / tot * 1000) / 10 : 0 },
+      timeSec: state.timer.total || 0, name: state.me.name
+    };
+    window.__castleLastFinish = summary;
+    try { localStorage.setItem('ysys.castle.lastFinish', JSON.stringify(summary)); } catch (e2) { }
+    const msg = { type: 'ysys:arcade:finish', gameId: 'castle', summary: summary };
+    const org = (location.origin && location.origin !== 'null') ? location.origin : '*';
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, org); } catch (e2) { }
+    try { if (window.opener && window.opener !== window) window.opener.postMessage(msg, org); } catch (e2) { }
+  } catch (e) { }
   goScreen('end');
   hideAllScrims();
   $('scrimEnd').hidden = false;
@@ -5672,14 +5696,16 @@ function segSet(id, val) {
 }
 function updateSoundUI() {
   const on = !!state.settings.sound;
-  const btn = $('btnSound'), ic = $('btnSoundIcon');
-  if (ic) ic.textContent = on ? '🔊' : '🔇';
-  if (btn) {
-    btn.classList.toggle('sound-on', on); btn.classList.toggle('sound-off', !on);
-    btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
-    btn.title = on ? '소리 켜짐 (누르면 끄기)' : '소리 꺼짐 (누르면 켜기)';
-  }
+  [['btnSound', 'btnSoundIcon'], ['btnSoundStart', 'btnSoundStartIcon']].forEach(function (pair) {
+    const btn = $(pair[0]), ic = $(pair[1]);
+    if (ic) ic.textContent = on ? '🔊' : '🔇';
+    if (btn) {
+      btn.classList.toggle('sound-on', on); btn.classList.toggle('sound-off', !on);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+      btn.title = on ? '소리 켜짐 (누르면 끄기)' : '소리 꺼짐 (누르면 켜기)';
+    }
+  });
   const sn = $('tSoundNow'); if (sn) sn.textContent = '현재: ' + (on ? '🔊 켜짐' : '🔇 꺼짐') + ' · BGM ' + (state.settings.bgm ? '켜짐' : '꺼짐') + ' · 상태는 이 브라우저에 저장돼요';
 }
 function syncTeacherUI() {
@@ -5739,14 +5765,16 @@ function bindEvents() {
   const ho = $('btnHelpOk'); if (ho) ho.addEventListener('click', function () { $('scrimHelp').hidden = true; });
   const hh = $('btnHelp'); if (hh) hh.addEventListener('click', function () { Sound.tap(); $('scrimHelp').hidden = false; });
 
-  const bs = $('btnSound'); if (bs) bs.addEventListener('click', function () {
+  const toggleSound = function () {
     state.settings.sound = !state.settings.sound;
     saveSettings();
     Sound.setEnabled(state.settings.sound);
     if (state.settings.sound) Sound.tap();
     updateSoundUI(); syncTeacherUI(); syncBgm();
     toast(state.settings.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐');
-  });
+  };
+  const bs = $('btnSound'); if (bs) bs.addEventListener('click', toggleSound);
+  const bss = $('btnSoundStart'); if (bss) bss.addEventListener('click', toggleSound);
   const br = $('btnRank'); if (br) br.addEventListener('click', function () { const sd = $('side'); if (sd) sd.classList.toggle('open'); const sc = $('sideScrim'); if (sc) sc.hidden = !(sd && sd.classList.contains('open')); Sound.tap(); });
   const bsc = $('btnSideClose'); if (bsc) bsc.addEventListener('click', function () { $('side').classList.remove('open'); $('sideScrim').hidden = true; });
   const ssc = $('sideScrim'); if (ssc) ssc.addEventListener('click', function () { $('side').classList.remove('open'); $('sideScrim').hidden = true; });
@@ -5909,6 +5937,9 @@ function stateSnapshot() {
       toastKind: $('rewardToast') ? ($('rewardToast').dataset.kind || '') : ''
     },
     sound: (typeof Sound !== 'undefined' && Sound.stats) ? Sound.stats() : null,
+    finish: (function () { try { return JSON.parse(localStorage.getItem('ysys.castle.lastFinish') || 'null'); } catch (e) { return null; } })(),
+    startBackHref: $('arcadeBackStart') ? $('arcadeBackStart').getAttribute('href') : '',
+    startSoundBtn: $('btnSoundStart') ? { icon: $('btnSoundStartIcon') ? $('btnSoundStartIcon').textContent : '', on: $('btnSoundStart').classList.contains('sound-on'), visible: $('btnSoundStart').getBoundingClientRect().width > 0 } : null,
     ui: {
       soundIcon: $('btnSoundIcon') ? $('btnSoundIcon').textContent : '',
       soundOn: $('btnSound') ? $('btnSound').classList.contains('sound-on') : false,
@@ -6043,6 +6074,7 @@ window.CASTLE_SIEGE_V1 = {
 function boot() {
   /* 「← Y 아케이드로」 링크: 허브에서 넘어온 쿼리(?pupil=1 등)를 그대로 유지해 허브로 복귀 */
   try { const ab = $('arcadeBackEnd'); if (ab) ab.href = '../' + (location.search || ''); } catch (e) { }
+  try { const ab2 = $('arcadeBackStart'); if (ab2) ab2.href = '../' + (location.search || ''); } catch (e) { }
   bankRef = Arcade;
   try { bankRef.setUpdateHandler(updateBankBadge); } catch (e) { }
   Sound.setEnabled(!!state.settings.sound);
