@@ -2114,7 +2114,7 @@ window.YS = window.YS || {};
   /* ============ 0072 중앙 문항 은행 어댑터 (`arcade-bank-v1`) ============ */
   var BANK = {
     baseUrl: 'https://ysystem-eight.vercel.app',
-    queue: [], used: [], lastQStatus: 'idle', lastCStatus: 'idle', lastOkQ: 'idle', lastError: null, calls: 0, inflight: 0
+    queue: [], used: [], lastQStatus: 'idle', lastCStatus: 'idle', lastMode: 'idle', lastOkQ: 'idle', lastError: null, calls: 0, inflight: 0
   };
   function initBank(baseUrl) {
     try {
@@ -2151,7 +2151,11 @@ window.YS = window.YS || {};
     var mode = q.answerMode || (q.type === 'OX' ? 'ox' : (q.type === '객관식' ? 'choice' : (choices.length ? 'choice' : 'text')));
     var modeKey = (mode === 'ox' || mode === 'OX') ? 'ox' : (mode === 'choice' ? 'choice' : 'text');
     if (modeKey === 'ox' && !choices.length) choices = [{ id: 'O', text: 'O' }, { id: 'X', text: 'X' }];
-    return { id: q.id, subject: q.subject, grade: q.grade, type: q.type, difficulty: q.difficulty || '', text: q.text, answerMode: modeKey, choices: choices, offline: false, attempt: 0 };
+    /* 즉시 채점 해시 — 객관식·OX 에만 내려온다. 없으면(단답형 등) 기존 /api/arcade/check 로 폴백 */
+    var ac = q.answerCheck;
+    var answerCheck = (ac && ac.alg === 'sha256-v1' && typeof ac.salt === 'string' && typeof ac.hash === 'string' && /^[0-9a-fA-F]{64}$/.test(ac.hash))
+      ? { alg: ac.alg, salt: ac.salt, hash: ac.hash } : null;
+    return { id: q.id, subject: q.subject, grade: q.grade, type: q.type, difficulty: q.difficulty || '', unitName: q.unitName || '', text: q.text, answerMode: modeKey, choices: choices, answerCheck: answerCheck, offline: false, attempt: 0 };
   }
 
   function fetchBatch(subject, grade, count) {
@@ -2246,15 +2250,18 @@ window.YS = window.YS || {};
   function checkAnswer(q, answer) {
     if (q.offline) return Promise.resolve(checkLocal(q, answer));
     BANK.lastCStatus = 'pending';
-    return window.YSYSArcadeBank.checkAnswer({ questionId: q.id, answer: String(answer), maxAttempts: 2 }).then(function (res) {
+    /* answerCheck(sha256-v1) 가 있으면 공용 헬퍼가 Web Crypto 로 0~5ms 즉시 채점 — 서버 왕복 없음.
+       해시가 없는 문항(단답형)·Web Crypto 불가 환경은 헬퍼가 자동으로 POST /api/arcade/check 로 폴백한다. */
+    return window.YSYSArcadeBank.checkAnswer({ questionId: q.id, question: q, answer: String(answer), maxAttempts: 2 }).then(function (res) {
       if (!res || res.ok !== true) {
         BANK.lastCStatus = (res && res.code) || 'error'; BANK.lastError = (res && res.message) || '';
         return { ok: false, offline: false, code: BANK.lastCStatus, message: (res && res.message) || '채점 서버에 연결하지 못했습니다.' };
       }
       BANK.lastCStatus = 'ok';
+      BANK.lastMode = res.local ? 'local' : 'server';
       q.attempt = res.attempt || (q.attempt || 0) + 1;
       return {
-        ok: true, offline: false, correct: !!res.correct, firstTry: !!res.firstTry, attempt: res.attempt || q.attempt,
+        ok: true, offline: false, local: !!res.local, correct: !!res.correct, firstTry: !!res.firstTry, attempt: res.attempt || q.attempt,
         maxAttempts: res.maxAttempts || 2, canRetry: !!res.canRetry, reveal: res.reveal,
         explanation: res.explanation || '', correctAnswerText: res.correctAnswerText || null
       };
@@ -3727,8 +3734,8 @@ window.YS = window.YS || {};
         players: s.players.map(function (p) { return { id: p.id, name: p.name, isMe: !!p.isMe, isAI: !!p.isAI, score: p.score, catches: p.catches, streak: p.streak, shield: p.shield || 0 }; })
       } : null,
       pending: App.pending ? { fishId: App.pending.fish.id, name: App.pending.fish.name, r: App.pending.fish.r, cm: App.pending.cm, ratio: App.pending.ratio } : null,
-      quiz: App.quiz && App.quiz.q ? { id: App.quiz.q.id, offline: !!App.quiz.offline, answerMode: App.quiz.q.answerMode, choices: App.quiz.q.choices, text: App.quiz.q.text, phase: App.quiz.phase, attempt: App.quiz.attempt } : (App.quiz ? { phase: App.quiz.phase, loading: App.quiz.loading } : null),
-      bank: { lastQ: Core.BANK.lastQStatus, lastC: Core.BANK.lastCStatus, err: Core.BANK.lastError, calls: Core.BANK.calls, baseUrl: Core.BANK.baseUrl },
+      quiz: App.quiz && App.quiz.q ? { id: App.quiz.q.id, offline: !!App.quiz.offline, answerMode: App.quiz.q.answerMode, choices: App.quiz.q.choices, text: App.quiz.q.text, phase: App.quiz.phase, attempt: App.quiz.attempt, hasHash: !!(App.quiz.q.answerCheck && App.quiz.q.answerCheck.alg === 'sha256-v1'), unitName: App.quiz.q.unitName || '' } : (App.quiz ? { phase: App.quiz.phase, loading: App.quiz.loading } : null),
+      bank: { lastQ: Core.BANK.lastQStatus, lastC: Core.BANK.lastCStatus, lastMode: Core.BANK.lastMode, err: Core.BANK.lastError, calls: Core.BANK.calls, baseUrl: Core.BANK.baseUrl },
       modals: { quiz: !$('quizModal').hidden, catch: !$('catchModal').hidden, chest: !$('chestModal').hidden, chestRes: !$('chestResModal').hidden, dex: !$('dexModal').hidden, set: !$('setModal').hidden, result: !$('resultModal').hidden, join: !$('joinModal').hidden },
       dexFound: Core.discoveredCount(App.state), coins: App.state.coins,
       host: window.YS.Host ? window.YS.Host.state() : null
