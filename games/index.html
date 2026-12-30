@@ -24,20 +24,20 @@ h1,h2,h3,p{margin:0}
 .wrap{max-width:1080px;margin:0 auto;padding:20px 20px 44px}
 /* top */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:11px}
+.brand{display:flex;align-items:center;gap:11px;min-height:44px}
 .brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(180deg,#f6d27a,#e0a845);color:#22303a;display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 6px 18px rgba(224,168,69,.28)}
 .brand-txt b{display:block;font-family:var(--font-d);font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
 .brand-txt span{display:block;font-size:11.5px;color:var(--muted);letter-spacing:.03em}
 .top-right{display:flex;align-items:center;gap:8px}
-.back-link{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;border-radius:12px;background:rgba(29,47,62,.8);border:1px solid var(--line);font-size:13px;font-weight:700;color:#dbe6ee;transition:border-color .15s,background .15s}
+.back-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(29,47,62,.8);border:1px solid var(--line);font-size:13px;font-weight:700;color:#dbe6ee;white-space:nowrap;flex:0 0 auto;transition:border-color .15s,background .15s}
 .back-link:hover{border-color:rgba(224,168,69,.5);background:var(--navy3)}
 .profile{display:flex;align-items:center;gap:9px;padding:6px 13px 6px 7px;border-radius:999px;background:rgba(29,47,62,.82);border:1px solid var(--line);min-height:46px}
 .profile.linked{border-color:rgba(224,168,69,.5);background:linear-gradient(180deg,rgba(224,168,69,.14),rgba(29,47,62,.86))}
 .profile-av{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#33506a,#1a2c3a 72%);border:1px solid rgba(224,168,69,.45);display:grid;place-items:center;overflow:hidden;flex:0 0 auto;font-family:var(--font-d);font-weight:800;color:var(--gold2);font-size:14px}
 .profile-av img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
-.profile-txt{display:flex;flex-direction:column;line-height:1.2}
-.profile-txt b{font-size:13.5px;font-weight:800;color:#fff8ea;letter-spacing:-.01em;white-space:nowrap}
-.profile-txt span{font-size:11px;color:var(--muted);white-space:nowrap}
+.profile-txt{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.profile-txt b{font-size:13.5px;font-weight:800;color:#fff8ea;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-txt span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* hero */
 .hero{margin-bottom:20px}
 .hero-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--gold2);background:rgba(224,168,69,.12);border:1px solid rgba(224,168,69,.32);padding:5px 12px;border-radius:999px}
@@ -88,7 +88,7 @@ h1,h2,h3,p{margin:0}
 .steps li i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:rgba(224,168,69,.2);color:var(--gold2);font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:1px}
 .linkbox{display:flex;gap:6px;margin-top:11px;min-width:0}
 .linkbox code{flex:1 1 0;width:0;min-width:0;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:11.5px;color:#dbe6ee;background:rgba(10,20,28,.55);border:1px solid rgba(244,239,228,.1);border-radius:10px;padding:9px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.copy-btn{flex:0 0 auto;min-height:38px;padding:0 13px;border-radius:10px;background:var(--navy3);border:1px solid rgba(244,239,228,.14);font-size:12.5px;font-weight:700;color:var(--cream)}
+.copy-btn{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:10px;background:var(--navy3);border:1px solid rgba(244,239,228,.14);font-size:12.5px;font-weight:700;color:var(--cream)}
 .copy-btn:hover{background:var(--navy4);border-color:rgba(224,168,69,.45)}
 .adp{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:11px;line-height:1.6;color:#bcd0de;background:rgba(10,20,28,.5);border:1px solid rgba(244,239,228,.08);border-radius:12px;padding:10px 12px;margin-top:9px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
 .adp b{color:var(--gold2);font-weight:700}
@@ -101,17 +101,27 @@ h1,h2,h3,p{margin:0}
 /* toast */
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:50;padding:11px 18px;border-radius:14px;background:rgba(21,36,48,.95);border:1px solid rgba(224,168,69,.5);color:#fff3d6;font-size:13.5px;font-weight:700;box-shadow:0 14px 36px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:92vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+@media (min-width:1020px){
+  /* 데스크톱 5카드: 1행 3장 + 2행 2장 가운데 정렬 (빈칸 없이 균형) */
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .grid>.gcard{grid-column:span 2}
+  .grid>.gcard:nth-child(4){grid-column:2/span 2}
+  .grid>.gcard:nth-child(5){grid-column:4/span 2}
+}
 @media (max-width:760px){
   .wrap{padding:14px 14px 34px}
   .top{margin-bottom:18px;gap:8px}
   .brand-mark{width:36px;height:36px;border-radius:11px;font-size:18px}
   .brand-txt b{font-size:19px}
-  .top-right{width:100%;justify-content:space-between}
-  .profile{max-width:calc(100% - 110px)}
+  /* 헤더 1행: 브랜드 + 뒤로가기(한 줄), 2행: 프로필 카드 전체 폭 */
+  .top-right{display:contents}
+  .top>.brand{flex:1 1 auto;min-width:0}
+  .back-link{order:2}
+  .profile{order:3;flex:1 1 100%;width:100%;min-width:0;max-width:100%;min-height:48px}
+  .profile-av{width:36px;height:36px}
+  .profile-txt{flex:1 1 auto}
+  .profile-txt span{font-size:11.5px;line-height:1.3}
   .hero h1{margin-top:9px}
-  .link-panel{grid-template-columns:minmax(0,1fr)}
-  .top-right{min-width:0}
-  .profile{min-width:0}
   .gcard.soon .gbody{min-height:120px;padding:18px 14px}
   .gplay{min-height:46px}
 }
@@ -183,8 +193,8 @@ h1,h2,h3,p{margin:0}
       </a>
       <div class="gbody">
         <div class="gtitle"><b>보물 낚시왕</b><small>3인칭 도트 부두 → 1인칭 도트 낚시</small></div>
-        <p class="gdesc">도트 부두를 걸어 규칙을 읽고, 1인칭 시선으로 찌를 던져 문제를 맞히면 월척! 등급×크기로 48종 도트 물고기 도감과 점수를 쌓고, 가끔 나타나는 보물상자(10종)로 한 방! QR 대기실·교사 전광판으로 우리 반 전체가 함께하는 도트 낚시 대결!</p>
-        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">도트 48종</span><span class="gtag">등급×크기 점수</span><span class="gtag">QR 교사 전광판</span></div>
+        <p class="gdesc">도트 부두를 걸어 규칙을 읽고, 1인칭 시선으로 찌를 던져 문제를 맞히면 월척! 등급×크기로 48종 도트 물고기 도감과 점수를 쌓고, 가끔 나타나는 보물상자(10종)로 한 방! QR 대기실·우리 반 전광판으로 우리 반 전체가 함께하는 도트 낚시 대결!</p>
+        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">도트 48종</span><span class="gtag">등급×크기 점수</span><span class="gtag">QR 우리 반 전광판</span></div>
         <div class="grecord" id="recordFishing">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
         <div class="gfoot">
           <a class="gplay" id="linkFishing" href="./fishing/">바로 플레이 →</a>
@@ -232,25 +242,19 @@ h1,h2,h3,p{margin:0}
   <section class="link-panel">
     <div class="lp">
       <h3>QR이나 연동 링크로 들어오면</h3>
-      <p>게시물·교실 화면에 붙인 QR을 찍거나 링크를 열면, 오른쪽 위(모바일은 위쪽)에 <b>내 아바타와 이름 뱃지</b>가 자동으로 떠요. 게임을 골라 들어가면 과목·학년도 함께 이어져요.</p>
+      <p>선생님이 나눠 준 QR을 찍거나 링크를 열면, 오른쪽 위(모바일은 위쪽)에 <b>내 아바타와 이름 뱃지</b>가 자동으로 떠요. 게임을 골라 들어가면 과목·학년도 함께 이어져요.</p>
       <ol class="steps">
-        <li><i>1</i><span>교사실이나 게시물의 QR · 링크를 연다</span></li>
-        <li><i>2</i><span>주소에 <code>?pupil=1&amp;student=학번&amp;name=이름&amp;grade=5&amp;class=반</code>이 붙어 있으면 내 뱃지가 표시된다</span></li>
+        <li><i>1</i><span>선생님이 준 QR · 링크를 연다</span></li>
+        <li><i>2</i><span>내 이름과 아바타가 뱃지에 보이면 연동된 거예요</span></li>
         <li><i>3</i><span>게임을 골라 플레이하면 결과가 이 아케이드로 다시 모인다</span></li>
       </ol>
       <div class="linkbox"><code id="sampleLink">…/games/?pupil=1&amp;student=2026-0501&amp;name=별빛&amp;grade=5&amp;class=5-2</code><button class="copy-btn" id="btnCopy" type="button">링크 복사</button></div>
       <div class="status no" id="linkStatus">지금은 연동 정보 없이 손님 모드로 보고 있어요.</div>
     </div>
     <div class="lp">
-      <h3>기록 · 연결 자리</h3>
-      <p>게임이 끝나면 결과가 아래 경계로 전달돼요. 지금은 이 브라우저에 최고 기록을 저장하고, 나중에 본체·교사실 DB와 연결하면 그대로 쓸 수 있어요.</p>
-      <div class="adp"><b>window.YSYS_ARCADE_ADAPTERS</b>
-getProfile()      → { name, grade, classId, student, pupil }
-getLaunchConfig() → 게임에 넘길 과목·학년·학번
-onGameFinish(id, summary) → 결과 저장 · 본 DB 연결 자리
-registerGame(def) → 새 게임 카드 추가
-setProfile(p) / setAvatar(dataURL)</div>
-      <div class="status no" id="adapterStatus">연결 대기 · 로컬 저장 모드</div>
+      <h3>내 기록은 이렇게 쌓여요</h3>
+      <p>게임을 마치면 결과가 이 아케이드로 모여요. 이 기기에 내 최고 기록이 저장되고, 같은 기기에서 다시 들어오면 게임 카드에 내 기록이 보여요. 선생님이 연동 링크로 열어 주면 기록이 한곳에 모여요.</p>
+      <div class="status no" id="adapterStatus">이 기기에 내 기록 저장 중</div>
     </div>
   </section>
 
@@ -264,7 +268,7 @@ setProfile(p) / setAvatar(dataURL)</div>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v1_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }, { id: 'crypto', title: '암호를 지켜라!', href: './crypto/', recordKey: 'crypto_hack_kr_v1_2_settings_v1' }, { id: 'castle', title: '뚝딱 성 공성전', href: './castle/', recordKey: 'castle_siege_v1_settings_v1' }];
+  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v2_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }, { id: 'crypto', title: '암호를 지켜라!', href: './crypto/', recordKey: 'ysys.arcade.record.crypto' }, { id: 'castle', title: '뚝딱 성 공성전', href: './castle/', recordKey: 'ysys.arcade.record.castle' }];
   var profile = { pupil: false, student: '', name: '', grade: null, classId: '', linked: false };
   var avatarURL = null;
 
@@ -360,6 +364,61 @@ setProfile(p) / setAvatar(dataURL)</div>
       return rec;
     } catch (e) { return null; }
   }
+  function saveGenericRecord(gameId, summary) {
+    try {
+      var rec = { last: summary && typeof summary === 'object' ? summary : {}, ts: Date.now(), name: profile.name || '' };
+      localStorage.setItem('ysys.arcade.record.' + gameId, JSON.stringify(rec));
+      return rec;
+    } catch (e) { return null; }
+  }
+  function loadGenericRecord(gameId) {
+    var r = loadRecord(gameId);
+    if (!r || typeof r !== 'object') return null;
+    if (r.last && typeof r.last === 'object') return r.last;
+    if (r.level != null || r.kills != null) return null; /* 별빛 서바이벌 형식은 별도 렌더 */
+    return r;
+  }
+  function gameTitle(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i].title; return { survivor: '별빛 서바이벌', slime: '슬라임 진화 머지', fishing: '보물 낚시왕', crypto: '암호를 지켜라!', castle: '뚝딱 성 공성전' }[id] || '게임'; }
+  function toNum(v) { if (typeof v === 'number' && isFinite(v)) return v; if (v != null && v !== '' && isFinite(Number(v))) return Number(v); return null; }
+  function genericSummaryParts(gameId, s) {
+    s = s || {};
+    var parts = [];
+    if (gameId === 'slime') {
+      var found = toNum(s.found);
+      if (found == null && s.discovered && typeof s.discovered === 'object') found = Object.keys(s.discovered).length;
+      var solved = toNum(s.solved), fed = toNum(s.fed != null ? s.fed : s.totalFed);
+      if (found != null) parts.push('도감 ' + found + '종');
+      if (solved != null) parts.push('소화한 문제 ' + solved + '개');
+      else if (fed != null) parts.push('먹인 재료 ' + fed + '개');
+      return parts;
+    }
+    var score = toNum(s.score != null ? s.score : s.points); if (score != null) parts.push(score + '점');
+    if (s.victory) parts.push('🏆 승리');
+    var rank = toNum(s.rank); if (rank != null) parts.push(rank + '위');
+    var catches = toNum(s.catches); if (catches != null) parts.push('물고기 ' + catches + '마리');
+    var correct = toNum(s.correct != null ? s.correct : s.solved); if (correct != null && gameId !== 'fishing') parts.push('맞힌 문제 ' + correct + '개');
+    var level = toNum(s.level); if (level != null && gameId === 'survivor') parts.push('Lv.' + level);
+    var blocks = toNum(s.blocks != null ? s.blocks : s.remainingBlocks); if (blocks != null) parts.push('남은 블록 ' + blocks + '개');
+    return parts;
+  }
+  function finishToast(gameId, s) {
+    s = s || {};
+    var title = gameTitle(gameId);
+    if (gameId === 'survivor') {
+      return '별빛 서바이벌 결과 도착! ' + (s.victory ? '🏆 별빛 골렘 격파!' : 'Lv.' + (s.level || 1) + ' · 처치 ' + (s.kills || 0)) + ' · 첫 도전 정답률 ' + (((s.quiz && s.quiz.firstTryRate) || 0)) + '%';
+    }
+    if (gameId === 'fishing' && s.mode === 'party') return '보물 낚시왕 결과 도착! ' + (s.score | 0) + '점 · ' + (s.rank || '-') + '위 · 잡은 물고기 ' + (s.catches | 0) + '마리';
+    var parts = genericSummaryParts(gameId, s);
+    return title + (parts.length ? ' 결과 도착! ' + parts.join(' · ') : ' 결과가 기록됐어요!');
+  }
+  function renderGenericRecord(gameId) {
+    var el = $('record' + gameId.charAt(0).toUpperCase() + gameId.slice(1)); if (!el) return;
+    var s = loadGenericRecord(gameId);
+    if (!s) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
+    var parts = genericSummaryParts(gameId, s);
+    if (!parts.length) parts = ['새 기록을 저장했어요'];
+    el.innerHTML = '최근 기록 <b>' + parts.join(' · ').replace(/[<>&]/g, '') + '</b>';
+  }
   function renderRecord() {
     var r = loadRecord('survivor'), el = $('recordSurvivor');
     if (!r) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
@@ -368,16 +427,24 @@ setProfile(p) / setAvatar(dataURL)</div>
   }
   function loadSlimeProgress() {
     try {
-      var s = JSON.parse(localStorage.getItem('slime_merge_v1_state_v1') || 'null');
+      /* V2 저장 키 우선, 없으면 구 V1 키도 읽는다 */
+      var s = JSON.parse(localStorage.getItem('slime_merge_v2_state_v1') || 'null');
+      if (!s || typeof s !== 'object') s = JSON.parse(localStorage.getItem('slime_merge_v1_state_v1') || 'null');
       if (!s || typeof s !== 'object') return null;
       var found = s.discovered && typeof s.discovered === 'object' ? Object.keys(s.discovered).length : 0;
-      return { found: found, solved: s.solved | 0, fed: s.totalFed | 0, nick: (s.settings && typeof s.settings.nick === 'string') ? s.settings.nick : '' };
+      var fed = (s.totalFed != null ? s.totalFed : s.fed) | 0;
+      return { found: found, solved: s.solved | 0, fed: fed, nick: (s.settings && typeof s.settings.nick === 'string') ? s.settings.nick : '' };
     } catch (e) { return null; }
   }
   function renderSlimeRecord() {
     var el = $('recordSlime'); if (!el) return;
     var p = loadSlimeProgress();
-    if (!p || (!p.found && !p.solved && !p.fed)) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
+    if (!p || (!p.found && !p.solved && !p.fed)) {
+      var lastS = loadGenericRecord('slime');
+      var partsS = lastS ? genericSummaryParts('slime', lastS) : [];
+      if (partsS.length) { el.innerHTML = '최근 기록 <b>' + partsS.join(' · ').replace(/[<>&]/g, '') + '</b>'; return; }
+      el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return;
+    }
     var nick = p.nick && p.nick !== '나' ? ' · ' + p.nick.replace(/[<>&"']/g, '') : '';
     el.innerHTML = '도감 <b>' + p.found + '종</b> 발견 · 소화한 문제 <b>' + p.solved + '개</b>' + nick;
   }
@@ -393,7 +460,12 @@ setProfile(p) / setAvatar(dataURL)</div>
   function renderFishingRecord() {
     var el = $('recordFishing'); if (!el) return;
     var p = loadFishingProgress();
-    if (!p || (!p.found && !p.coins && !p.best)) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
+    if (!p || (!p.found && !p.coins && !p.best)) {
+      var lastF = loadGenericRecord('fishing');
+      var partsF = lastF ? genericSummaryParts('fishing', lastF) : [];
+      if (partsF.length) { el.innerHTML = '최근 기록 <b>' + partsF.join(' · ').replace(/[<>&]/g, '') + '</b>'; return; }
+      el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return;
+    }
     var best = p.best && p.best.score ? (' · 최고 대결 <b>' + p.best.score + '점</b>(' + p.best.rank + '위)') : '';
     el.innerHTML = '도감 <b>' + p.found + '/48종</b> · 코인 <b>' + p.coins + '</b>' + best;
   }
@@ -409,18 +481,21 @@ setProfile(p) / setAvatar(dataURL)</div>
     setProfile: function (p) { if (p && typeof p === 'object') { profile = Object.assign({ pupil: true, student: '', name: '학생', grade: null, classId: '', linked: true }, profile, p, { linked: true }); renderProfile(); renderRecord(); } return profile; },
     setAvatar: setAvatar,
     onGameFinish: function (gameId, summary) {
-      if (gameId === 'fishing' || (summary && summary.gameId === 'fishing')) {
-        renderFishingRecord();
-        if (summary && summary.mode === 'party') {
-          toast('보물 낚시왕 결과 도착! ' + (summary.score | 0) + '점 · ' + (summary.rank || '-') + '위 · 잡은 물고기 ' + (summary.catches | 0) + '마리');
-        }
-        return summary || null;
+      summary = (summary && typeof summary === 'object') ? summary : {};
+      var gid = gameId || summary.gameId || 'survivor';
+      if (summary.gameId && summary.gameId !== gid && ['survivor', 'slime', 'fishing', 'crypto', 'castle'].indexOf(summary.gameId) >= 0) gid = summary.gameId;
+      if (gid === 'survivor') {
+        var rec = saveRecord('survivor', summary);
+        renderRecord();
+        toast(finishToast('survivor', summary));
+        return rec;
       }
-      var rec = saveRecord(gameId, summary || {});
-      renderRecord();
-      var ok = summary && summary.victory;
-      toast((summary && summary.gameId === 'survivor' ? '별빛 서바이벌' : '게임') + ' 결과 도착! ' + (ok ? '🏆 별빛 골렘 격파!' : 'Lv.' + ((summary && summary.level) || 1) + ' · 처치 ' + ((summary && summary.kills) || 0)) + ' · 첫 도전 정답률 ' + (((summary && summary.quiz && summary.quiz.firstTryRate) || 0)) + '%');
-      return rec;
+      saveGenericRecord(gid, summary);
+      if (gid === 'fishing') renderFishingRecord();
+      else if (gid === 'slime') renderSlimeRecord();
+      else renderGenericRecord(gid);
+      toast(finishToast(gid, summary));
+      return summary;
     },
     registerGame: function (def) { if (def && def.id) { GAMES.push(def); } },
     toast: toast
@@ -435,8 +510,8 @@ setProfile(p) / setAvatar(dataURL)</div>
     else if (/avatar/i.test(String(d.type || '')) && (d.dataURL || d.img || d.avatar)) { setAvatar(d.dataURL || d.img || d.avatar); }
   });
   // 다른 탭/창에서 게임을 마친 경우(storage 이벤트는 같은 key 변경 시)
-  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('ysys.arcade.record.') === 0) renderRecord(); if (e.key === 'slime_merge_v1_state_v1') renderSlimeRecord(); if (e.key === 'ysys.fishing.v1.state') renderFishingRecord(); try { var last = localStorage.getItem('ysys.survivor.lastFinish'); if (last) { handleLastFinish(JSON.parse(last)); } } catch (_) { } });
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { renderRecord(); renderSlimeRecord(); renderFishingRecord(); } });
+  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('ysys.arcade.record.') === 0) { renderRecord(); renderGenericRecord('crypto'); renderGenericRecord('castle'); renderSlimeRecord(); renderFishingRecord(); } if (e.key === 'slime_merge_v1_state_v1' || e.key === 'slime_merge_v2_state_v1') renderSlimeRecord(); if (e.key === 'ysys.fishing.v1.state') renderFishingRecord(); try { var last = localStorage.getItem('ysys.survivor.lastFinish'); if (last) { handleLastFinish(JSON.parse(last)); } } catch (_) { } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { renderRecord(); renderSlimeRecord(); renderFishingRecord(); renderGenericRecord('crypto'); renderGenericRecord('castle'); } });
   function handleLastFinish(s) { if (!s || !s.ts) return; var seen = Number(sessionStorage.getItem('ysys.arcade.seenFinish') || 0); if (s.ts > seen) { sessionStorage.setItem('ysys.arcade.seenFinish', String(s.ts)); adapters.onGameFinish('survivor', s); } }
   // survivor가 결과를 localStorage에도 남기면(팝업 없이 전체 페이지 이동으로 돌아온 경우) 여기서 읽는다
   try { var lf = localStorage.getItem('ysys.survivor.lastFinish'); if (lf) handleLastFinish(JSON.parse(lf)); } catch (_) { }
@@ -452,7 +527,7 @@ setProfile(p) / setAvatar(dataURL)</div>
     } catch (e) { toast(txt); }
   });
 
-  readProfile(); findAvatar(); renderProfile(); updateLinks(); renderRecord(); renderSlimeRecord(); renderFishingRecord();
+  readProfile(); findAvatar(); renderProfile(); updateLinks(); renderRecord(); renderSlimeRecord(); renderFishingRecord(); renderGenericRecord('crypto'); renderGenericRecord('castle');
   window.addEventListener('resize', updateLinks);
 })();
 </script>

@@ -29,7 +29,7 @@ img{image-rendering:pixelated}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden}
 .screen.show{display:flex}
 .screen.scrollable{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.arcade-back{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:9px;background:rgba(13,26,36,.82);border:2px solid rgba(244,239,228,.18);font-size:12.5px;font-weight:800;color:#dbe6ee;white-space:nowrap;transition:border-color .15s,background .15s}
+.arcade-back{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:9px;background:rgba(13,26,36,.82);border:2px solid rgba(244,239,228,.18);font-size:13px;font-weight:800;color:#dbe6ee;white-space:nowrap;transition:border-color .15s,background .15s}
 .arcade-back:hover{border-color:rgba(224,168,69,.65);background:var(--navy3)}
 .btn-gold{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:8px;background:linear-gradient(180deg,#f9d987,#e0a845 62%,#c9912f);color:#22303a;font-family:var(--font-d);font-size:15.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 4px 0 #8a5f1d,0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5);transition:filter .15s,transform .08s}
 .btn-gold:hover{filter:brightness(1.05)}
@@ -118,10 +118,10 @@ img{image-rendering:pixelated}
 .tb-chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 10px;border-radius:7px;background:#1c3142;border:2px solid rgba(244,239,228,.14);font-size:12.5px;font-weight:800;color:#dbe7ef;white-space:nowrap}
 .tb-chip b{color:#fff3d6;font-weight:900}
 .tb-chip.gold{border-color:rgba(224,168,69,.55);background:#3a311c;color:#ffe9b8}
-.tb-btn{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 11px;border-radius:7px;background:#233a4d;border:2px solid rgba(244,239,228,.16);font-size:12.5px;font-weight:800;color:#e6eff5;white-space:nowrap}
+.tb-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:0 12px;border-radius:7px;background:#233a4d;border:2px solid rgba(244,239,228,.16);font-size:12.5px;font-weight:800;color:#e6eff5;white-space:nowrap}
 .tb-btn:hover{border-color:rgba(224,168,69,.6)}
 .tb-btn.on{border-color:var(--gold);background:#3a3320;color:#ffe9b8}
-.tb-btn.icon{padding:0 9px}
+.tb-btn.icon{padding:0;min-width:44px;width:44px;height:44px;justify-content:center}
 .prof-chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 10px 0 4px;border-radius:7px;background:#1c3142;border:2px solid rgba(244,239,228,.14);font-size:12.5px;font-weight:800;color:#e6eff5}
 .prof-chip img{width:26px;height:26px;image-rendering:pixelated}
 
@@ -306,10 +306,12 @@ body.touch .dpad,.dpad.force{display:block}
 .set-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-d);font-size:13.5px;font-weight:900;color:#3a2a12;margin-bottom:5px}
 .set-label small{font-family:var(--font);font-size:11px;font-weight:700;color:#8a7550}
 .set-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.set-chip{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border-radius:6px;background:#fff8e6;border:2px solid #b99f66;font-size:12.5px;font-weight:800;color:#3a2c18;white-space:nowrap}
+.set-chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 11px;border-radius:6px;background:#fff8e6;border:2px solid #b99f66;font-size:12.5px;font-weight:800;color:#3a2c18;white-space:nowrap}
 .set-chip:hover{border-color:#8a5f1d}
 .set-chip.on{background:#3a3320;border-color:#e0a845;color:#ffe9b8}
-.set-num{width:72px;min-height:36px;padding:0 8px;border-radius:6px;border:2px solid #b99f66;background:#fff8e6;font-family:inherit;font-size:14px;font-weight:800;color:#2a2318;text-align:center}
+.set-num{width:72px;min-height:44px;padding:0 8px;border-radius:6px;border:2px solid #b99f66;background:#fff8e6;font-family:inherit;font-size:14px;font-weight:800;color:#2a2318;text-align:center}
+.set-unit-label{flex:none;font-size:12.5px;font-weight:900;color:#3a2c18}
+.set-unit{flex:1 1 180px;min-width:0;min-height:44px;border-radius:6px;border:2px solid #b99f66;background:#fff8e6;font-family:inherit;font-size:13px;font-weight:800;color:#2a2318;padding:0 32px 0 10px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M3 6L9 12L15 6' stroke='%236b4423' stroke-width='2.4' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
 .set-note{font-size:11.5px;line-height:1.5;color:#6f5c3a;font-weight:700;margin-top:5px;word-break:keep-all}
 .set-note b{color:#8a4a10}
 .balance-line{margin-top:8px;padding:7px 10px;border-radius:5px;background:#fff3d0;border:2px solid #d9b45e;font-size:11.5px;font-weight:800;line-height:1.55;color:#5a4316;word-break:keep-all}
@@ -447,13 +449,18 @@ body.touch .dpad,.dpad.force{display:block}
   #harborMode{display:none}
   .prof-chip{max-width:118px;overflow:hidden}
   .prof-chip span{overflow:hidden;text-overflow:ellipsis}
-  .topbar .tb-btn{min-height:32px;padding:0 8px;font-size:14px}
+  .topbar .tb-btn{min-height:44px;padding:0 8px;font-size:14px}
   .topbar .tb-chip{min-height:30px;padding:0 8px;font-size:11.5px}
   .play-top{gap:3px;padding:5px 6px}
   .play-top .tb-long{display:none}
   .play-top .tb-short{display:inline}
-  .play-top .tb-btn{min-height:32px;padding:0 8px;font-size:14px}
-  #playSound{display:none}
+  .play-top .tb-btn{min-height:44px;padding:0 6px;font-size:14px}
+  .play-top .tb-btn.icon{width:44px;height:44px;min-width:44px;padding:0}
+  #playSound{display:inline-flex}
+  .hud-score{gap:0;padding:2px 6px}
+  .hud-score small{display:none}
+  .hud-score b{font-size:16px}
+  .play-top .hud-pill{padding:0 6px;gap:2px}
   .hud-score{padding:2px 8px;gap:4px}
   .hud-score small{font-size:9.5px}
   .hud-score b{font-size:17px}
@@ -628,7 +635,7 @@ body.touch .dpad,.dpad.force{display:block}
         </div>
       </div>
       <div class="host-card" style="font-size:11.5px;line-height:1.55;color:#a9bdcc;font-weight:700">
-        QR을 찍으면 <b style="color:#ffe9b8">학생 입장(부두 대기실)</b>으로 들어와요. 실시간 방 규격(<code>YSYS_ARCADE_ROOM_V1</code>)으로 연결돼 <b style="color:#ffe9b8">같은 기기 다른 탭</b>은 바로 실시간 동기화되고, Supabase Realtime 설정을 넣으면 다른 기기끼리도 이어져요. 전광판 연습은 <b style="color:#ffe9b8">AI 학생 6명 시뮬레이션</b>으로 바로 해 볼 수 있어요.
+        QR을 찍으면 <b style="color:#ffe9b8">학생 입장(부두 대기실)</b>으로 들어와요. 같은 기기의 다른 탭에서는 바로 실시간으로 이어지고, 여러 기기로 함께 하려면 실시간 연결이 켜져 있으면 돼요. 전광판 연습은 <b style="color:#ffe9b8">AI 학생 6명 시뮬레이션</b>으로 바로 해 볼 수 있어요.
       </div>
     </div>
     <div class="host-stage">
@@ -824,7 +831,7 @@ window.FISH = (function () {
 
   /* 기본 설정 (ysys.fishing.v1.settings v2 스키마) */
   var DEFAULT_SETTINGS = {
-    v: 2, timeMin: 3, feverSec: 30, feverMult: 2, subject: 'math', grade: 5, mode: 'solo',
+    v: 2, timeMin: 3, feverSec: 30, feverMult: 2, subject: 'math', grade: 5, unit: '', unitName: '', mode: 'solo',
     intensity: 'normal', steal: true, stealCap: 25, shield: true
   };
 
@@ -1943,7 +1950,7 @@ window.YS = window.YS || {};
   window.YS.attachOceanBg = attachOceanBg;
 })();
 
-/* ================= 06_bank.js — 저장소 · 점수 · 상자 확률 · 0072 문항 은행 어댑터 ================= */
+/* ================= 06_bank.js — 저장소 · 점수 · 상자 확률 · 중앙 문항 은행 어댑터 ================= */
 window.YS = window.YS || {};
 (function () {
   'use strict';
@@ -2006,6 +2013,8 @@ window.YS = window.YS || {};
     var subj = { math: 'math', eng: 'english', english: 'english', sci: 'science', science: 'science', soc: 'social', social: 'social' }[String(st.subject || '').toLowerCase()];
     d.subject = subj || 'math';
     d.grade = [3, 4, 5, 6].indexOf(Number(st.grade)) >= 0 ? Number(st.grade) : 5;
+    d.unit = typeof st.unit === 'string' ? st.unit : '';
+    d.unitName = (d.unit && typeof st.unitName === 'string') ? st.unitName : '';
     d.mode = st.mode === 'party' ? 'party' : 'solo';
     d.intensity = ['gentle', 'normal', 'spicy'].indexOf(st.intensity) >= 0 ? st.intensity : 'normal';
     d.steal = st.steal !== false;
@@ -2114,10 +2123,11 @@ window.YS = window.YS || {};
     return Math.min(cap, randInt(lo, hi));
   }
 
-  /* ============ 0072 중앙 문항 은행 어댑터 (`arcade-bank-v1`) ============ */
+  /* ============ 중앙 문항 은행 어댑터 (`arcade-bank-v1`) ============ */
+  var BANK_TYPES = ['객관식', 'OX'];   /* 해시(sha256-v1) 즉시 채점되는 유형만 — 단답형은 서버 채점 지연이 있어 출제 제외 */
   var BANK = {
     baseUrl: 'https://ysystem-eight.vercel.app',
-    queue: [], used: [], lastQStatus: 'idle', lastCStatus: 'idle', lastMode: 'idle', lastOkQ: 'idle', lastError: null, calls: 0, inflight: 0,
+    queue: [], used: [], units: [], unitsKey: '', lastQStatus: 'idle', lastCStatus: 'idle', lastMode: 'idle', lastOkQ: 'idle', lastError: null, calls: 0, inflight: 0,
     lastPop: 'idle', lastQueueLeft: 0
   };
   function initBank(baseUrl) {
@@ -2167,7 +2177,7 @@ window.YS = window.YS || {};
     var ex = BANK.used.slice(-40);
     BANK.lastQStatus = 'pending';
     BANK.inflight++;
-    return window.YSYSArcadeBank.questions({ subject: subject, grade: grade, count: count || 5, excludeIds: ex }).then(function (data) {
+    return window.YSYSArcadeBank.questions({ subject: subject, grade: grade, types: BANK_TYPES, count: count || 5, excludeIds: ex }).then(function (data) {
       BANK.inflight = Math.max(0, BANK.inflight - 1);
       if (!data || data.ok !== true || !Array.isArray(data.questions) || !data.questions.length) {
         BANK.lastQStatus = (data && data.code) || 'empty';
@@ -2184,14 +2194,32 @@ window.YS = window.YS || {};
       return { ok: false, code: 'network_error' };
     });
   }
-  function prefetch(subject, grade) {
+  function bankOpts(subject, grade, unit, unitName) {
+    var o = { subject: subject, grade: Number(grade), types: BANK_TYPES };
+    if (unit) { o.unit = String(unit); if (unitName) o.unitName = String(unitName); }
+    return o;
+  }
+  function prefetch(subject, grade, unit, unitName) {
     /* 0ms 프리페치 큐 — 최초 12문항 선로드, 잔량 4 이하에서 백그라운드 자동 보충 */
     if (!window.YSYSArcadeBank || typeof window.YSYSArcadeBank.prefetchWarm !== 'function') return Promise.resolve(null);
-    return window.YSYSArcadeBank.prefetchWarm({ subject: subject, grade: Number(grade) });
+    var o = bankOpts(subject, grade, unit, unitName);
+    return window.YSYSArcadeBank.prefetchWarm(o).then(function (r) {
+      try {
+        var units = (r && Array.isArray(r.units) && r.units.length) ? r.units : (window.YSYSArcadeBank.prefetchState ? window.YSYSArcadeBank.prefetchState(o).units : null);
+        if (units && units.length) { BANK.units = units.slice(); BANK.unitsKey = subject + '|' + Number(grade); }
+      } catch (e) { }
+      return r;
+    });
   }
-  function queueCount(subject, grade) {
+  function queueCount(subject, grade, unit, unitName) {
     if (!window.YSYSArcadeBank || typeof window.YSYSArcadeBank.prefetchState !== 'function') return 0;
-    try { return window.YSYSArcadeBank.prefetchState({ subject: subject, grade: Number(grade) }).count || 0; } catch (e) { return 0; }
+    try { return window.YSYSArcadeBank.prefetchState(bankOpts(subject, grade, unit, unitName)).count || 0; } catch (e) { return 0; }
+  }
+  function unitsFor(subject, grade) {
+    return (BANK.unitsKey === subject + '|' + Number(grade) && BANK.units.length) ? BANK.units.slice() : [];
+  }
+  function resetPrefetch() {
+    try { if (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.clearPrefetch === 'function') window.YSYSArcadeBank.clearPrefetch(); } catch (e) { }
   }
   var offlineIdx = [];
   function fallbackQuestion(subject, grade) {
@@ -2212,8 +2240,8 @@ window.YS = window.YS || {};
     };
   }
   /* 문항 하나 받기: 공용 프리페치 큐에서 **동기 즉시 pop**(0ms) → 큐가 비었을 때만 선로드 대기 → 실패 시 '오프라인 임시 문항' 폴백 */
-  function nextQuestion(subject, grade) {
-    var o = { subject: subject, grade: Number(grade) };
+  function nextQuestion(subject, grade, unit, unitName) {
+    var o = bankOpts(subject, grade, unit, unitName);
     if (window.YSYSArcadeBank) {
       if (typeof window.YSYSArcadeBank.takeQuestion === 'function') {
         var hit = window.YSYSArcadeBank.takeQuestion(o);
@@ -2312,7 +2340,7 @@ window.YS = window.YS || {};
     chestOutcomePool: chestOutcomePool, rollChestOutcome: rollChestOutcome, outcomeByKey: outcomeByKey,
     chestShouldTrigger: chestShouldTrigger, markChestOpened: markChestOpened, stealPercent: stealPercent,
     BANK: BANK, initBank: initBank, fetchBatch: fetchBatch, prefetch: prefetch, queueCount: queueCount, nextQuestion: nextQuestion,
-    checkAnswer: checkAnswer, resetBankQueue: resetBankQueue, warmCheck: warmCheck
+    checkAnswer: checkAnswer, resetBankQueue: resetBankQueue, warmCheck: warmCheck, bankOpts: bankOpts, unitsFor: unitsFor, resetPrefetch: resetPrefetch
   };
 })();
 
@@ -2342,9 +2370,9 @@ window.YS = window.YS || {};
   }
 
   function modeLabel(mode) {
-    if (mode === 'supabase') return '🌐 Realtime';
+    if (mode === 'supabase') return '🌐 여러 기기 실시간';
     if (mode === 'broadcastchannel') return '📡 같은 기기 실시간';
-    if (mode === 'simulation') return '🤖 단일 기기';
+    if (mode === 'simulation') return '🤖 혼자 연습 모드';
     if (mode === 'none') return '연결 없음';
     return '연결 중…';
   }
@@ -2438,15 +2466,15 @@ window.YS = window.YS || {};
   window.YSYS_FISHING_ADAPTERS.bank = {
     version: 'arcade-bank-v1',
     baseUrl: Core.BANK.baseUrl,
-    prefetch: function (subject, grade) { Core.prefetch(subject, grade); },
+    prefetch: function (subject, grade, unit, unitName) { Core.prefetch(subject, grade, unit, unitName); },
     getQuestion: function (ctx) {
       ctx = ctx || {};
-      var r = Core.nextQuestion(ctx.subject || 'math', ctx.grade || 5);
+      var r = Core.nextQuestion(ctx.subject || 'math', ctx.grade || 5, ctx.unit || '', ctx.unitName || '');
       if (r && typeof r.then === 'function') return r.then(function (x) { return x && x.ok ? x.question : null; });
       return r && r.ok ? r.question : null;
     },
     checkAnswer: function (q, answer) { return Core.checkAnswer(q, answer); },
-    status: function () { return { lastQ: Core.BANK.lastQStatus, lastC: Core.BANK.lastCStatus, err: Core.BANK.lastError, queue: 0, calls: Core.BANK.calls, baseUrl: Core.BANK.baseUrl }; },
+    status: function () { var a = window.YS && window.YS.App, st = a && a.settings ? a.settings : {}; return { lastQ: Core.BANK.lastQStatus, lastC: Core.BANK.lastCStatus, err: Core.BANK.lastError, queue: Core.queueCount(st.subject || 'math', st.grade || 5, st.unit || '', st.unitName || ''), calls: Core.BANK.calls, baseUrl: Core.BANK.baseUrl, units: Core.BANK.units.length, unit: st.unit || '' }; },
     reset: function () { Core.resetBankQueue(); }
   };
 })();
@@ -2578,6 +2606,11 @@ window.YS = window.YS || {};
     var intenChips = ['gentle', 'normal', 'spicy'].map(function (k) { return '<button class="set-chip' + (st.intensity === k ? ' on' : '') + '" data-set="intensity" data-v="' + k + '">' + F.INTENSITY[k].name + '</button>'; }).join('');
     var capChips = [15, 25, 35].map(function (c) { return '<button class="set-chip' + (Number(st.stealCap) === c ? ' on' : '') + '" data-set="stealCap" data-v="' + c + '">' + c + '%</button>'; }).join('');
     var effFever = st.feverSec ? Math.min(st.feverSec, Math.max(1, Math.floor(st.timeMin * 60 / 2))) : 0;
+    var units = Core.unitsFor(st.subject, st.grade);
+    var unitOpts = '<option value="">전체 단원 (선택 안 함)</option>' + units.map(function (u) {
+      return '<option value="' + esc(u.unitId) + '" data-name="' + esc(u.unitName || '') + '"' + (st.unit === u.unitId ? ' selected' : '') + '>' +
+        (u.semester ? u.semester + '학기 ' : '') + u.unitNo + '단원 · ' + esc(u.unitName || '') + '</option>';
+    }).join('');
     var poolPct = 0; Core.chestOutcomePool(st.intensity, st.mode !== 'party').forEach(function (x) { poolPct += x.w; });
     var compPct = 0; F.CHEST.outcomes.forEach(function (o) { if (o.k === 'steal' || o.k === 'swap') compPct += (o.weight[st.intensity] || 0); });
     if (st.mode !== 'party') compPct = 0;
@@ -2598,7 +2631,8 @@ window.YS = window.YS || {};
         '<div class="set-row"><button class="set-chip' + (st.steal ? ' on' : '') + '" data-set="steal" data-v="1">ON</button><button class="set-chip' + (!st.steal ? ' on' : '') + '" data-set="steal" data-v="0">OFF</button><span style="width:6px"></span>' + capChips + '<span style="width:6px"></span>' +
         '<button class="set-chip' + (st.shield ? ' on' : '') + '" data-set="shield" data-v="1">수호 방패 기본 1개</button><button class="set-chip' + (!st.shield ? ' on' : '') + '" data-set="shield" data-v="0">방패 없음</button></div>' +
         '<div class="set-note">점수 뺏기는 상대 점수의 <b>10~15%</b> (최대 <b>' + st.stealCap + '%</b> 상한). 방패가 있으면 한 번 막아요.</div></div>' +
-      '<div class="set-sec"><div class="set-label">출제 과목 · 학년 <small>0072 아케이드 뱅크 (57,994문항)</small></div><div class="set-row">' + subjChips + '</div><div class="set-row" style="margin-top:5px">' + gradeChips + '</div></div>' +
+      '<div class="set-sec"><div class="set-label">출제 과목 · 학년 · 단원 <small>과목을 바꾸면 단원 목록이 새로 고쳐져요</small></div><div class="set-row">' + subjChips + '</div><div class="set-row" style="margin-top:5px">' + gradeChips + '</div>' +
+        '<div class="set-row" style="margin-top:6px"><label for="setUnit" class="set-unit-label">단원</label><select id="setUnit" class="set-unit" aria-label="단원 선택">' + unitOpts + '</select></div></div>' +
       '<div class="balance-line"><b>점수 공식</b> = 등급 기본점(일반 10 · 고급 25 · 희귀 60 · 영웅 180 · 전설 450) × 크기 배수(0.8~1.6) + 월척 보너스(+25%, 최대의 85% 이상) × 피버 × 버프<br><b>물때</b> 초반(일반65·고급30·희귀5) → 중반(30·38·22·8·2) → 후반(10·22·30·24·14) · 보물상자는 보너스, 뺏기·교체는 가끔(보통 18%)!</div>' +
       '<div class="modal-foot"><button class="btn-gold" data-act="close-set">적용하고 닫기</button></div>';
     card.querySelectorAll('[data-set]').forEach(function (b) {
@@ -2606,11 +2640,29 @@ window.YS = window.YS || {};
         var k = b.getAttribute('data-set'), v = b.getAttribute('data-v');
         if (k === 'timeMin' || k === 'grade' || k === 'feverSec' || k === 'feverMult' || k === 'stealCap') v = Number(v);
         else if (k === 'steal' || k === 'shield') v = v === '1';
+        var filterChanged = (k === 'subject' || k === 'grade');
         App.settings[k] = v;
+        if (filterChanged) { App.settings.unit = ''; App.settings.unitName = ''; }
         saveSet(); renderSettings(); Sfx.tap(); refreshHarborForSettings();
-        if (k === 'subject' || k === 'grade') Core.prefetch(App.settings.subject, App.settings.grade);
+        if (filterChanged) {
+          Core.resetPrefetch();
+          var p = Core.prefetch(App.settings.subject, App.settings.grade, App.settings.unit, App.settings.unitName);
+          if (p && typeof p.then === 'function') p.then(function () { if (!$('setModal').hidden && Core.unitsFor(App.settings.subject, App.settings.grade).length) renderSettings(); });
+        }
       });
     });
+    var unitSel = $('setUnit');
+    if (unitSel) unitSel.addEventListener('change', function () {
+      var v = unitSel.value || '', o = unitSel.options[unitSel.selectedIndex];
+      App.settings.unit = v;
+      App.settings.unitName = (v && o) ? (o.getAttribute('data-name') || '') : '';
+      saveSet(); Sfx.tap(); refreshHarborForSettings();
+      Core.resetPrefetch();   /* 선택한 단원으로 프리페치 큐 재초기화 */
+      Core.prefetch(App.settings.subject, App.settings.grade, App.settings.unit, App.settings.unitName);
+    });
+    if (!units.length) {
+      Core.prefetch(st.subject, st.grade, st.unit || '', st.unitName || '').then(function () { if (!$('setModal').hidden && Core.unitsFor(App.settings.subject, App.settings.grade).length) renderSettings(); });
+    }
     var num = $('setTimeNum');
     if (num) num.addEventListener('change', function () { App.settings.timeMin = Core.clampInt(num.value, 1, 30); saveSet(); renderSettings(); Sfx.tap(); refreshHarborForSettings(); });
     card.querySelectorAll('[data-act="close-set"]').forEach(function (b) { b.addEventListener('click', closeSettings); });
@@ -2793,7 +2845,7 @@ window.YS = window.YS || {};
     var dur = Math.max(30, Math.round((st.timeMin || 3) * 60));
     var feverSec = st.feverSec ? Math.min(st.feverSec, Math.max(1, Math.floor(dur / 2))) : 0;
     return {
-      subject: st.subject, grade: st.grade, durationSec: dur, timeMin: st.timeMin,
+      subject: st.subject, grade: st.grade, unit: st.unit || '', unitName: st.unitName || '', durationSec: dur, timeMin: st.timeMin,
       feverSec: feverSec, feverMult: Number(st.feverMult) || 2, intensity: st.intensity || 'normal',
       steal: st.steal !== false, stealCap: Number(st.stealCap) || 25, shield: st.shield !== false,
       mode: override ? 'party' : st.mode
@@ -2837,6 +2889,8 @@ window.YS = window.YS || {};
       if (c.shield == null) c.shield = true;
       if (!c.intensity) c.intensity = 'normal';
       c.mode = 'party';
+      if (typeof c.unit !== 'string') c.unit = '';
+      if (!c.unit) { c.unit = ''; c.unitName = ''; }
       return c;
     }
     var st = (payload && payload.settings) || {};
@@ -2845,7 +2899,7 @@ window.YS = window.YS || {};
     if (!(feverSec > 0)) feverSec = 0;
     feverSec = feverSec ? Math.min(feverSec, Math.max(1, Math.floor(dur / 2))) : 0;
     return {
-      subject: st.subject || 'math', grade: Number(st.grade) || 5, durationSec: dur, timeMin: Number(st.timeMin) || Math.round(dur / 60),
+      subject: st.subject || 'math', grade: Number(st.grade) || 5, unit: typeof st.unit === 'string' ? st.unit : '', unitName: typeof st.unitName === 'string' ? st.unitName : '', durationSec: dur, timeMin: Number(st.timeMin) || Math.round(dur / 60),
       feverSec: feverSec, feverMult: Number(st.feverMult) || 2, intensity: st.intensity || 'normal',
       steal: st.steal !== false, stealCap: Number(st.stealCap) || 25, shield: st.shield !== false, mode: 'party'
     };
@@ -2899,7 +2953,7 @@ window.YS = window.YS || {};
     if (!App.fp) App.fp = window.YS.createFPScene($('fpCv'), { onCastDone: onCastDone, onApproachDone: onApproachDone, onReelDone: onReelDone, onEscapeDone: onEscapeDone });
     App.fp.reset(); App.fp.start();
     Core.resetBankQueue();
-    Core.prefetch(sess.cfg.subject, sess.cfg.grade);
+    Core.prefetch(sess.cfg.subject, sess.cfg.grade, sess.cfg.unit || '', sess.cfg.unitName || '');
     Core.warmCheck();   /* 1인칭 낚시 진입 즉시 채점 함수 워밍업 */
     /* HUD 표시 */
     $('hudTime').hidden = sess.kind === 'solo';
@@ -2989,7 +3043,7 @@ window.YS = window.YS || {};
     var s = App.sess; if (!s) return;
     var me = s.me, fv = isFever(s);
     $('hudScore').textContent = fmt(me.score);
-    $('hudCatches').innerHTML = '🎣 <b>' + me.catches + '</b>마리';
+    $('hudCatches').innerHTML = '🎣 <b>' + me.catches + '</b>' + (window.innerWidth <= 600 ? '' : '마리');
     $('hudStreak').hidden = !(me.streak > 0);
     $('hudStreak').innerHTML = '🔥 <b>' + me.streak + '</b><span class="hud-l">연속</span>';
     if (s.kind !== 'solo') {
@@ -3062,7 +3116,7 @@ window.YS = window.YS || {};
     setPrompt('ready', '🎣 찌 던지기');
     bigFpStatus(first ? '찌를 던져 입질을 기다려요!' : '찌를 던져 입질을 기다려요!');
     $('fpBitePop').hidden = true;
-    Core.prefetch(App.sess.cfg.subject, App.sess.cfg.grade);
+    Core.prefetch(App.sess.cfg.subject, App.sess.cfg.grade, App.sess.cfg.unit || '', App.sess.cfg.unitName || '');
     updateHud();
   }
   function doCast() {
@@ -3072,7 +3126,7 @@ window.YS = window.YS || {};
     App.fp.cast();
     setPrompt('wait', '찌가 날아갔어요…');
     bigFpStatus('찌를 던졌어요! 입질을 기다려요…');
-    Core.prefetch(s.cfg.subject, s.cfg.grade);
+    Core.prefetch(s.cfg.subject, s.cfg.grade, s.cfg.unit || '', s.cfg.unitName || '');
     Core.warmCheck();
     /* rAF가 멈춰 있어도(백그라운드 탭 등) 진행되도록 타이머 안전장치 */
     clearTimeout(App.timers.castDone);
@@ -3165,7 +3219,7 @@ window.YS = window.YS || {};
     var s = App.sess;
     var tOpen = nowPerf();
     /* 0ms 프리페치 큐에서 꺼낸다 — 큐 히트면 동기(sync)로 즉시 반환되어 로딩 없이 바로 렌더 */
-    var q = Core.nextQuestion(s.cfg.subject, s.cfg.grade);
+    var q = Core.nextQuestion(s.cfg.subject, s.cfg.grade, s.cfg.unit || '', s.cfg.unitName || '');
     if (q && typeof q.then !== 'function') {
       if (!q.ok || !q.question) {
         App.quiz = { q: null, loading: false, attempt: 0, phase: 'loadfail', lastAns: null, lastRes: null };
@@ -3197,7 +3251,7 @@ window.YS = window.YS || {};
     var typeName = q.answerMode === 'ox' ? 'OX' : (q.answerMode === 'choice' ? '객관식' : '단답형');
     return '<span class="tag">' + esc(F.subjName(q.subject) || Core.subjName(q.subject)) + ' · ' + q.grade + '학년</span>' +
       '<span class="tag">' + typeName + '</span>' + (q.difficulty ? '<span class="tag">난이도 ' + esc(q.difficulty) + '</span>' : '') +
-      (q.offline ? '<span class="tag off">⚠ 오프라인 임시 문항</span>' : '<span class="tag good">0072 중앙 문항 은행</span>');
+      (q.offline ? '<span class="tag off">⚠ 오프라인 임시 문항</span>' : '');
   }
   function renderQuiz() {
     var z = App.quiz, card = $('quizCard'); if (!z) return;
@@ -3205,7 +3259,7 @@ window.YS = window.YS || {};
     var head = '<div class="modal-head"><h2>📖 낚아챈 물고기 — 문제 풀기' + (s && s.me.streak > 0 ? ' <span class="tag gold">🔥 연속 ' + s.me.streak + '</span>' : '') + '<span class="q-reel' + (z.phase === 'checking' ? ' on' : '') + '" aria-hidden="true">🎣</span></h2></div>';
     card.classList.toggle('checking', z.phase === 'checking');
     if (z.phase === 'loading' || z.loading) {
-      card.innerHTML = head + '<div class="q-loading">0072 문항 은행에서 문제를 불러오는 중…</div>'; return;
+      card.innerHTML = head + '<div class="q-loading">문제를 불러오는 중…</div>'; return;
     }
     if (z.phase === 'loadfail') {
       card.innerHTML = head + '<div class="q-fb no"><span class="fb-title">문항을 불러오지 못했어요</span>네트워크를 확인하고 다시 시도해 주세요.</div><div class="quiz-foot"><button class="btn-gold" data-q="reload">다시 불러오기</button><button class="btn-navy" data-q="skip">물고기 놓아주기</button></div>';
@@ -3223,6 +3277,7 @@ window.YS = window.YS || {};
       opts = '<div class="q-input"><input id="qTextIn" type="text" autocomplete="off" placeholder="정답을 입력하세요" aria-label="정답 입력"><button class="btn-gold" data-q="submit">제출</button></div>';
     }
     var fb = '';
+    var hasEx = !!(z.lastRes && String(z.lastRes.explanation || '').trim());
     if (z.phase === 'checking') {
       fb = '';   /* v2.0.1: '채점 중…' 문구 제거 — 선택 버튼 하이라이트 + 릴 당김 애니로 즉시 반응 */
     } else if (z.phase === 'error') {
@@ -3230,11 +3285,11 @@ window.YS = window.YS || {};
     } else if (z.phase === 'correct') {
       fb = '<div class="q-fb ok"><span class="fb-title">🎉 정답! 물고기를 끌어올려요!</span>' + fmtMath(z.lastRes.explanation || '') + '</div>';
     } else if (z.phase === 'retry') {
-      fb = '<div class="q-fb no"><span class="fb-title">💪 아쉬워요! 근성 2회 도전 — 한 번 더!</span>' + fmtMath(z.lastRes.explanation || '') + '<br><b>같은 문제를 한 번 더 풀 수 있어요.</b> 해설을 읽고 다시 골라 보세요!</div>';
+      fb = '<div class="q-fb no"><span class="fb-title">💪 아쉬워요! 근성 2회 도전 — 한 번 더!</span>' + fmtMath(z.lastRes.explanation || '') + '<br><b>같은 문제를 한 번 더 풀 수 있어요.</b> ' + (hasEx ? '해설을 읽고 다시 골라 보세요!' : '다시 생각해 보고 골라 보세요!') + '</div>';
     } else if (z.phase === 'final') {
       fb = '<div class="q-fb no"><span class="fb-title">😢 아쉽다! 물고기가 도망갔어요…</span>' + fmtMath(z.lastRes.explanation || '') +
         (z.lastRes.correctAnswerText ? '<br><b>정답: ' + fmtMath(z.lastRes.correctAnswerText) + '</b>' : '') +
-        '<br>해설을 기억하고 다음 물고기를 노려 보세요!</div>';
+        '<br>' + (hasEx ? '해설을 기억하고 다음 물고기를 노려 보세요!' : '다음 물고기를 노려 보세요!') + '</div>';
     }
     var foot = '';
     if (z.phase === 'retry') foot = '<button class="btn-gold" data-q="retry">💪 다시 도전!</button>';
@@ -3285,7 +3340,7 @@ window.YS = window.YS || {};
     if (!App.quiz) return;
     App.quiz.phase = 'loading'; App.quiz.loading = true; renderQuiz();
     Core.resetBankQueue();
-    var r = Core.nextQuestion(App.sess.cfg.subject, App.sess.cfg.grade);
+    var r = Core.nextQuestion(App.sess.cfg.subject, App.sess.cfg.grade, App.sess.cfg.unit || '', App.sess.cfg.unitName || '');
     if (r && typeof r.then !== 'function') {
       if (r.ok && r.question) { App.quiz.q = r.question; App.quiz.offline = !!r.offline; App.quiz.loading = false; App.quiz.phase = 'answering'; App.quiz.lastAns = null; }
       else { App.quiz.loading = false; App.quiz.phase = 'loadfail'; }
@@ -3338,12 +3393,13 @@ window.YS = window.YS || {};
   }
   function finishQuizEscape() {
     clearTimeout(App.timers.quizAuto);
+    var hadEx = !!(App.quiz && App.quiz.lastRes && String(App.quiz.lastRes.explanation || '').trim());
     closeModal('quizModal'); App.quiz = null;
     if (!App.sess || App.sess.ended) { arriveReady(false); return; }
     beginEscape(); Sfx.drop();
     $('fpBitePop').hidden = true;
     setPrompt('wait', '… 도망갔어요');
-    bigFpStatus('아쉽다! 물고기가 도망갔어요… 해설을 기억하고 다음에 잡아요!');
+    bigFpStatus(hadEx ? '아쉽다! 물고기가 도망갔어요… 해설을 기억하고 다음에 잡아요!' : '아쉽다! 물고기가 도망갔어요… 다음에 다시 도전해 봐요!');
     updateHud();
   }
   function onQuizPassed() {
@@ -4025,7 +4081,7 @@ window.YS = window.YS || {};
       } : null,
       pending: App.pending ? { fishId: App.pending.fish.id, name: App.pending.fish.name, r: App.pending.fish.r, cm: App.pending.cm, ratio: App.pending.ratio } : null,
       quiz: App.quiz && App.quiz.q ? { id: App.quiz.q.id, offline: !!App.quiz.offline, answerMode: App.quiz.q.answerMode, choices: App.quiz.q.choices, text: App.quiz.q.text, phase: App.quiz.phase, attempt: App.quiz.attempt, hasHash: !!(App.quiz.q.answerCheck && App.quiz.q.answerCheck.alg === 'sha256-v1'), unitName: App.quiz.q.unitName || '', cached: !!App.quiz.q._cached, fracCount: document.querySelectorAll('#quizCard .ys-frac').length } : (App.quiz ? { phase: App.quiz.phase, loading: App.quiz.loading } : null),
-      bank: { lastQ: Core.BANK.lastQStatus, lastC: Core.BANK.lastCStatus, lastMode: Core.BANK.lastMode, err: Core.BANK.lastError, calls: Core.BANK.calls, baseUrl: Core.BANK.baseUrl, lastPop: Core.BANK.lastPop, queue: Core.queueCount(s && s.cfg ? s.cfg.subject : App.settings.subject, s && s.cfg ? s.cfg.grade : App.settings.grade), lastQueueLeft: Core.BANK.lastQueueLeft, lastOpenMs: App.lastOpenMs || null, lastOpenCached: !!App.lastOpenCached },
+      bank: { lastQ: Core.BANK.lastQStatus, lastC: Core.BANK.lastCStatus, lastMode: Core.BANK.lastMode, err: Core.BANK.lastError, calls: Core.BANK.calls, baseUrl: Core.BANK.baseUrl, lastPop: Core.BANK.lastPop, queue: Core.queueCount(s && s.cfg ? s.cfg.subject : App.settings.subject, s && s.cfg ? s.cfg.grade : App.settings.grade, s && s.cfg ? (s.cfg.unit || '') : (App.settings.unit || ''), s && s.cfg ? (s.cfg.unitName || '') : (App.settings.unitName || '')), lastQueueLeft: Core.BANK.lastQueueLeft, lastOpenMs: App.lastOpenMs || null, lastOpenCached: !!App.lastOpenCached },
       modals: { quiz: !$('quizModal').hidden, catch: !$('catchModal').hidden, chest: !$('chestModal').hidden, chestRes: !$('chestResModal').hidden, dex: !$('dexModal').hidden, set: !$('setModal').hidden, result: !$('resultModal').hidden, join: !$('joinModal').hidden },
       dexFound: Core.discoveredCount(App.state), coins: App.state.coins,
       host: window.YS.Host ? window.YS.Host.state() : null
@@ -4042,17 +4098,19 @@ window.YS = window.YS || {};
 
   function init() {
     bindEvents();
+    try { var ab = document.querySelector('a.arcade-back'); if (ab) ab.href = '../' + (location.search || ''); } catch (e) { }
     if (IS_PUPIL) {
       /* ?pupil=1 학생 모드: 교사 전광판 화면·교사 설정 문구를 남기지 않는다 */
       try {
-        var hb = $('btnHost'); if (hb) hb.hidden = true;
+        var hb = $('btnHost'); if (hb) { hb.hidden = true; hb.style.display = 'none'; }
         var hs = $('harborSet'); if (hs) hs.innerHTML = '⚙<span class="tb-long"> 설정</span>';
-        var sc = $('scrHost'); if (sc) sc.innerHTML = '';
+        var sc = $('scrHost'); if (sc) { sc.innerHTML = ''; sc.hidden = true; sc.classList.remove('show'); sc.style.display = 'none'; }
+        if (window.YS && window.YS.Host) window.YS.Host.open = function () { return false; };   /* 학생 모드에서는 교사 전광판을 열지 않는다 */
       } catch (e) { }
     }
     Core.initBank();
     try { if (window.YSYSArcadeBank && window.YSYSArcadeBank.injectMathStyles) window.YSYSArcadeBank.injectMathStyles(); } catch (e) { }
-    Core.prefetch(App.settings.subject, App.settings.grade);   /* 타이틀 진입 즉시 12문항 선로드 워밍업 */
+    Core.prefetch(App.settings.subject, App.settings.grade, App.settings.unit || '', App.settings.unitName || '');   /* 타이틀 진입 즉시 12문항 선로드 워밍업 */
     setSoundUi();
     renderTitle();
     /* 타이틀 배경: 새 히어로 키아트(assets/title_hero.webp) — 캔버스 장면 없음 */
@@ -4060,8 +4118,9 @@ window.YS = window.YS || {};
     try {
       var sp = new URLSearchParams(location.search);
       var mode = sp.get('mode'), room = sp.get('room');
-      if (mode === 'host') { if (window.YS.Host) window.YS.Host.open(room); }
-      else if (mode === 'student') {
+      if (mode === 'host' && !IS_PUPIL) { if (window.YS.Host) window.YS.Host.open(room); }
+      else if (mode === 'student' || (IS_PUPIL && room && mode !== 'solo')) {
+        /* 학생 링크: ?mode=student&pupil=1&room=XXXX 또는 ?pupil=1&room=XXXX 만으로도 대기실 자동 입장 */
         App.joinName = sp.get('name') || App.profile.name || '나';
         if (room) goStudentRoom(room); else openJoinModal(room || '');
       } else if (mode === 'solo') { App.harborMode = 'solo'; App.mode = 'solo'; openHarbor('solo'); }
@@ -4071,7 +4130,7 @@ window.YS = window.YS || {};
       version: '2.0.1',
       state: debugState,
       settings: function () { return App.settings; },
-      setSettings: function (patch) { Object.assign(App.settings, patch || {}); saveSet(); refreshHarborForSettings(); renderTitle(); if (patch && (patch.subject || patch.grade)) Core.prefetch(App.settings.subject, App.settings.grade); return App.settings; },
+      setSettings: function (patch) { Object.assign(App.settings, patch || {}); saveSet(); refreshHarborForSettings(); renderTitle(); if (patch && (patch.subject || patch.grade || patch.unit !== undefined)) { Core.resetPrefetch(); Core.prefetch(App.settings.subject, App.settings.grade, App.settings.unit || '', App.settings.unitName || ''); } return App.settings; },
       openSettings: openSettings, closeSettings: closeSettings,
       openHarbor: function (m) { App.room = null; openHarbor(m || 'solo'); },
       teleport: function (x, y) { if (App.harborScene) App.harborScene.teleport(x, y); },
@@ -4231,7 +4290,7 @@ window.YS = window.YS || {};
 
   function joinUrl() {
     var base = location.origin + location.pathname;
-    return base + '?mode=student&room=' + Host.room;
+    return base + '?mode=student&pupil=1&room=' + Host.room;
   }
   function drawQr(text) {
     var cv = $('hostQrCv'); if (!cv || typeof qrcode === 'undefined') return;
@@ -4268,7 +4327,7 @@ window.YS = window.YS || {};
   function hostSettingsSnap() {
     var c = buildCfg();
     return {
-      subject: c.subject, grade: c.grade, timeSec: c.durationSec, durationSec: c.durationSec, timeMin: c.timeMin,
+      subject: c.subject, grade: c.grade, unit: c.unit || '', unitName: c.unitName || '', timeSec: c.durationSec, durationSec: c.durationSec, timeMin: c.timeMin,
       feverOn: c.feverSec > 0, feverStart: c.feverSec, feverSec: c.feverSec, feverMult: c.feverMult,
       intensity: c.intensity, steal: c.steal, stealCap: c.stealCap, shield: c.shield, aiCount: Host.ai.length
     };
@@ -4519,7 +4578,7 @@ window.YS = window.YS || {};
     var dur = Math.max(30, Math.round((st.timeMin || 3) * 60));
     var feverSec = st.feverSec ? Math.min(st.feverSec, Math.max(1, Math.floor(dur / 2))) : 0;
     return {
-      subject: st.subject, grade: st.grade, durationSec: dur, timeMin: st.timeMin, feverSec: feverSec,
+      subject: st.subject, grade: st.grade, unit: st.unit || '', unitName: st.unitName || '', durationSec: dur, timeMin: st.timeMin, feverSec: feverSec,
       feverMult: Number(st.feverMult) || 2, intensity: st.intensity || 'normal',
       steal: st.steal !== false, stealCap: Number(st.stealCap) || 25, shield: st.shield !== false, mode: 'party'
     };

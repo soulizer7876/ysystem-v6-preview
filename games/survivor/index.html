@@ -32,20 +32,21 @@ h1,h2,h3,p{margin:0}
 .btn.gold:hover{filter:brightness(1.05)}
 .btn.ghost{background:transparent;border-color:rgba(244,239,228,.2);color:var(--cream)}
 .btn.ghost:hover{background:rgba(244,239,228,.08)}
-.btn.small{min-height:36px;padding:0 12px;font-size:13px;border-radius:11px}
+.btn.small{min-height:44px;padding:0 12px;font-size:13px;border-radius:11px}
 .btn.big{min-height:52px;padding:0 26px;font-size:16px}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:rgba(244,239,228,.1);color:var(--cream);letter-spacing:-.01em}
 .pill.gold{background:rgba(224,168,69,.18);color:var(--gold2);border:1px solid rgba(224,168,69,.35)}
-.icon-btn{width:38px;height:38px;border-radius:12px;background:rgba(21,36,48,.72);border:1px solid rgba(244,239,228,.16);color:var(--cream);font-size:16px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);pointer-events:auto}
+.icon-btn{width:44px;height:44px;border-radius:12px;background:rgba(21,36,48,.72);border:1px solid rgba(244,239,228,.16);color:var(--cream);font-size:17px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);pointer-events:auto}
 .icon-btn:hover{background:rgba(40,64,84,.9)}
-.icon-btn.muted{color:var(--dim);text-decoration:line-through}
+.icon-btn.muted{color:var(--dim);opacity:.65}
 
 /* ---------- TITLE ---------- */
 .screen{position:fixed;inset:0;z-index:20;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .title-screen{background:linear-gradient(180deg,rgba(13,26,36,.18) 0%,rgba(15,29,40,.48) 26%,rgba(17,31,43,.84) 56%,#152430 92%),url('assets/title_keyart.webp') center 18%/cover no-repeat;background-color:#152430}
-.arcade-back{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;background:rgba(21,36,48,.78);border:1px solid rgba(244,239,228,.2);color:#e7eef4;font-size:12.5px;font-weight:700;text-decoration:none;backdrop-filter:blur(6px);transition:border-color .15s,background .15s;z-index:5}
+.arcade-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(21,36,48,.78);border:1px solid rgba(244,239,228,.2);color:#e7eef4;font-size:12.5px;font-weight:700;text-decoration:none;backdrop-filter:blur(6px);transition:border-color .15s,background .15s;z-index:6}
 .arcade-back:hover{border-color:rgba(224,168,69,.6);background:rgba(40,64,84,.9)}
 .arcade-back.title{position:fixed;left:12px;top:12px}
+.icon-btn.title-sound{position:fixed;right:12px;top:12px;z-index:6}
 .arcade-back.res{position:absolute;left:14px;top:14px}
 .title-inner{max-width:1040px;margin:0 auto;padding:24px 20px 30px;display:flex;flex-direction:column;gap:14px}
 .brand{text-align:center;padding:8px 0 2px}
@@ -73,7 +74,7 @@ h1,h2,h3,p{margin:0}
 .cls-card.on .check{background:var(--gold);border-color:var(--gold);color:#23303a}
 .pick-quiz{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .seg{display:flex;gap:6px;background:rgba(10,20,28,.5);padding:4px;border-radius:12px}
-.seg button{flex:1;min-height:36px;border-radius:9px;font-size:14px;font-weight:700;color:var(--muted);transition:background .15s,color .15s}
+.seg button{flex:1;min-height:44px;border-radius:9px;font-size:14px;font-weight:700;color:var(--muted);transition:background .15s,color .15s}
 .seg button:hover{color:var(--cream)}
 .seg button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#23303a;box-shadow:0 3px 10px rgba(224,168,69,.25)}
 .avatar-bar{display:flex;align-items:center;gap:12px;padding:10px 14px}
@@ -225,7 +226,7 @@ h1,h2,h3,p{margin:0}
 .pick-unit{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 15px}
 .pick-unit .sec-head{margin-bottom:0;flex:none}
 .pick-unit .sec-head h2 small{font-size:11.5px;font-weight:600;color:var(--muted);margin-left:2px}
-.pick-unit select{flex:1 1 240px;min-width:0;min-height:40px;border-radius:11px;border:1.5px solid rgba(244,239,228,.16);background-color:rgba(10,20,28,.6);color:var(--cream);font-family:inherit;font-size:14px;font-weight:600;padding:0 36px 0 12px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M3 6L9 12L15 6' stroke='%23f6d27a' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;outline:none;cursor:pointer}
+.pick-unit select{flex:1 1 240px;min-width:0;min-height:44px;border-radius:11px;border:1.5px solid rgba(244,239,228,.16);background-color:rgba(10,20,28,.6);color:var(--cream);font-family:inherit;font-size:14px;font-weight:600;padding:0 36px 0 12px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M3 6L9 12L15 6' stroke='%23f6d27a' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;outline:none;cursor:pointer}
 .pick-unit select:focus{border-color:var(--gold)}
 .pick-unit select option{background:#1a2e3e;color:#f4efe4}
 .bank-state{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(244,239,228,.08);border:1px solid rgba(244,239,228,.14);color:var(--muted);white-space:nowrap}
@@ -245,32 +246,48 @@ h1,h2,h3,p{margin:0}
 
 /* ---------- responsive ---------- */
 @media (max-width:760px){
-  .title-inner{padding:16px 14px 24px;gap:10px}
-  .brand h1{font-size:36px}
-  .brand .tag{font-size:13px;padding:0 6px}
-  .brand-kicker{font-size:11.5px}
-  .panel{padding:11px 12px;border-radius:16px}
-  .classes{grid-template-columns:1fr;gap:7px}
-  .cls-card{min-height:64px;padding:8px 10px;gap:9px}
-  .cls-card canvas{width:44px;height:44px}
-  .cls-txt{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline;flex:1}
-  .cls-txt b{font-size:15.5px}
-  .cls-txt small{font-size:11px;grid-column:1/-1;margin-top:0}
-  .cls-txt .cls-weapon{margin-top:0;font-size:10.5px;text-align:right}
-  .pick-quiz{grid-template-columns:1fr;gap:10px}
-  .avatar-bar{flex-wrap:wrap}
-  .avatar-actions{width:100%;justify-content:flex-start}
-  .avatar-actions .btn.small{flex:1}
-  .cta{min-width:100%;padding:11px 16px 9px}
-  .cta span{font-size:20px}
-  .cta small{font-size:10.5px}
-  .title-foot{font-size:10.5px;line-height:1.5}
+  .title-inner{padding:8px 12px 16px;gap:7px}
+  .arcade-back.title{position:static;margin:10px 12px 0;align-self:flex-start}
+  .brand{padding:0}
+  .brand h1{font-size:34px;margin-top:6px}
+  .brand .tag{font-size:12.5px;line-height:1.35;padding:0 6px}
+  .brand-kicker{font-size:11.5px;padding:4px 12px}
+  .panel{padding:8px 10px;border-radius:14px}
+  .sec-head{margin-bottom:5px}
+  .sec-head h2{font-size:14.5px}
+  .sec-sub{font-size:11px}
+  .classes{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:1px 1px 4px;scrollbar-width:none}
+  .classes::-webkit-scrollbar{display:none}
+  .cls-card{flex:0 0 76%;min-width:0;min-height:76px;padding:8px 30px 8px 10px;gap:8px;scroll-snap-align:start}
+  .cls-card canvas{width:40px;height:40px}
+  .cls-txt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:baseline;flex:1;min-width:0}
+  .cls-txt b{font-size:15px}
+  .cls-txt small{font-size:10.5px;grid-column:1/-1;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .cls-txt .cls-weapon{margin-top:0;font-size:9.5px;line-height:1.3;text-align:right;white-space:normal;overflow:visible;text-overflow:clip}
+  .pick-quiz{grid-template-columns:1fr;gap:7px}
+  .seg{padding:3px}
+  .seg button{font-size:13.5px}
+  .pick-unit{gap:5px 8px;padding:7px 10px}
+  .pick-unit .sec-head h2 small{font-size:10.5px}
+  .pick-unit select{flex:1 1 130px;font-size:13px;padding:0 30px 0 10px}
+  .bank-state{font-size:10.5px;padding:2px 8px}
+  .avatar-bar{flex-wrap:wrap;gap:6px 8px;padding:7px 10px}
+  .avatar-prev{width:40px;height:40px;border-radius:11px}
+  .avatar-prev canvas{width:34px;height:34px}
+  .avatar-info b{font-size:13px}
+  .avatar-info span{font-size:10.5px;line-height:1.3}
+  .avatar-actions{width:100%;justify-content:flex-start;flex-wrap:nowrap;gap:5px}
+  .avatar-actions .btn.small{flex:1;min-width:0;padding:0 5px;font-size:11px;border-radius:10px}
+  .start-wrap{padding-top:1px}
+  .cta{min-width:100%;padding:8px 16px 7px;border-radius:16px}
+  .cta span{font-size:19px}
+  .cta small{font-size:10px}
+  .title-foot{font-size:10px;line-height:1.45;padding-bottom:0}
   .hud-top{padding:6px 7px 0}
   .hud-row1{gap:6px}
   .lv-badge{padding:4px 8px 3px}
   .lv-badge b{font-size:16px}
   .timer{min-width:50px;font-size:15px;padding:4px 6px}
-  .icon-btn{width:34px;height:34px;border-radius:10px;font-size:14px}
   .hud-stat{font-size:10.5px;padding:2px 6px}
   .phase-chip{font-size:10.5px;padding:2px 8px}
   .tech-mini{display:none}
@@ -296,6 +313,13 @@ h1,h2,h3,p{margin:0}
   .result-card h2{font-size:22px}
   .r-actions{flex-direction:column}
   .r-actions .btn{max-width:none;width:100%}
+}
+@media (max-width:760px) and (max-height:800px){
+  .brand .tag{display:none}
+  .brand h1{font-size:31px}
+  .title-foot{display:none}
+  .cls-card{min-height:70px}
+  .avatar-info span{display:none}
 }
 @media (max-width:760px) and (max-height:700px){
   .brand h1{font-size:32px}
@@ -328,7 +352,7 @@ h1,h2,h3,p{margin:0}
       </div>
       <div class="hud-right">
         <div class="timer" id="hTime">0:00</div>
-        <button class="icon-btn" id="btnSound" aria-label="소리 켜기/끄기" title="소리">♪</button>
+        <button class="icon-btn" id="btnSound" aria-label="소리 켜기/끄기" title="소리">🔊</button>
         <button class="icon-btn" id="btnPause" aria-label="일시정지" title="일시정지 (Esc)">Ⅱ</button>
       </div>
     </div>
@@ -350,6 +374,7 @@ h1,h2,h3,p{margin:0}
 <!-- TITLE -->
 <div id="title" class="screen title-screen">
   <a class="arcade-back title" id="arcadeBackTitle" href="../">← Y 아케이드로</a>
+  <button class="icon-btn title-sound" id="btnSoundTitle" type="button" aria-label="소리 켜기/끄기" title="소리">🔊</button>
   <div class="title-inner">
     <header class="brand">
       <div class="brand-kicker"><span class="k-star">✦</span> Y-SYSTEM 학습 서바이벌 <span class="ver">v1.0.1</span></div>
@@ -390,10 +415,10 @@ h1,h2,h3,p{margin:0}
         <span id="avatarDesc">탑에서 쓰는 내 전신 아바타를 불러올 수 있어요.</span>
       </div>
       <div class="avatar-actions">
-        <label class="btn small gold" for="avatarFile">내 아바타 불러오기</label>
+        <label class="btn small gold" for="avatarFile">아바타 불러오기</label>
         <input id="avatarFile" type="file" accept="image/png,image/webp,image/*" hidden>
-        <button class="btn small" id="btnFindAvatar" type="button">Y-SYSTEM 아바타 찾기</button>
-        <button class="btn small ghost" id="btnUseAvatar" type="button" aria-pressed="true">내 아바타 사용</button>
+        <button class="btn small" id="btnFindAvatar" type="button">본체 아바타 찾기</button>
+        <button class="btn small ghost" id="btnUseAvatar" type="button" aria-pressed="true">아바타 사용 중</button>
       </div>
     </section>
 
@@ -1134,8 +1159,13 @@ function buildBaseTile() {
 }
 
 /* ---------- 사운드 (WebAudio 미니 합성) ---------- */
+const SOUND_PREF_KEY = 'ysys.survivor.sound';
 const Sfx = {
   ctx: null, muted: false, last: {},
+  load() { try { this.muted = localStorage.getItem(SOUND_PREF_KEY) === 'off'; } catch (e) { this.muted = false; } syncSoundUi(); return this.muted; },
+  save() { try { localStorage.setItem(SOUND_PREF_KEY, this.muted ? 'off' : 'on'); } catch (e) { } },
+  setMuted(m) { this.muted = !!m; this.save(); syncSoundUi(); },
+  toggle() { this.init(); this.resume(); this.setMuted(!this.muted); if (!this.muted) this.play('xp'); },
   init() { if (this.ctx) return; try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) { this.ctx = null; } },
   resume() { try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { } },
   tone(freq, dur, type, vol, slide, delay) {
@@ -3512,7 +3542,7 @@ function updateTitleUI() {
   Array.prototype.forEach.call($('gradeSeg').children, el => el.classList.toggle('on', Number(el.dataset.v) === G.grade));
   const us = $('unitSel'); if (us && G.unit && us.querySelector('option[value="' + String(G.unit).replace(/"/g, '') + '"]')) us.value = G.unit; else if (us && !G.unit) us.value = '';
   const useBtn = $('btnUseAvatar');
-  useBtn.textContent = Avatar.useOn ? '내 아바타 사용 중' : '내 아바타 사용 안 함';
+  useBtn.textContent = Avatar.useOn ? '아바타 사용 중' : '아바타 사용 안 함';
   useBtn.setAttribute('aria-pressed', Avatar.useOn ? 'true' : 'false');
   useBtn.classList.toggle('gold', Avatar.useOn);
   const desc = $('avatarDesc'), title = $('avatarTitle');
@@ -3557,7 +3587,8 @@ function setupTitleUI() {
   });
   $('btnStart').addEventListener('click', () => { Sfx.init(); Sfx.resume(); startRun(); });
   $('btnPause').addEventListener('click', pauseGame);
-  $('btnSound').addEventListener('click', () => { Sfx.init(); Sfx.resume(); Sfx.muted = !Sfx.muted; $('btnSound').classList.toggle('muted', Sfx.muted); });
+  $('btnSound').addEventListener('click', () => Sfx.toggle());
+  const btnSoundTitle = $('btnSoundTitle'); if (btnSoundTitle) btnSoundTitle.addEventListener('click', () => Sfx.toggle());
   $('btnResume').addEventListener('click', resumeGame);
   $('btnRestartP').addEventListener('click', () => { $('pauseModal').hidden = true; startRun(); });
   $('btnTitleP').addEventListener('click', () => { $('pauseModal').hidden = true; showTitle(); });
@@ -3620,11 +3651,16 @@ window.YSYS_SURVIVOR_DEBUG = {
   playerPos() { return player ? { x: player.x, y: player.y } : null; }
 };
 
+function syncSoundUi() {
+  ['btnSound', 'btnSoundTitle'].forEach(id => { const el = $(id); if (!el) return; el.textContent = Sfx.muted ? '🔇' : '🔊'; el.classList.toggle('muted', !!Sfx.muted); el.setAttribute('aria-pressed', Sfx.muted ? 'false' : 'true'); });
+}
+
 /* ---------- 부트 ---------- */
 function boot() {
   resize();
   buildSprites(); buildBiomeCanvases(); buildBaseTile(); initFireflies();
   loadPrefs();
+  Sfx.load();
   setupTitleUI();
   updateTitleUI();
   try { if (window.YSYSArcadeBank && window.YSYSArcadeBank.injectMathStyles) window.YSYSArcadeBank.injectMathStyles(); } catch (e) { }

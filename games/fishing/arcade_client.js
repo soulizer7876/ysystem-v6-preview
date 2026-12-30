@@ -461,11 +461,11 @@
    * ========================================================================== */
   var YS_MATH_STYLE_ID = 'ysys-math-style';
   var YS_MATH_CSS = [
-    '.ys-frac{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;font-size:.82em;line-height:1.06;margin:0 .14em;text-align:center;letter-spacing:0;text-indent:0;font-style:normal;white-space:nowrap}',
+    '.ys-frac{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;font-size:.82em;line-height:1.06;margin:0 .18em 0 .14em;text-align:center;letter-spacing:0;text-indent:0;font-style:normal;white-space:nowrap}',
     '.ys-frac>.ys-num,.ys-frac>.ys-den{display:block;padding:0 .24em;line-height:1.12}',
     '.ys-frac>.ys-num{border-bottom:2px solid currentColor;padding-bottom:.05em}',
     '.ys-frac>.ys-den{padding-top:.05em}',
-    '.ys-mixed{display:inline-flex;align-items:center;vertical-align:middle;gap:.1em;line-height:1.05;margin:0 .1em;white-space:nowrap}',
+    '.ys-mixed{display:inline-flex;align-items:center;vertical-align:middle;gap:.1em;line-height:1.05;margin:0 .18em 0 .1em;white-space:nowrap}',
     '.ys-mixed>.ys-whole{font-size:1em;line-height:1}',
     '.ys-mixed>.ys-frac{font-size:.84em;margin:0}'
   ].join('\n');
