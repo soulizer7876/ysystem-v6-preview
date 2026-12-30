@@ -1100,6 +1100,13 @@ img.brand-mark{
 #climberMarker[data-full="1"] .cm-ring{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;display:flex;align-items:flex-end;justify-content:center}
 #climberMarker[data-full="1"] .cm-ring img{width:100%;height:100%;object-fit:contain;border-radius:0!important;image-rendering:pixelated;filter:drop-shadow(0 3px 4px rgba(20,12,4,.45))}
 #climberMarker[data-full="1"] .cm-shadow{width:42%;height:6px;bottom:-2px;background:rgba(0,0,0,.34)}
+
+/* V2.6 — 세로 분수(ys-frac · ys-mixed) 문제·보기 여유 (arcade_client v1.1 동일 렌더러) */
+.q-stem:has(.ys-frac),.q-stem:has(.ys-mixed){line-height:1.62}
+.choice .ch-text{line-height:1.55}
+.choice:has(.ys-frac),.choice:has(.ys-mixed){min-height:56px;padding-top:8px;padding-bottom:8px}
+#app[data-quiz="1"] .choice:has(.ys-frac),#app[data-quiz="1"] .choice:has(.ys-mixed){min-height:58px}
+.fb-exp:has(.ys-frac),.fb-exp:has(.ys-mixed),.fb-tip:has(.ys-frac),.fb-tip:has(.ys-mixed){line-height:1.72}
 </style>
 </head>
 <body>
@@ -1826,8 +1833,140 @@ if (TOWER_HOST.questionProvider) QUESTION_PROVIDER.useRemote(TOWER_HOST.question
 /* ================= HELPERS ================= */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ========== 초등 세로 분수·수학 표기 렌더러 — games/survivor/arcade_client.js v1.1 formatMathHTML() 동일 규칙 ========== */
+var YS_MATH_STYLE_ID = 'ysys-math-style';
+var YS_MATH_CSS = [
+  '.ys-frac{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;font-size:.82em;line-height:1.06;margin:0 .14em;text-align:center;letter-spacing:0;text-indent:0;font-style:normal;white-space:nowrap}',
+  '.ys-frac>.ys-num,.ys-frac>.ys-den{display:block;padding:0 .24em;line-height:1.12}',
+  '.ys-frac>.ys-num{border-bottom:2px solid currentColor;padding-bottom:.05em}',
+  '.ys-frac>.ys-den{padding-top:.05em}',
+  '.ys-mixed{display:inline-flex;align-items:center;vertical-align:middle;gap:.1em;line-height:1.05;margin:0 .1em;white-space:nowrap}',
+  '.ys-mixed>.ys-whole{font-size:1em;line-height:1}',
+  '.ys-mixed>.ys-frac{font-size:.84em;margin:0}'
+].join('\n');
+
+function injectMathStyles(doc) {
+  try {
+    doc = doc || (typeof document !== 'undefined' ? document : null);
+    if (!doc || !doc.head) return false;
+    if (doc.getElementById(YS_MATH_STYLE_ID)) return true;
+    var st = doc.createElement('style');
+    st.id = YS_MATH_STYLE_ID;
+    st.textContent = YS_MATH_CSS;
+    doc.head.appendChild(st);
+    return true;
+  } catch (e) { return false; }
+}
+
+function escapeMathHTML(s) {
+  return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (m) {
+    return m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : m === '"' ? '&quot;' : '&#39;';
+  });
+}
+
+var UNI_FRAC = {
+  '\u00BD': [1, 2], '\u2153': [1, 3], '\u2154': [2, 3], '\u00BC': [1, 4], '\u00BE': [3, 4],
+  '\u2155': [1, 5], '\u2156': [2, 5], '\u2157': [3, 5], '\u2158': [4, 5],
+  '\u2159': [1, 6], '\u215A': [5, 6], '\u2150': [1, 7],
+  '\u215B': [1, 8], '\u215C': [3, 8], '\u215D': [5, 8], '\u215E': [7, 8],
+  '\u2151': [1, 9], '\u2152': [1, 10]
+};
+
+function ysFracHTML(num, den) {
+  return '<span class="ys-frac"><span class="ys-num">' + num + '</span><span class="ys-den">' + den + '</span></span>';
+}
+function ysMixedHTML(whole, num, den) {
+  return '<span class="ys-mixed"><span class="ys-whole">' + whole + '</span>' + ysFracHTML(num, den) + '</span>';
+}
+
+function formatMathHTML(rawText) {
+  var s = escapeMathHTML(rawText);
+  if (!s) return s;
+  var tokens = [];
+  function tok(html) {
+    tokens.push(html);
+    return '\uE000' + (tokens.length - 1) + '\uE001';
+  }
+  function goodPrev(str, offset) {
+    if (offset <= 0) return true;
+    var c = str.charAt(offset - 1);
+    if (c >= '0' && c <= '9') return false;
+    if (c === '.' || c === '/' || c === '\uE001') return false;
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) return false;
+    return true;
+  }
+  function isDateTail(str, end) {
+    var rest = str.slice(end, end + 5);
+    return /^\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\)/.test(rest);
+  }
+  function looksLikeYear(n) {
+    return n.length === 4 && Number(n) >= 1900 && Number(n) <= 2100;
+  }
+
+  /* 0) URL 은 건드리지 않는다 */
+  s = s.replace(/https?:\/\/[^\s<>"']+/g, function (m) { return tok(m); });
+
+  /* 1) 유니코드 대분수 : `1½` */
+  s = s.replace(/(\d{1,2})\s*([\u00BC-\u00BE\u2150-\u215E])/g, function (m, whole, ch, offset, str) {
+    if (!goodPrev(str, offset)) return m;
+    var f = UNI_FRAC[ch];
+    if (!f || Number(whole) < 1) return m;
+    return tok(ysMixedHTML(String(Number(whole)), String(f[0]), String(f[1])));
+  });
+
+  /* 2) 한국 교과서 대분수 : `2와 3/4`, `1과 1/2`, `3과 2/5` */
+  s = s.replace(/(\d{1,2})\s*[\uACFC\uC640]\s*(\d+)\s*\/\s*(\d+)(?![\d/])(?!\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\))/g, function (m, whole, num, den, offset, str) {
+    if (!goodPrev(str, offset)) return m;
+    var w = Number(whole), n = Number(num), d = Number(den);
+    if (!(w >= 1 && n >= 1 && d >= 1 && n < d)) return m;
+    if (isDateTail(str, offset + m.length)) return m;
+    return tok(ysMixedHTML(String(w), String(n), String(d)));
+  });
+
+  /* 3) 공백 대분수 : `2 3/4` (정수 + 공백 + 분자/분모, 분자<분모) */
+  s = s.replace(/(\d{1,2})[ \t\u00A0]+(\d+)\s*\/\s*(\d+)(?![\d/])(?!\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\))/g, function (m, whole, num, den, offset, str) {
+    if (!goodPrev(str, offset)) return m;
+    var w = Number(whole), n = Number(num), d = Number(den);
+    if (!(w >= 1 && n >= 1 && d >= 1 && n < d)) return m;
+    if (isDateTail(str, offset + m.length)) return m;
+    return tok(ysMixedHTML(String(w), String(n), String(d)));
+  });
+
+  /* 4) 유니코드 단일 분수 : `½`, `⅓`, `¾` … */
+  s = s.replace(/([\u00BC-\u00BE\u2150-\u215E])/g, function (m, ch, offset, str) {
+    var f = UNI_FRAC[ch];
+    if (!f) return m;
+    var pc = offset > 0 ? str.charAt(offset - 1) : '';
+    if (pc >= '0' && pc <= '9') return m;
+    return tok(ysFracHTML(String(f[0]), String(f[1])));
+  });
+
+  /* 5) 진분수·가분수 : `3/4`, `7/5`, `12/15` */
+  s = s.replace(/(\d+)\s*\/\s*(\d+)(?![\d/])(?!\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\))/g, function (m, num, den, offset, str) {
+    if (!goodPrev(str, offset)) return m;
+    if (looksLikeYear(num) || looksLikeYear(den)) return m;
+    if (isDateTail(str, offset + m.length)) return m;
+    return tok(ysFracHTML(num, den));
+  });
+
+  /* 6) 단위 지수 : cm2→cm², m2→m², cm3→cm³, m3→m³, km2/km3 (앞이 영문자면 제외) */
+  s = s.replace(/(cm|km|m)([23])(?![A-Za-z0-9])/g, function (m, unit, p, offset, str) {
+    var pc = offset > 0 ? str.charAt(offset - 1) : '';
+    if ((pc >= 'a' && pc <= 'z') || (pc >= 'A' && pc <= 'Z')) return m;
+    return unit + (p === '2' ? '\u00B2' : '\u00B3');
+  });
+
+  /* 7) 숫자 사이 곱셈 `*` → ` × ` */
+  s = s.replace(/([0-9])\s*\*\s*([0-9])/g, function (m, a, b) { return a + ' \u00D7 ' + b; });
+
+  /* 8) 토큰 복원 */
+  s = s.replace(/\uE000(\d+)\uE001/g, function (m, i) { return tokens[Number(i)] !== undefined ? tokens[Number(i)] : m; });
+  return s;
+}
+injectMathStyles(document);
 function fmt(s){
-  let t = esc(s);
+  /* HTML escape 선행(formatMathHTML) → 세로 분수·대분수·단위지수 변환 → **굵게** · 줄바꿈 */
+  let t = formatMathHTML(s);
   t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   t = t.replace(/\n/g, '<br>');
   return t;
@@ -3328,7 +3467,7 @@ function questionPanelHTML(){
     <div class="q-foot">
       <button class="btn-hint" data-act="hint" ${(showControls && S.daily.windHint > 0) ? '' : 'disabled'}>바람 힌트 ${S.daily.windHint}</button>
     </div>
-    ${q.hintText ? `<div class="hint-box">${esc(q.hintText)}</div>` : ''}
+    ${q.hintText ? `<div class="hint-box">${fmt(q.hintText)}</div>` : ''}
     ${fbHTML}
   </div>`;
 }
