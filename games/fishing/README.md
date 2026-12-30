@@ -1,6 +1,8 @@
-# 🎣 보물 낚시왕 v2.0 — 3인칭 도트 부두 → 1인칭 도트 낚시 (Y 아케이드 3호)
+# 🎣 보물 낚시왕 v2.0.1 — 3인칭 도트 부두 → 1인칭 도트 낚시 (Y 아케이드 3호)
 
 `https://soulizer7876.github.io/ysystem-v6-preview/games/fishing/`
+
+> **실시간 방 규격 `YSYS_ARCADE_ROOM_V1` 연동** — `partyTransport: null` 자리를 공용 방 어댑터 모듈 `ysys_arcade_room_v1.js`(v1.0.0)로 교체했습니다. ① QR 입장 → ② 부두 대기실(실시간 명단) → ③ 교사 `[🚀 게임 시작]`(`host_start` · `endAt` ms 단위) → ④ 실시간 순위 현황판(잡기·보물상자 뺏기·교체) → ⑤ 종료·결과 + 새로고침 재접속 복구(`snapshot_sync`). 자세한 내용은 §4.
 
 v1.0(CSS 도형 게임)을 버리고 **무료 픽셀아트 에셋 + `our_v2` 아바타 + 0072 중앙 문항 은행(`arcade-bank-v1`)** 으로 처음부터 다시 만든 도트 낚시 게임입니다.
 모든 화면은 `image-rendering: pixelated` / `ctx.imageSmoothingEnabled = false` 로 또렷하게 그리며, UI 글자만 `Pretendard` 로 읽기 쉽게 얹었습니다.
@@ -97,15 +99,20 @@ v1.0(CSS 도형 게임)을 버리고 **무료 픽셀아트 에셋 + `our_v2` 아
   - `POST https://ysystem-eight.vercel.app/api/arcade/check` `{questionId, answer, sessionId, attemptToken, maxAttempts: 2}`
 - 켜 둘 때 미리 4~5문항을 프리페치하고, 문제마다 최대 2회(근성) 도전. 모든 채점은 서버 응답(정답/오답·해설·`canRetry`·`reveal`)을 그대로 사용합니다.
 - **오프라인 임시 문항**: 네트워크 실패로 문항/채점 서버에 닿지 못했을 때만 내장 폴백 19문항(수학·과학·사회·영어 3~6학년)으로 진행하며, 퀴즈 모달에 **`⚠ 오프라인 임시 문항`** 주황 배지를 표시합니다(실서버 문항에는 `0072 중앙 문항 은행` 초록 배지). 절대 조용히 섞지 않습니다.
-- 어댑터 자리: `window.YSYS_FISHING_ADAPTERS = { bank: { getQuestion, checkAnswer, prefetch, status, reset }, partyTransport: null }`.
+- 어댑터 자리: `window.YSYS_FISHING_ADAPTERS = { bank: { getQuestion, checkAnswer, prefetch, status, reset }, partyTransport: { spec:'YSYS_ARCADE_ROOM_V1', … } }`. `partyTransport` 는 이제 실제 공용 방 모듈(`ysys_arcade_room_v1.js`)을 감싼다.
 
 ---
 
 ## 4. 우리 반 대결 · 교사 전광판 · 새로고침 복구
 - **로컬 우리 반 대결**: 나 + AI 친구 6명(하린·지호·서아·도윤·채원·준서, `our_v2 av_f1~f6`). AI도 같은 물때 곡선·점수식·상자 10종·방패 규칙으로 실시간 점수를 쌓고, 피드를 채웁니다. 종료 시 순위 결과 → `ysys.fishing.v1.state.bestParty`·`ysys.fishing.lastFinish`(허브 토스트/기록 카드 호환) 저장.
-- **교사 전광판(호스트)**: `qrcode-generator`(MIT, 인라인)로 **오프라인 QR** 생성 — `…/games/fishing/?mode=student&room=XXXX`. 부두 대기실에 입장 학생·AI 아바타가 이름표를 달고 돌아다니며, `입장 인원 N명 (실제 X · AI Y)`·규칙 칩·`🚀 게임 시작`·`🤖 AI 학생 6명 입장 시뮬레이션(미리보기)` 을 제공합니다.
-- **같은 기기 실시간 동기화**: `partyTransport` 가 `null` 인 지금은 `BroadcastChannel('ysys.fishing.room.<방코드>')` 로 **같은 브라우저의 교사 탭 ↔ 학생 탭**이 실제로 동기화됩니다(입장 → 대기실 명단 → 시작 신호 → 학생 캐치가 전광판 점수·이벤트에 반영 → 종료 → 결과). **다른 기기 간 실시간은 아직 연결 전**이며, `window.YSYS_FISHING_ADAPTERS.partyTransport = { open(room, cb), send(msg) }` (또는 `subscribe`)를 끼우면 그대로 대체됩니다. 다른 기기에서 QR로 들어온 학생은 대기실에서 규칙을 읽고 `[지금 혼자 연습 시작]`(로컬 AI 6명 대결)으로 바로 연습할 수 있습니다.
-- **새로고침 복구**: 로컬 우리 반 대결 중 `localStorage['ysys.fishing.v1.partySnapshot']` 에 1.2초마다 스냅샷 저장 → 새로고침 시 타이틀에 `⏳ 이어서 할 대결이 있어요` 배너 → `[이어하기]` 로 남은 시간·점수·AI 상태까지 복원. 종료/포기 시 자동 삭제.
+- **교사 전광판(호스트)**: `qrcode-generator`(MIT, 인라인)로 **오프라인 QR** 생성 — `…/games/fishing/?mode=student&room=XXXX`. 방은 `YSYSArcadeRoom.createRoom({game:'fishing', codeLength:4})` 로 만들고 **점유 확인(320ms)** 후 `handle.ready` 의 최종 4자리 코드를 QR·링크에 씁니다. 부두 대기실에 입장 학생·AI 아바타가 이름표를 달고 돌아다니며, `입장 인원 N명 (실제 X · AI Y)`·규칙 칩·`🚀 게임 시작`·`🤖 AI 학생 6명 입장 시뮬레이션(미리보기)` 을 제공합니다.
+- **표준 실시간 방 (`YSYS_ARCADE_ROOM_V1` · game `fishing`)**: `ysys_arcade_room_v1.js` (v1.0.0 · 의존성 0) 를 `index.html` 에서 로드합니다.
+  - 채널 `ysys.arcade.fishing.{4자리 방 코드}` · 엔벨로프 `{ type, room, from, ts, payload }` · 공통 이벤트 8종(`join` · `leave` · `host_settings` · `host_start` · `score_update` · `event` · `host_end` · `snapshot_sync`).
+  - ① 학생은 `joinRoom({game:'fishing', roomCode, profile})` → `join { role:'player', profile }`. ② 대기실은 호스트 `snapshot_sync`(extra.roster) 로 입장 명단을 실시간 갱신(3인칭 부두 친구들 + AI 6명). ③ `[게임 시작]` → `host_settings`(시간·피버·이벤트 강도·과목) + `host_start { settings, cfg, startAt, endAt, totalSec, resetScores:true }` — `endAt = startAt + durationSec×1000`(3분=180000ms)로 전원 동시 출발·동시 종료. ④ 학생 잡기·보물상자 보상은 `event`, 상태는 `score_update`(모듈이 400ms 병합), 뺏기·교체는 `event { kind:'chest', action:'steal'|'swap' }` → 호스트가 대상·방패를 확정하고 `actorScore`·`targetScore` 패치를 이벤트로 브로드캐스트해 전광판·학생 순위표가 동시에 바뀝니다. ⑤ `host_end` → 전원 결과 화면 · 새로고침·재접속 시 `join` 재전송 → 호스트 `snapshot_sync`(extra: `phase`·`startAt`·`endAt`·`cfg`·`roster`)로 점수·남은 시간·피드까지 복구(탭 sessionStorage `clientKey` 로 호스트가 같은 학생의 기록을 이어받아 중복 입장 없음).
+  - 호스트 가드: 학생 핸들의 `host_*` · `snapshot_sync` 전송은 `false`(전송 0). 학생은 첫 호스트 메시지에서 `hostId` 고정·`seq` 단조 검사. `hostToken` 은 브로드캐스트에 싣지 않습니다.
+  - `snapshot_sync` 는 모듈이 ≥400ms 스로틀 병합(입장·변동 시) + 8초 주기 안전망. `event`·`host_*` 는 상태 변경 1회당 1회.
+  - 전송 3단 폴백: **Supabase Realtime Broadcast → BroadcastChannel → simulation**. 지금은 설정이 없어 같은 기기 다른 탭은 `BroadcastChannel` 로 즉시 실시간 동기화되고, `window.YSYS_ARCADE_ROOM_CONFIG = { supabaseUrl, supabaseAnonKey }` (또는 `YSYSArcadeRoom.configure()`) 를 넣으면 다른 기기끼리도 이어집니다(anon key 만).
+  - 새로고침 복구: 로컬 우리 반 대결(나 + AI 6명)은 `localStorage['ysys.fishing.v1.partySnapshot']` 스냅샷으로, 교사 전광판 대결은 위 `snapshot_sync` 로 복구합니다.
 
 ---
 
@@ -132,8 +139,9 @@ v1.0(CSS 도형 게임)을 버리고 **무료 픽셀아트 에셋 + `our_v2` 아
 ## 6. 파일 구조
 ```
 games/fishing/
-  index.html           (단일 페이지 — CSS+JS 인라인, 257KB)
-  arcade_client.js     (0072 문항 은행 정본 클라이언트)
+  index.html           (단일 페이지 — CSS+JS 인라인)
+  arcade_client.js     (0072 문항 은행 정본 클라이언트 · sha256-v1 즉시 채점 · 0ms 프리페치 큐 · formatMathHTML)
+  ysys_arcade_room_v1.js (YSYS_ARCADE_ROOM_V1 공용 실시간 방 어댑터 v1.0.0 · 의존성 0)
   qrcode.js            (qrcode-generator v1.4.4 MIT · 오프라인 QR)
   assets/
     harbor_tiles.png · harbor_objects.png
@@ -145,8 +153,9 @@ games/fishing/
 로컬 저장소 키: `ysys.fishing.v1.state`(도감·코인·bestParty) · `ysys.fishing.v1.settings`(v2 스키마, v1 키도 자동 변환) · `ysys.fishing.v1.partySnapshot` · `ysys.fishing.lastFinish`. 허브(`games/index.html`) 기록 카드와 그대로 호환됩니다.
 
 ## 7. 검증
-- 로컬 자동 테스트 `work/ysystem_fishing_v2/tests/local_test.py` — 91개 항목 PASS (자산·타이틀·설정 저장/복원·NPC 3종 대화·실제 키보드 걷기→부두끝 자동 전환·0072 실서버 200/채점 200·근성 2회·캐치 공개·상자 3택·도감 48칸·물때/상자 확률 4000회 통계·점수식·로컬 7인 대결 종료/결과/기록·스냅샷 이어하기·교사 전광판+학생 탭 동기화·오프라인 폴백·모바일 390×844 오버플로 0·콘솔 오류 0).
-- 라이브 검증 `work/ysystem_fishing_v2/tests/live_test.py` — GitHub Pages 실주소에서 같은 핵심 흐름 + 7장 스크린샷.
+- **실시간 방 규격 연동 E2E** `work/ysystem_fishing_room_v1/tests/room_e2e.py` — **80/80 PASS** (모듈 상수·호스트 가드·스로틀 병합 · 자동 4자리 방 코드·점유 확인·오프라인 QR · 대기실 실시간 명단 2명→AI 6명 포함 8명 · `host_start` `endAt-startAt=180000ms`·설정 전달 · 잡기/뺏기/교체 전광판·학생 순위표 동기화 · 새로고침 재접속 복구 · 종료 결과 · 다시 하기 · 설정 변경 `host_settings` · `leave` · `?pupil=1` 교사 흔적 0 · 모바일 390×844 풀화면·검은 띠 0 · 콘솔/페이지/4xx·5xx 0). 스크린샷: `work/ysystem_fishing_room_v1/shots/`.
+- 로컬 회귀 `work/ysystem_fishing_v2/tests/v201_test.py local` — **53/53 PASS** (v2.0.1 타이틀·부두·1인칭·캐치 카드·모바일 검은 띠 0).
+- 라이브 검증 `work/ysystem_fishing_room_v1/tests/live_room_smoke.py` — GitHub Pages 실주소 방 생성·QR·학생 입장·시작·종료.
 
 ## 8. 크레딧
 - Pixel art: **Eklirik** (Fishing Harbor v2.0, 절차적 픽셀아트 · 이미지 생성 AI 미사용) · **Slopbot** · **Admurin** · **ARoachIFoundOnMyPillow (OGA Fish DB32, CC0)**

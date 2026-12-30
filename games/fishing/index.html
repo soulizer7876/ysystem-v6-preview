@@ -601,6 +601,7 @@ body.touch .dpad,.dpad.force{display:block}
     <span class="hh-title">🖥 교사 전광판 · <span>보물 낚시왕</span></span>
     <span class="tb-chip gold" id="hostHeadRoom">방 코드 <b>----</b></span>
     <span class="tb-chip" id="hostHeadCount">입장 <b>0</b>명</span>
+    <span class="tb-chip" id="hostMode">연결 중…</span>
     <span class="grow"></span>
     <button class="tb-btn" id="hostSet">⚙ 교사 설정</button>
     <button class="tb-btn" id="hostSound" aria-label="소리">🔊</button>
@@ -627,7 +628,7 @@ body.touch .dpad,.dpad.force{display:block}
         </div>
       </div>
       <div class="host-card" style="font-size:11.5px;line-height:1.55;color:#a9bdcc;font-weight:700">
-        QR을 찍으면 <b style="color:#ffe9b8">학생 입장(부두 대기실)</b>으로 들어와요. 지금은 실시간 전송(<code>partyTransport</code>) 연결 전이라 <b style="color:#ffe9b8">같은 기기 다른 탭</b>에서만 동기화되고, 전광판 연습은 <b style="color:#ffe9b8">AI 학생 6명 시뮬레이션</b>으로 바로 해 볼 수 있어요.
+        QR을 찍으면 <b style="color:#ffe9b8">학생 입장(부두 대기실)</b>으로 들어와요. 실시간 방 규격(<code>YSYS_ARCADE_ROOM_V1</code>)으로 연결돼 <b style="color:#ffe9b8">같은 기기 다른 탭</b>은 바로 실시간 동기화되고, Supabase Realtime 설정을 넣으면 다른 기기끼리도 이어져요. 전광판 연습은 <b style="color:#ffe9b8">AI 학생 6명 시뮬레이션</b>으로 바로 해 볼 수 있어요.
       </div>
     </div>
     <div class="host-stage">
@@ -669,6 +670,7 @@ body.touch .dpad,.dpad.force{display:block}
 <div class="modal" id="resultModal" hidden><div class="modal-card dark" id="resultCard" role="dialog" aria-modal="true" style="max-width:560px"></div></div>
 
 <script src="./qrcode.js"></script>
+<script src="./ysys_arcade_room_v1.js"></script>
 <script src="./arcade_client.js"></script>
 <script>
 /* FISH_MAP (Eklirik Fishing Harbor v2.0 TMX → 패킹) */
@@ -1452,7 +1454,7 @@ window.YS = window.YS || {};
         });
       },
       view: function () { return { z: z, camX: camX, camY: camY, viewW: viewW, viewH: viewH, follow: follow, w: canvas.width, h: canvas.height }; },
-      _dbg: function () { return { active: active, paused: paused, dialogOpen: dialogOpen, keys: keys, dpad: dpad, target: target, T: T, nearId: nearId, mode: mode, view: { z: z, camX: camX, camY: camY, viewW: viewW, viewH: viewH, follow: follow, w: canvas.width, h: canvas.height } }; },
+      _dbg: function () { return { active: active, paused: paused, dialogOpen: dialogOpen, keys: keys, dpad: dpad, target: target, T: T, nearId: nearId, mode: mode, crowd: crowd.map(function (c) { return { id: c.id, name: c.name, av: c.av, isMe: !!c.isMe }; }), view: { z: z, camX: camX, camY: camY, viewW: viewW, viewH: viewH, follow: follow, w: canvas.width, h: canvas.height } }; },
       destroy: function () { cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); }
     };
   }
@@ -2098,8 +2100,8 @@ window.YS = window.YS || {};
   /* catches 증가 후 호출. 세션 필드: catches, lastChestCatch, sinceChest, forceNextChest */
   function chestShouldTrigger(sess) {
     var catchNo = sess.catches;
+    if (sess.forceNextChest) { sess.forceNextChest = false; return true; } /* 보너스 열쇠: 다음 낚시 상자 확정(연속 금지보다 우선) */
     if (catchNo - (sess.lastChestCatch || 0) < B.chestCooldown) return false; /* 연속 금지 */
-    if (sess.forceNextChest) { sess.forceNextChest = false; return true; }
     if ((sess.sinceChest || 0) >= B.chestGuaranteeAfter) return true;
     return Math.random() < B.chestChance;
   }
@@ -2314,68 +2316,125 @@ window.YS = window.YS || {};
   };
 })();
 
-/* ================= 07_bus.js — 반 대결 연결 버스 (partyTransport 훅 + 같은 기기 BroadcastChannel) ================= */
+/* ================= 07_bus.js — YSYS_ARCADE_ROOM_V1 실시간 방 어댑터 (game: fishing) =================
+   · 표준 5단계 통일 흐름: ① QR 입장(?mode=student&room=XXXX) ② 부두 대기실 ③ 교사 [게임 시작] 일괄 시작
+     ④ 실시간 순위 변동 현황판 ⑤ 종료·결과 + 새로고침 재접속 자동 복구(snapshot_sync)
+   · 공통 이벤트 8종: join · leave · host_settings · host_start · score_update · event · host_end · snapshot_sync
+   · 전송 3단 폴백: Supabase Realtime Broadcast → BroadcastChannel → simulation (모듈 ysys_arcade_room_v1.js)
+   · 채널명 ysys.arcade.fishing.{방코드(4자리)} · 엔벨로프 { type, room, from, ts, payload } */
 window.YS = window.YS || {};
 (function () {
   'use strict';
   var Core = window.YS.Core;
-  var ch = null, room = null, handler = null;
-  var selfId = 'p_' + Math.random().toString(36).slice(2, 9);
-  var lastTransport = 'none';
+  var GAME_ID = 'fishing';
+  var handle = null, room = null, handler = null, selfId = '', lastTransport = 'none';
 
-  function hook() {
-    return (window.YSYS_FISHING_ADAPTERS && window.YSYS_FISHING_ADAPTERS.partyTransport) || null;
+  function mod() { return window.YSYSArcadeRoom || null; }
+
+  /* 모듈이 받은 모든 이벤트를 fishing 내부 형식({type, room, from, ts, payload})으로 전달 */
+  function forward(m) {
+    if (!m || !handler) return;
+    var env = m.env || {};
+    var M = mod();
+    if (handle && M) lastTransport = M.getMode(handle);
+    var msg = { type: m.type, room: room, from: env.from || '', ts: env.ts || Date.now(), payload: m.payload || {} };
+    try { handler(msg); } catch (e) { }
   }
-  function open(roomCode, onMsg) {
+
+  function modeLabel(mode) {
+    if (mode === 'supabase') return '🌐 Realtime';
+    if (mode === 'broadcastchannel') return '📡 같은 기기 실시간';
+    if (mode === 'simulation') return '🤖 단일 기기';
+    if (mode === 'none') return '연결 없음';
+    return '연결 중…';
+  }
+
+  /* 교사(호스트): createRoom → 점유 확인(320ms) → ready 후 최종 방 코드 */
+  function openHost(roomCode, onMsg, opts) {
     close();
-    room = String(roomCode || '');
+    opts = opts || {};
     handler = onMsg;
-    var T = hook();
-    if (T) {
-      try {
-        if (typeof T.open === 'function') T.open(room, function (msg) { if (msg && msg.from !== selfId && handler) handler(msg); });
-        else if (typeof T.subscribe === 'function') T.subscribe(room, function (msg) { if (msg && msg.from !== selfId && handler) handler(msg); });
-        lastTransport = 'partyTransport';
-        return lastTransport;
-      } catch (e) { /* 훅 실패 → 로컬 폴백 */ }
-    }
-    try {
-      if (typeof BroadcastChannel !== 'undefined') {
-        ch = new BroadcastChannel('ysys.fishing.room.' + room);
-        ch.onmessage = function (ev) {
-          var d = ev.data;
-          if (!d || typeof d !== 'object' || d.room !== room || d.from === selfId) return;
-          if (handler) { try { handler(d); } catch (e) { } }
-        };
-        lastTransport = 'broadcast';
-        return lastTransport;
-      }
-    } catch (e) { }
-    lastTransport = 'none';
-    return 'none';
+    var M = mod();
+    if (!M) { lastTransport = 'none'; return lastTransport; }
+    var o = { game: GAME_ID, codeLength: 4, hostName: opts.hostName || '선생님' };
+    if (roomCode) o.roomCode = String(roomCode);
+    handle = M.createRoom(o);
+    room = handle.roomCode; selfId = handle.id;
+    lastTransport = M.getMode(handle);
+    handle.on(forward); /* 모듈의 '*' 와일드카드 구독(핸들.on(fn)) */
+    M.on(handle, 'transport_fallback', function (p) {
+      lastTransport = M.getMode(handle);
+      if (opts.onMode) { try { opts.onMode(lastTransport, p); } catch (e) { } }
+    });
+    M.on(handle, 'reconnected', function () {
+      lastTransport = M.getMode(handle);
+      if (opts.onMode) { try { opts.onMode(lastTransport, { reconnected: true }); } catch (e) { } }
+    });
+    handle.ready.then(function (res) {
+      if (!handle) return;
+      room = handle.roomCode; lastTransport = M.getMode(handle);
+      if (opts.onReady) { try { opts.onReady((res && res.roomCode) || handle.roomCode, res); } catch (e) { } }
+    });
+    return lastTransport;
   }
+
+  /* 학생(참가자): joinRoom → 즉시 join { role:'player', profile } 전송 (재접속·탭 복귀 시 모듈이 재전송) */
+  function openPlayer(roomCode, onMsg, profile, opts) {
+    close();
+    opts = opts || {};
+    handler = onMsg;
+    var M = mod();
+    if (!M) { lastTransport = 'none'; return lastTransport; }
+    handle = M.joinRoom({ game: GAME_ID, roomCode: String(roomCode), profile: profile || { name: '친구' } });
+    room = handle.roomCode; selfId = handle.id;
+    lastTransport = M.getMode(handle);
+    handle.on(forward); /* 모듈의 '*' 와일드카드 구독(핸들.on(fn)) */
+    M.on(handle, 'transport_fallback', function () {
+      lastTransport = M.getMode(handle);
+      if (opts.onMode) { try { opts.onMode(lastTransport); } catch (e) { } }
+    });
+    M.on(handle, 'reconnected', function () { lastTransport = M.getMode(handle); });
+    return lastTransport;
+  }
+
   function send(type, payload) {
-    if (!room) return false;
-    var msg = { type: type, room: room, from: selfId, ts: Date.now(), payload: payload || {} };
-    var T = hook();
-    if (T && typeof T.send === 'function' && lastTransport === 'partyTransport') {
-      try { T.send(msg); return true; } catch (e) { }
-    }
-    if (ch) { try { ch.postMessage(msg); return true; } catch (e) { } }
-    return false;
+    var M = mod();
+    if (!handle || !M) return false;
+    try { return M.send(handle, type, payload); } catch (e) { return false; }
   }
+  /* (호스트) 스냅숏 extra 병합 — 로스터·단계·endAt 등 (모듈이 ≥400ms 스로틀로 합쳐 보냄) */
+  function setExtra(patch) {
+    if (!handle) return false;
+    try { return handle.setExtra(patch); } catch (e) { return false; }
+  }
+  function resync() { if (!handle) return false; try { return handle.resync(); } catch (e) { return false; } }
   function close() {
-    try { if (ch) ch.close(); } catch (e) { }
-    ch = null; room = null; handler = null;
+    var M = mod();
+    try { if (handle && M) M.close(handle); } catch (e) { }
+    handle = null; room = null; handler = null; selfId = '';
   }
-  function transportName() { return lastTransport; }
+  function transportName() { var M = mod(); return (handle && M) ? M.getMode(handle) : lastTransport; }
   function getRoom() { return room; }
-  function makeRoomCode() { return String(1000 + Math.floor(Math.random() * 9000)); }
+  function getState() { var M = mod(); try { return (handle && M && M.getState) ? M.getState(handle) : null; } catch (e) { return null; } }
+  function makeRoomCode() { var M = mod(); return M ? M.makeRoomCode(4) : String(1000 + Math.floor(Math.random() * 9000)); }
 
-  window.YS.Room = { open: open, send: send, close: close, selfId: selfId, transportName: transportName, getRoom: getRoom, makeRoomCode: makeRoomCode };
+  window.YS.Room = {
+    openHost: openHost, openPlayer: openPlayer, send: send, setExtra: setExtra, resync: resync, close: close,
+    transportName: transportName, modeLabel: modeLabel, getRoom: getRoom, getState: getState, makeRoomCode: makeRoomCode,
+    get selfId() { return selfId; },
+    get hostId() { return handle ? handle.hostId : ''; }
+  };
 
-  /* 공개 어댑터 자리 — 나중에 진짜 실시간 전송(WebSocket/Supabase)을 끼우면 그대로 동작 */
+  /* 공개 어댑터 자리 — YSYS_ARCADE_ROOM_V1 모듈(ysys_arcade_room_v1.js)이 곧 실시간 전송이다 */
   window.YSYS_FISHING_ADAPTERS = window.YSYS_FISHING_ADAPTERS || {};
+  window.YSYS_FISHING_ADAPTERS.partyTransport = {
+    spec: 'YSYS_ARCADE_ROOM_V1', module: 'ysys_arcade_room_v1.js',
+    get version() { var M = mod(); return M ? M.version : ''; },
+    get available() { return !!mod(); },
+    openHost: openHost, openPlayer: openPlayer, send: send, setExtra: setExtra, resync: resync, close: close,
+    getMode: transportName, getState: getState,
+    channelName: function (code) { var M = mod(); return M ? M.channelName(GAME_ID, code) : ''; }
+  };
   window.YSYS_FISHING_ADAPTERS.bank = {
     version: 'arcade-bank-v1',
     baseUrl: Core.BANK.baseUrl,
@@ -2390,7 +2449,6 @@ window.YS = window.YS || {};
     status: function () { return { lastQ: Core.BANK.lastQStatus, lastC: Core.BANK.lastCStatus, err: Core.BANK.lastError, queue: 0, calls: Core.BANK.calls, baseUrl: Core.BANK.baseUrl }; },
     reset: function () { Core.resetBankQueue(); }
   };
-  if (window.YSYS_FISHING_ADAPTERS.partyTransport === undefined) window.YSYS_FISHING_ADAPTERS.partyTransport = null;
 })();
 
 /* ================= 08_ui.js — 보물 낚시왕 v2.0 흐름·화면·퀴즈·캐치·상자·도감 ================= */
@@ -2444,6 +2502,10 @@ window.YS = window.YS || {};
     } catch (e) { }
     return { type: 'av', value: 'me' };
   }
+
+  /* ?pupil=1 학생 모드 — 교사 흔적(전광판·교사 설정)을 화면·DOM 에서 없엔다 */
+  var IS_PUPIL = (function () { try { var sp = new URLSearchParams(location.search); return sp.get('pupil') === '1' || sp.get('pupil') === 'true'; } catch (e) { return false; } })();
+  function pupilTxt(html) { return IS_PUPIL ? String(html).replace(/교사 설정/g, '설정') : html; }
 
   /* ---------- App 상태 ---------- */
   var App = window.YS.App = {
@@ -2521,7 +2583,7 @@ window.YS = window.YS || {};
     if (st.mode !== 'party') compPct = 0;
     var compTxt = !st.steal ? '뺏기·교체 <b>OFF</b> (보상만)' : (st.mode !== 'party' ? '혼자 도감은 보상 이벤트만' : '뺏기 <b>' + (F.CHEST.outcomes[8].weight[st.intensity]) + '%</b> + 교체 <b>' + (F.CHEST.outcomes[9].weight[st.intensity]) + '%</b> = <b>' + compPct + '%</b>');
     card.innerHTML =
-      '<div class="modal-head"><h2>⚙ 교사 설정 <span class="tag gold">' + F.INTENSITY[st.intensity].name + '</span></h2><button class="modal-x" data-act="close-set" aria-label="닫기">✕</button></div>' +
+      '<div class="modal-head"><h2>' + (IS_PUPIL ? '⚙ 설정' : '⚙ 교사 설정') + ' <span class="tag gold">' + F.INTENSITY[st.intensity].name + '</span></h2><button class="modal-x" data-act="close-set" aria-label="닫기">✕</button></div>' +
       '<div class="set-sec"><div class="set-label">모드 <small>맞춤 저장 · ysys.fishing.v1.settings</small></div><div class="set-row">' +
         '<button class="set-chip' + (st.mode === 'solo' ? ' on' : '') + '" data-set="mode" data-v="solo">혼자 도감</button>' +
         '<button class="set-chip' + (st.mode === 'party' ? ' on' : '') + '" data-set="mode" data-v="party">우리 반 대결</button></div>' +
@@ -2670,6 +2732,7 @@ window.YS = window.YS || {};
   }
   function openDialog(who) {
     var pages = F.dialogPages(who, App.settings, Core.subjName);
+    if (IS_PUPIL) pages = pages.map(function (h) { return pupilTxt(h); });
     var names = { guide: '🧑‍🌾 안내원 바다', board: '📜 규칙 게시판', chest: '🎁 보물상자 안내' };
     App.dialog = { who: who, pages: pages, i: 0, name: names[who] || '안내' };
     App.harborScene.setDialogOpen(true);
@@ -2763,13 +2826,46 @@ window.YS = window.YS || {};
     players.forEach(function (p) { if (p.isAI) YS.Sim.scheduleNext(p, now(), false); });
     beginSession(sess);
   }
+  /* 표준 방(YSYS_ARCADE_ROOM_V1) host_settings · host_start → 학생 세션 설정 */
+  function cfgFromHostStart(payload) {
+    if (payload && payload.cfg && typeof payload.cfg === 'object') {
+      var c = Object.assign({}, payload.cfg);
+      if (!c.durationSec) c.durationSec = Math.max(30, Math.round((Number(c.timeMin) || 3) * 60));
+      if (c.feverSec == null) c.feverSec = 0;
+      if (c.steal == null) c.steal = true;
+      if (!c.stealCap) c.stealCap = 25;
+      if (c.shield == null) c.shield = true;
+      if (!c.intensity) c.intensity = 'normal';
+      c.mode = 'party';
+      return c;
+    }
+    var st = (payload && payload.settings) || {};
+    var dur = Number(st.durationSec) || Number(st.timeSec) || Math.max(30, Math.round((Number(st.timeMin) || 3) * 60));
+    var feverSec = st.feverSec != null ? Number(st.feverSec) : (st.feverOn ? (Number(st.feverStart) || 0) : 0);
+    if (!(feverSec > 0)) feverSec = 0;
+    feverSec = feverSec ? Math.min(feverSec, Math.max(1, Math.floor(dur / 2))) : 0;
+    return {
+      subject: st.subject || 'math', grade: Number(st.grade) || 5, durationSec: dur, timeMin: Number(st.timeMin) || Math.round(dur / 60),
+      feverSec: feverSec, feverMult: Number(st.feverMult) || 2, intensity: st.intensity || 'normal',
+      steal: st.steal !== false, stealCap: Number(st.stealCap) || 25, shield: st.shield !== false, mode: 'party'
+    };
+  }
+  function rosterMine() {
+    var arr = App.hostRoster || [], myId = Room.selfId;
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === myId) return arr[i];
+    return null;
+  }
   function startStudentHostSession(payload) {
-    /* 교사 전광판이 시작을 알려옴 */
-    var cfg = Object.assign({}, payload.cfg);
+    /* 교사 전광판 [게임 시작] host_start — startAt·endAt(ms)로 전원 동시 출발·동시 종료 */
+    payload = payload || {};
+    var cfg = cfgFromHostStart(payload);
+    var startedAt = Number(payload.startAt) || now();
+    var durationSec = Number(payload.totalSec) || cfg.durationSec || Math.max(30, Math.round((cfg.timeMin || 3) * 60));
+    var endAt = Number(payload.endAt) || (startedAt + durationSec * 1000);
     var me = makeMe((App.profile.name || '나'), App.avatar.type === 'av' ? App.avatar.value : 'me', cfg);
     var sess = {
-      kind: 'studentHost', cfg: cfg, me: me, players: [me], startedAt: payload.startedAt || now(),
-      durationSec: cfg.durationSec, feverSec: cfg.feverSec, feverMult: cfg.feverMult, feverUntil: 0, feverWasOn: false,
+      kind: 'studentHost', cfg: cfg, me: me, players: [me], startedAt: startedAt, endAt: endAt, durationSec: durationSec,
+      feverSec: cfg.feverSec, feverMult: cfg.feverMult, feverUntil: 0, feverWasOn: false,
       events: [], ended: false, earnedCoins: 0, title: '교사 전광판 대결 · 방 ' + (App.room || '')
     };
     App.joinedHost = true;
@@ -2778,7 +2874,15 @@ window.YS = window.YS || {};
     closeAllModals();
     showScreen('scrPlay');
     execSessionStart(sess);
-    addEvent('🏁 선생님이 게임을 시작했어요! ' + cfg.durationSec / 60 + '분 대결!', 'big');
+    /* 새로고침·재접속 복구: 호스트 스냅숏 로스터에 이미 쌓인 내 점수·기록을 이어받는다 */
+    var mine = rosterMine();
+    if (mine) {
+      if ((Number(mine.score) || 0) > sess.me.score) sess.me.score = Number(mine.score) || 0;
+      if ((Number(mine.catches) || 0) > sess.me.catches) sess.me.catches = Number(mine.catches) || 0;
+      if ((Number(mine.bestCm) || 0) > sess.me.bestCm) { sess.me.bestCm = Number(mine.bestCm); sess.me.bestName = mine.bestName || ''; }
+      if (typeof mine.shield === 'number') sess.me.shield = mine.shield; updateHud();
+    }
+    addEvent('🏁 선생님이 게임을 시작했어요! ' + (Math.round(durationSec / 6) / 10) + '분 대결!', 'big');
   }
   function closeHarborDialogs() { App.dialog = null; $('harborDialog').hidden = true; if (App.harborScene) App.harborScene.setDialogOpen(false); }
 
@@ -2814,15 +2918,29 @@ window.YS = window.YS || {};
     arriveReady(true);
     sessionTick();
     if (sess.kind === 'party') savePartySnapshot();
-    if (sess.kind === 'studentHost') { try { Room.send('sync', { score: 0, catches: 0 }); } catch (e) { } }
+    if (sess.kind === 'studentHost') sendRoomScoreUpdate();
+  }
+  /* 표준 score_update — 모듈이 400ms 로 병합해 호스트에 전송 */
+  function sendRoomScoreUpdate() {
+    var s = App.sess; if (!s || s.kind !== 'studentHost') return false;
+    var me = s.me;
+    try {
+      return Room.send('score_update', {
+        id: Room.selfId, name: me.name, avatarId: App.avatar.type === 'av' ? App.avatar.value : 'me', sprite: 'av',
+        score: me.score, exposed: false, shield: me.shield || 0, decoy: 0, double: me.buffX2 || 0, streak: me.streak || 0,
+        catches: me.catches || 0, bestCm: me.bestCm || 0, bestName: me.bestName || '', done: !!me.done,
+        stats: { catches: me.catches || 0 }
+      });
+    } catch (e) { return false; }
   }
   function clearSessionTimers() {
     ['approach', 'approachDone', 'bite', 'castDone', 'quizAuto', 'reelDone', 'escapeDone', 'chestDelay', 'snap'].forEach(function (k) { if (App.timers[k]) { clearTimeout(App.timers[k]); App.timers[k] = null; } });
     if (App.timers.tick) { clearInterval(App.timers.tick); App.timers.tick = null; }
   }
+  function sessionEndAt(s) { return (s && s.endAt) ? s.endAt : (s.startedAt + s.durationSec * 1000); }
   function sessionRemaining() {
     var s = App.sess; if (!s || !s.durationSec) return Infinity;
-    return Math.max(0, (s.startedAt + s.durationSec * 1000 - now()) / 1000);
+    return Math.max(0, (sessionEndAt(s) - now()) / 1000);
   }
   function isFever(s) {
     if (!s || !s.feverSec) return false;
@@ -2832,13 +2950,13 @@ window.YS = window.YS || {};
   function progressNow(s) {
     if (!s) return 0;
     if (s.kind === 'solo') return Core.progressOf(0, 0, s.me.catches, 'solo');
-    var el = (now() - s.startedAt) / 1000;
+    var el = (s.endAt && s.durationSec) ? Math.max(0, s.durationSec - sessionRemaining()) : (now() - s.startedAt) / 1000;
     return Core.progressOf(el, s.durationSec, s.me.catches, 'party');
   }
   function sessionTick() {
     var s = App.sess; if (!s) return;
     var t = now();
-    var el = (t - s.startedAt) / 1000;
+    var el = (s.endAt && s.durationSec) ? Math.max(0, s.durationSec - sessionRemaining()) : (t - s.startedAt) / 1000;
     /* 피버 전환 감지 */
     var fv = isFever(s);
     if (fv && !s.feverWasOn) {
@@ -2859,7 +2977,7 @@ window.YS = window.YS || {};
     }
     updateHud();
     /* 쓰러진(시간 종료) 체크 */
-    if (s.durationSec > 0 && el >= s.durationSec && !s.ended) {
+    if (s.durationSec > 0 && (s.endAt ? t >= s.endAt : el >= s.durationSec) && !s.ended) {
       endSession('time');
     }
     /* 스냅샷 주기 저장 */
@@ -3264,6 +3382,7 @@ window.YS = window.YS || {};
     me.sinceChest++;
     var firstTry = !!App._catchFirstTry;
     if (firstTry) { me.streak++; me.firstTry++; } else { me.streak = 0; }
+    me.lastGainAt = now();
     if (p.cm > me.bestCm) { me.bestCm = p.cm; me.bestName = p.fish.name; }
     var dexInfo = Core.registerDex(App.state, p.fish, p.cm);
     if (dexInfo.isNew) me.newDex++;
@@ -3279,9 +3398,17 @@ window.YS = window.YS || {};
     Sfx.catch(p.fish.r);
     addEvent((me.isMe ? '<b>나</b>' : '<b>' + esc(me.name) + '</b>') + '가 ' + rar.name + ' <b>' + esc(p.fish.name) + '</b>(' + p.cm + 'cm) 낚음! +' + fmt(sc.total) + '점' +
       (sc.big ? ' 🌊월척' : '') + (firstTry ? '' : ' (근성)'), p.fish.r >= 3 ? 'big' : 'me');
-    /* 스튜던트-호스트 전송 */
+    /* 표준 방(YSYS_ARCADE_ROOM_V1): 잡은 물고기는 event 로 알리고(전광판 점수·피드) 내 상태는 score_update 로 보낸다 */
     if (s.kind === 'studentHost') {
-      try { Room.send('catch', { points: sc.total, cm: p.cm, fishName: p.fish.name, rarity: rar.name, firstTry: firstTry, streak: me.streak }); } catch (e) { }
+      try {
+        Room.send('event', {
+          kind: 'catch', icon: '🎣', actorId: Room.selfId,
+          text: me.name + ' → ' + rar.name + ' ' + p.fish.name + '(' + p.cm + 'cm) +' + fmt(sc.total) + '점',
+          html: '🎣 <b>' + esc(me.name) + '</b>가 ' + rar.name + ' <b>' + esc(p.fish.name) + '</b>(' + p.cm + 'cm) 낚음! +' + fmt(sc.total) + '점',
+          points: sc.total, cm: p.cm, fishName: p.fish.name, rarity: rar.name, firstTry: firstTry, streak: me.streak
+        });
+      } catch (e) { }
+      sendRoomScoreUpdate();
     }
     if (s.kind === 'party') savePartySnapshot();
     /* 캐치 카드 렌더 (v2.0.1 — 큰 물고기 히어로 + 점수 히어로 + 활성 칩만, 설명 문장 없음) */
@@ -3410,15 +3537,24 @@ window.YS = window.YS || {};
     else if (step === 'blank') { effLine = '아무 일도 없었어요… 다음을 노려요!'; }
     else if (step === 'steal' || step === 'swap') {
       if (s.kind === 'studentHost') {
-        /* 교사 전광판에 요청 → 호스트가 대상·방패 처리 */
-        var targets = (App.hostRoster || []).filter(function (p) { return p.id !== 'me' && p.score > 0; });
+        /* 표준 event(kind:'chest', action:'steal'|'swap') → 호스트가 대상·방패를 확정하고 전광판·학생 점수를 갱신 */
+        var myId = Room.selfId;
+        var targets = (App.hostRoster || []).filter(function (p) { return p.id !== myId && p.score > 0; });
         var tgt = targets[Math.floor(Math.random() * targets.length)];
-        if (tgt) { try { Room.send('chestAction', { kind: step, targetId: tgt.id, key: outcome.k }); } catch (e) { } effLine = (step === 'steal' ? '점수 뺏기' : '점수 교체') + ' 시도! → ' + tgt.name + ' (결과는 전광판 순위에!)'; }
+        if (tgt) { try { Room.send('event', { kind: 'chest', action: step, icon: step === 'steal' ? '⚡' : '🔄', actorId: myId, targetId: tgt.id, targetName: tgt.name, name: outcome.name }); } catch (e) { } effLine = (step === 'steal' ? '점수 뺏기' : '점수 교체') + ' 시도! → ' + tgt.name + ' (결과는 전광판 순위에!)'; }
         else effLine = '상대가 없어 아무 일도 없었어요.';
       }
     }
     s.me.chests = (s.me.chests || 0) + 1;
     addEvent('🎁 <b>' + (me.isMe ? '나' : esc(me.name)) + '</b> 보물상자 → <b>' + outcome.name + '</b>' + (effLine ? ' · ' + effLine.replace(/<[^>]+>/g, '') : ''), step === 'steal' || step === 'swap' ? 'steal' : 'big');
+    /* 표준 방: 점수를 주는 상자 보상은 호스트 전광판에도 합산·피드 */
+    if (s.kind === 'studentHost') {
+      if (step !== 'steal' && step !== 'swap') {
+        var chestPts = step === 'storm' ? B.stormBonus : (step === 'key' ? B.keyBonus : (step === 'legend' ? Math.round(B.legendBonus * (isFever(s) ? s.feverMult : 1)) : 0));
+        try { Room.send('event', { kind: 'chest', action: 'bonus', icon: '🎁', actorId: Room.selfId, step: step, points: chestPts, name: outcome.name, text: outcome.name }); } catch (e) { }
+        if (chestPts > 0) { me.lastGainAt = now(); sendRoomScoreUpdate(); }
+      }
+    }
     if (step === 'blank') Sfx.chestBad(); else Sfx.ok();
     if (s.kind === 'party') savePartySnapshot();
     updateHud();
@@ -3469,19 +3605,28 @@ window.YS = window.YS || {};
     }
     saveState();
     Core.clearSnapshot();
-    if (s.kind === 'studentHost') { try { Room.send('finish', { score: me.score, catches: me.catches }); } catch (e) { } }
+    if (s.kind === 'studentHost') {
+      s.me.done = true;
+      try {
+        Room.send('event', { kind: 'finish', icon: '🏁', actorId: Room.selfId, score: me.score, catches: me.catches,
+          text: me.name + ' ' + fmt(me.score) + '점으로 낚시를 마쳤어요!',
+          html: '🏁 <b>' + esc(me.name) + '</b>가 ' + fmt(me.score) + '점으로 낚시를 마쳤어요!' });
+      } catch (e) { }
+      sendRoomScoreUpdate();
+    }
     Sfx.start();
     showResultModal(reason, myRank, sorted);
   }
   function sessionRanking() {
     var s = App.sess;
     if (s.kind === 'studentHost' && App.hostRoster && App.hostRoster.length) {
-      /* 호스트 명단 기준 순위 (내 점수는 로컬로 보정) */
+      /* 호스트 명단 기준 순위 (내 점수는 로컬로 보정) — 내 id 는 표준 방 핸들 id(Room.selfId) */
+      var myId = Room.selfId;
       var arr = App.hostRoster.map(function (p) {
-        var isMe = p.id === 'me';
-        return { id: p.id, name: isMe ? '나' : p.name, av: isMe ? (App.avatar.type === 'av' ? App.avatar.value : 'me') : p.av, isMe: isMe, isAI: !!p.isAI, score: isMe ? Math.max(p.score || 0, s.me.score) : (p.score || 0), catches: isMe ? s.me.catches : p.catches, bestCm: p.bestCm || 0, bestName: p.bestName || '', shield: p.shield || 0 };
+        var isMe = p.id === myId;
+        return { id: p.id, name: isMe ? '나' : p.name, av: isMe ? (App.avatar.type === 'av' ? App.avatar.value : 'me') : p.av, isMe: isMe, isAI: !!p.isAI, score: isMe ? Math.max(p.score || 0, s.me.score) : (p.score || 0), catches: isMe ? Math.max(p.catches || 0, s.me.catches) : p.catches, bestCm: p.bestCm || 0, bestName: p.bestName || '', shield: p.shield || 0 };
       });
-      if (!arr.some(function (x) { return x.isMe; })) arr.push({ id: 'me', name: '나', av: 'me', isMe: true, score: s.me.score, catches: s.me.catches, bestCm: s.me.bestCm, bestName: s.me.bestName, shield: s.me.shield });
+      if (!arr.some(function (x) { return x.isMe; })) arr.push({ id: myId || 'me', name: '나', av: 'me', isMe: true, score: s.me.score, catches: s.me.catches, bestCm: s.me.bestCm, bestName: s.me.bestName, shield: s.me.shield });
       arr.sort(function (a, b) { return b.score - a.score || b.catches - a.catches; });
       return arr;
     }
@@ -3615,46 +3760,148 @@ window.YS = window.YS || {};
       openHarbor('studentLocal');
     });
   }
+  /* 탭 새로고침 재접속용 클라이언트 키(탭 sessionStorage 유지) — 호스트가 같은 학생의 기존 기록을 이어받는다 */
+  function roomClientKey(code) {
+    try {
+      var k = 'ysys.fishing.room.' + code + '.clientKey';
+      var v = sessionStorage.getItem(k);
+      if (!v) { v = 'ck_' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem(k, v); }
+      return v;
+    } catch (e) { return ''; }
+  }
   function goStudentRoom(code) {
     App.room = String(code); App.mode = 'student'; App.joinedHost = false; App.hostRoster = null;
-    Room.open(App.room, onBusMsg);
-    Room.send('join', { name: App.joinName || App.profile.name || '나', av: 'me' });
+    var nm = App.joinName || App.profile.name || '나';
+    /* 표준 ① QR 입장 → joinRoom(join { role:'player', profile }) · 채널 ysys.arcade.fishing.{코드} */
+    Room.openPlayer(App.room, onBusMsg, {
+      name: nm,
+      avatarId: App.avatar.type === 'av' ? App.avatar.value : 'me',
+      sprite: 'av', password: '', clientKey: roomClientKey(App.room)
+    });
     openHarbor('studentRoom');
+  }
+  /* ② 대기실 명단(스냅숏 로스터) → 3인칭 부두 사람들 */
+  function syncHarborCrowd(roster) {
+    if (App.harborMode !== 'studentRoom' || !App.harborScene || !Array.isArray(roster)) return;
+    var myId = Room.selfId;
+    var list = roster.map(function (x, i) {
+      var isMe = x.id === myId;
+      return {
+        id: x.id, name: isMe ? (App.joinName || App.profile.name || '나') : x.name,
+        av: isMe ? (App.avatar.type === 'av' ? App.avatar.value : 'me') : (x.av || 1),
+        color: x.color || '#e0a845', isMe: isMe, x: 120 + (i * 37) % 200, y: 120 + (i * 23) % 40
+      };
+    });
+    if (!list.some(function (x) { return x.isMe; })) {
+      list.push({ id: myId || 'me', name: App.joinName || App.profile.name || '나', av: App.avatar.type === 'av' ? App.avatar.value : 'me', color: '#f6d27a', isMe: true, x: 148, y: 132 });
+    }
+    App.harborScene.setCrowd(list);
+  }
+  /* 표준 host_settings — 교사 설정(시간·피버·이벤트 강도·과목)을 학생 화면에 반영 */
+  function applyHostSettings(hs) {
+    if (!hs || typeof hs !== 'object') return false;
+    var st = App.settings, changed = false;
+    if (['math', 'science', 'social', 'english'].indexOf(hs.subject) >= 0 && st.subject !== hs.subject) { st.subject = hs.subject; changed = true; }
+    if ([3, 4, 5, 6].indexOf(Number(hs.grade)) >= 0 && Number(st.grade) !== Number(hs.grade)) { st.grade = Number(hs.grade); changed = true; }
+    var tm = Number(hs.timeMin); if (tm >= 1 && tm <= 30 && Number(st.timeMin) !== tm) { st.timeMin = tm; changed = true; }
+    if ([0, 15, 30, 60].indexOf(Number(hs.feverSec)) >= 0 && Number(st.feverSec) !== Number(hs.feverSec)) { st.feverSec = Number(hs.feverSec); changed = true; }
+    if ([1.5, 2, 3].indexOf(Number(hs.feverMult)) >= 0 && Number(st.feverMult) !== Number(hs.feverMult)) { st.feverMult = Number(hs.feverMult); changed = true; }
+    if (['gentle', 'normal', 'spicy'].indexOf(hs.intensity) >= 0 && st.intensity !== hs.intensity) { st.intensity = hs.intensity; changed = true; }
+    if (typeof hs.steal === 'boolean' && st.steal !== hs.steal) { st.steal = hs.steal; changed = true; }
+    if ([15, 25, 35].indexOf(Number(hs.stealCap)) >= 0 && Number(st.stealCap) !== Number(hs.stealCap)) { st.stealCap = Number(hs.stealCap); changed = true; }
+    if (typeof hs.shield === 'boolean' && st.shield !== hs.shield) { st.shield = hs.shield; changed = true; }
+    if (changed) { st.mode = 'party'; saveSet(); refreshHarborForSettings(); }
+    return changed;
+  }
+  /* 표준 snapshot_sync — 로스터·설정·진행여부·남은 시간(extra.endAt)을 통째로 복구 */
+  function onRoomSnapshot(p) {
+    if (!p) return;
+    if (p.settings) applyHostSettings(p.settings);
+    var ex = (p.extra && typeof p.extra === 'object') ? p.extra : {};
+    var roster = Array.isArray(ex.roster) ? ex.roster : (Array.isArray(p.players) ? p.players : []);
+    if (Array.isArray(roster)) App.hostRoster = roster;
+    var phase = ex.phase || (p.ended ? 'result' : ((p.started || ex.started) ? 'game' : 'lobby'));
+    var started = phase === 'game';
+    var ended = phase === 'result';
+    syncHarborCrowd(roster);
+    var s = App.sess;
+    if (s && s.kind === 'studentHost' && !s.ended) {
+      /* 호스트 로스터가 점수·기록의 정본 — 새로고침 재접속 복구·뺏기/교체를 그대로 반영 */
+      var mine = rosterMine();
+      if (mine) {
+        var hscore = Number(mine.score) || 0;
+        /* 전광판 점수가 정본 — 단, 막 낚은 직후 아직 호스트에 닿기 전 스냅숏이 로컬 점수를 잠깐 되돌리지 않도록 */
+        if (hscore >= s.me.score || (now() - (s.me.lastGainAt || 0)) > 1500) s.me.score = hscore;
+        if ((Number(mine.catches) || 0) > s.me.catches) s.me.catches = Number(mine.catches) || 0;
+        if ((Number(mine.bestCm) || 0) > s.me.bestCm) { s.me.bestCm = Number(mine.bestCm); s.me.bestName = mine.bestName || ''; }
+        if (typeof mine.shield === 'number') s.me.shield = mine.shield;
+      }
+      if (ex.endAt) s.endAt = Number(ex.endAt);
+      if (ex.startAt) s.startedAt = Number(ex.startAt);
+      if (Array.isArray(p.events) && p.events.length && !s.events.length) {
+        s.events = p.events.map(function (e) { return { html: e.html || esc(e.text || ''), kind: e.kind || '', t: Number(e.ts) || 0 }; });
+        renderFeed();
+      }
+      renderStudentHostRoster();
+      if (ended) { endSession('time'); return; }
+      updateHud();
+      return;
+    }
+    if (App.harborMode === 'studentRoom') {
+      if (started && !ended && App.screen === 'scrHarbor') {
+        /* 게임 중 재접속·늦참: 스냅숏의 설정·endAt 으로 즉시 합류 */
+        startStudentHostSession({ settings: p.settings, cfg: ex.cfg, startAt: ex.startAt, endAt: ex.endAt, totalSec: ex.totalSec });
+      } else if (ended && App.screen === 'scrHarbor') {
+        showHarborBannerFlash('게임이 이미 끝났어요! 선생님의 다음 시작을 기다려요.');
+      }
+    }
+  }
+  /* 표준 event — 호스트 전광판 피드 + 다른 친구의 낚시·상자 사건 + 내 점수 패치(뺏기·교체) */
+  function onRoomEvent(p, msg) {
+    if (!p || typeof p !== 'object') return;
+    var s = App.sess;
+    if (s && s.kind === 'studentHost' && !s.ended) {
+      var myId = Room.selfId, patched = false;
+      if (p.actorId === myId && typeof p.actorScore === 'number') { s.me.score = p.actorScore; patched = true; }
+      if (p.targetId === myId && typeof p.targetScore === 'number') { s.me.score = p.targetScore; patched = true; }
+      if (p.targetId === myId && typeof p.shield === 'number') { s.me.shield = p.shield; patched = true; }
+      if (patched) updateHud();
+      var html = p.html || (p.text ? esc(p.text) : '');
+      if (html) {
+        s.events.push({ html: html, kind: p.kind || '', t: Number(msg && msg.ts) || now() });
+        if (s.events.length > 40) s.events.shift();
+        renderFeed();
+      }
+    }
   }
   function onBusMsg(msg) {
     if (!msg || !msg.type) return;
     var p = msg.payload || {};
-    if (msg.type === 'lobby') {
-      /* 대기실 명단 */
-      if (App.harborMode === 'studentRoom' && App.harborScene && p.players) {
-        var list = p.players.map(function (x, i) { return { id: x.id, name: x.name, av: x.isMe ? (App.avatar.type === 'av' ? App.avatar.value : 'me') : (x.av || 1), color: x.color || '#e0a845', isMe: !!x.isMe || x.id === Room.selfId || x.id === 'self', x: 120 + (i * 37) % 200, y: 120 + (i * 23) % 40 }; });
-        App.harborScene.setCrowd(list);
+    if (msg.type === 'snapshot_sync') { onRoomSnapshot(p); return; }
+    if (msg.type === 'host_settings') { applyHostSettings(p.settings); return; }
+    if (msg.type === 'host_start') {
+      if (App.sess && App.sess.kind === 'studentHost' && !App.sess.ended) {
+        if (p.endAt) App.sess.endAt = Number(p.endAt);
+        if (p.startAt) App.sess.startedAt = Number(p.startAt);
+        return;
       }
-    } else if (msg.type === 'state') {
-      if (p.phase === 'playing' && p.start) { onHostStart(String(msg.room || App.room)); return; }
-      if (p.phase === 'ended') { showHarborBannerFlash('게임이 이미 끝났어요! 선생님의 다음 시작을 기다려요.'); }
-    } else if (msg.type === 'start') {
-      if (App.sess && App.sess.kind === 'studentHost' && !App.sess.ended) return;
       startStudentHostSession(p);
-    } else if (msg.type === 'roster') {
-      if (App.sess && App.sess.kind === 'studentHost') {
-        App.hostRoster = p.players || [];
-        renderStudentHostRoster();
-      }
-      if (App.harborMode === 'studentRoom' && App.harborScene && App.harborMode && p.players) { /* lobby 안에서 갱신 */ }
-    } else if (msg.type === 'event') {
-      if (App.sess && App.sess.kind === 'studentHost' && p.html) {
-        App.sess.events.push({ html: p.html, kind: p.kind || '', t: now() });
-        if (App.sess.events.length > 40) App.sess.events.shift();
-        renderFeed();
-      }
-    } else if (msg.type === 'end') {
-      if (App.sess && App.sess.kind === 'studentHost' && !App.sess.ended) endSession('time');
+      return;
     }
-  }
-  function onHostStart(room) {
-    /* host가 이미 playing 중일 때 대기실에 늦게 합류한 경우 — 호스트에게 내 정보 재전송 */
-    Room.send('join', { name: App.joinName || App.profile.name || '나', av: 'me' });
+    if (msg.type === 'host_end') {
+      var s = App.sess;
+      if (s && s.kind === 'studentHost' && !s.ended) {
+        /* 종료 직후 호스트가 최종 로스터 스냅숏을 보내므로 잠깐 기다렸다가 결과 화면(최대 480ms) */
+        if (App.timers.hostEnd) clearTimeout(App.timers.hostEnd);
+        App.timers.hostEnd = setTimeout(function () {
+          App.timers.hostEnd = null;
+          if (App.sess && App.sess.kind === 'studentHost' && !App.sess.ended) endSession(p.reason === 'manual' ? 'manual' : 'time');
+        }, 480);
+      }
+      return;
+    }
+    if (msg.type === 'event') { onRoomEvent(p, msg); return; }
+    /* join · leave · score_update 는 snapshot_sync 로 수렴 */
   }
   var rosterRaf = 0;
   function renderStudentHostRoster() {
@@ -3662,13 +3909,14 @@ window.YS = window.YS || {};
     rosterRaf = requestAnimationFrame(function () {
       rosterRaf = 0;
       var s = App.sess; if (!s || s.kind !== 'studentHost' || !App.hostRoster) return;
-      /* 내 점수는 로컬이 선행할 수 있으므로 큰 쪽 유지 대신 호스트 값 사용(권위) */
-      var mine = null, arr = [];
+      /* 내 점수는 호스트 로스터가 정본(새로고침 복구·뺏기 반영) — 내 id 는 표준 방 핸들 id(Room.selfId) */
+      var myId = Room.selfId, mine = null, arr = [];
       App.hostRoster.forEach(function (p) {
-        if (p.id === 'me') { mine = p; s.me.score = Math.max(p.score || 0, s.me.score || 0); s.me.shield = p.shield || 0; }
-        arr.push({ id: p.id, name: p.id === 'me' ? '나' : p.name, av: p.id === 'me' ? (App.avatar.type === 'av' ? App.avatar.value : 'me') : p.av, isMe: p.id === 'me', score: p.id === 'me' ? Math.max(p.score || 0, s.me.score) : (p.score || 0), shield: p.shield || 0 });
+        var isMe = p.id === myId;
+        if (isMe) { mine = p; if (typeof p.shield === 'number') s.me.shield = p.shield; }
+        arr.push({ id: p.id, name: isMe ? '나' : p.name, av: isMe ? (App.avatar.type === 'av' ? App.avatar.value : 'me') : p.av, isMe: isMe, isAI: !!p.isAI, score: isMe ? Math.max(p.score || 0, s.me.score) : (p.score || 0), shield: p.shield || 0 });
       });
-      if (!mine) arr.push({ id: 'me', name: '나', av: App.avatar.type === 'av' ? App.avatar.value : 'me', isMe: true, score: s.me.score, shield: s.me.shield });
+      if (!mine) arr.push({ id: myId || 'me', name: '나', av: App.avatar.type === 'av' ? App.avatar.value : 'me', isMe: true, score: s.me.score, shield: s.me.shield });
       arr.sort(function (a, b) { return b.score - a.score; });
       $('partyStrip').innerHTML = arr.map(function (p, i) {
         return '<span class="ps-item' + (p.isMe ? ' me' : '') + '"><span class="ps-r">' + (i + 1) + '</span><img src="assets/our/' + avFile(p.av, 'face') + '" alt=""><span>' + esc(p.name) + '</span><span class="ps-s">' + fmt(p.score) + '</span>' + (p.shield > 0 ? '<span>🛡</span>' : '') + '</span>';
@@ -3771,7 +4019,7 @@ window.YS = window.YS || {};
       settings: Object.assign({}, App.settings),
       harbor: App.harborScene ? { x: App.harborScene.player().x, y: App.harborScene.player().y, near: App.harborScene.near(), dialog: App.dialog ? { who: App.dialog.who, i: App.dialog.i, pages: App.dialog.pages.length } : null } : null,
       sess: s ? {
-        kind: s.kind, startedAt: s.startedAt, durationSec: s.durationSec, ended: s.ended, events: s.events.length,
+        kind: s.kind, startedAt: s.startedAt, endAt: s.endAt || 0, durationSec: s.durationSec, ended: s.ended, events: s.events.length, cfg: s.cfg ? Object.assign({}, s.cfg) : null,
         me: { score: s.me.score, catches: s.me.catches, streak: s.me.streak, bestCm: s.me.bestCm, buffX2: s.me.buffX2, x3Until: s.me.x3Until, mapNext: s.me.mapNext, shield: s.me.shield, sinceChest: s.me.sinceChest, lastChestCatch: s.me.lastChestCatch, forceNextChest: s.me.forceNextChest },
         players: s.players.map(function (p) { return { id: p.id, name: p.name, isMe: !!p.isMe, isAI: !!p.isAI, score: p.score, catches: p.catches, streak: p.streak, shield: p.shield || 0 }; })
       } : null,
@@ -3794,6 +4042,14 @@ window.YS = window.YS || {};
 
   function init() {
     bindEvents();
+    if (IS_PUPIL) {
+      /* ?pupil=1 학생 모드: 교사 전광판 화면·교사 설정 문구를 남기지 않는다 */
+      try {
+        var hb = $('btnHost'); if (hb) hb.hidden = true;
+        var hs = $('harborSet'); if (hs) hs.innerHTML = '⚙<span class="tb-long"> 설정</span>';
+        var sc = $('scrHost'); if (sc) sc.innerHTML = '';
+      } catch (e) { }
+    }
     Core.initBank();
     try { if (window.YSYSArcadeBank && window.YSYSArcadeBank.injectMathStyles) window.YSYSArcadeBank.injectMathStyles(); } catch (e) { }
     Core.prefetch(App.settings.subject, App.settings.grade);   /* 타이틀 진입 즉시 12문항 선로드 워밍업 */
@@ -3840,9 +4096,9 @@ window.YS = window.YS || {};
       chestOk: onChestOk,
       dex: openDex, renderDex: renderDex,
       endSession: function () { endSession('debug'); },
-      setTimerLeft: function (sec) { if (App.sess && App.sess.durationSec) { App.sess.startedAt = now() - (App.sess.durationSec - sec) * 1000; updateHud(); } },
+      setTimerLeft: function (sec) { if (App.sess && App.sess.durationSec) { var ft = now() - (App.sess.durationSec - sec) * 1000; App.sess.startedAt = ft; if (App.sess.endAt) App.sess.endAt = ft + App.sess.durationSec * 1000; updateHud(); } },
       forceChest: function () { if (App.sess) { App.sess.me.sinceChest = 99; } },
-      setProgress: function (p) { if (App.sess) { if (App.sess.durationSec) App.sess.startedAt = now() - p * App.sess.durationSec * 1000; else App.sess.me.catches = Math.round(p * B.soloProgressCatches); updateHud(); } },
+      setProgress: function (p) { if (App.sess) { if (App.sess.durationSec) { var ft = now() - p * App.sess.durationSec * 1000; App.sess.startedAt = ft; if (App.sess.endAt) App.sess.endAt = ft + App.sess.durationSec * 1000; } else App.sess.me.catches = Math.round(p * B.soloProgressCatches); updateHud(); } },
       debugRoll: function (n, progress, fever) {
         /* 밸런스 통계 검증용: n번 희귀도/점수 굴림 */
         var out = { tier: [0, 0, 0, 0, 0], pts: [], big: 0 };
@@ -3965,8 +4221,9 @@ window.YS = window.YS || {};
 
   /* ===================== 교사 전광판 (호스트) ===================== */
   var Host = {
-    open: false, room: null, stage: 'lobby', joined: {}, ai: [], players: [], sess: null,
-    scene: null, feed: [], timer: null, rosterTimer: null, ended: false, bgStarted: false, transport: 'none'
+    open: false, ready: false, room: null, stage: 'lobby', joined: {}, ai: [], players: [], sess: null,
+    scene: null, feed: [], timer: null, rosterTimer: null, ended: false, bgStarted: false, transport: 'none',
+    lastRosterSig: ''
   };
 
   function hashAv(name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973; return 1 + (h % 7); }
@@ -4005,19 +4262,59 @@ window.YS = window.YS || {};
       return { id: p.id, name: p.name, av: p.av, color: p.color, isAI: !!p.isAI, score: p.score, catches: p.catches, bestCm: p.bestCm, bestName: p.bestName, streak: p.streak, shield: p.shield || 0, buffX2: p.buffX2 || 0, x3Until: p.x3Until || 0, mapNext: !!p.mapNext, done: !!p.done };
     });
   }
-  function broadcastLobby() {
-    Room.send('lobby', { players: rosterSlim() });
+  function broadcastLobby() { pushRoster(true); }
+  function broadcastRoster() { pushRoster(false); }
+  /* 표준 host_settings — 시간·피버·이벤트 강도·과목 등 교사 설정 일괄 전달 */
+  function hostSettingsSnap() {
+    var c = buildCfg();
+    return {
+      subject: c.subject, grade: c.grade, timeSec: c.durationSec, durationSec: c.durationSec, timeMin: c.timeMin,
+      feverOn: c.feverSec > 0, feverStart: c.feverSec, feverSec: c.feverSec, feverMult: c.feverMult,
+      intensity: c.intensity, steal: c.steal, stealCap: c.stealCap, shield: c.shield, aiCount: Host.ai.length
+    };
   }
-  function broadcastRoster() {
-    Room.send('roster', { players: rosterSlim(), ended: Host.ended });
+  /* snapshot_sync extra — 단계·endAt(ms)·설정 + 로스터 */
+  function hostExtra() {
+    var s = Host.sess;
+    return {
+      phase: Host.stage, started: Host.stage === 'game' && !Host.ended, ended: !!Host.ended,
+      startAt: s ? s.startedAt : 0, endAt: s ? (s.startedAt + s.durationSec * 1000) : 0,
+      totalSec: s ? s.durationSec : 0, durationSec: s ? s.durationSec : 0, cfg: s ? s.cfg : null
+    };
+  }
+  function rosterSig(slim) {
+    var out = [];
+    for (var i = 0; i < slim.length; i++) { var p = slim[i]; out.push(p.id + ':' + (p.score || 0) + ':' + (p.catches || 0) + ':' + (p.bestCm || 0) + ':' + (p.streak || 0) + ':' + (p.shield || 0) + ':' + (p.done ? 1 : 0)); }
+    return out.join('|');
+  }
+  /* 표준 snapshot_sync extra — 로스터·단계·endAt (모듈이 ≥400ms 스로틀 병합 · 8초 주기 안전망) */
+  function pushRoster(force) {
+    if (!Host.open || !Host.ready) return false;
+    var slim = rosterSlim();
+    var sig = rosterSig(slim);
+    if (!force && sig === Host.lastRosterSig) return false;
+    Host.lastRosterSig = sig;
+    var ex = hostExtra();
+    ex.roster = slim;
+    return Room.setExtra(ex);
+  }
+  function broadcastHostSettings() {
+    if (!Host.open || !Host.ready) return false;
+    try { return Room.send('host_settings', { settings: hostSettingsSnap() }); } catch (e) { return false; }
   }
 
   function renderLobby() {
-    $('hostRoomCode').textContent = Host.room;
-    $('hostHeadRoom').innerHTML = '방 코드 <b>' + esc(Host.room) + '</b>';
-    var url = joinUrl();
-    $('hostJoinUrl').textContent = url;
-    drawQr(url);
+    var ready = !!Host.ready;
+    $('hostRoomCode').textContent = ready ? Host.room : '····';
+    $('hostHeadRoom').innerHTML = ready ? ('방 코드 <b>' + esc(Host.room) + '</b>') : '방 코드 <b>여는 중…</b>';
+    if (ready) {
+      var url = joinUrl();
+      $('hostJoinUrl').textContent = url;
+      drawQr(url);
+    } else {
+      $('hostJoinUrl').textContent = '';
+    }
+    if ($('hostMode')) $('hostMode').textContent = Room.modeLabel(Host.transport);
     var jc = Object.keys(Host.joined).length, ac = Host.ai.length;
     $('hostJoinCount').textContent = jc + ac;
     $('hostHeadCount').innerHTML = '입장 <b>' + (jc + ac) + '</b>명' + (ac ? ' <span style="font-size:11px;font-weight:700;color:#9fb4c4">(AI ' + ac + ')</span>' : '');
@@ -4046,76 +4343,143 @@ window.YS = window.YS || {};
 
   function onBusMsg(msg) {
     if (!msg || !msg.type) return;
-    var p = msg.payload || {}, from = msg.from;
+    var p = msg.payload || {}, from = msg.from || '';
     if (msg.type === 'join') {
-      var nm = String(p.name || '학생').slice(0, 10);
+      if (p.probe) return; /* 다른 호스트의 점유 문의 — 모듈이 스냅숏으로 응답 */
+      var prof = (p.profile && typeof p.profile === 'object') ? p.profile : {};
+      var nm = String(prof.name || p.name || '학생').slice(0, 10);
+      if (!from) return;
       var isNew = !Host.joined[from];
+      var ckey = prof.clientKey ? String(prof.clientKey) : '';
+      if (isNew && ckey) {
+        /* 같은 탭 새로고침 재접속: 같은 clientKey 의 기존 기록을 새 id 로 이어받는다(중복 입장 방지) */
+        for (var oid in Host.joined) {
+          if (oid !== from && Host.joined[oid] && Host.joined[oid].clientKey === ckey) {
+            var old = Host.joined[oid];
+            delete Host.joined[oid];
+            old.id = from; old.name = nm;
+            Host.joined[from] = old;
+            if (Host.players) Host.players.forEach(function (x) { if (x === old) x.id = from; });
+            isNew = false;
+            break;
+          }
+        }
+      }
       if (isNew) {
         Host.joined[from] = resetPlayerFields({
-          id: from, name: nm, av: hashAv(nm + from), color: AV_COLORS[hashAv(nm) % AV_COLORS.length], isAI: false, isMe: false, isStudent: true, skill: 1, rareLuck: 0.2, aggr: 0.2
+          id: from, name: nm, av: hashAv(nm + from), color: AV_COLORS[hashAv(nm) % AV_COLORS.length], isAI: false, isMe: false, isStudent: true, skill: 1, rareLuck: 0.2, aggr: 0.2,
+          clientKey: ckey
         });
         if (Host.stage === 'game' && Host.players) Host.players.push(Host.joined[from]);
       } else Host.joined[from].name = nm;
       if (Host.stage === 'lobby') {
-        broadcastLobby(); renderLobby();
-        Room.send('state', { phase: 'lobby', settings: UI.App.settings });
-      } else if (Host.stage === 'game' && !Host.ended) {
-        /* 게임 중 합류: 명단에 추가하고 시작 신호 재전송(이미 시작한 학생은 무시) */
-        broadcastRoster();
-        Room.send('start', { cfg: Host.sess.cfg, startedAt: Host.sess.startedAt, durationSec: Host.sess.durationSec });
-        addFeed('🙋 <b>' + esc(nm) + '</b>가 게임에 합류했어요!', '', false);
-      } else knowEnd();
+        renderLobby(); broadcastHostSettings(); pushRoster(true);   /* 모듈이 20ms 뒤 스냅숏 자동 전송 */
+      } else if (Host.stage === 'game') {
+        /* 게임 중 합류·재접속: 모듈의 스냅숏(started·extra.endAt·로스터)으로 학생이 즉시 복구한다 */
+        if (isNew && !Host.ended) addFeed('🙋 <b>' + esc(nm) + '</b>가 게임에 합류했어요!', '', false);
+        renderHostBoard(); pushRoster(true);
+      } else {
+        pushRoster(true);
+      }
       return;
     }
-    if (Host.stage !== 'game' || !Host.sess) return;
-    var player = Host.joined[from];
-    if (!player) return;
-    if (msg.type === 'catch') {
-      player.score += Math.max(0, Math.round(Number(p.points) || 0));
+    if (msg.type === 'leave') {
+      var lid = p.id || from;
+      var pl = Host.joined[lid];
+      if (!pl) return;
+      delete Host.joined[lid];
+      if (Host.players) Host.players = Host.players.filter(function (x) { return x.id !== lid; });
+      if (Host.stage === 'lobby') renderLobby(); else if (Host.stage === 'game') renderHostBoard();
+      addFeed('👋 <b>' + esc(pl.name) + '</b> 나감', '', true);
+      pushRoster(true);
+      return;
+    }
+    if (msg.type === 'score_update') return; /* 모듈이 로스터 기록에 병합 — 점수 정본은 잡기·상자 event 로 갱신 */
+    if (msg.type === 'event') { onHostEvent(p, from); return; }
+    if (msg.type === 'transport_fallback' || msg.type === 'reconnected') {
+      Host.transport = Room.transportName();
+      if (Host.stage === 'lobby') renderLobby();
+      return;
+    }
+  }
+  /* 표준 event (학생 → 호스트 전광판) — 낚기·보물상자·마침 */
+  function onHostEvent(p, from) {
+    if (!p || typeof p !== 'object') return;
+    var kind = p.kind || 'ticker';
+    if (Host.stage !== 'game' || !Host.sess) {
+      if (p.html && Host.stage === 'lobby') addFeed(String(p.html), kind, true);
+      return;
+    }
+    var player = Host.joined[from] || (p.actorId ? Host.joined[p.actorId] : null);
+    if (kind === 'catch') {
+      if (!player) return;
+      var pts = Math.max(0, Math.round(Number(p.points) || 0));
+      player.score += pts;
       player.catches = (player.catches || 0) + 1;
       if (Number(p.cm) > (player.bestCm || 0)) { player.bestCm = Number(p.cm); player.bestName = String(p.fishName || ''); }
       player.streak = Number(p.streak) || 0;
-      addFeed('🎣 <b>' + esc(player.name) + '</b>가 ' + esc(p.rarity || '') + ' ' + esc(p.fishName || '물고기') + '(' + Number(p.cm) + 'cm) 낚음! +' + fmt(p.points) + '점', (Number(p.points) >= 180 ? 'big' : 'me'), true);
-      broadcastRoster();
-    } else if (msg.type === 'bonus') {
-      var pts = Math.max(0, Math.round(Number(p.points) || 0));
-      player.score += pts;
-      addFeed('✨ <b>' + esc(player.name) + '</b> +' + fmt(pts) + '점 (' + esc(p.label || '보너스') + ')', 'big', true);
-      broadcastRoster();
-    } else if (msg.type === 'chestAction') {
-      var kind = p.kind, tgt = Host.joined[p.targetId];
+      addFeed('🎣 <b>' + esc(player.name) + '</b>가 ' + esc(p.rarity || '') + ' ' + esc(p.fishName || '물고기') + '(' + Number(p.cm) + 'cm) 낚음! +' + fmt(pts) + '점', (pts >= 180 ? 'big' : 'me'), true);
+      renderHostBoard(); pushRoster(true);
+      return;
+    }
+    if (kind === 'chest') {
+      if (!player) return;
+      var action = p.action || '';
+      if (action === 'bonus') {
+        var bpts = Math.max(0, Math.round(Number(p.points) || 0));
+        player.score += bpts;
+        addFeed('🎁 <b>' + esc(player.name) + '</b> 보물상자 → <b>' + esc(p.name || '보너스') + '</b>' + (bpts ? ' +' + fmt(bpts) + '점' : ''), 'big', true);
+        renderHostBoard(); pushRoster(true);
+        return;
+      }
+      /* 뺏기·교체: 호스트가 대상·방패를 확정하고 전원 점수 패치(actorScore·targetScore)를 브로드캐스트 */
+      var ckind = action, tgt = null;
+      for (var ti = 0; ti < Host.players.length; ti++) if (Host.players[ti] && Host.players[ti].id === p.targetId) { tgt = Host.players[ti]; break; }
+      if (!tgt) tgt = Host.joined[p.targetId] || null;
       if (!tgt) {
         var cands = Host.players.filter(function (x) { return x.id !== player.id; });
         tgt = cands[Math.floor(Math.random() * cands.length)];
       }
       if (!tgt) return;
       var nameTxt = '<b>' + esc(player.name) + '</b>';
-      if (tgt.shield > 0) { tgt.shield--; addFeed('🛡 <b>' + esc(tgt.name) + '</b>의 수호 방패가 ' + nameTxt + '의 ' + (kind === 'steal' ? '뺏기' : '점수 교체') + '를 막았다!', 'steal', true); }
-      else if (kind === 'steal') {
+      var html = '';
+      if (tgt.shield > 0) { tgt.shield--; html = '🛡 <b>' + esc(tgt.name) + '</b>의 수호 방패가 ' + nameTxt + '의 ' + (ckind === 'steal' ? '뺏기' : '점수 교체') + '를 막았다!'; }
+      else if (ckind === 'steal') {
         var pct = Core.stealPercent(Host.sess.cfg, Host.sess.cfg.intensity === 'spicy');
         var amt = Math.max(1, Math.round(tgt.score * pct / 100));
         tgt.score = Math.max(0, tgt.score - amt); player.score += amt;
-        addFeed('⚡ ' + nameTxt + '가 <b>' + esc(tgt.name) + '</b>의 점수를 뺏었다! (+' + fmt(amt) + '점 · ' + pct + '%)', 'steal', true);
-      } else if (kind === 'swap') {
+        html = '⚡ ' + nameTxt + '가 <b>' + esc(tgt.name) + '</b>의 점수를 뺏었다! (+' + fmt(amt) + '점 · ' + pct + '%)';
+      } else if (ckind === 'swap') {
         var a0 = player.score, b0 = tgt.score; player.score = b0; tgt.score = a0;
-        addFeed('🔄 ' + nameTxt + '와 <b>' + esc(tgt.name) + '</b>의 점수가 통째로 바뀌었다! (' + fmt(a0) + ' ↔ ' + fmt(b0) + ')', 'steal', true);
+        html = '🔄 ' + nameTxt + '와 <b>' + esc(tgt.name) + '</b>의 점수가 통째로 바뀌었다! (' + fmt(a0) + ' ↔ ' + fmt(b0) + ')';
       }
-      broadcastRoster();
-    } else if (msg.type === 'finish') {
-      player.done = true;
-      addFeed('🏁 <b>' + esc(player.name) + '</b>가 ' + fmt(p.score) + '점으로 낚시를 마쳤어요!', 'big', true);
-      broadcastRoster();
-    } else if (msg.type === 'event') {
-      if (p.html) addFeed(String(p.html), p.kind || '', true); /* 학생 화면에서 올라온 이벤트 → 전광판에만 표시(되돌림 방지) */
+      if (html) addFeed(html, 'steal', false, { action: ckind, actorId: player.id, targetId: tgt.id, targetName: tgt.name, actorScore: player.score, targetScore: tgt.score, targetShield: tgt.shield || 0 });
+      renderHostBoard(); pushRoster(true);
+      return;
     }
+    if (kind === 'finish') {
+      if (!player || player.done) return;
+      player.done = true;
+      addFeed('🏁 <b>' + esc(player.name) + '</b>가 ' + fmt(player.score) + '점으로 낚시를 마쳤어요!', 'big', true);
+      renderHostBoard(); pushRoster(true);
+      return;
+    }
+    if (p.html) addFeed(String(p.html), kind, true);
   }
-  function knowEnd() { Room.send('state', { phase: 'ended' }); }
 
-  function addFeed(html, kind, noBroadcast) {
+  function plainText(html) {
+    try { var d = document.createElement('div'); d.innerHTML = String(html == null ? '' : html); return (d.textContent || '').replace(/\s+/g, ' ').trim(); } catch (e) { return String(html == null ? '' : html).replace(/<[^>]*>/g, ''); }
+  }
+  function addFeed(html, kind, noBroadcast, extra) {
     Host.feed.push({ html: html, kind: kind || '', t: now() });
     if (Host.feed.length > 40) Host.feed.shift();
     renderHostFeed();
-    if (!noBroadcast) Room.send('event', { html: html, kind: kind || '' });
+    if (!noBroadcast) {
+      var text = plainText(html);
+      var payload = { kind: kind || '', icon: text.slice(0, 2), text: text, html: html };
+      if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) payload[k] = extra[k];
+      try { Room.send('event', payload); } catch (e) { }
+    }
   }
   function renderHostFeed() {
     var el = $('hostFeed'); if (!el) return;
@@ -4165,21 +4529,28 @@ window.YS = window.YS || {};
     F.AI_FRIENDS.forEach(function (f) { Host.ai.push(Sim.makeAI(f)); });
     return true;
   }
+  function hostEndAt(s) { return (s && s.endAt) ? s.endAt : (s.startedAt + s.durationSec * 1000); }
   function startGame() {
-    if (!Host.open) return;
+    if (!Host.open || !Host.ready) return;
     var players = rosterPlayers();
     if (!players.length) { addAiSix(); players = rosterPlayers(); }
     players.forEach(resetPlayerFields);
     Host.players = players;
     var cfg = buildCfg();
     var startedAt = now();
-    Host.sess = { cfg: cfg, startedAt: startedAt, durationSec: cfg.durationSec, feverSec: cfg.feverSec, feverMult: cfg.feverMult, ended: false, title: '교사 전광판 · 방 ' + Host.room };
+    var endAt = startedAt + cfg.durationSec * 1000;
+    Host.sess = { cfg: cfg, startedAt: startedAt, endAt: endAt, durationSec: cfg.durationSec, feverSec: cfg.feverSec, feverMult: cfg.feverMult, ended: false, title: '교사 전광판 · 방 ' + Host.room };
     Host.ended = false; Host.stage = 'game'; Host.feed = [];
     $('hostLobby').hidden = true; $('hostGame').hidden = false; $('hostResult').hidden = true;
     if (Host.scene) Host.scene.setActive(false);
     if (!Host.bgStarted) { Host.bgStarted = true; window.YS.attachOceanBg($('hostBgCv')); }
     renderHostBoard(); renderHostFeed();
-    Room.send('start', { cfg: cfg, startedAt: startedAt, durationSec: cfg.durationSec });
+    /* 표준 ③: 설정(host_settings) → 일괄 시작(host_start · startAt/endAt ms 단위) → snapshot_sync 자동 */
+    var settings = hostSettingsSnap();
+    Host.lastRosterSig = rosterSig(rosterSlim());
+    Room.setExtra(Object.assign(hostExtra(), { roster: rosterSlim() }));
+    Room.send('host_settings', { settings: settings });
+    Room.send('host_start', { settings: settings, cfg: cfg, startAt: startedAt, endAt: endAt, totalSec: cfg.durationSec, resetScores: true });
     addFeed('🚀 <b>게임 시작!</b> ' + cfg.timeMin + '분 · ' + Core.subjName(cfg.subject) + ' ' + cfg.grade + '학년 · ' + F.INTENSITY[cfg.intensity].name + ' 이벤트', 'big', false);
     Host.players.forEach(function (p) { if (p.isAI) Sim.scheduleNext(p, startedAt, false); });
     Sfx.start();
@@ -4190,7 +4561,7 @@ window.YS = window.YS || {};
   function hostTick() {
     var s = Host.sess; if (!s) return;
     var t = now();
-    var rem = Math.max(0, (s.startedAt + s.durationSec * 1000 - t) / 1000);
+    var rem = Math.max(0, (hostEndAt(s) - t) / 1000);
     var el = (t - s.startedAt) / 1000;
     var feverOn = s.feverSec > 0 && rem <= s.feverSec && !Host.ended;
     var prog = Core.clamp(el / s.durationSec, 0, 1);
@@ -4209,18 +4580,22 @@ window.YS = window.YS || {};
         progress: prog, feverActive: feverOn, feverMult: feverOn ? s.feverMult : 1, cfg: s.cfg
       });
       if (!Host.lastBoard || t - Host.lastBoard > 240) { Host.lastBoard = t; renderHostBoard(); }
-      if (!Host.lastRoster || t - Host.lastRoster > 550) { Host.lastRoster = t; broadcastRoster(); }
-      if (el >= s.durationSec) endHostGame();
+      if (!Host.lastRoster || t - Host.lastRoster > 500) { Host.lastRoster = t; pushRoster(false); } /* 변동 시에만 snapshot_sync (모듈 400ms 스로틀) */
+      if (t >= hostEndAt(s)) endHostGame('time');
     }
   }
-  function endHostGame() {
+  function endHostGame(reason) {
     if (Host.ended) return;
     Host.ended = true; Host.stage = 'result';
     if (Host.timer) { clearInterval(Host.timer); Host.timer = null; }
     Host.sess.ended = true;
     var arr = sortedPlayers();
-    renderHostBoard(); broadcastRoster();
-    Room.send('end', { endedAt: now() });
+    renderHostBoard();
+    /* 표준 ⑤: 최종 로스터 extra → host_end — 학생은 최종 스냅숏 로스터로 결과 순위를 확정 */
+    var ex = hostExtra(); ex.roster = rosterSlim();
+    Host.lastRosterSig = rosterSig(ex.roster);
+    Room.setExtra(ex);
+    Room.send('host_end', { reason: reason || 'time', endedAt: now() });
     var pod = arr.slice(0, 3);
     var podium = '';
     [1, 0, 2].forEach(function (idx) {
@@ -4255,10 +4630,12 @@ window.YS = window.YS || {};
     $('hostResult').hidden = true; $('hostGame').hidden = true; $('hostLobby').hidden = false;
     Host.players.forEach(function (p) { resetPlayerFields(p); });
     if (Host.scene) Host.scene.setActive(true);
-    renderLobby(); broadcastLobby();
+    renderLobby();
+    broadcastHostSettings();
+    pushRoster(true);
   }
   function closeHost() {
-    Host.open = false; Host.stage = 'lobby';
+    Host.open = false; Host.ready = false; Host.stage = 'lobby';
     if (Host.timer) { clearInterval(Host.timer); Host.timer = null; }
     try { Room.close(); } catch (e) { }
     $('hostResult').hidden = true;
@@ -4267,17 +4644,33 @@ window.YS = window.YS || {};
   function open(roomArg) {
     var sp = new URLSearchParams(location.search);
     var code = roomArg || sp.get('room');
-    Host.room = (code && /^\d{4}$/.test(String(code))) ? String(code) : Room.makeRoomCode();
-    Host.open = true; Host.stage = 'lobby'; Host.joined = {}; Host.ai = []; Host.players = []; Host.feed = []; Host.ended = false; Host.sess = null;
+    var explicit = (code && /^\d{4}$/.test(String(code))) ? String(code) : null;
+    if (Host.open) { try { Room.close(); } catch (e) { } }
+    Host.open = true; Host.ready = false; Host.stage = 'lobby'; Host.joined = {}; Host.ai = []; Host.players = []; Host.feed = []; Host.ended = false; Host.sess = null;
+    Host.lastRosterSig = ''; Host.room = explicit || Room.makeRoomCode();
     $('hostLobby').hidden = false; $('hostGame').hidden = true; $('hostResult').hidden = true;
     UI.showScreen('scrHost');
     if (!Host.scene) {
       Host.scene = window.YS.createHarborScene($('hostHarborCv'), $('hostLabels'), { mode: 'host' });
     }
     Host.scene.setActive(true);
-    Host.transport = Room.open(Host.room, onBusMsg);
+    /* 표준 ① 방 만들기: createRoom(4자리) → 점유 확인(320ms) → ready 후 최종 코드로 QR·링크 */
+    Host.transport = Room.openHost(explicit, onBusMsg, {
+      hostName: '교사 전광판',
+      onReady: function (finalCode) {
+        if (!Host.open) return;
+        Host.ready = true; Host.room = finalCode || Room.getRoom();
+        Host.transport = Room.transportName();
+        renderLobby();
+        broadcastHostSettings();
+        pushRoster(true);
+      },
+      onMode: function (mode) {
+        Host.transport = mode;
+        if (Host.open && Host.stage === 'lobby') renderLobby();
+      }
+    });
     renderLobby();
-    broadcastLobby();
   }
 
   function bind() {
@@ -4285,32 +4678,33 @@ window.YS = window.YS || {};
     $('hostSet').addEventListener('click', function () { Sfx.tap(); UI.openSettings(); });
     $('hostSound').addEventListener('click', function () { UI.toggleSound(); });
     $('hostSim').addEventListener('click', function () {
-      if (addAiSix()) { Sfx.ok(); if (Host.stage === 'lobby') { renderLobby(); broadcastLobby(); } }
+      if (addAiSix()) { Sfx.ok(); if (Host.stage === 'lobby') { renderLobby(); broadcastLobby(); broadcastHostSettings(); } }
       else Sfx.tap();
     });
     $('hostResetSim').addEventListener('click', function () {
       Host.ai = []; Host.joined = {};
-      if (Host.stage === 'lobby') { renderLobby(); broadcastLobby(); }
+      if (Host.stage === 'lobby') { renderLobby(); broadcastLobby(); broadcastHostSettings(); }
       Sfx.tap();
     });
     $('hostNewRoom').addEventListener('click', function () {
       closeHost();
-      open(Room.makeRoomCode());
+      open();
       Sfx.tap();
     });
     $('hostStart').addEventListener('click', function () { Sfx.tap(); startGame(); });
-    $('hostEndNow').addEventListener('click', function () { if (Host.stage === 'game' && !Host.ended) { endHostGame(); } });
+    $('hostEndNow').addEventListener('click', function () { if (Host.stage === 'game' && !Host.ended) { endHostGame('manual'); } });
   }
 
   window.YS.Host = {
     open: open, startGame: startGame, endHostGame: endHostGame, addAiSix: addAiSix, goLobby: goLobby, closeHost: closeHost,
-    refreshLobby: function () { if (Host.open && Host.stage === 'lobby') renderLobby(); },
+    refreshLobby: function () { if (!Host.open) return; if (Host.stage === 'lobby') renderLobby(); if (Host.ready) broadcastHostSettings(); },
     state: function () {
       return {
-        open: Host.open, room: Host.room, stage: Host.stage, ended: Host.ended, transport: Host.transport,
+        open: Host.open, ready: !!Host.ready, room: Host.room, stage: Host.stage, ended: Host.ended, transport: Host.transport,
+        mode: Room.modeLabel(Host.transport), hostId: Room.hostId,
         joined: Object.keys(Host.joined).length, ai: Host.ai.length, feed: Host.feed.length,
-        players: Host.players.map(function (p) { return { id: p.id, name: p.name, isAI: !!p.isAI, score: p.score, catches: p.catches, bestCm: p.bestCm, streak: p.streak, shield: p.shield || 0 }; }),
-        remaining: Host.sess ? Math.max(0, (Host.sess.startedAt + Host.sess.durationSec * 1000 - now()) / 1000) : 0
+        players: Host.players.map(function (p) { return { id: p.id, name: p.name, isAI: !!p.isAI, score: p.score, catches: p.catches, bestCm: p.bestCm, streak: p.streak, shield: p.shield || 0, done: !!p.done }; }),
+        remaining: Host.sess ? Math.max(0, (hostEndAt(Host.sess) - now()) / 1000) : 0
       };
     }
   };
