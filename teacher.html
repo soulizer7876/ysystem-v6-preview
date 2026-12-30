@@ -668,7 +668,7 @@ function defaultControlTower(){
    learningMap:{mode:'inherit',customized:false,cfg:{grade:'5',semester:'1',subject:'math',unitFrom:'분수의 덧셈과 뺄셈',unitTo:'분수의 덧셈과 뺄셈',purpose:'lesson',gateFrom:1,gateTo:8,dailyCap:20,xpRate:'1',retry:true}},
    littleTeacher:{mode:'inherit',customized:false,cfg:{grade:'5',semester:'1',subject:'math',unit:'분수의 덧셈과 뺄셈',purpose:'lesson',hintAllowed:true,voiceAllowed:true,difficulty:'standard'}},
    tower:{mode:'inherit',customized:false,cfg:{subject:'math',grade:'5',unitFrom:'자연수의 혼합계산',unitTo:'분수의 덧셈과 뺄셈',purpose:'review',floorCap:300,reviewRule:'same_floor_daily'}},
-   adventure:{mode:'inherit',customized:false,cfg:{subject:'math',grade:'5',unitFrom:'자연수의 혼합계산',unitTo:'분수의 덧셈과 뺄셈',purpose:'free',constellationMax:8,dailyEntries:3}},
+   adventure:{mode:'inherit',customized:false,cfg:{gradeBand:'5-6',openMode:'manual',constellationMax:8,startDate:'2027-03-02',dailyEntries:3}},
    avatarOur:{mode:'inherit',customized:false,cfg:{expandPrice:300,shopSeasonal:true,visitStamp:true,treeGoal:500,treeBonus:1}}
   }
  };
@@ -697,6 +697,17 @@ function loadShared(){
  s.controlTower.global.publishers=Object.assign({},ctDef.global.publishers,(rct.global&&rct.global.publishers)||{});
  s.controlTower.global.units=Object.assign({},ctDef.global.units,(rct.global&&rct.global.units)||{});
  Object.keys(ctDef.modules).forEach(function(k){var rm=(rct.modules&&rct.modules[k])||{};s.controlTower.modules[k]={mode:rm.mode==='override'?'override':'inherit',customized:!!rm.customized,cfg:Object.assign({},ctDef.modules[k].cfg,rm.cfg||{})}});
+ /* V6.10 마이그레이션 — adventure 옛 subject/unitFrom/unitTo/purpose/grade/semester 무시(제거) + 새 필드 정규화 */
+ try{var acN=s.controlTower.modules.adventure.cfg,adN=ctDef.modules.adventure.cfg;
+  var rawAdv=(raw.controlTower&&raw.controlTower.modules&&raw.controlTower.modules.adventure&&raw.controlTower.modules.adventure.cfg)||{};
+  var hadBandT=(rawAdv.gradeBand==='3-4'||rawAdv.gradeBand==='5-6');
+  delete acN.subject;delete acN.unitFrom;delete acN.unitTo;delete acN.purpose;delete acN.grade;delete acN.semester;
+  if(hadBandT)acN.gradeBand=rawAdv.gradeBand;else if(rawAdv.grade!=null)acN.gradeBand=(Number(rawAdv.grade)<=4?'3-4':'5-6');else if(acN.gradeBand!=='3-4'&&acN.gradeBand!=='5-6')acN.gradeBand=adN.gradeBand;
+  if(acN.openMode!=='manual'&&acN.openMode!=='monthly_constellation'&&acN.openMode!=='weekly_theme')acN.openMode='manual';
+  acN.constellationMax=Math.max(1,Math.min(8,parseInt(acN.constellationMax,10)||8));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(acN.startDate||'')))acN.startDate=adN.startDate;
+  acN.dailyEntries=Math.max(1,Math.min(10,parseInt(acN.dailyEntries,10)||3));
+ }catch(e){}
  s.economy.stamps=Array.isArray(raw.economy&&raw.economy.stamps)?raw.economy.stamps:def.economy.stamps;
  s.teacher.notes=(raw.teacher&&raw.teacher.notes&&typeof raw.teacher.notes==='object')?raw.teacher.notes:{};
  ['notices','assignments','feedback','audit','hiddenQuestions'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[]});
@@ -1268,14 +1279,29 @@ var CT_META={
  learningMap:{name:'배움 지도',ck:'map',desc:'단원별 관문 지도 · 매일 훈련'},
  littleTeacher:{name:'꼬마 선생님',ck:'lt',desc:'교실 친구들에게 개념 가르치기'},
  tower:{name:'무한의 탑',ck:'tower',desc:'한 층씩 오르는 문항 세계'},
- adventure:{name:'아바타 모험 · 슬롯 예약',ck:'adventure',desc:'내일 안개바람 이식 예정 · 추후 펫 모험 자리'},
+ adventure:{name:'안개바람 · 모험',ck:'adventure',desc:'성좌별 10관문 게임북 · 문지기와 이야기 탐험'},
  avatarOur:{name:'아바타 룸 · 우리 반 마을',ck:'our',desc:'우리 반 마을 운영 · 재화 · 계절'}
 };
 var CT_PURPOSE={lesson:'이번 단원 수업',review:'누적 복습',final:'학기말 총괄 평가',free:'자유 탐험'};
 var CT_SEASON={auto:'자동 (서울 기준)',spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
 var CT_TOD={auto:'자동 (서울 기준)',day:'낮',dusk:'해질녘',night:'밤'};
 var CT_DIFF={basic:'기초',standard:'표준',advanced:'심화'};
-var CT_FIELD_LABEL={grade:'학년',semester:'학기',subject:'과목',unitFrom:'단원 시작',unitTo:'단원 끝',unit:'단원 고정',gateFrom:'관문 시작',gateTo:'관문 끝',dailyCap:'하루 훈련 상한',xpRate:'XP 기본값',floorCap:'층수 상한',reviewRule:'오답 복습 규칙',constellationMax:'성좌 오픈 범위',dailyEntries:'일일 입장 상한',treeGoal:'황금 나무 목표',treeBonus:'황금 나무 보너스',expandPrice:'방 확장권 가격'};
+var CT_FIELD_LABEL={grade:'학년',semester:'학기',subject:'과목',unitFrom:'단원 시작',unitTo:'단원 끝',unit:'단원 고정',gateFrom:'관문 시작',gateTo:'관문 끝',dailyCap:'하루 훈련 상한',xpRate:'XP 기본값',floorCap:'층수 상한',reviewRule:'오답 복습 규칙',gradeBand:'학년 밴드',openMode:'개방 방식',startDate:'기준 시작일',constellationMax:'열린 성좌',dailyEntries:'하루 관문 입장 상한',treeGoal:'황금 나무 목표',treeBonus:'황금 나무 보너스',expandPrice:'방 확장권 가격'};
+/* V6.10 — 안개바람 개방 방식 3종 · 오픈 범위 계산(본체 index.html YSYS_ANGAE_OPEN 과 동일 규칙) */
+var CT_ANGAE_OPEN={manual:'수동 지정',monthly_constellation:'월 1성좌',weekly_theme:'주 1테마'};
+var CT_ANGAE_START_DEFAULT='2027-03-02';
+function ctAngaeParse(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));if(!m)return null;var y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return null;var t=Date.UTC(y,mo-1,d),dt=new Date(t);if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;return {y:y,m:mo,d:d,t:t}}
+function ctAngaeOpen(cfg){
+ var todayK=kstDateStr(),mode=(cfg&&(cfg.openMode==='monthly_constellation'||cfg.openMode==='weekly_theme'))?cfg.openMode:'manual';
+ var cap=Math.max(1,Math.min(8,parseInt(cfg&&cfg.constellationMax,10)||8));
+ var a=ctAngaeParse(cfg&&cfg.startDate)||ctAngaeParse(CT_ANGAE_START_DEFAULT),b=ctAngaeParse(todayK);
+ var oc=0,ot=0;
+ if(mode==='manual'){oc=cap;ot=Math.min(40,oc*5)}
+ else if(mode==='monthly_constellation'){if(b&&b.t>=a.t){var cnt=0,y=a.y,m=a.m;while(y<b.y||(y===b.y&&m<=b.m)){if((m>=3&&m<=6)||(m>=9&&m<=12))cnt++;m++;if(m>12){m=1;y++}if(cnt>64)break}oc=Math.min(8,Math.min(cap,cnt));ot=oc*5}}
+ else{if(b&&b.t>=a.t){var days=0;for(var t=a.t;t<=b.t;t+=86400000){var mm=new Date(t).getUTCMonth()+1;if((mm>=3&&mm<=6)||(mm>=9&&mm<=12))days++}ot=Math.min(40,Math.min(cap*5,Math.floor((days-1)/7)+1));oc=ot>0?Math.ceil(ot/5):0}}
+ var slots=[];for(var i=1;i<=ot;i++)slots.push((i<10?'0':'')+i);
+ return {mode:mode,openConstellations:oc,openThemes:ot,openThemeSlots:slots,beforeStart:!!(b&&b.t<a.t),today:todayK};
+}
 function ctSeasonLabel(v){return CT_SEASON[v]||CT_SEASON.auto}
 function ctTimeLabel(v){return CT_TOD[v]||CT_TOD.auto}
 function ctMode(k){var m=state.controlTower.modules[k];return m&&m.mode==='override'?'override':'inherit'}
@@ -1303,6 +1329,7 @@ function ctGlobalLabel(g){
 function ctInheritSummary(key){
  var g=state.controlTower.global,off=ctEnabled(key)?'':' · 꺼짐';
  if(key==='avatarOur')return '일괄 기본값 · 확장권 300 · 도장 ON · 계절 '+ctSeasonLabel(state.economy.season)+off;
+ if(key==='adventure'){var ae=ctEffective('adventure');return '일괄 기본값 · '+ae.gradeBand+' 밴드 · '+CT_ANGAE_OPEN[ae.openMode]+' · '+ae.constellationMax+'성좌'+(ae.openMode==='manual'?'':' 상한')+' · 하루 '+ae.dailyEntries+'관문'+off}
  var sc=ctGlobalScope(g,'math');
  return g.grade+'-'+g.semester+' · 수학 '+ctRangeText(sc.from,sc.to,sc.list.length)+(sc.policy==='current_to'&&sc.from!==sc.to?'까지':'')+off;
 }
@@ -1316,7 +1343,7 @@ function ctOverrideSummary(key){
   return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+(li+1)+'단원 · '+CT_PURPOSE[c.purpose]+' · '+(CT_DIFF[c.difficulty]||'표준')+off;
  }
  if(key==='tower')return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+range+' · '+CT_PURPOSE[c.purpose]+' · '+c.floorCap+'층'+off;
- if(key==='adventure')return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+range+' · 제'+c.constellationMax+'성좌'+off;
+ if(key==='adventure'){var ab=(c.gradeBand==='3-4'||c.gradeBand==='5-6')?c.gradeBand:'5-6',am=(c.openMode==='monthly_constellation'||c.openMode==='weekly_theme')?c.openMode:'manual';return '개별 · '+ab+' 밴드 · '+CT_ANGAE_OPEN[am]+' · '+(am==='manual'?('1~'+(c.constellationMax||8)+'성좌'):('상한 제'+(c.constellationMax||8)+'성좌'))+' · 하루 '+(c.dailyEntries||3)+'관문'+off}
  return '개별 · '+c.grade+'-'+c.semester+' · '+subjLabel(c.subject)+' '+range+' · '+CT_PURPOSE[c.purpose]+off;
 }
 function ctSummary(key){return ctMode(key)==='inherit'?ctInheritSummary(key):ctOverrideSummary(key)}
@@ -1340,7 +1367,20 @@ function ctEffective(key){
   out.hintAllowed=mode==='inherit'?true:!!c.hintAllowed;out.voiceAllowed=mode==='inherit'?true:!!c.voiceAllowed;out.difficulty=mode==='inherit'?'standard':c.difficulty;
  }
  if(key==='tower'){out.floorCap=mode==='inherit'?300:+c.floorCap;out.reviewRule=mode==='inherit'?'same_floor_daily':c.reviewRule}
- if(key==='adventure'){out.constellationMax=mode==='inherit'?8:+c.constellationMax;out.dailyEntries=mode==='inherit'?3:+c.dailyEntries}
+ if(key==='adventure'){
+  if(mode==='inherit'){out.gradeBand=(Number(g.grade)<=4)?'3-4':'5-6';out.openMode='manual';out.constellationMax=8;out.startDate=CT_ANGAE_START_DEFAULT;out.dailyEntries=3}
+  else{
+   var oldGrade=c.grade;
+   out.gradeBand=(c.gradeBand==='3-4'||c.gradeBand==='5-6')?c.gradeBand:((Number(oldGrade||g.grade)<=4)?'3-4':'5-6');
+   out.openMode=(c.openMode==='monthly_constellation'||c.openMode==='weekly_theme')?c.openMode:'manual';
+   out.constellationMax=Math.max(1,Math.min(8,parseInt(c.constellationMax,10)||8));
+   out.startDate=/^\d{4}-\d{2}-\d{2}$/.test(String(c.startDate||''))?c.startDate:CT_ANGAE_START_DEFAULT;
+   out.dailyEntries=Math.max(1,Math.min(10,parseInt(c.dailyEntries,10)||3));
+  }
+  out.grade='';out.semester='';out.subject='';out.unitFrom='';out.unitTo='';out.purpose='free';out.publisher='';out.unit='';out.fromIndex=0;out.toIndex=0;out.unitCount=0;
+  out.starCap=state.economy.starCap===4?4:3;out.openModeLabel=CT_ANGAE_OPEN[out.openMode];
+  var ao=ctAngaeOpen(out);out.openConstellations=ao.openConstellations;out.openThemes=ao.openThemes;out.openThemeSlots=ao.openThemeSlots;out.beforeStart=ao.beforeStart;out.openToday=ao.today;
+ }
  if(key==='avatarOur'){
   var e=state.economy;
   out.expandPrice=mode==='inherit'?300:+c.expandPrice;out.shopSeasonal=mode==='inherit'?true:!!c.shopSeasonal;out.visitStamp=mode==='inherit'?true:!!c.visitStamp;out.treeGoal=mode==='inherit'?500:+c.treeGoal;out.treeBonus=mode==='inherit'?1:+c.treeBonus;
@@ -1360,6 +1400,7 @@ function ctUnitOpts(subject,grade,cur){return ctSelOpts(ctUnitList(subject,grade
 
 function ctSeedOverride(key){
  var g=state.controlTower.global,c=ctCfg(key);
+ if(key==='adventure'){if(c.gradeBand!=='3-4'&&c.gradeBand!=='5-6')c.gradeBand=(Number(g.grade)<=4?'3-4':'5-6');if(c.openMode!=='monthly_constellation'&&c.openMode!=='weekly_theme')c.openMode='manual';if(!(parseInt(c.constellationMax,10)>=1))c.constellationMax=8;if(!/^\d{4}-\d{2}-\d{2}$/.test(String(c.startDate||'')))c.startDate=CT_ANGAE_START_DEFAULT;if(!(parseInt(c.dailyEntries,10)>=1))c.dailyEntries=3;delete c.subject;delete c.unitFrom;delete c.unitTo;delete c.purpose;delete c.grade;delete c.semester;return}
  if(key==='avatarOur'){if(!c.expandPrice)c.expandPrice=300;if(c.shopSeasonal==null)c.shopSeasonal=true;if(c.visitStamp==null)c.visitStamp=true;if(!c.treeGoal)c.treeGoal=500;if(c.treeBonus==null)c.treeBonus=1;return}
  var subj='math',list=ctUnitList(subj,g.grade),sc=ctGlobalScope(g,subj);
  c.grade=String(g.grade);c.semester=String(g.semester);c.subject=subj;
@@ -1368,6 +1409,7 @@ function ctSeedOverride(key){
 }
 function ctApplyPreset(key,p){
  var g=state.controlTower.global,c=ctCfg(key);
+ if(key==='adventure'){if(c.gradeBand!=='3-4'&&c.gradeBand!=='5-6')c.gradeBand=(Number(g.grade)<=4?'3-4':'5-6');c.openMode='manual';if(p==='lesson'){c.constellationMax=1;c.dailyEntries=3}else if(p==='final'){c.constellationMax=8;c.dailyEntries=5}else{c.constellationMax=8;c.dailyEntries=3}if(!/^\d{4}-\d{2}-\d{2}$/.test(String(c.startDate||'')))c.startDate=CT_ANGAE_START_DEFAULT;return}
  var subj=c.subject||'math',grade=String(c.grade||g.grade);
  var list=ctUnitList(subj,grade);
  var curUnit=(grade===String(g.grade)&&subj==='math')?((g.units||{})[subj]||list[0]):(c.unit||c.unitTo||c.unitFrom||list[0]);
@@ -1393,7 +1435,10 @@ function ctBlurActive(){
 }
 function ctSetField(mod,f,val){
  var m=state.controlTower.modules[mod],c=m.cfg,name=CT_META[mod].name;
- if(f==='grade'||f==='semester'||f==='subject'||f==='unit'||f==='unitFrom'||f==='unitTo'||f==='reviewRule'||f==='difficulty'||f==='xpRate'){
+ if(f==='gradeBand'&&val!=='3-4'&&val!=='5-6')return;
+ if(f==='openMode'&&val!=='manual'&&val!=='monthly_constellation'&&val!=='weekly_theme')return;
+ if(f==='startDate'&&!/^\d{4}-\d{2}-\d{2}$/.test(String(val||'')))return;
+ if(f==='grade'||f==='semester'||f==='subject'||f==='unit'||f==='unitFrom'||f==='unitTo'||f==='reviewRule'||f==='difficulty'||f==='xpRate'||f==='gradeBand'||f==='openMode'||f==='startDate'){
   applyChange('콘텐츠 제어 · '+name+' '+(CT_FIELD_LABEL[f]||f),name,function(){
    c[f]=val;
    if(f==='subject'||f==='grade'){
@@ -1450,12 +1495,28 @@ function ctFieldsTower(c){
  '</div>';
 }
 function ctFieldsAdventure(c){
+ var mode=(c.openMode==='monthly_constellation'||c.openMode==='weekly_theme')?c.openMode:'manual';
+ var cf=ctEffective('adventure');
+ var band=(c.gradeBand==='3-4'||c.gradeBand==='5-6')?c.gradeBand:'5-6';
+ var sd=/^\d{4}-\d{2}-\d{2}$/.test(String(c.startDate||''))?c.startDate:CT_ANGAE_START_DEFAULT;
+ var auto=(mode!=='manual');
+ var capN=parseInt(c.constellationMax,10)||8,deN=parseInt(c.dailyEntries,10)||3;
  return '<div class="ct-fields">'+
-  '<label class="field"><span>출제 과목</span><select class="in" data-ctf="adventure:subject" aria-label="아바타 모험 과목">'+ctSubjOpts(c.subject)+'</select></label>'+
-  '<label class="field"><span>학년</span><select class="in" data-ctf="adventure:grade" aria-label="아바타 모험 학년">'+ctGradeOpts(c.grade)+'</select></label>'+
-  '<div class="field f-span2"><span>단원 범위(연동)</span><div class="ct-range"><select class="in" data-ctf="adventure:unitFrom" aria-label="아바타 모험 시작 단원">'+ctUnitOpts(c.subject,c.grade,c.unitFrom)+'</select><i>~</i><select class="in" data-ctf="adventure:unitTo" aria-label="아바타 모험 끝 단원">'+ctUnitOpts(c.subject,c.grade,c.unitTo)+'</select></div></div>'+
-  '<label class="field"><span>성좌/테마 오픈 범위</span><select class="in" data-ctf="adventure:constellationMax" aria-label="성좌 테마 오픈 범위">'+ctSelOpts([1,2,3,4,5,6,7,8],c.constellationMax,function(x){return '1~'+x+'성좌'})+'</select></label>'+
-  '<label class="field"><span>일일 입장 횟수 상한 <span class="unit-tag">1~10</span></span><input class="in" type="number" min="1" max="10" data-ctf="adventure:dailyEntries" value="'+esc(c.dailyEntries)+'" aria-label="일일 입장 횟수 상한"></label>'+
+  '<label class="field"><span>학년 밴드</span><select class="in" data-ctf="adventure:gradeBand" aria-label="안개바람 학년 밴드">'+ctSelOpts(['3-4','5-6'],band,function(x){return x==='3-4'?'3~4학년':'5~6학년'})+'</select></label>'+
+  '<div class="field f-span2"><span>개방 방식</span><div class="seg" role="group" aria-label="안개바람 개방 방식">'+
+   '<button type="button" data-act="ct-seg" data-mod="adventure" data-f="openMode" data-v="manual" aria-pressed="'+(mode==='manual')+'">수동 지정</button>'+
+   '<button type="button" data-act="ct-seg" data-mod="adventure" data-f="openMode" data-v="monthly_constellation" aria-pressed="'+(mode==='monthly_constellation')+'">월 1성좌</button>'+
+   '<button type="button" data-act="ct-seg" data-mod="adventure" data-f="openMode" data-v="weekly_theme" aria-pressed="'+(mode==='weekly_theme')+'">주 1테마</button>'+
+  '</div></div>'+
+  '<label class="field"><span>열린 성좌 <span class="unit-tag">'+(auto?'자동 상한 1~8':'1~8')+'</span></span><select class="in" data-ctf="adventure:constellationMax" aria-label="열린 성좌 '+(auto?'상한':'범위')+'">'+ctSelOpts([1,2,3,4,5,6,7,8],capN,function(x){return '제'+x+'성좌까지'})+'</select></label>'+
+  '<label class="field"><span>기준 시작일 <span class="unit-tag">'+(auto?'자동 개방 기준':'자동 모드에서만 씀')+'</span></span><input class="in" type="date" data-ctf="adventure:startDate" value="'+esc(sd)+'" aria-label="안개바람 기준 시작일"></label>'+
+  '<label class="field"><span>하루 관문 입장 상한 <span class="unit-tag">1~10</span></span><input class="in" type="number" min="1" max="10" data-ctf="adventure:dailyEntries" value="'+esc(deN)+'" aria-label="하루 관문 입장 상한"></label>'+
+  '<div class="field f-span2 ct-angae-reward" data-readonly="1"><span>별 보상 요약 (읽기 전용)</span>'+
+   '<div class="chips"><span class="chip chip--dim">일일 +1</span><span class="chip chip--dim">테마 최초 클리어 +1</span><span class="chip chip--dim">성좌 완주 +2</span><span class="chip chip--dim">숨은 결말 최초 +1</span><span class="chip chip--dim">재도전 0별</span></div>'+
+   '<p class="hint">안개바람 단독 상한 주 5 · 월 20 · 학기 120별 · 일일 별 상한 '+(cf.starCap===4?4:3)+'별과 연동(전체 공유)</p></div>'+
+  '<div class="field f-span2 ct-angae-links"><span>지금 열림</span><div class="chips">'+
+   '<span class="chip chip--dim" data-angae-opennow="1">'+(auto&&cf.beforeStart?('아직 시작 전 · 기준일 '+esc(cf.startDate)):('지금 열림 · 제'+cf.openConstellations+'성좌까지 (테마 '+cf.openThemes+'개)'))+'</span>'+
+  '</div><p class="hint">'+(auto?'기준 시작일부터 학기 월(3~6월·9~12월) 또는 학기 일주일마다 차례로 열려요.':'수동 지정에서는 열린 성좌 수만큼 바로 열려요.')+'</p></div>'+
  '</div>';
 }
 function ctFieldsAvatarOur(c){
@@ -1485,6 +1546,8 @@ function ctEffectiveChips(key){
  var cf=ctEffective(key),ch=[];
  if(key==='avatarOur'){
   ch.push('확장권 '+cf.expandPrice);ch.push('도장 '+(cf.visitStamp?'ON':'OFF'));ch.push('황금 나무 '+cf.treeGoal+' · 보너스 '+cf.treeBonus);ch.push('계절 '+ctSeasonLabel(cf.season));ch.push('시간대 '+ctTimeLabel(cf.timeOfDay));
+ }else if(key==='adventure'){
+  ch.push(cf.gradeBand+' 학년 밴드');ch.push(cf.openModeLabel||CT_ANGAE_OPEN[cf.openMode]||'수동 지정');ch.push((cf.openMode!=='manual'&&cf.beforeStart)?('아직 시작 전 · 기준일 '+cf.startDate):('지금 열림 제'+cf.openConstellations+'성좌까지 · 테마 '+cf.openThemes+'개'));ch.push(cf.openMode==='manual'?('열린 성좌 1~'+cf.constellationMax):('자동 상한 제'+cf.constellationMax+'성좌'));ch.push('하루 입장 '+cf.dailyEntries+'관문');ch.push('일일 별 상한 '+(cf.starCap===4?4:3)+'별');
  }else{
   ch.push(cf.grade+'-'+cf.semester);ch.push(subjLabel(cf.subject)+' '+ctRangeText(cf.fromIndex-1,cf.toIndex-1,cf.unitCount));
   if(key==='learningMap'){ch.push('관문 '+cf.gateFrom+'~'+cf.gateTo);ch.push('하루 훈련 '+cf.dailyCap+'문제');ch.push('XP '+cf.xpRate+'배');ch.push(cf.retry?'재도전 허용':'재도전 없음')}
@@ -1502,7 +1565,7 @@ function ctBodyHTML(key){
  var reset=mode==='override'?'<button type="button" class="btn btn--sm btn--ghost ct-reset" data-act="ct-reset" data-mod="'+key+'">일괄로 되돌리기</button>':'';
  var head='<div class="ct-moderow"><span class="ct-modelead">적용 방식</span>'+seg+reset+'</div>';
  var extra='';
- if(key==='adventure')extra='<p class="ct-note"><b>내일 안개바람 이식 예정</b> · 지금은 슬롯 예약만 해 둬요. 추후 <b>펫 모험</b> 확장 자리가 이 카드 안에 그대로 이어져요.</p>';
+ if(key==='adventure')extra='<p class="ct-note"><b>안개바람 · 모험</b> · 문항은 교양·상식·가치(학년 밴드로 고름)라 과목·단원 범위는 쓰지 않아요. 별은 테마 최초 완주·성좌 완주 같은 1회성 보상과 하루 캡 안의 일일 1별에만 붙어요.</p><p class="ct-note ct-angae-reviewrow"><a class="btn btn--sm" href="index.html?as_teacher=1&amp;route=adventure" target="_blank" rel="noopener" data-angae-review="1">검수 모드로 열기</a> <span class="hint">검수 모드에서는 기록·별이 저장되지 않아요.</span></p>';
  if(mode==='inherit'){
   var hint= key==='avatarOur'
    ? '기본 운영값(확장권 300 · 도장 ON · 황금 나무 500 · 보너스 1조각)을 쓰고 있어요. 가격·도장·계절을 바꾸려면 <b>개별 설정</b>을 누르세요.'
@@ -1510,7 +1573,7 @@ function ctBodyHTML(key){
   return head+'<div class="ct-inherit"><p class="hint">'+hint+'</p><div class="chips">'+ctEffectiveChips(key)+'</div></div>'+extra;
  }
  var pre='';
- if(key!=='avatarOur'){
+ if(key!=='avatarOur'&&key!=='adventure'){
   pre='<div class="ct-presets"><span class="ct-prelead">용도 프리셋</span><div class="chips">'+
    Object.keys(CT_PURPOSE).map(function(p){return '<button type="button" class="chip '+(c.purpose===p?'chip--gold':'chip--btn')+'" data-act="ct-preset" data-mod="'+key+'" data-p="'+p+'" aria-pressed="'+(c.purpose===p)+'">'+esc(CT_PURPOSE[p])+'</button>'}).join('')+
    '</div></div>';
@@ -1960,7 +2023,7 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
-window.YSYS_TEACHER={version:'1.3.0-preview',qrLinks:{student:studentLink,arcade:arcadeLink,arcadeGame:function(id){var g=arcadeGameById(id);return g?arcadeGameLink(g):null}},arcadeGames:ARCADE_GAMES,openQrBig:openQrBig,qrSvg:qrSvg,getState:function(){return clone(state)},getUI:function(){return ui},switchTab:switchTab,render:renderTab,publishNotice:publishNotice,publishAssignment:publishAssignment,sendFeedback:sendFeedback,resolveReport:resolveReport,undoAudit:undoAudit,exportCSV:exportCSV,reportScore:reportScore,students:STUDENTS,reports:REPORTS,controlTower:function(){return clone(state.controlTower)},effectiveConfig:ctEffective,effectiveAll:ctEffectiveAll,setOpen:function(k,v){ui.ctOpen[k]=!!v}};
+window.YSYS_TEACHER={version:'1.3.1-angae',angaeOpen:ctAngaeOpen,angaeOpenModes:CT_ANGAE_OPEN,angaeStartDefault:CT_ANGAE_START_DEFAULT,ctAngaeParse:ctAngaeParse,qrLinks:{student:studentLink,arcade:arcadeLink,arcadeGame:function(id){var g=arcadeGameById(id);return g?arcadeGameLink(g):null}},arcadeGames:ARCADE_GAMES,openQrBig:openQrBig,qrSvg:qrSvg,getState:function(){return clone(state)},getUI:function(){return ui},switchTab:switchTab,render:renderTab,publishNotice:publishNotice,publishAssignment:publishAssignment,sendFeedback:sendFeedback,resolveReport:resolveReport,undoAudit:undoAudit,exportCSV:exportCSV,reportScore:reportScore,students:STUDENTS,reports:REPORTS,controlTower:function(){return clone(state.controlTower)},effectiveConfig:ctEffective,effectiveAll:ctEffectiveAll,setOpen:function(k,v){ui.ctOpen[k]=!!v}};
 })();
 </script>
 </body>
