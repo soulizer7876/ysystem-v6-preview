@@ -294,6 +294,7 @@ body[data-screen="play"] .ticker { display: flex; }
   border: 2px solid rgba(20, 36, 60, .14); border-radius: 22px;
   box-shadow: 0 -4px 24px rgba(10, 25, 45, .22), 0 10px 24px rgba(10, 25, 45, .18);
   padding: 9px 12px 11px;
+  max-height: 54vh; overflow-y: auto; overscroll-behavior: contain;
 }
 .act-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .subj-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--navy); color: #ffe08a; font-size: 12.5px; font-weight: 900; }
@@ -689,6 +690,10 @@ body[data-screen="play"] .ticker { display: flex; }
   .mon-feed-wrap { width: auto; min-width: 0; max-height: 32vh; }
   .mon-row { grid-template-columns: 30px 40px minmax(70px, 1fr) 100px 104px; }
   .mon-row .mon-mats { display: none; }
+}
+@media (max-width: 899px) {
+  /* 긴 지문이 와도 3D 내 섬이 가리지 않게 도크 높이 제한 (도크 안 스크롤) */
+  .dock-pane { max-height: 42vh; }
 }
 @media (max-width: 760px) {
   /* 상단 바: 1줄째 = 시간·아이콘 버튼, 2줄째 = 상태 배지 칩 줄 (겹침 0) */
