@@ -18,39 +18,111 @@ h2,h3{margin:0;letter-spacing:-.02em}
 p{margin:0}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a4254;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
 
-/* ---------- shell ---------- */
-.t-app{display:grid;grid-template-columns:222px minmax(0,1fr);min-height:100dvh}
-.t-nav{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:10px;padding:18px 14px 14px;background:#0e1922;border-right:1px solid var(--line)}
-.t-brand{display:flex;align-items:center;gap:10px;text-decoration:none;padding:2px 6px 12px;border-bottom:1px solid var(--line)}
-.t-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--gold);color:var(--goldink);font-weight:900;font-size:19px;flex:none}
-.t-brand-txt{display:flex;flex-direction:column;line-height:1.15}
-.t-brand-txt b{font-size:16px;font-weight:840;letter-spacing:-.01em}
-.t-brand-txt small{font-size:11.5px;color:var(--muted);font-weight:650}
-.t-sec{font-size:11px;color:var(--dim);font-weight:760;letter-spacing:.06em;padding:4px 8px 0}
-.t-tabs{display:flex;flex-direction:column;gap:4px}
-.t-tabbtn{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#c9d6dd;font-weight:730;font-size:14px;cursor:pointer;text-align:left;white-space:nowrap;position:relative}
-.t-tabbtn .n{font-size:11px;font-weight:800;color:var(--dim);width:18px;flex:none;letter-spacing:.02em}
-.t-tabbtn:hover{background:#152633;color:#fff}
-.t-tabbtn.is-on{background:#1b3142;border-color:var(--line2);color:#fff5dc}
-.t-tabbtn.is-on::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--gold)}
-.t-tabbtn.is-on .n{color:var(--gold2)}
-.t-tabbtn .bdg{margin-left:auto;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center;border-radius:999px;background:var(--gold);color:var(--goldink);font-size:11px;font-weight:850}
-.t-tabbtn .bdg[data-zero]{background:#243b4c;color:var(--muted)}
-.t-nav-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
-.t-tools-btn{height:38px;border-radius:9px;border:1px dashed var(--line2);background:transparent;color:var(--muted);font-size:12.5px;font-weight:720;cursor:pointer}
-.t-tools-btn:hover{border-color:var(--gold);color:#ffe7b0}
-.t-ver{font-size:10.5px;color:var(--dim);text-align:center;letter-spacing:.02em}
-.t-body{min-width:0;display:flex;flex-direction:column}
-.t-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 26px;background:rgba(15,27,37,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+/* ---------- shell (v2.0) ---------- */
+.t-headbar{position:sticky;top:0;z-index:40;background:#0f1b25;border-bottom:1px solid var(--line)}
+.t-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:8px 22px 6px}
 .t-top-l{display:flex;align-items:center;gap:10px;min-width:0}
-.t-top-l h1{font-size:20px;font-weight:850;letter-spacing:-.02em;white-space:nowrap}
+.t-brand{display:flex;align-items:center;text-decoration:none;flex:none}
+.t-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--gold);color:var(--goldink);font-weight:900;font-size:19px;flex:none}
+.t-top-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.t-top-txt b{font-size:16.5px;font-weight:850;letter-spacing:-.01em;white-space:nowrap}
+.t-top-txt small{font-size:11.5px;color:var(--muted);font-weight:660;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t-ribbon{flex:none;padding:3px 10px;border-radius:999px;background:#4a3a16;border:1px solid var(--gold);color:#ffe4ac;font-size:11.5px;font-weight:800;white-space:nowrap}
-.t-top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.t-classchip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
-.t-linkbtn{display:inline-flex;align-items:center;height:36px;padding:0 13px;border-radius:9px;border:1px solid var(--gold);color:#ffe7b0;text-decoration:none;font-weight:760;font-size:13px;white-space:nowrap;background:rgba(224,168,69,.08);transition:background .15s}
-.t-linkbtn:hover{background:var(--gold);color:var(--goldink)}
-.t-linkbtn:focus-visible,.btn:focus-visible,.t-tabbtn:focus-visible,.kpi-card:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.t-top-r{display:flex;align-items:center;gap:6px;flex:none}
+.t-hbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:#16293a;color:#dbe7ec;font-weight:760;font-size:12.5px;cursor:pointer;white-space:nowrap;font-family:inherit}
+.t-hbtn:hover{border-color:var(--gold)}
+.t-hbtn b{font-weight:860;color:var(--gold2);font-variant-numeric:tabular-nums}
+.t-hbtn .dot{width:8px;height:8px;border-radius:50%;background:#7e93a0;flex:none;transition:background .15s}
+.t-hbtn--lock[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
+.t-hbtn--lock[aria-pressed="true"] .dot{background:#1b2a35}
+.t-hbtn--alert b{color:#ffcf8b}
+.t-hbtn[data-zero="1"] b{color:var(--muted)}
+.t-hbtn:focus-visible,.t-tabbtn:focus-visible,.btn:focus-visible,.kpi-card:focus-visible,.aq-pick:focus-visible,.aq-qr:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.t-tabs{display:flex;justify-content:center;padding:0 16px 9px}
+.t-tablist{display:flex;gap:4px;padding:4px;border-radius:14px;background:#142534;border:1px solid var(--line)}
+.t-tabbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 26px;border-radius:10px;border:0;background:transparent;color:#c2d2da;font-weight:760;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit;transition:background .15s,color .15s}
+.t-tabbtn:hover{color:#fff}
+.t-tabbtn.is-on{background:var(--gold);color:var(--goldink);font-weight:860}
+.t-tabbtn .bdg{min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center;border-radius:999px;background:#243b4c;color:var(--muted);font-size:11px;font-weight:850}
+.t-tabbtn.is-on .bdg{background:rgba(27,42,53,.22);color:var(--goldink)}
 .t-main{width:100%;max-width:1240px;margin:0 auto;padding:18px 26px 52px}
+.t-pagehead{margin:0 2px 12px}
+.t-pagehead h1{margin:0;font-size:20px;font-weight:860;letter-spacing:-.02em}
+
+/* ---------- v2.0 home (설정 첫 화면) ---------- */
+.t-strip{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#182c3b,#142431);margin-bottom:14px;font-size:13px;color:#d5e1e8}
+.t-strip b{color:var(--gold2);font-weight:850}
+.t-strip .btn{margin-left:auto}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.home-card{display:flex;flex-direction:column;gap:9px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.hc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hc-no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:rgba(224,168,69,.15);border:1px solid rgba(224,168,69,.42);color:var(--gold2);font-size:12.5px;font-weight:850;flex:none}
+.hc-head h2{font-size:16px;font-weight:850;letter-spacing:-.02em}
+.hc-act{margin-left:auto}
+.hc-lines{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:#d4e0e7;min-width:0}
+.hc-line{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;min-width:0}
+.hc-line small{font-size:11.5px;color:var(--muted);font-weight:720;min-width:52px}
+.hc-line b{color:#f7f3e8;font-weight:800}
+.hc-sub{font-size:12.5px;color:var(--muted)}
+.hc-swlist{display:flex;flex-direction:column}
+.hc-swrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #223746}
+.hc-swrow:first-child{border-top:0;padding-top:0}
+.hc-swrow b{display:block;font-size:13.5px;font-weight:780}
+.hc-swrow small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.hc-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.hc-links{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--dim)}
+.hc-links a{color:var(--gold2);font-weight:720;text-decoration:none}
+.hc-links a:hover{text-decoration:underline}
+.h-edit{margin-top:6px;padding:12px;border:1px solid var(--gold);border-radius:12px;background:#152736}
+.h-edit-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.h-edit-grid .h-edit-pol{grid-column:span 2}
+.h-edit-pol .seg{width:100%}
+.h-edit-pol .seg button{flex:1 1 auto;padding:0 6px;height:38px;font-size:12px}
+.h-edit-subj{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed #2b4355}
+.h-edit-row{display:grid;grid-template-columns:46px minmax(0,1fr) minmax(0,1.3fr);gap:6px;align-items:center}
+.h-edit-row .nm{font-size:12.5px;font-weight:800;color:#dfe9ee}
+.t-adv{margin-top:16px}
+.t-adv-body{display:flex;flex-direction:column;gap:10px}
+.t-adv-h{font-size:13px;font-weight:820;color:var(--gold2);margin:6px 0 0;letter-spacing:.01em}
+.cw-segbar{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.cw-segbar .seg button{height:36px;padding:0 18px;font-size:13.5px}
+.cw-narrow{max-width:780px}
+.mhelp{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#d5e1e8}
+.mhelp b{color:#f7f3e8}
+
+/* ---------- v2.0 아케이드 10초 동선 ---------- */
+.arc-quick{display:flex;flex-direction:column;gap:12px}
+.aq-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px 16px 14px;min-width:0}
+.aq-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.aq-n{width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--goldink);display:inline-grid;place-items:center;font-size:12px;font-weight:860;flex:none}
+.aq-head h2{font-size:14.5px;font-weight:830}
+.aq-head .hint{margin-left:auto}
+.aq-picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.aq-pick{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:#152838;cursor:pointer;text-align:left;min-width:0;color:inherit;font-family:inherit}
+.aq-pick .emo{font-size:17px;line-height:1.15}
+.aq-pick b{font-size:13px;font-weight:820;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.aq-pick small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.aq-pick:hover{border-color:var(--line2)}
+.aq-pick[aria-pressed="true"]{border-color:var(--gold);background:#1c3345;box-shadow:0 0 0 1px var(--gold) inset}
+.aq-pick[aria-pressed="true"] b{color:#ffe9bd}
+.aq-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:680px}
+.aq-line .field>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aq-now{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.aq-now-info b{font-size:18px;font-weight:860;color:#fff8ea;letter-spacing:-.02em}
+.aq-now-info p{font-size:12.5px;color:var(--muted);margin:3px 0 10px;line-height:1.5}
+.aq-now-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.aq-qr{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 12px 7px;border:1px solid var(--gold);border-radius:16px;background:#fffdf6;color:#152430;cursor:pointer;flex:none;transition:transform .12s,box-shadow .12s}
+.aq-qr:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.aq-qr .qr-svg{width:168px;height:168px}
+.aq-qr span{font-size:11px;font-weight:760;color:#5a6a75}
+.arc-more{margin-top:2px}
+.qr-big-sub{margin:0 0 4px;font-size:13px;font-weight:760;color:#8a6a2a}
+
+/* ---------- v2.0 QR 시트 ---------- */
+.t-sheet{position:fixed;inset:0;z-index:70;background:rgba(5,10,15,.78);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow:auto}
+.t-sheet-in{width:min(1120px,100%);background:#12212d;border:1px solid var(--line2);border-radius:16px;padding:14px 16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.t-sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.t-sheet-head h2{font-size:16px;font-weight:840}
 
 /* ---------- primitives ---------- */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
@@ -427,20 +499,27 @@ details.sec>summary .hint{margin-left:auto;font-weight:650}
  .aform .f-sub,.aform .f-pub,.aform .f-grade,.aform .f-eval,.aform .f-content{grid-column:span 1}
 }
 @media(max-width:920px){
- .t-app{grid-template-columns:1fr}
- .t-nav{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;z-index:40;flex-direction:row;align-items:center;gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:#0e1922}
- .t-brand,.t-sec,.t-nav-foot{display:none}
- .t-tabs{flex-direction:row;width:100%;gap:2px}
- .t-tabbtn{flex:1;height:52px;flex-direction:column;justify-content:center;gap:2px;padding:4px 2px;text-align:center;font-size:11.5px;border-radius:9px;white-space:normal;line-height:1.15}
- .t-tabbtn .n{width:auto;font-size:10px}
- .t-tabbtn.is-on::before{display:none}
- .t-tabbtn .bdg{position:absolute;top:3px;right:6px;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:9.5px}
- .t-body{padding-bottom:70px}
- .t-top{padding:8px 14px;flex-wrap:wrap;min-height:54px}
- .t-top-l h1{font-size:18px}
- .t-classchip{display:none}
- .t-linkbtn{height:34px;padding:0 10px;font-size:12.5px}
- .t-main{padding:14px 14px 40px}
+ .t-top{padding:8px 12px 4px;flex-wrap:wrap;min-height:50px;row-gap:4px}
+ .t-top-txt small{display:none}
+ .t-top-txt b{font-size:15px}
+ .t-mark{width:30px;height:30px;font-size:17px;border-radius:9px}
+ .t-hbtn{height:34px;padding:0 9px;font-size:12px;gap:4px}
+ .t-hbtn .dot{width:7px;height:7px}
+ .t-tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:45;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#0e1922;border-top:1px solid var(--line);justify-content:stretch}
+ .t-tablist{width:100%;gap:2px;padding:0;border:0;background:transparent}
+ .t-tabbtn{flex:1;height:48px;padding:0 4px;font-size:12.5px;gap:3px;border-radius:9px}
+ .t-tabbtn .bdg{min-width:16px;height:16px;padding:0 4px;font-size:9.5px}
+ .t-main{padding:12px 12px 92px}
+ .t-pagehead h1{font-size:18px}
+ .home-grid{grid-template-columns:1fr}
+ .t-strip{padding:9px 12px;font-size:12.5px}
+ .aq-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .aq-now{grid-template-columns:1fr;gap:10px}
+ .aq-qr{margin:0 auto}
+ .aq-qr .qr-svg{width:150px;height:150px}
+ .aq-pick b{font-size:12.5px}
+ .t-sheet{padding:10px 8px}
+ .t-sheet-in{padding:12px 10px 14px}
  .kpi{grid-template-columns:1fr;gap:10px}
  .kpi-card{min-height:0;padding:13px 15px}
  .grid-2,.grid-2u{grid-template-columns:1fr}
@@ -461,47 +540,35 @@ details.sec>summary .hint{margin-left:auto;font-weight:650}
 </style>
 </head>
 <body>
-<div class="t-app">
-  <aside class="t-nav" aria-label="교사실 메뉴">
-    <a class="t-brand" href="teacher.html" aria-label="교사실 처음으로">
-      <span class="t-mark" aria-hidden="true">Y</span>
-      <span class="t-brand-txt"><b>교사실</b><small>5학년 1반</small></span>
-    </a>
-    <div class="t-sec">업무 메뉴</div>
-    <nav class="t-tabs" role="tablist" aria-label="교사실 탭">
-      <button type="button" class="t-tabbtn" role="tab" data-tab="today" aria-selected="true"><span class="n">01</span><span class="lbl-full">오늘</span><span class="lbl-short">오늘</span><span class="bdg" id="bdgToday" data-zero>0</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="arcade" aria-selected="false"><span class="n">02</span><span class="lbl-full">Y 아케이드</span><span class="lbl-short">아케이드</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="control" aria-selected="false"><span class="n">03</span><span class="lbl-full">콘텐츠 제어</span><span class="lbl-short">제어</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="students" aria-selected="false"><span class="n">04</span><span class="lbl-full">학생 · 피드백</span><span class="lbl-short">학생</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="assign" aria-selected="false"><span class="n">05</span><span class="lbl-full">과제 출제</span><span class="lbl-short">과제</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="reports" aria-selected="false"><span class="n">06</span><span class="lbl-full">문제 신고함</span><span class="lbl-short">신고</span><span class="bdg" id="bdgReports" data-zero>0</span></button>
-      <button type="button" class="t-tabbtn" role="tab" data-tab="settings" aria-selected="false"><span class="n">07</span><span class="lbl-full">반 설정 · 이력</span><span class="lbl-short">설정</span></button>
-    </nav>
-    <div class="t-nav-foot">
-      <button type="button" class="t-tools-btn" data-act="open-tools">테스트/미리보기 도구</button>
-      <span class="t-ver">교사실 v1.3 preview · 2026.12</span>
+<header class="t-headbar">
+  <div class="t-top">
+    <div class="t-top-l">
+      <a class="t-brand" href="teacher.html" aria-label="교사실 처음으로"><span class="t-mark" aria-hidden="true">Y</span></a>
+      <span class="t-top-txt"><b>교사실</b><small id="tClassChip">아야진초 · 5학년 1반</small></span>
+      <span class="t-ribbon" id="tReviewRibbon" hidden>검수 모드 · 실적 미적립</span>
     </div>
-  </aside>
-  <div class="t-body">
-    <header class="t-top">
-      <div class="t-top-l"><h1 id="tTabTitle">오늘</h1><span class="t-ribbon" id="tReviewRibbon" hidden>검수 모드 · 실적 미적립</span></div>
-      <div class="t-top-r">
-        <span class="t-classchip">아야진초 · 5학년 1반</span>
-        <a class="t-linkbtn" id="tGoStudent" href="index.html?as_teacher=1" title="교사 미리보기로 학생 화면 열기">학생 화면 보기</a>
-        <a class="t-linkbtn" id="tGoRoom" href="index.html?as_teacher=1&amp;route=avatar" title="우리 반 아바타룸 열기">우리 반 룸 보기</a>
-      </div>
-    </header>
-    <main class="t-main" id="tMain" aria-live="off">
-      <section class="t-tab" id="tab-today" role="tabpanel" aria-label="오늘"></section>
-      <section class="t-tab" id="tab-arcade" role="tabpanel" aria-label="Y 아케이드" hidden></section>
-      <section class="t-tab" id="tab-control" role="tabpanel" aria-label="콘텐츠 제어" hidden></section>
-      <section class="t-tab" id="tab-students" role="tabpanel" aria-label="학생 · 피드백" hidden></section>
-      <section class="t-tab" id="tab-assign" role="tabpanel" aria-label="과제 출제" hidden></section>
-      <section class="t-tab" id="tab-reports" role="tabpanel" aria-label="문제 신고함" hidden></section>
-      <section class="t-tab" id="tab-settings" role="tabpanel" aria-label="반 설정 · 명렬 · 이력" hidden></section>
-    </main>
+    <div class="t-top-r">
+      <button type="button" class="t-hbtn t-hbtn--lock" id="hMode" data-act="mode-toggle" aria-pressed="false" title="집중 수업 — 켜면 학생 화면 위에 ‘집중 수업’ 안내가 떠요 (화면 잠금은 아직 없어요)"><span class="dot" aria-hidden="true"></span><span id="hModeLbl">집중 수업</span></button>
+      <button type="button" class="t-hbtn" id="hTodo" data-act="goto-todo" data-zero="0" title="오늘 챙길 것 — 미완료·연속 오답·뜸한 친구">미완료 <b id="hTodoN">0</b></button>
+      <button type="button" class="t-hbtn t-hbtn--alert" id="hReport" data-act="goto-reports" data-zero="0" title="대기 중인 문제 신고함 열기">신고 <b id="hReportN">0</b></button>
+    </div>
   </div>
-</div>
+  <nav class="t-tabs" role="tablist" aria-label="교사실 메뉴">
+    <div class="t-tablist">
+      <button type="button" class="t-tabbtn" role="tab" data-tab="settings" aria-selected="true">설정</button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="classwork" aria-selected="false">학생 · 과제<span class="bdg" id="bdgToday" data-zero>0</span></button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="arcade" aria-selected="false">아케이드</button>
+      <button type="button" class="t-tabbtn" role="tab" data-tab="more" aria-selected="false">더보기<span class="bdg" id="bdgReports" data-zero>0</span></button>
+    </div>
+  </nav>
+</header>
+<main class="t-main" id="tMain" aria-live="off">
+  <div class="t-pagehead"><h1 id="tTabTitle">우리 반 · 플랫폼 설정</h1></div>
+  <section class="t-tab" id="tab-settings" role="tabpanel" aria-label="설정"></section>
+  <section class="t-tab" id="tab-classwork" role="tabpanel" aria-label="학생 · 과제" hidden></section>
+  <section class="t-tab" id="tab-arcade" role="tabpanel" aria-label="아케이드" hidden></section>
+  <section class="t-tab" id="tab-more" role="tabpanel" aria-label="더보기" hidden></section>
+</main>
 
 <div class="t-drawer" id="tDrawer" hidden>
   <div class="t-drawer-card" role="dialog" aria-modal="true" aria-labelledby="tDrawerTitle">
@@ -520,6 +587,12 @@ details.sec>summary .hint{margin-left:auto;font-weight:650}
 </div>
 <div class="t-toast" id="tToast" role="status" aria-live="polite" hidden></div>
 <div class="qr-big" id="qrBig" hidden></div>
+<div class="t-sheet" id="qrSheet" hidden>
+  <div class="t-sheet-in" role="dialog" aria-modal="true" aria-label="반 전체 QR 카드">
+    <div class="t-sheet-head"><h2>반 전체 QR 카드 · 인쇄</h2><span class="spacer"></span><button type="button" class="btn btn--sm btn--ghost" data-act="qr-sheet-close">닫기 ✕</button></div>
+    <div id="qrSheetBody"></div>
+  </div>
+</div>
 
 <script id="ysysQrLib">
 /*! qrcode-generator v1.4.4 | MIT License | Copyright (c) Kazuhiko Arase */
@@ -718,10 +791,12 @@ function save(){state.updatedAt=nowIso();try{localStorage.setItem(KEY,JSON.strin
 
 /* ============ UI 임시 상태 ============ */
 var ui={
- tab:'today',openStudent:null,selected:{},batchOpen:false,batchText:'',batchParent:false,fbDraft:{},fbParent:{},
+ tab:'settings',openStudent:null,selected:{},batchOpen:false,batchText:'',batchParent:false,fbDraft:{},fbParent:{},
  aliasOpen:null,qrPreview:null,semesterStep:0,semesterChecked:false,
  ctOpen:{},ctGlobal:null,
- secOpen:{economy:true,roster:true,audit:false},
+ secOpen:{economy:false,roster:false,audit:false,adv:false,arcmore:false},
+ homeEdit:null,cwSeg:'today',scrollTarget:null,restorePending:null,
+ arcade:{game:'hub',grade:'5',subject:'math',unit:''},
  assign:{subject:'math',grade:'5',publisher:'미래엔',unit:'약분과 통분',evalType:'auto',content:'map',qcount:10,due:defaultDue(),title:''}
 };
 function unitOptions(subject,grade){var u=UNITS[subject]&&UNITS[subject][grade];return u?u.slice():['1단원','2단원','3단원']}
@@ -742,7 +817,7 @@ function applyChange(label,detail,fn){
  fn();
  commitAudit(label,detail,before);
  renderTab();
- toast(label+' 완료 · [반 설정 → 변경 이력]에서 되돌리기 가능');
+ toast(label+' 완료 · 되돌리기는 [설정 → 고급 설정 → 변경 이력]');
 }
 function undoAudit(aid){
  var e=state.audit.filter(function(x){return x.id===aid})[0];
@@ -832,58 +907,48 @@ function recentFor(s){
 }
 function selectedIds(){return Object.keys(ui.selected).filter(function(k){return ui.selected[k]})}
 
-/* ============ 렌더: 오늘 ============ */
+/* ============ 렌더: 오늘 (학생 · 과제 › 오늘) ============ */
 function renderToday(){
  var tri=triageList(),as=assignmentStats(),pr=pendingReports();
  var triLi=tri.slice(0,3).map(function(x){return '<span class="kpi-li"><i>·</i>'+esc(x.s.name)+' <span class="hint">'+esc(x.tags.join(' · '))+'</span></span>'}).join('');
  if(tri.length>3)triLi+='<span class="kpi-li"><i>·</i>외 '+(tri.length-3)+'명</span>';
  var asLi=as.latest?('<span class="kpi-li"><i>·</i>'+esc(as.latest.title)+'</span><span class="kpi-li"><i>·</i>'+esc(as.latest.subjectLabel||'')+' · '+as.latest.qCount+'문항 · '+esc(fmtDateTime(as.latest.dueAt))+' 마감</span>'):'<span class="kpi-li">발행한 과제가 없어요</span>';
  var prLi=pr.length?('<span class="kpi-li"><i>·</i>상위: '+esc(pr[0].subject)+' · '+esc(pr[0].unit)+'</span>'+'<span class="kpi-li"><i>·</i>'+esc(pr[0].reportsBy.length>=2?'서로 다른 '+pr[0].reportsBy.length+'명 신고':'1명 신고 · 정렬 '+pr[0].score)+'</span>'):'<span class="kpi-li">대기 중인 신고가 없어요</span>';
- var mode=state.modes.classMode,ct=state.modes.content;
  var notices=state.notices.slice().sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''))}).slice(0,3);
  var noticeList=notices.length?notices.map(function(n){
   return '<div class="recent-i"><b>'+esc(n.title)+'</b><small>'+esc(fmtDateTime(n.createdAt))+'</small><button type="button" class="btn btn--sm btn--ghost" data-act="del-notice" data-id="'+esc(n.id)+'">삭제</button></div>';
  }).join(''):'<span class="hint">아직 발행한 공지가 없어요.</span>';
  return ''+
- '<div class="t-hello"><span class="d">'+esc(kstTodayLabel())+' · 5학년 1반</span><span class="t">10초 동선 · 들어와서 2~3번 누르면 오늘 할 일이 끝나요</span></div>'+
+ '<div class="t-hello"><span class="d">'+esc(kstTodayLabel())+' · 5학년 1반</span><span class="t">오늘 챙길 것을 먼저 보고, 아래에서 공지를 써요</span></div>'+
  '<div class="kpi">'+
-  '<button type="button" class="kpi-card" data-tab="students" aria-label="학생·피드백 탭 열기">'+
+  '<button type="button" class="kpi-card" data-act="cw-seg" data-seg="students" aria-label="학생 탭 열기">'+
    '<span class="kpi-label">① 미완료 · 연속 오답 · 뜸한 친구</span>'+
    '<span class="kpi-num">'+tri.length+'<small>명</small></span>'+
    '<span class="kpi-list">'+(triLi||'<span class="kpi-li">오늘은 모두 챙겼어요</span>')+'</span>'+
    '<span class="kpi-link">학생 살펴보기 →</span>'+
   '</button>'+
-  '<button type="button" class="kpi-card" data-tab="assign" aria-label="과제 출제 탭 열기">'+
+  '<button type="button" class="kpi-card" data-act="cw-seg" data-seg="assign" aria-label="과제 탭 열기">'+
    '<span class="kpi-label">② 미제출 과제</span>'+
    '<span class="kpi-num">'+(as.latest?as.pending:'0')+'<small>명</small></span>'+
    '<span class="kpi-list">'+asLi+'</span>'+
    '<span class="kpi-link">과제 출제·확인 →</span>'+
   '</button>'+
-  '<button type="button" class="kpi-card" data-tab="reports" aria-label="문제 신고함 탭 열기">'+
+  '<button type="button" class="kpi-card" data-act="goto-reports" aria-label="문제 신고함 열기">'+
    '<span class="kpi-label">③ 대기 중 문제 신고</span>'+
    '<span class="kpi-num">'+pr.length+'<small>건</small></span>'+
    '<span class="kpi-list">'+prLi+'</span>'+
    '<span class="kpi-link">신고함 열기 →</span>'+
   '</button>'+
  '</div>'+
- '<div class="grid-2">'+
-  '<section class="card" id="tNoticeCard">'+
-   '<h2>10초 공지</h2><p class="sub">발행하면 학생 홈 <b>오늘 할 일</b>에 바로 떠요.</p>'+
-   '<div class="tplrow">'+NOTICE_TPL.map(function(t,i){return '<button type="button" class="tpl" data-act="notice-tpl" data-i="'+i+'">'+esc(t.label)+'</button>'}).join('')+'</div>'+
-   '<input class="in" id="nTitle" maxlength="40" placeholder="공지 제목 (비우면 ‘오늘의 공지’)" autocomplete="off">'+
-   '<textarea class="in" id="nBody" rows="3" placeholder="예) 내일은 체육복 입고 등교! 수학 익힘책 34~35쪽까지 해 오기"></textarea>'+
-   '<div class="formrow"><span class="hint">발행 즉시 · 학생 홈 반영 · 되돌리기 가능</span><button type="button" class="btn btn--gold" data-act="publish-notice">공지 발행</button></div>'+
-   '<div class="recent"><span class="recent-t">최근 공지</span>'+noticeList+'</div>'+
-  '</section>'+
-  '<section class="card" id="tSwitchCard">'+
-   '<h2>빠른 스위치</h2><p class="sub">학생 화면에 바로 반영돼요.</p>'+
-   '<div class="swrow"><div><b>수업 모드</b><small>집중 수업이면 학생 화면 위에 안내 배지가 떠요</small></div>'+
-    '<div class="seg" role="group" aria-label="수업 모드"><button type="button" data-act="mode" data-mode="normal" aria-pressed="'+(mode!=='focus')+'">일반</button><button type="button" data-act="mode" data-mode="focus" aria-pressed="'+(mode==='focus')+'">집중 수업</button></div></div>'+
-   '<div class="swrow"><div><b>우리 반 마을</b><small>「우리」 탭 · 황금 나무·증표·진열대</small></div><button type="button" class="sw" role="switch" aria-checked="'+(ct.our!==false)+'" data-act="content" data-key="our" aria-label="우리 반 마을 켬/끔"></button></div>'+
-   '<div class="swrow"><div><b>무한의 탑</b><small>배움 → 무한의 탑 300층</small></div><button type="button" class="sw" role="switch" aria-checked="'+(ct.tower!==false)+'" data-act="content" data-key="tower" aria-label="무한의 탑 켬/끔"></button></div>'+
-   '<div class="swrow"><div><b>꼬마 선생님</b><small>배움 → 꼬마 선생님 교실</small></div><button type="button" class="sw" role="switch" aria-checked="'+(ct.lt!==false)+'" data-act="content" data-key="lt" aria-label="꼬마 선생님 켬/끔"></button></div>'+
-   '<p class="hint" style="margin-top:8px">끈 곳은 학생 화면에서 ‘잠시 쉬는 중’으로 보이고, 눌러도 들어가지지 않아요.</p>'+
-  '</section>'+
+ '<div class="cw-narrow">'+
+ '<section class="card" id="tNoticeCard">'+
+  '<h2>10초 공지</h2><p class="sub">발행하면 학생 홈 <b>오늘 할 일</b>에 바로 떠요.</p>'+
+  '<div class="tplrow">'+NOTICE_TPL.map(function(t,i){return '<button type="button" class="tpl" data-act="notice-tpl" data-i="'+i+'">'+esc(t.label)+'</button>'}).join('')+'</div>'+
+  '<input class="in" id="nTitle" maxlength="40" placeholder="공지 제목 (비우면 ‘오늘의 공지’)" autocomplete="off">'+
+  '<textarea class="in" id="nBody" rows="3" placeholder="예) 내일은 체육복 입고 등교! 수학 익힘책 34~35쪽까지 해 오기"></textarea>'+
+  '<div class="formrow"><span class="hint">발행 즉시 · 학생 홈 반영 · 되돌리기 가능</span><button type="button" class="btn btn--gold" data-act="publish-notice">공지 발행</button></div>'+
+  '<div class="recent"><span class="recent-t">최근 공지</span>'+noticeList+'</div>'+
+ '</section>'+
  '</div>';
 }
 
@@ -1002,7 +1067,7 @@ function renderAssign(){
  return ''+
  '<section class="card">'+
   '<h2>새 과제 만들기</h2><p class="sub">드롭다운으로 과목·단원·콘텐츠를 고르고, 문항 수와 마감 시각(KST)을 정해 발행해요.</p>'+
-  '<p class="ct-assignnote">초기값은 <b>콘텐츠 제어 › 일괄 기준</b>('+esc(ctGlobalLabel(state.controlTower.global))+')을 따라요. <button type="button" class="chip chip--btn" data-act="goto-control" data-mod="__global">기준 바꾸기</button></p>'+
+  '<p class="ct-assignnote">초기값은 <b>설정 › 고급 설정의 평소 기준</b>('+esc(ctGlobalLabel(state.controlTower.global))+')을 따라요. <button type="button" class="chip chip--btn" data-act="goto-control" data-mod="__global">기준 바꾸기</button></p>'+
   '<div class="aform">'+
    '<label class="field f-sub"><span>과목</span><select class="in" data-af="subject" aria-label="과목">'+subOpts+'</select></label>'+
    '<label class="field f-grade"><span>학년</span><select class="in" data-af="grade" aria-label="학년">'+gradeOpts+'</select></label>'+
@@ -1094,7 +1159,7 @@ function renderReports(){
 }
 
 /* ============ 렌더: 반 설정 · 명렬 · 이력 ============ */
-function renderSettings(){
+function renderOps(){
  var e=state.economy,ro=state.roster;
  var today=kstDateStr();
  var bonusUsed=e.treeBonusDate===today;
@@ -1128,7 +1193,7 @@ function renderSettings(){
   '<div class="setrow"><div><b>학기</b><small>'+esc(ro.semester)+' · 명렬·진도 보존, 학기 전환은 2단계 확인</small></div><div class="ctl"><button type="button" class="btn btn--sm" data-act="semester-open"'+(ui.semesterStep?' disabled':'')+'>학기 전환…</button></div></div>'+
   sem+
   qp+
-  qrPanelHTML()+
+  '<div class="formrow" style="margin:6px 0 2px"><button type="button" class="btn btn--sm btn--gold" data-act="qr-sheet">반 전체 QR 카드 · 인쇄 열기 ('+STUDENTS.length+'명)</button><span class="hint">카드를 누르면 QR을 크게 볼 수 있어요.</span></div>'+
   '<div class="tbl-wrap" style="margin-top:8px"><table class="rt-tbl" aria-label="명렬"><thead><tr><th style="width:40px">번호</th><th>이름</th><th>PIN</th><th>QR</th><th style="width:170px"></th></tr></thead><tbody>'+rosterRows+'</tbody></table></div>'+
  '</div></details>'+
  '<details class="sec" data-sec="audit"'+(ui.secOpen.audit?' open':'')+'><summary>변경 이력 · 되돌리기 (Audit Log) <span class="hint">최근 '+Math.min(20,state.audit.length)+'건</span></summary><div class="sec-body">'+
@@ -1141,7 +1206,10 @@ function qrBaseUrl(){
  return 'https://soulizer7876.github.io/ysystem-v6-preview/';
 }
 function studentLink(s){return qrBaseUrl()+'?pupil=1&student='+encodeURIComponent(s.id)}
-function arcadeLink(){return qrBaseUrl()+'games/?pupil=1'}
+function arcSubjCode(s){return {math:'math',english:'eng',science:'sci',social:'soc'}[s]||'math'}
+function arcadeQueryStr(){var g=ui.arcade.grade||String(state.controlTower.global.grade),s=ui.arcade.subject||'math';return 'pupil=1&grade='+encodeURIComponent(g)+'&subject='+arcSubjCode(s)}
+function arcadeContextLabel(){return (ui.arcade.grade||String(state.controlTower.global.grade))+'학년 · '+subjLabel(ui.arcade.subject||'math')+(ui.arcade.unit?' · '+ui.arcade.unit:'')}
+function arcadeLink(){return qrBaseUrl()+'games/?'+arcadeQueryStr()}
 function qrSvg(text,px,label){
  try{
   var qr=qrcode(0,'M');qr.addData(text,'Byte');qr.make();
@@ -1193,13 +1261,13 @@ var ARCADE_GAMES=[
   desc:'내 우리말 암호를 지켜라! 문제를 맞히면 보물상자가 열리고 친구의 암호를 해킹해요. 3분 실시간 순위 대결.',
   open:'games/crypto/',openLabel:'게임 열기 ↗',tags:['수학·과학·사회·영어','3~6학년'],state:'운영 중',ver:'V1.2'}
 ];
-function arcadeGameLink(g){return qrBaseUrl()+'games/'+g.id+'/?pupil=1'}
+function arcadeGameLink(g){return qrBaseUrl()+'games/'+g.id+'/?'+arcadeQueryStr()}
 function arcadeGameById(id){return ARCADE_GAMES.filter(function(g){return g.id===id})[0]||null}
 function arcadeQrTarget(id){
- if(!id||id==='arcade')return {link:arcadeLink(),title:'Y 아케이드 입장',hint:'칠판이나 전자칠판에 이 화면을 띄워 학생들이 찍게 해요. 허브에는 4개 게임이 모두 모여 있어요.'};
+ if(!id||id==='arcade')return {link:arcadeLink(),title:'Y 아케이드 입장',sub:arcadeContextLabel(),hint:'칠판이나 전자칠판에 이 화면을 띄워 학생들이 찍게 해요. 허브에는 4개 게임이 모두 모여 있어요.'};
  if(id.indexOf('arcade-')===0){
   var g=arcadeGameById(id.slice(7));
-  if(g)return {link:arcadeGameLink(g),title:g.name+' 입장',hint:'학생이 이 QR을 찍으면 '+g.name+'이 바로 열려요. (허브와 같은 학생 모드)'};
+  if(g)return {link:arcadeGameLink(g),title:g.name+' 입장',sub:arcadeContextLabel(),hint:'학생이 이 QR을 찍으면 '+g.name+'이 바로 열려요. 학년·과목이 함께 담겨요.'};
  }
  return null;
 }
@@ -1243,12 +1311,13 @@ function openQrBig(id){
  var tgt=arcadeQrTarget(id);
  var s=null;
  if(!tgt){s=STUDENTS.filter(function(x){return x.id===id})[0]||null;}
- var link,title,hint;
- if(tgt){link=tgt.link;title=tgt.title;hint=tgt.hint;}
+ var link,title,hint,sub='';
+ if(tgt){link=tgt.link;title=tgt.title;hint=tgt.hint;sub=tgt.sub||'';}
  else if(s){link=studentLink(s);title='학생 '+s.num+'번 · '+s.name;hint='학생이 이 QR을 찍으면 학생 모드로 열려요.';}
- else {link=arcadeLink();title='Y 아케이드 입장';hint='칠판이나 전자칠판에 이 화면을 띄워 학생들이 찍게 해요.';}
+ else {link=arcadeLink();title='Y 아케이드 입장';sub=arcadeContextLabel();hint='칠판이나 전자칠판에 이 화면을 띄워 학생들이 찍게 해요.';}
  el.innerHTML='<div class="qr-big-card" role="dialog" aria-modal="true" aria-label="'+esc(title)+' QR 크게 보기">'+
   '<div class="qr-big-top"><h2>'+esc(title)+'</h2><button type="button" class="btn btn--sm btn--ghost" data-act="qr-big-close">닫기 ✕</button></div>'+
+  (sub?'<p class="qr-big-sub">'+esc(sub)+'</p>':'')+
   '<div class="qr-big-box">'+qrSvg(link,420,title)+'</div>'+
   '<p class="qr-big-url">'+esc(link)+'</p>'+
   '<p class="hint">'+esc(hint)+'</p>'+
@@ -1583,7 +1652,7 @@ function ctBodyHTML(key){
 function ctCardHTML(key){
  var meta=CT_META[key],mode=ctMode(key),open=!!ui.ctOpen[key],en=ctEnabled(key);
  var badge=mode==='inherit'?'<span class="chip chip--ok ct-badge">일괄 따름</span>':'<span class="chip chip--gold ct-badge">개별 설정</span>';
- return '<article class="card ct-mod'+(open?' is-open':'')+'" data-mod="'+key+'" data-mode="'+mode+'" data-enabled="'+(en?'1':'0')+'">'+
+ return '<article class="card ct-mod'+(open?' is-open':'')+'" id="ctmod-'+key+'" data-mod="'+key+'" data-mode="'+mode+'" data-enabled="'+(en?'1':'0')+'">'+
   '<div class="ct-head">'+
    '<button type="button" class="ct-toggle" data-act="ct-toggle" data-mod="'+key+'" aria-expanded="'+(open?'true':'false')+'">'+
     '<span class="ct-chev" aria-hidden="true">▸</span>'+
@@ -1610,7 +1679,7 @@ function renderControl(){
  var inherits=CT_ORDER.filter(function(k){return ctMode(k)==='inherit'}).length,overrides=CT_ORDER.length-inherits;
  var cards=CT_ORDER.map(ctCardHTML).join('');
  return '<div class="ct-wrap">'+
-  '<div class="t-hello"><span class="d">콘텐츠 제어 · 10초 동선</span><span class="t">일괄 기준 한 번 → 콘텐츠별로 필요한 것만 개별 설정</span></div>'+
+  '<div class="t-hello"><span class="d">세부 범위 · 콘텐츠별 설정</span><span class="t">평소 기준을 한 번 정하고, 필요한 기능만 따로 바꿔요</span></div>'+
   '<section class="card ct-global" id="ctGlobalCard">'+
    '<h2>우리 반 일괄 기준 <span class="chip chip--gold" id="ctGlobalNow">'+esc(ctGlobalLabel(state.controlTower.global))+'</span></h2>'+
    '<p class="sub">학년·학기·과목별 진도 단원을 한 번에 정하면 <b>일괄 따름</b> 콘텐츠가 모두 이 기준을 따라요.</p>'+
@@ -1639,7 +1708,7 @@ function ctEconSummaryHTML(){
    '<span class="chip chip--dim">황금 나무 자동 적립 · '+(e.treeAuto!==false?'ON':'OFF')+(e.treePaused?' (오늘 일시정지)':'')+'</span>'+
    '<span class="chip chip--dim">방문 도장 · '+(e.stamps||[]).length+'개</span>'+
   '</div>'+
-  '<div class="setrow"><div><b>세부 조정은 콘텐츠 제어에서</b><small>반 계절·시간대·황금 나무·확장권 가격·도장은 콘텐츠 제어 › 우리 반 마을과 같은 저장 키를 써요</small></div><div class="ctl"><button type="button" class="btn btn--sm btn--gold" data-act="goto-control" data-mod="avatarOur">콘텐츠 제어 › 우리 반 마을</button></div></div>'+
+  '<div class="setrow"><div><b>세부 조정은 고급 설정의 콘텐츠 설정에서</b><small>반 계절·시간대·황금 나무·확장권 가격·도장은 ‘아바타 룸 · 우리 반 마을’과 같은 저장 키를 써요</small></div><div class="ctl"><button type="button" class="btn btn--sm btn--gold" data-act="goto-control" data-mod="avatarOur">아바타 룸 · 우리 반 마을 열기</button></div></div>'+
   '<div class="setrow"><div><b>보너스 1조각 (하루 1회)</b><small>오늘 칭찬할 일이 있을 때 딱 한 번만 더해요</small></div><div class="ctl"><button type="button" class="btn btn--sm'+(bonusUsed?'':' btn--gold')+'" data-act="tree-bonus"'+(bonusUsed?' disabled':'')+'>'+(bonusUsed?'오늘 사용함 ✓':'보너스 1조각 주기')+'</button></div></div>'+
   '<div class="setrow"><div><b>나눔 진열대 되돌리기</b><small>'+(e.stallRestoredAt?('마지막 되돌림 '+esc(fmtDateTime(e.stallRestoredAt))):'진열된 물건을 한 번에 주인에게 되돌려요')+'</small></div><div class="ctl"><button type="button" class="btn btn--sm" data-act="stall-restore">진열대 되돌리기</button></div></div>'+
   '<div class="setrow" style="flex-direction:column;align-items:stretch"><div><b>부적절 도장 삭제</b><small>최근 방문 도장에서 부적절한 한 줄을 지워요</small></div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'+(stamps||'<span class="hint">최근 도장이 없어요.</span>')+'</div></div>'+
@@ -1709,54 +1778,305 @@ function onCtAct(act,el,e){
   case 'ct-apply': {
    if(!ui.ctGlobal){toast('바꾼 일괄 기준이 없어요.');break}
    var dg=clone(ui.ctGlobal);
+   ui.homeEdit=null;
    applyChange('일괄 기준 적용',ctGlobalLabel(dg),function(){state.controlTower.global=dg;state.controlTower.updatedAt=nowIso();ui.ctGlobal=null;assignFromGlobal();});
    break;
   }
   case 'goto-control': {
-   if(key&&key!=='__global'&&CT_META[key])ui.ctOpen[key]=true;
-   switchTab('control');
+   if(key&&key!=='__global'&&key!=='__list'&&CT_META[key])ui.ctOpen[key]=true;
+   ui.secOpen.adv=true;
+   ui.scrollTarget=(key&&key!=='__global'&&key!=='__list'&&CT_META[key])?('ctmod-'+key):(key==='__list'?'ctList':'ctGlobalCard');
+   switchTab('settings');
    break;
   }
  }
 }
 /* ============ v1.1 · 콘텐츠 제어 끝 ============ */
 
-/* ============ 탭 · 렌더 ============ */
-var TAB_TITLE={today:'오늘',arcade:'Y 아케이드',control:'콘텐츠 제어',students:'학생 · 피드백',assign:'과제 출제',reports:'문제 신고함',settings:'반 설정 · 이력'};
+/* ============ 탭 · 렌더 (v2.0) ============ */
+var TAB_TITLE={settings:'우리 반 · 플랫폼 설정',classwork:'학생 · 과제',arcade:'아케이드',more:'더보기'};
+var TAB_ALIAS={settings:['settings',null],classwork:['classwork',null],arcade:['arcade',null],more:['more',null],
+ today:['classwork','today'],students:['classwork','students'],assign:['classwork','assign'],reports:['more',null],control:['settings',null]};
 function switchTab(tab,silent){
- if(!TAB_TITLE[tab])tab='today';
- ui.tab=tab;
- try{sessionStorage.setItem(TABKEY,tab)}catch(e){}
- try{history.replaceState(null,'','?tab='+tab)}catch(e){}
+ var al=TAB_ALIAS[tab];if(!al){tab='settings';al=TAB_ALIAS.settings}
+ if(al[1])ui.cwSeg=al[1];
+ if(tab==='control')ui.secOpen.adv=true;
+ if(tab==='reports')ui.scrollTarget='reportsTop';
+ ui.tab=al[0];
+ try{sessionStorage.setItem(TABKEY,ui.tab)}catch(e){}
+ try{history.replaceState(null,'','?tab='+ui.tab)}catch(e){}
+ var keepScroll=!!ui.scrollTarget;
  renderTab();
- if(silent!==true){try{window.scrollTo({top:0,behavior:'instant'})}catch(e){window.scrollTo(0,0)}}
+ if(silent!==true&&!keepScroll){try{window.scrollTo({top:0,behavior:'instant'})}catch(e){window.scrollTo(0,0)}}
 }
 function updateBadges(){
  var tri=triageList().length,pr=pendingReports().length;
- var b1=$('#bdgToday'),b2=$('#bdgReports');
- if(b1){b1.textContent=String(tri);b1.toggleAttribute('data-zero',tri===0)}
- if(b2){b2.textContent=String(pr);b2.toggleAttribute('data-zero',pr===0)}
+ var b1=$('#bdgToday');if(b1){b1.textContent=String(tri);b1.toggleAttribute('data-zero',tri===0)}
+ var b2=$('#bdgReports');if(b2){b2.textContent=String(pr);b2.toggleAttribute('data-zero',pr===0)}
+ var h1=$('#hTodoN');if(h1)h1.textContent=String(tri);
+ var h2=$('#hReportN');if(h2)h2.textContent=String(pr);
+ var ht=$('#hTodo');if(ht)ht.setAttribute('data-zero',tri===0?'1':'0');
+ var hr=$('#hReport');if(hr)hr.setAttribute('data-zero',pr===0?'1':'0');
+ var hm=$('#hMode');if(hm)hm.setAttribute('aria-pressed',String(state.modes.classMode==='focus'));
+ var cc=$('#tClassChip');if(cc)cc.textContent=(state.classInfo.school?String(state.classInfo.school).replace(/등학교$/,'')+' · ':'')+state.classInfo.name;
 }
 function updateTopRibbon(){var r=$('#tReviewRibbon');if(r)r.hidden=!state.teacher.reviewMode;var sw=$('#swReview');if(sw)sw.setAttribute('aria-checked',String(!!state.teacher.reviewMode));document.body.classList.toggle('is-review',!!state.teacher.reviewMode)}
 function renderTab(){
  var tab=ui.tab;
  $$('.t-tab').forEach(function(p){p.hidden=(p.id!=='tab-'+tab)});
  $$('.t-tabbtn').forEach(function(b){var on=b.getAttribute('data-tab')===tab;b.classList.toggle('is-on',on);b.setAttribute('aria-selected',on?'true':'false')});
- var h=$('#tTabTitle');if(h)h.textContent=TAB_TITLE[tab];
+ var h=$('#tTabTitle');if(h)h.textContent=TAB_TITLE[tab]||'';
  var pane=document.getElementById('tab-'+tab);
  if(pane){
-  if(tab==='today')pane.innerHTML=renderToday();
-  else if(tab==='arcade')pane.innerHTML=renderArcade();
-  else if(tab==='control')pane.innerHTML=renderControl();
-  else if(tab==='students')pane.innerHTML=renderStudents();
-  else if(tab==='assign')pane.innerHTML=renderAssign();
-  else if(tab==='reports')pane.innerHTML=renderReports();
-  else pane.innerHTML=renderSettings();
+  if(tab==='settings')pane.innerHTML=renderHome();
+  else if(tab==='classwork')pane.innerHTML=renderClasswork();
+  else if(tab==='arcade')pane.innerHTML=renderArcadeV2();
+  else pane.innerHTML=renderMore();
  }
  updateBadges();updateTopRibbon();
- if(tab==='students'&&ui.openStudent)restoreFocusAfterRender();
+ if(tab==='classwork'&&ui.openStudent)restoreFocusAfterRender();
+ if(ui.scrollTarget){var st=ui.scrollTarget;ui.scrollTarget=null;try{var el=document.getElementById(st);if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'})}catch(e){}}
 }
 function restoreFocusAfterRender(){try{var t=$('#fbText-'+ui.openStudent);if(t&&document.activeElement===document.body)return}catch(e){}}
+
+/* ============ v2.0 · 설정 첫 화면 (우리 반 · 플랫폼 설정) ============ */
+function angaeRangeText(adv){
+ if(adv.openMode==='manual')return '열린 성좌 · 제'+adv.openConstellations+'성좌까지 (테마 '+adv.openThemes+'개)';
+ if(adv.beforeStart)return '아직 시작 전 · '+adv.startDate+'부터';
+ return (CT_ANGAE_OPEN[adv.openMode]||'자동')+' · 지금 제'+adv.openConstellations+'성좌까지 (테마 '+adv.openThemes+'개)';
+}
+function homeInfoEditor(){
+ var g=ctDraft();
+ var gradeOpts=[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'"'+(+g.grade===n?' selected':'')+'>'+n+'학년</option>'}).join('');
+ var semOpts=[1,2].map(function(n){return '<option value="'+n+'"'+(+g.semester===n?' selected':'')+'>'+n+'학기</option>'}).join('');
+ var pols=[['current_to','현재 단원까지'],['only_current','이번 단원만'],['all','전 단원 자유']];
+ var polHtml='<div class="seg" role="group" aria-label="출제 범위 정책">'+pols.map(function(p){return '<button type="button" data-act="ct-policy" data-v="'+p[0]+'" aria-pressed="'+((g.scopePolicy||'current_to')===p[0])+'">'+esc(p[1])+'</button>'}).join('')+'</div>';
+ var subjRows=SUBJECTS.map(function(s){
+  var units=ctUnitList(s.id,g.grade),cur=(g.units||{})[s.id];if(units.indexOf(cur)<0)cur=units[0];
+  var pub=(g.publishers||{})[s.id]||PUBLISHERS[0];
+  return '<div class="h-edit-row"><span class="nm">'+esc(s.label)+'</span>'+
+   '<select class="in" id="hPub-'+s.id+'" data-ctg="pub:'+s.id+'" aria-label="'+esc(s.label)+' 출판사">'+ctSelOpts(PUBLISHERS,pub)+'</select>'+
+   '<select class="in" id="hUnit-'+s.id+'" data-ctg="unit:'+s.id+'" aria-label="'+esc(s.label)+' 현재 진도 단원">'+ctSelOpts(units,cur)+'</select></div>';
+ }).join('');
+ return '<div class="h-edit" id="hInfoEdit">'+
+  '<div class="h-edit-grid">'+
+   '<label class="field"><span>학년</span><select class="in" id="hGrade" data-ctg="grade" aria-label="학년">'+gradeOpts+'</select></label>'+
+   '<label class="field"><span>학기</span><select class="in" id="hSem" data-ctg="semester" aria-label="학기">'+semOpts+'</select></label>'+
+   '<div class="field h-edit-pol"><span>출제 범위</span>'+polHtml+'</div>'+
+  '</div>'+
+  '<div class="h-edit-subj">'+subjRows+'</div>'+
+  '<div class="formrow"><span class="hint">'+(ctDraftDirty()?'바뀐 값이 있어요. [저장]을 누르면 평소 기준으로 적용돼요.':'출판사·현재 진도 단원을 바꾸면 미리보기가 갱신돼요.')+'</span>'+
+   '<button type="button" class="btn btn--sm btn--ghost" data-act="home-cancel">닫기</button>'+
+   '<button type="button" class="btn btn--gold" data-act="ct-apply" id="hApply"'+(ctDraftDirty()?'':' disabled')+'>저장</button></div>'+
+ '</div>';
+}
+function homeRangeEditor(){
+ var adv=ctEffective('adventure'),e=state.economy,mode=ctMode('adventure');
+ var seg=function(f,opts,cur,label){return '<div class="seg" role="group" aria-label="'+esc(label)+'">'+opts.map(function(o){return '<button type="button" data-act="mr-seg" data-f="'+f+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+esc(o[1])+'</button>'}).join('')+'</div>'};
+ var caps=[1,2,3,4,5,6,7,8].map(function(n){return '<option value="'+n+'"'+(+adv.constellationMax===n?' selected':'')+'>제'+n+'성좌까지</option>'}).join('');
+ return '<div class="h-edit" id="hRangeEdit">'+
+  '<div class="h-edit-grid">'+
+   '<div class="field h-edit-pol"><span>안개바람 개방 방식</span>'+seg('openMode',[['manual','수동 지정'],['monthly_constellation','월 1성좌'],['weekly_theme','주 1테마']],adv.openMode,'안개바람 개방 방식')+'</div>'+
+   '<label class="field"><span>열린 성좌 '+(adv.openMode==='manual'?'(1~8)':'상한 (1~8)')+'</span><select class="in" data-mr="constellationMax" aria-label="열린 성좌">'+caps+'</select></label>'+
+   '<label class="field"><span>기준 시작일</span><input class="in" type="date" data-mr="startDate" value="'+esc(adv.startDate)+'" aria-label="기준 시작일"></label>'+
+   '<label class="field"><span>하루 관문 입장 상한 (1~10)</span><input class="in" type="number" min="1" max="10" data-mr="dailyEntries" value="'+esc(adv.dailyEntries)+'" aria-label="하루 관문 입장 상한"></label>'+
+   '<label class="field"><span>학년 밴드</span><select class="in" data-mr="gradeBand" aria-label="학년 밴드">'+ctSelOpts(['3-4','5-6'],adv.gradeBand,function(x){return x==='3-4'?'3~4학년':'5~6학년'})+'</select></label>'+
+   '<div class="field"><span>일일 별 상한</span><div class="seg" role="group" aria-label="일일 별 상한"><button type="button" data-act="ct-star" data-n="3" aria-pressed="'+(e.starCap!==4)+'">3별</button><button type="button" data-act="ct-star" data-n="4" aria-pressed="'+(e.starCap===4)+'">4별</button></div></div>'+
+  '</div>'+
+  '<div class="formrow"><span class="hint">'+(mode==='override'?'안개바람만 따로 설정돼 있어요.':'바꾸면 안개바람만 따로 설정으로 저장되고, 바로 되돌릴 수 있어요.')+'</span>'+
+   '<button type="button" class="btn btn--sm btn--ghost" data-act="home-cancel">닫기</button></div>'+
+ '</div>';
+}
+function mrSet(field,val){
+ var V={openMode:['manual','monthly_constellation','weekly_theme'],gradeBand:['3-4','5-6']};
+ var B={constellationMax:[1,8],dailyEntries:[1,10]},nv;
+ if(V[field]){if(V[field].indexOf(val)<0)return;nv=val}
+ else if(B[field]){var n=parseInt(val,10),b=B[field];if(isNaN(n))return;nv=Math.max(b[0],Math.min(b[1],n))}
+ else if(field==='startDate'){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(val||'')))return;nv=String(val)}
+ else return;
+ var lbl=CT_FIELD_LABEL[field]||field,eff=ctEffective('adventure');
+ applyChange('이번 달 범위 · '+lbl,CT_META.adventure.name+' · '+nv,function(){
+  var m=state.controlTower.modules.adventure;
+  if(m.mode!=='override'){m.cfg.gradeBand=eff.gradeBand;m.cfg.openMode=eff.openMode;m.cfg.constellationMax=eff.constellationMax;m.cfg.startDate=eff.startDate;m.cfg.dailyEntries=eff.dailyEntries;m.mode='override'}
+  m.cfg[field]=nv;m.customized=true;
+ });
+}
+function renderHome(){
+ var g=state.controlTower.global,e=state.economy,ro=state.roster,ci=state.classInfo;
+ var tri=triageList().length,as=assignmentStats(),miss=as.latest?as.pending:0,pr=pendingReports().length;
+ var editingInfo=ui.homeEdit==='info',editingRange=ui.homeEdit==='range';
+ var sc=ctGlobalScope(g,'math'),adv=ctEffective('adventure');
+ var scopeTxt=sc.policy==='all'?'전 단원':(ctRangeText(sc.from,sc.to,sc.list.length)+(sc.policy==='current_to'&&sc.from!==sc.to?'까지':''));
+ var pubs=SUBJECTS.map(function(s){return '<span><small>'+esc(s.label)+'</small> <b>'+esc((g.publishers||{})[s.id]||'')+'</b></span>'}).join('<span class="hc-sub">·</span>');
+ var swRows=CT_ORDER.map(function(k){var meta=CT_META[k],on=ctEnabled(k);
+  return '<div class="hc-swrow" data-feat="'+meta.ck+'"><div><b>'+esc(meta.name)+'</b><small>'+esc(meta.desc)+'</small></div><button type="button" class="sw" role="switch" aria-checked="'+(on?'true':'false')+'" data-act="content" data-key="'+meta.ck+'" aria-label="'+esc(meta.name)+' 켬/끔"></button></div>';
+ }).join('');
+ return ''+
+ '<div class="t-strip" id="tTodoStrip"><span>오늘 챙길 것 · <b>미완료 '+tri+'</b> · <b>미제출 '+miss+'</b> · <b>신고 '+pr+'</b></span><button type="button" class="btn btn--sm" data-act="goto-todo">학생 · 과제 열기 →</button></div>'+
+ '<div class="home-grid">'+
+  '<section class="home-card" id="hcInfo" data-home-card="info">'+
+   '<div class="hc-head"><span class="hc-no" aria-hidden="true">1</span><h2>우리 반</h2>'+(!editingInfo?'<button type="button" class="btn btn--sm hc-act" data-act="home-edit" data-card="info">바꾸기</button>':'')+'</div>'+
+   '<div class="hc-lines">'+
+    '<div class="hc-line"><b>'+esc(ci.name)+'</b><span class="hc-sub">· '+esc(ro.semester)+'</span></div>'+
+    '<div class="hc-line"><small>학년·학기</small><b>'+g.grade+'학년 '+g.semester+'학기</b></div>'+
+    '<div class="hc-line"><small>출판사</small>'+pubs+'</div>'+
+    '<div class="hc-line"><small>출제 범위</small><b>'+esc({current_to:'현재 단원까지',only_current:'이번 단원만',all:'전 단원 자유'}[g.scopePolicy||'current_to'])+'</b></div>'+
+    '<div class="hc-line"><small>학생</small><b>'+STUDENTS.length+'명</b><span class="hc-sub">번호순 · 서열 표시 없음</span></div>'+
+   '</div>'+
+   (editingInfo?homeInfoEditor():'')+
+  '</section>'+
+  '<section class="home-card" id="hcFeat" data-home-card="features">'+
+   '<div class="hc-head"><span class="hc-no" aria-hidden="true">2</span><h2>지금 열려 있는 기능</h2><button type="button" class="btn btn--sm btn--ghost hc-act" data-act="goto-control" data-mod="__list">자세히 ▾</button></div>'+
+   '<div class="hc-swlist" id="hcSwList">'+swRows+'</div>'+
+  '</section>'+
+  '<section class="home-card" id="hcRange" data-home-card="range">'+
+   '<div class="hc-head"><span class="hc-no" aria-hidden="true">3</span><h2>이번 달 진행 범위</h2>'+(!editingRange?'<button type="button" class="btn btn--sm hc-act" data-act="home-edit" data-card="range">바꾸기</button>':'')+'</div>'+
+   '<div class="hc-lines">'+
+    '<div class="hc-line"><small>수업 범위</small><b>'+g.grade+'학년 · '+esc(subjLabel('math'))+' '+esc(scopeTxt)+'</b></div>'+
+    '<div class="hc-line"><small>안개바람</small><b>'+esc(angaeRangeText(adv))+'</b></div>'+
+    '<div class="hc-line"><small>별·계절</small><b>별 하루 '+(e.starCap===4?4:3)+'개</b><span class="hc-sub">· 계절 '+esc(ctSeasonLabel(e.season))+' · 시간대 '+esc(ctTimeLabel(e.timeOfDay||'auto'))+'</span></div>'+
+   '</div>'+
+   (editingRange?homeRangeEditor():'')+
+  '</section>'+
+  '<section class="home-card" id="hcStudent" data-home-card="student">'+
+   '<div class="hc-head"><span class="hc-no" aria-hidden="true">4</span><h2>학생 화면 바로 보기</h2></div>'+
+   '<div class="hc-foot">'+
+    '<button type="button" class="btn btn--gold" data-act="qr-sheet">반 전체 QR 인쇄 ('+STUDENTS.length+'명)</button>'+
+    '<button type="button" class="btn" data-act="qr-big" data-id="arcade">아케이드 QR 크게</button>'+
+    '<a class="btn" id="tGoStudent" href="index.html?as_teacher=1" target="_blank" rel="noopener" title="교사 미리보기로 학생 화면 열기">학생 화면 보기 ↗</a>'+
+   '</div>'+
+   '<div class="hc-links"><a id="tGoRoom" href="index.html?as_teacher=1&amp;route=avatar" target="_blank" rel="noopener">우리 반 룸 보기</a><span>·</span><a href="index.html?as_teacher=1&amp;route=adventure" target="_blank" rel="noopener" data-angae-review="1">안개바람 검수 링크</a><span>·</span><span>검수 모드 스위치는 [더보기 → 테스트·미리보기 도구]</span></div>'+
+  '</section>'+
+ '</div>'+
+ '<details class="sec t-adv" id="advSettings" data-sec="adv"'+(ui.secOpen.adv?' open':'')+'><summary>고급 설정 <span class="hint">세부 범위 · 콘텐츠별 설정 · 명렬·QR · 재화 · 변경 이력</span></summary><div class="sec-body t-adv-body">'+
+  '<h3 class="t-adv-h">세부 범위 · 콘텐츠별 설정</h3>'+renderControl()+
+  '<h3 class="t-adv-h">반 운영</h3>'+renderOps()+
+ '</div></details>';
+}
+
+/* ============ v2.0 · 학생 · 과제 (세그먼트 3개) ============ */
+function renderClasswork(){
+ var seg=ui.cwSeg||'today';
+ var segbar='<div class="cw-segbar"><div class="seg" role="group" aria-label="학생·과제 구분">'+
+  [['today','오늘'],['students','학생'],['assign','과제']].map(function(x){return '<button type="button" data-act="cw-seg" data-seg="'+x[0]+'" aria-pressed="'+(seg===x[0])+'">'+x[1]+'</button>'}).join('')+
+ '</div></div>';
+ var body=seg==='students'?renderStudents():seg==='assign'?renderAssign():renderToday();
+ return segbar+body;
+}
+
+/* ============ v2.0 · 아케이드 10초 동선 ============ */
+function renderArcadeV2(){
+ var cur=ui.arcade.game||'hub';
+ var g=ARCADE_GAMES.filter(function(x){return x.id===cur})[0]||null;
+ var targetId=g?('arcade-'+g.id):'arcade';
+ var tgt=arcadeQrTarget(targetId)||{link:arcadeLink(),title:'Y 아케이드 입장',sub:arcadeContextLabel(),hint:''};
+ var ctx=arcadeContextLabel();
+ var emo={hub:'🎮',survivor:'🌟',slime:'🟢',fishing:'🎣',crypto:'🔐'};
+ var picks=[{id:'hub',name:'전체 허브',sub:'4개 게임 한 번에'}].concat(ARCADE_GAMES.map(function(x){return {id:x.id,name:x.name,sub:x.sub}}));
+ var pickHtml=picks.map(function(p){return '<button type="button" class="aq-pick" data-act="arc-pick" data-game="'+p.id+'" aria-pressed="'+(cur===p.id)+'"><span class="emo" aria-hidden="true">'+(emo[p.id]||'🎮')+'</span><b>'+esc(p.name)+'</b><small>'+esc(p.sub)+'</small></button>'}).join('');
+ var gradeOpts=GRADES.map(function(x){return '<option value="'+x+'"'+(String(ui.arcade.grade)===x?' selected':'')+'>'+x+'학년</option>'}).join('');
+ var subjOpts=SUBJECTS.map(function(x){return '<option value="'+x.id+'"'+(ui.arcade.subject===x.id?' selected':'')+'>'+esc(x.label)+'</option>'}).join('');
+ var units=unitOptions(ui.arcade.subject,ui.arcade.grade);if(units.indexOf(ui.arcade.unit)<0)ui.arcade.unit=units[0];
+ var unitOpts=units.map(function(x){return '<option value="'+esc(x)+'"'+(ui.arcade.unit===x?' selected':'')+'>'+esc(x)+'</option>'}).join('');
+ var title=g?(g.name+' 입장'):'Y 아케이드 입장';
+ var desc=g?g.desc:'4개 게임이 한곳에 모여 있어요. 허브 QR 하나로 학생 모두가 한 번에 입장해요.';
+ var openHref=g?g.open:'games/';var openLbl=g?g.openLabel:'허브 바로 열기 ↗';
+ return '<div class="arc-quick">'+
+  '<section class="aq-card" id="aqStep1">'+
+   '<div class="aq-head"><span class="aq-n" aria-hidden="true">1</span><h2>게임 선택</h2><span class="hint">한 번 누르면 아래 QR이 바로 바뀌어요</span></div>'+
+   '<div class="aq-picks" role="group" aria-label="게임 선택">'+pickHtml+'</div>'+
+  '</section>'+
+  '<section class="aq-card" id="aqStep2">'+
+   '<div class="aq-head"><span class="aq-n" aria-hidden="true">2</span><h2>학년 · 단원</h2><span class="hint">QR에 학년·과목이 함께 담겨요</span></div>'+
+   '<div class="aq-line">'+
+    '<label class="field"><span>학년</span><select class="in" id="arcGrade" data-arc="grade" aria-label="아케이드 학년">'+gradeOpts+'</select></label>'+
+    '<label class="field"><span>과목</span><select class="in" id="arcSubject" data-arc="subject" aria-label="아케이드 과목">'+subjOpts+'</select></label>'+
+    '<label class="field"><span>단원</span><select class="in" id="arcUnit" data-arc="unit" aria-label="아케이드 단원">'+unitOpts+'</select></label>'+
+   '</div>'+
+  '</section>'+
+  '<section class="aq-card" id="aqStep3">'+
+   '<div class="aq-head"><span class="aq-n" aria-hidden="true">3</span><h2>QR 띄우기</h2><span class="hint">칠판·전자칠판에 크게</span></div>'+
+   '<div class="aq-now">'+
+    '<div class="aq-now-info"><b id="arcNowTitle">'+esc(title)+'</b><p>'+esc(desc)+'</p>'+
+     '<div class="aq-now-acts">'+
+      '<button type="button" class="btn btn--gold" data-act="qr-big" data-id="'+targetId+'">QR 크게 띄우기</button>'+
+      '<button type="button" class="btn" data-act="qr-copy" data-link="'+esc(tgt.link)+'" data-id="'+targetId+'">주소 복사</button>'+
+      '<a class="btn btn--ghost" href="'+esc(openHref)+'" target="_blank" rel="noopener" data-arcade-open="'+esc(g?g.id:'hub')+'">'+esc(openLbl)+'</a>'+
+     '</div>'+
+     '<p class="hint" style="margin-top:8px">'+esc(ctx)+' · '+esc(tgt.link.replace(/^https?:\/\//,''))+'</p>'+
+    '</div>'+
+    '<button type="button" class="aq-qr" data-act="qr-big" data-id="'+targetId+'" aria-label="'+esc(title)+' QR 크게 보기">'+qrSvg(tgt.link,168,'아케이드 '+title)+'<span>눌러서 크게 보기</span></button>'+
+   '</div>'+
+  '</section>'+
+  '<details class="sec arc-more" data-sec="arcmore"'+(ui.secOpen.arcmore?' open':'')+'><summary>세부 설정 · 게임 소개 <span class="hint">설명 · 전광판 · 게임별 QR</span></summary><div class="sec-body">'+renderArcade()+'</div></details>'+
+ '</div>';
+}
+function openQrSheet(){var s=$('#qrSheet'),b=$('#qrSheetBody');if(!s||!b)return;b.innerHTML=qrPanelHTML();s.hidden=false}
+function closeQrSheet(){var s=$('#qrSheet');if(s)s.hidden=true}
+function syncArcadeFromGlobal(){
+ var g=state.controlTower.global;
+ ui.arcade.grade=String(Math.max(1,Math.min(6,+g.grade||5)));
+ ui.arcade.subject='math';
+ var list=unitOptions('math',ui.arcade.grade),u=(g.units||{}).math;if(!u||list.indexOf(u)<0)u=list[0];
+ ui.arcade.unit=u;
+}
+
+/* ============ v2.0 · 더보기 (신고함 · 자료 관리 · 도움말) ============ */
+function backupJSON(){
+ var data=JSON.stringify(state,null,1);
+ try{window.__lastBackup=data}catch(e){}
+ try{
+  var blob=new Blob([data],{type:'application/json;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='교사실_자료백업_'+kstDateStr()+'.json';
+  document.body.appendChild(a);a.click();setTimeout(function(){try{URL.revokeObjectURL(a.href)}catch(e){}a.remove()},500);
+ }catch(e){}
+ toast('자료를 JSON으로 내려받았어요');
+}
+function restoreJSONFile(file){
+ try{
+  var fr=new FileReader();
+  fr.onload=function(){try{var raw=JSON.parse(String(fr.result||''));if(!raw||typeof raw!=='object'||(!raw.classInfo&&!raw.modes&&!raw.controlTower)){toast('교사실 백업 파일이 아니에요.');return}ui.restorePending=raw;renderTab()}catch(e){toast('백업 파일을 읽지 못했어요.')}};
+  fr.readAsText(file);
+ }catch(e){toast('파일을 읽지 못했어요.')}
+}
+function applyRestore(){
+ if(!ui.restorePending)return;
+ var raw=clone(ui.restorePending);
+ applyChange('자료 백업 복원','JSON 백업',function(){
+  raw.audit=state.audit;raw.v=1;raw.updatedAt=nowIso();
+  try{localStorage.setItem(KEY,JSON.stringify(raw))}catch(e){}
+  state=loadShared();
+ });
+ ui.restorePending=null;ui.ctGlobal=null;ui.homeEdit=null;ui.openStudent=null;ui.selected={};
+ renderTab();
+ toast('백업 자료로 되돌렸어요');
+}
+function renderMore(){
+ var rp='';
+ if(ui.restorePending){
+  var r=ui.restorePending;
+  rp='<div class="batchbar" id="restorePanel"><b>백업 파일을 불러왔어요</b><p class="hint" style="margin:4px 0 0">'+esc((r.classInfo&&r.classInfo.name)||'교사실 자료')+' · 수정 '+(r.updatedAt?esc(fmtDateTime(r.updatedAt)):'알 수 없음')+' · 공지 '+((r.notices&&r.notices.length)||0)+'건 · 과제 '+((r.assignments&&r.assignments.length)||0)+'건 · 피드백 '+((r.feedback&&r.feedback.length)||0)+'건</p><div class="formrow"><span class="hint">지금 자료를 이 백업으로 바꿔요. 되돌리기 가능해요.</span><button type="button" class="btn btn--sm btn--gold" data-act="restore-apply">복원 적용</button><button type="button" class="btn btn--sm btn--ghost" data-act="restore-cancel">취소</button></div></div>';
+ }
+ return ''+
+ '<div id="reportsTop">'+renderReports()+'</div>'+
+ '<div class="grid-2u" style="margin-top:14px">'+
+  '<section class="card" id="mgrCard"><h2>자료 관리</h2><p class="sub">이 브라우저에 저장된 교사실 자료를 백업하거나 초기화해요.</p>'+
+   rp+
+   '<div class="formrow" style="margin-top:0"><button type="button" class="btn" data-act="backup-json">자료 백업 (JSON)</button><button type="button" class="btn" data-act="restore-pick">백업 불러오기</button><input type="file" id="restoreFile" accept=".json,application/json" hidden aria-label="백업 파일 선택"></div>'+
+   '<div class="formrow"><button type="button" class="btn" data-act="export-csv">관찰 메모 · CSV 내보내기</button><button type="button" class="btn" data-act="open-tools">테스트 · 미리보기 도구</button></div>'+
+   '<p class="hint" style="margin-top:6px">초기화는 [테스트 · 미리보기 도구] 안의 ‘예시 데이터 초기화’에서 해요.</p>'+
+  '</section>'+
+  '<section class="card" id="helpCard"><h2>도움말</h2><p class="sub">교사실 v2.0 · 4탭 어디서 무엇을 하나</p>'+
+   '<ul class="mhelp">'+
+    '<li><b>설정</b> — 우리 반(학년·학기·출판사), 기능 켜기/끄기, 이번 달 범위, 학생 화면 QR. 세부 값은 맨 아래 <b>고급 설정</b>에 있어요.</li>'+
+    '<li><b>학생 · 과제</b> — 오늘 챙길 것과 10초 공지, 학생 표·피드백, 과제 출제.</li>'+
+    '<li><b>아케이드</b> — 게임을 고르고 QR을 크게 띄워요. 게임 소개·전광판은 <b>세부 설정</b>에 있어요.</li>'+
+    '<li><b>더보기</b> — 문제 신고함, 자료 백업·복원, 테스트 도구.</li>'+
+   '</ul>'+
+   '<p class="hint" style="margin-top:8px">저장 위치: 이 브라우저의 <code>ysys_shared_v1</code> · 버전 교사실 v2.0 (Y-SYSTEM)</p>'+
+  '</section>'+
+ '</div>';
+}
 
 /* ============ 동작 ============ */
 function publishNotice(){
@@ -1833,6 +2153,24 @@ function reopenReport(id){
 function onAct(act,el,e){
  var id=el.getAttribute('data-id');
  switch(act){
+  case 'mode-toggle': {
+   var focusNow=state.modes.classMode==='focus';
+   applyChange('수업 모드',focusNow?'일반':'집중 수업',function(){state.modes.classMode=focusNow?'normal':'focus'});
+   break;
+  }
+  case 'home-edit': {var hc=el.getAttribute('data-card');ui.ctGlobal=null;ui.homeEdit=(ui.homeEdit===hc)?null:hc;renderTab();break}
+  case 'home-cancel': {ui.ctGlobal=null;ui.homeEdit=null;renderTab();break}
+  case 'cw-seg': {var sg=el.getAttribute('data-seg');if(sg==='today'||sg==='students'||sg==='assign'){ui.cwSeg=sg;renderTab()}break}
+  case 'goto-todo': {ui.cwSeg='today';switchTab('classwork');break}
+  case 'goto-reports': {ui.scrollTarget='reportsTop';switchTab('more');break}
+  case 'qr-sheet': {openQrSheet();break}
+  case 'qr-sheet-close': {closeQrSheet();break}
+  case 'arc-pick': {var ag=el.getAttribute('data-game');if(ag==='hub'||arcadeGameById(ag)){ui.arcade.game=ag;renderTab()}break}
+  case 'mr-seg': {mrSet(el.getAttribute('data-f'),el.getAttribute('data-v'));break}
+  case 'backup-json': {backupJSON();break}
+  case 'restore-pick': {var rf=$('#restoreFile');if(rf)rf.click();break}
+  case 'restore-apply': {applyRestore();break}
+  case 'restore-cancel': {ui.restorePending=null;renderTab();break}
   case 'publish-notice': publishNotice(); break;
   case 'del-notice': {
    var n=state.notices.filter(function(x){return x.id===id})[0];if(!n)break;
@@ -1850,7 +2188,7 @@ function onAct(act,el,e){
    break;
   }
   case 'content': {
-   var k=el.getAttribute('data-key');var cur=state.modes.content[k]!==false;var nm={our:'우리 반 마을',tower:'무한의 탑',lt:'꼬마 선생님'}[k];
+   var k=el.getAttribute('data-key');var cur=state.modes.content[k]!==false;var nm={our:'우리 반 마을',tower:'무한의 탑',lt:'꼬마 선생님',map:'배움 지도',adventure:'안개바람'}[k]||k;
    applyChange('콘텐츠 '+(cur?'OFF':'ON'),nm,function(){state.modes.content[k]=!cur});
    break;
   }
@@ -1955,6 +2293,7 @@ document.addEventListener('click',function(e){
  var t=e.target;
  if(!t||!t.closest)return;
  if(t.id==='tDrawer'){t.hidden=true;return}
+ if(t.id==='qrSheet'){closeQrSheet();return}
  var tabEl=t.closest('[data-tab]');
  if(tabEl&&!tabEl.hasAttribute('data-act')){e.preventDefault();switchTab(tabEl.getAttribute('data-tab'));return}
  var el=t.closest('[data-act]');
@@ -1985,6 +2324,13 @@ document.addEventListener('change',function(e){
   renderTab();return}
  if(t.matches('[data-ctf]')){var qf=t.getAttribute('data-ctf').split(':');ctSetField(qf[0],qf[1],t.value);return}
  if(t.matches('[data-cte]')){var efield=t.getAttribute('data-cte'),ev2=t.value;applyChange(efield==='season'?'반 계절':'반 시간대',efield==='season'?ctSeasonLabel(ev2):ctTimeLabel(ev2),function(){state.economy[efield]=ev2});return}
+ if(t.matches('[data-mr]')){mrSet(t.getAttribute('data-mr'),t.value);return}
+ if(t.matches('[data-arc]')){var af2=t.getAttribute('data-arc');
+  if(af2==='subject'){ui.arcade.subject=t.value;var lo=unitOptions(ui.arcade.subject,ui.arcade.grade);if(lo.indexOf(ui.arcade.unit)<0)ui.arcade.unit=lo[0]}
+  else if(af2==='grade'){ui.arcade.grade=t.value;var lo2=unitOptions(ui.arcade.subject,ui.arcade.grade);if(lo2.indexOf(ui.arcade.unit)<0)ui.arcade.unit=lo2[0]}
+  else if(af2==='unit'){ui.arcade.unit=t.value}
+  renderTab();return}
+ if(t.id==='restoreFile'){if(t.files&&t.files[0])restoreJSONFile(t.files[0]);t.value='';return}
  if(t.matches('[data-set="season"]')){var sv=t.value;applyChange('반 계절',sv==='auto'?'자동':sv,function(){state.economy.season=sv});return}
  if(t.id==='semCheck'){ui.semesterChecked=t.checked;renderTab();return}
  if(t.matches('[data-parent]')){ui.fbParent[t.getAttribute('data-parent')]=t.checked;return}
@@ -2012,18 +2358,24 @@ document.addEventListener('keydown',function(e){
 /* ============ 부팅 ============ */
 function init(){
  var q=null;try{q=new URLSearchParams(location.search)}catch(e){}
- var t=q&&q.get('tab');
- if(!t||!TAB_TITLE[t]){try{t=sessionStorage.getItem(TABKEY)}catch(e){}}
- if(!t||!TAB_TITLE[t])t='today';
+ var t=q&&q.get('tab'),seg=q&&q.get('seg');
+ if(!t||!TAB_ALIAS[t]){try{t=sessionStorage.getItem(TABKEY)}catch(e){}}
+ if(!t||!TAB_ALIAS[t])t='settings';
+ var al=TAB_ALIAS[t];
+ ui.tab=al[0];
+ if(al[1])ui.cwSeg=al[1];
+ if(seg&&/^(today|students|assign)$/.test(seg))ui.cwSeg=seg;
+ if(t==='control')ui.secOpen.adv=true;
+ if(t==='reports')ui.scrollTarget='reportsTop';
  assignFromGlobal();
- ui.tab=t;
+ syncArcadeFromGlobal();
  renderTab();
- try{history.replaceState(null,'','?tab='+t)}catch(e){}
+ try{history.replaceState(null,'','?tab='+ui.tab)}catch(e){}
  window.addEventListener('storage',function(e){if(e.key===KEY){state=loadShared();renderTab()}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
-window.YSYS_TEACHER={version:'1.3.1-angae',angaeOpen:ctAngaeOpen,angaeOpenModes:CT_ANGAE_OPEN,angaeStartDefault:CT_ANGAE_START_DEFAULT,ctAngaeParse:ctAngaeParse,qrLinks:{student:studentLink,arcade:arcadeLink,arcadeGame:function(id){var g=arcadeGameById(id);return g?arcadeGameLink(g):null}},arcadeGames:ARCADE_GAMES,openQrBig:openQrBig,qrSvg:qrSvg,getState:function(){return clone(state)},getUI:function(){return ui},switchTab:switchTab,render:renderTab,publishNotice:publishNotice,publishAssignment:publishAssignment,sendFeedback:sendFeedback,resolveReport:resolveReport,undoAudit:undoAudit,exportCSV:exportCSV,reportScore:reportScore,students:STUDENTS,reports:REPORTS,controlTower:function(){return clone(state.controlTower)},effectiveConfig:ctEffective,effectiveAll:ctEffectiveAll,setOpen:function(k,v){ui.ctOpen[k]=!!v}};
+window.YSYS_TEACHER={version:'2.0.0',angaeOpen:ctAngaeOpen,angaeOpenModes:CT_ANGAE_OPEN,angaeStartDefault:CT_ANGAE_START_DEFAULT,ctAngaeParse:ctAngaeParse,qrLinks:{student:studentLink,arcade:arcadeLink,arcadeGame:function(id){var g=arcadeGameById(id);return g?arcadeGameLink(g):null}},arcadeGames:ARCADE_GAMES,openQrBig:openQrBig,qrSvg:qrSvg,getState:function(){return clone(state)},getUI:function(){return ui},switchTab:switchTab,render:renderTab,publishNotice:publishNotice,publishAssignment:publishAssignment,sendFeedback:sendFeedback,resolveReport:resolveReport,undoAudit:undoAudit,exportCSV:exportCSV,reportScore:reportScore,students:STUDENTS,reports:REPORTS,controlTower:function(){return clone(state.controlTower)},effectiveConfig:ctEffective,effectiveAll:ctEffectiveAll,setOpen:function(k,v){ui.ctOpen[k]=!!v},tabs:Object.keys(TAB_TITLE),arcadeContext:function(){return clone(ui.arcade)},openQrSheet:openQrSheet,closeQrSheet:closeQrSheet,backupJSON:backupJSON,angaeRangeText:function(){return angaeRangeText(ctEffective('adventure'))}};
 })();
 </script>
 </body>
