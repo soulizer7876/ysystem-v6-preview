@@ -1,0 +1,69 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   안개바람 ↔ Y 시스템 브리지 스타일 (Phase 2 · ANGAE_PORTING_SPEC_V1 v1.1 §2.5 · §5.1)
+   · shell.css · stage.css · renewal.css 뒤에 로드한다. 원문 CSS는 수정하지 않는다.
+   · Pretendard 단일 폰트(로컬 fonts/PretendardVariable.woff2) · 본체 토큰
+     #152430(배경) / #1d2f3e(표면) / #e0a845(강조) / #f4efe4(잉크)
+   · html.is-embed: 호스트 iframe 안에서 자체 상단바·4탭을 숨기고 전체 화면으로
+   · html.is-embed.is-preview: 검수 모드 배지(기록·별 저장 안 됨)
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* 본체와 같은 폰트 패밀리명(Pretendard)으로 통일 — SUITE 제거 */
+@font-face{font-family:'Pretendard';src:url('../fonts/PretendardVariable.woff2') format('woff2');font-weight:45 920;font-display:swap;}
+
+:root{
+  --font-sans:'Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+  --font-display:'Pretendard','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+  --shell-bg:#152430;
+  --shell-bg-2:#1d2f3e;
+  --shell-surface:#1d2f3e;
+  --shell-surface-2:#24394b;
+  --shell-line:rgba(224,168,69,.16);
+  --shell-line-strong:rgba(224,168,69,.34);
+  --shell-ink:#f4efe4;
+  --shell-ink-2:#d9d2c2;
+  --shell-muted:#9fb1ba;
+  --shell-gold:#e0a845;
+  --shell-gold-deep:#c98f33;
+  --shell-teal:#6fb7a4;
+  --stage-bg:#0f1c26;
+  --stage-panel:#182a38;
+  --stage-panel-2:#1d2f3e;
+  --stage-cream:#f4efe4;
+  --stage-gold:#e0a845;
+}
+body{
+  background:radial-gradient(1200px 800px at 80% -10%, #24394b 0%, #152430 46%, #0f1c26 100%) !important;
+  color:var(--shell-ink);
+}
+h1,h2,h3,h4{font-family:var(--font-display);letter-spacing:-.01em;}
+
+/* ── 세로 분수 렌더러(fmtMathHtml) — 아케이드 .ys-frac와 같은 2px 실선·세로 정렬 ── */
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .18em;font-weight:700}
+.frac>.num{border-bottom:2px solid currentColor;padding:0 .22em}
+.frac>.den{padding:0 .22em}
+.mix{display:inline-flex;align-items:center;gap:.12em}
+.mix>.frac{margin-left:.1em}
+
+/* ── 호스트 iframe 임베드 — 자체 상단바/4탭 숨김 ── */
+html.is-embed .topbar, html.is-embed .tabbar{display:none !important}
+html.is-embed .app{padding-left:0 !important;min-height:100dvh}
+html.is-embed main.view{max-width:none;padding:8px 10px calc(12px + env(safe-area-inset-bottom, 0px))}
+html.is-embed body[data-screen="story"] main.view{padding:8px 8px calc(12px + env(safe-area-inset-bottom, 0px))}
+html.is-embed main.view > .screen{min-height:100%}
+@media(min-width:960px){
+  html.is-embed main.view{padding:14px 20px 22px}
+}
+@media(max-width:959px){
+  /* 자체 상단바·하단탭이 없으니 표지가 iframe 화면 전체를 쓴다 */
+  html.is-embed .cover{min-height:calc(100dvh - 18px)}
+}
+
+/* ── 검수 모드 배지 (?as_teacher=1 · preview=1) ── */
+html.is-embed.is-preview body::before{content:'검수 모드 · 기록과 별이 저장되지 않아요';position:fixed;top:0;left:0;right:0;z-index:9999;text-align:center;font:600 12px/26px Pretendard,sans-serif;background:#e0a845;color:#152430}
+html.is-embed.is-preview .app{padding-top:26px}
+html.is-embed.is-preview main.view{padding-top:34px}
+
+/* ── 호스트 개방/잠금 안내(로비) ── */
+.host-banner{border-color:rgba(224,168,69,.34) !important}
+.theme-card.locked{cursor:not-allowed;filter:saturate(.55) brightness(.86)}
+.theme-card.locked .tc-state{color:#d9b877}

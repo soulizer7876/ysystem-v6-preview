@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#152430">
+<title>안개바람 — 성좌의 항로</title>
+<link rel="stylesheet" href="css/shell.css?v=20261231.1">
+<link rel="stylesheet" href="css/stage.css?v=20261231.1">
+<link rel="stylesheet" href="css/renewal.css?v=20261231.1">
+<link rel="stylesheet" href="css/bridge-ysys.css?v=20261231.1">
+<script>/* Y 시스템 iframe 임베드 — 첫 페인트 전에 is-embed/is-preview 클래스 부착(상단바 깜빡임 방지) */try{if(window.parent!==window&&window.parent.YSYS_ANGAE_HOST){document.documentElement.classList.add("is-embed");if(window.parent.YSYS_ANGAE_HOST.preview||window.parent.YSYS_ANGAE_HOST.teacherPreview)document.documentElement.classList.add("is-preview");}}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <button class="brand-mark" id="brand-home" type="button" role="button" aria-label="성좌 홈으로 돌아가기" title="성좌 홈으로 돌아가기">
+        <!-- 별빛 나침반 엠블럼 — 성좌 중립 브랜드 마크 (별 하나 = 북극성 · 바늘 = 나침반 · 네 모서리 = 작은 별빛) · 누르면 성좌 홈(테마 목록)으로 -->
+        <svg class="brand-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9.6" stroke="currentColor" stroke-opacity=".42" stroke-width="1.1"/>
+          <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-opacity=".2" stroke-width=".8" stroke-dasharray="1.4 2.2"/>
+          <path fill-rule="evenodd" d="M12 2.2 13.15 10.6 19.8 12 13.15 13.4 12 21.8 10.85 13.4 4.2 12 10.85 10.6Z M12 6.2 12.6 11.4 17.8 12 12.6 12.6 12 17.8 11.4 12.6 6.2 12 11.4 11.4Z" fill="currentColor"/>
+          <circle cx="12" cy="12" r="1.55" fill="currentColor"/>
+          <circle cx="18.9" cy="5.1" r=".95" fill="currentColor" opacity=".8"/>
+          <circle cx="5.1" cy="18.9" r=".85" fill="currentColor" opacity=".65"/>
+          <circle cx="5.4" cy="5.6" r=".6" fill="currentColor" opacity=".55"/>
+        </svg>
+      </button>
+      <div class="brand-text">
+        <div class="brand-title" id="brand-title">안개바람 · 성좌의 항로</div>
+        <div class="brand-sub" id="brand-sub">테마를 고르면 모험이 시작돼요</div>
+      </div>
+    </div>
+    <div class="topbar-actions" id="topbar-actions">
+      <button class="icon-btn" id="btn-mute" type="button" title="소리 끄기" aria-label="소리 끄기" aria-pressed="true">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/><path class="mute-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="mute-x" d="m16 9 5 6M21 9l-5 6"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-sheetmap" type="button" title="별빛 항해도" aria-label="별빛 항해도 열기">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>
+        <span>지도</span>
+      </button>
+      <button class="icon-btn" id="btn-settings" type="button" title="설정" aria-label="설정 열기">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="view" id="view">
+    <section class="screen" id="scr-lobby" aria-label="테마 선택"></section>
+    <section class="screen" id="scr-cover" aria-label="표지" hidden></section>
+    <section class="screen" id="scr-map" aria-label="항해도" hidden></section>
+    <section class="screen" id="scr-story" aria-label="관문 게임북" hidden></section>
+    <section class="screen" id="scr-record" aria-label="여정 기록" hidden></section>
+    <section class="screen" id="scr-mapshop" aria-label="거점 의뢰소" hidden></section>
+  </main>
+
+  <nav class="tabbar" aria-label="주 메뉴" id="tabbar">
+    <button class="tab" type="button" data-tab="learn" aria-disabled="true">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/></svg>
+      <span>배움</span>
+    </button>
+    <button class="tab" type="button" data-tab="adventure" aria-current="page">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+      <span>모험</span>
+    </button>
+    <button class="tab" type="button" data-tab="avatar" aria-disabled="true">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>아바타</span>
+    </button>
+    <button class="tab" type="button" data-tab="our" aria-disabled="true">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>우리</span>
+    </button>
+  </nav>
+</div>
+
+<div id="modal-root"></div>
+<div class="toast-root" id="toast-root" aria-live="polite"></div>
+
+<script src="js/asset_version.js?v=20261231.1"></script>
+<script src="data/themes_index.js?v=20261231.1"></script>
+<script src="data/v5bank.js?v=20261231.1"></script>
+<script src="data/factbank.js?v=20261231.1"></script>
+<script src="js/registry.js?v=20261231.1"></script>
+<script src="js/host_bridge.js?v=20261231.1"></script>
+<script src="js/renewal.js?v=20261231.1"></script>
+<script src="js/app.js?v=20261231.1"></script>
+</body>
+</html>

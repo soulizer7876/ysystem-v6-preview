@@ -958,7 +958,7 @@ body.y6-route-angae .screen{min-height:100dvh!important}
 #y6AngaeBar .y6-angae-name{font-weight:800;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
 #y6AngaeBar .y6-angae-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9d2c2;font-weight:600;font-size:13px}
 #y6AngaeBar .y6-angae-star{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#e0a845;font-weight:800}
-#y6AngaePersist{position:fixed;top:calc(var(--y6-our-top,0px) + var(--y6-angae-bar-h,48px));left:var(--y6-our-left,0px);right:0;bottom:var(--y6-our-bottom,0px);z-index:4;background:#152430;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none}
+#y6AngaePersist{position:fixed;top:calc(var(--y6-our-top,0px) + var(--y6-angae-bar-h,48px));left:var(--y6-our-left,0px);right:0;bottom:var(--y6-our-bottom,0px);z-index:6;background:#152430;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none}
 body.y6-route-angae #y6AngaePersist{visibility:visible;opacity:1;pointer-events:auto}
 #y6AngaePersist .y6-angae-frame{display:block;width:100%;height:100%;border:0;background:#152430}
 @media(max-width:520px){#y6AngaeBar .y6-angae-name{font-size:14px}}
@@ -1019,7 +1019,7 @@ const SKINS=[
  {id:'v25',name:'스티커 월',desc:'내가 꾸민 자유로운 게시벽',colors:['#f1e8db','#b5e1de','#e9a4c7']},
  {id:'v35',name:'학교 라운지',desc:'햇살과 활기가 있는 우리 학교',colors:['#f5f1e5','#25465e','#eac66b']}
 ];
-const ROUTES={home:{name:'홈',icon:'home'},learn:{name:'배움',icon:'map-icon'},lt:{name:'꼬마 선생님',icon:'map-icon'},tower:{name:'무한의 탑',icon:'map-icon'},map:{name:'배움지도',icon:'map-icon'},adventure:{name:'아바타모험',icon:'adventure-icon'},room:{name:'아바타룸',icon:'cabin'},our:{name:'우리',icon:'gift'},game:{name:'게임',icon:'game'},shop:{name:'상점',icon:'shop'}};
+const ROUTES={home:{name:'홈',icon:'home'},learn:{name:'배움',icon:'map-icon'},lt:{name:'꼬마 선생님',icon:'map-icon'},tower:{name:'무한의 탑',icon:'map-icon'},map:{name:'배움지도',icon:'map-icon'},adventure:{name:'안개바람',icon:'adventure-icon'},room:{name:'아바타룸',icon:'cabin'},our:{name:'우리',icon:'gift'},game:{name:'게임',icon:'game'},shop:{name:'상점',icon:'shop'}};
 const PILLARS=[{id:'learn',name:'배움',icon:'map-icon',route:'learn',owns:['learn','lt','tower','map']},{id:'adventure',name:'모험',icon:'adventure-icon',route:'adventure',owns:['adventure']},{id:'avatar',name:'아바타',icon:'cabin',route:'room',owns:['room','shop']},{id:'our',name:'우리',icon:'gift',route:'our',owns:['our']}];
 const ROOMS={cabin:{name:'나의 작은 선실',asset:'cabin',alt:'지도와 보물상자가 있는 선실'},library:{name:'나만의 서재',asset:'library',alt:'책과 지구본이 있는 서재'},bedroom:{name:'포근한 나만의 방',asset:'bedroom',alt:'침대와 고양이가 있는 아늑한 방'}};
 const DEFAULT_PREF={skin:'v5',room:'cabin',font:'normal',pillars:{order:['learn','adventure','avatar','our'],hidden:[]}};
@@ -1196,7 +1196,7 @@ function learning({mode='window',cls=''}={}){
  return '<section class="learning-block '+cls+'" data-area="learning"><div class="map-visual" aria-hidden="true"></div><div class="feature-label">'+art('map-icon')+'<h2>배움지도</h2></div><div class="world-content">'+learningText()+act('map','배움 이어가기')+'</div></section>';
 }
 function adventure(cls=''){
- return '<section class="adventure-block '+cls+'" data-area="adventure"><div class="adventure-visual" aria-hidden="true"></div><div class="feature-label">'+art('adventure-icon')+'<h2>아바타모험</h2></div><div class="adventure-content"><div><h2>'+enc(conf.adventure.title||'아바타모험')+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p></div>'+act('adventure','모험하러 가기')+'</div></section>';
+ return '<section class="adventure-block '+cls+'" data-area="adventure"><div class="adventure-visual" aria-hidden="true"></div><div class="feature-label">'+art('adventure-icon')+'<h2>안개바람</h2></div><div class="adventure-content"><div><h2>'+enc(conf.adventure.title||'안개바람')+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p></div>'+act('adventure','모험하러 가기')+'</div></section>';
 }
 function roomView(){return '<div class="room-view">'+art(room().asset,'room-picture',room().alt)+'</div>'}
 function roomTitle(){return '<div class="feature-label room-title">'+art('cabin')+'<h2 data-info="room-name">'+enc(roomLabel())+'</h2><button class="room-rename" data-action="room-rename" aria-label="아바타룸 이름 바꾸기" title="방 이름 바꾸기">✎</button></div>'}
@@ -1216,24 +1216,24 @@ function V5(){return wrap('v5',side()+'<main class="content primary-home">'+gree
 function V4(){return wrap('v4',top()+'<main class="content">'+greeting('오늘은 어떤 이야기를 만나 볼까?')+'<div class="v4-top">'+roomBlock('room-wide')+'<div class="v4-rail">'+learning({mode:'compact'})+today()+'</div></div><div class="v4-dest"><h2>새로운 곳으로 출발</h2><div class="v4-portal-row">'+portal('map')+adventure('v4-adventure')+'</div></div>'+utility()+'</main>')}
 /* V7: navigation occurs in a pixel village, not in a card gallery. */
 function marker(r,cls){return '<button data-route="'+r+'" class="village-marker '+cls+'">'+art(ROUTES[r].icon)+'<span>'+ROUTES[r].name+'</span>'+arrow()+'</button>'}
-function V7(){return wrap('v7',top({simple:true,label:'우리 반 마을'})+'<main class="content">'+greeting('마을의 표지판을 눌러 가고 싶은 곳으로 떠나 봐.')+'<div class="v7-lobby"><div class="v7-place"><div class="village-picture"><span class="place-sign">우리 반 마을</span>'+marker('map','m-map')+marker('adventure','m-adventure')+marker('game','m-game')+marker('shop','m-shop')+'</div><section class="v7-current" data-area="learning">'+art('map','small-art','배움지도 미리보기')+'<div><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText()+'</div>'+act('map','이어가기')+'</section><section class="v7-next" data-area="adventure">'+art('adventure','small-art','엘프의 숲')+'<div><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>아바타모험</h2></div><h2>'+enc(conf.adventure.title)+'</h2><p data-info="adventure-description">'+enc(conf.adventure.description)+'</p></div>'+act('adventure','모험하기')+'</section></div><div class="v7-desk">'+roomBlock()+today()+'</div></div>'+utility()+'</main>')}
+function V7(){return wrap('v7',top({simple:true,label:'우리 반 마을'})+'<main class="content">'+greeting('마을의 표지판을 눌러 가고 싶은 곳으로 떠나 봐.')+'<div class="v7-lobby"><div class="v7-place"><div class="village-picture"><span class="place-sign">우리 반 마을</span>'+marker('map','m-map')+marker('adventure','m-adventure')+marker('game','m-game')+marker('shop','m-shop')+'</div><section class="v7-current" data-area="learning">'+art('map','small-art','배움지도 미리보기')+'<div><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText()+'</div>'+act('map','이어가기')+'</section><section class="v7-next" data-area="adventure">'+art('adventure','small-art','엘프의 숲')+'<div><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>안개바람</h2></div><h2>'+enc(conf.adventure.title)+'</h2><p data-info="adventure-description">'+enc(conf.adventure.description)+'</p></div>'+act('adventure','모험하기')+'</section></div><div class="v7-desk">'+roomBlock()+today()+'</div></div>'+utility()+'</main>')}
 /* V11: asymmetric graphic studio, strong color planes, integrated route strip. */
 function V11(){return wrap('v11',top()+'<main class="content">'+greeting('오늘의 나를 위한 스튜디오')+'<div class="studio-wall"><div class="studio-left">'+roomBlock()+today()+'</div>'+learning({cls:'studio-map'})+adventure('studio-adventure')+'<div class="studio-extra">'+utility()+'</div></div></main>')}
 /* V13: line wayfinding, timetable-style departures with clear status, resident counter. */
-function station(r,text,detail,asset){return '<button class="station-side" data-route="'+r+'"><span class="station-dot"></span>'+art(asset||ROUTES[r].icon,'station-art')+'<span class="station-text">'+(r==='adventure'?'<span class="feature-label inline-label">'+art('adventure-icon')+'<span class="feature-title-text">아바타모험</span></span>':'<b>'+text+'</b>')+'<small>'+enc(detail)+'</small></span>'+arrow()+'</button>'}
-function V13(){return wrap('v13',top({simple:true,label:'Y TRANSIT · 학생 여정 안내'})+'<main class="content"><div class="transit-mast">'+greeting('오늘은 어느 정거장으로 갈까?')+'<div class="transit-sign"><span>Y</span><b>나의 하루 노선</b></div></div><div class="transit-grid"><div class="transit-board"><div class="board-head"><b>출발 안내</b><span>현재 위치 · 홈</span></div><div class="station-line"><div class="transit-learning" data-area="learning"><span class="station-dot current-stop"></span>'+art('map','station-art','배움지도')+'<div><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText({label:false})+act('map','출발하기')+'</div></div><section class="transit-adventure" data-area="adventure">'+station('adventure','아바타모험',conf.adventure.title+' · '+conf.adventure.description,'adventure')+'<span class="sr-only" data-info="adventure-description">'+enc(conf.adventure.description)+'</span></section>'+station('game','게임','즐겁게 쉬어 가기')+station('shop','상점','아이템 만나보기')+'</div></div><aside class="transit-counter">'+roomBlock()+today()+'</aside></div>'+utility()+'</main>')}
+function station(r,text,detail,asset){return '<button class="station-side" data-route="'+r+'"><span class="station-dot"></span>'+art(asset||ROUTES[r].icon,'station-art')+'<span class="station-text">'+(r==='adventure'?'<span class="feature-label inline-label">'+art('adventure-icon')+'<span class="feature-title-text">안개바람</span></span>':'<b>'+text+'</b>')+'<small>'+enc(detail)+'</small></span>'+arrow()+'</button>'}
+function V13(){return wrap('v13',top({simple:true,label:'Y TRANSIT · 학생 여정 안내'})+'<main class="content"><div class="transit-mast">'+greeting('오늘은 어느 정거장으로 갈까?')+'<div class="transit-sign"><span>Y</span><b>나의 하루 노선</b></div></div><div class="transit-grid"><div class="transit-board"><div class="board-head"><b>출발 안내</b><span>현재 위치 · 홈</span></div><div class="station-line"><div class="transit-learning" data-area="learning"><span class="station-dot current-stop"></span>'+art('map','station-art','배움지도')+'<div><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText({label:false})+act('map','출발하기')+'</div></div><section class="transit-adventure" data-area="adventure">'+station('adventure','안개바람',conf.adventure.title+' · '+conf.adventure.description,'adventure')+'<span class="sr-only" data-info="adventure-description">'+enc(conf.adventure.description)+'</span></section>'+station('game','게임','즐겁게 쉬어 가기')+station('shop','상점','아이템 만나보기')+'</div></div><aside class="transit-counter">'+roomBlock()+today()+'</aside></div>'+utility()+'</main>')}
 /* V20: an arcade hall with real picture screens, the room is a personal cabinet. */
 function machineLearning(){return '<section class="machine learning-machine" data-area="learning"><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div><div class="machine-monitor">'+art('map','monitor-art','배움의 바다')+'<div class="machine-screen-caption">지난 배움 · '+enc(conf.learning.shortTitle)+'</div></div><div class="machine-console">'+learningText({label:false})+act('map','이어하기')+'</div></section>'}
-function machineAdventure(){return '<section class="machine adventure-machine" data-area="adventure"><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>아바타모험</h2></div><div class="machine-monitor">'+art('adventure','monitor-art','신비로운 숲')+'<div class="machine-screen-caption">'+enc(conf.adventure.title)+'</div></div><div class="machine-console"><h2>'+enc(conf.adventure.title)+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p>'+act('adventure','모험하기')+'</div></section>'}
+function machineAdventure(){return '<section class="machine adventure-machine" data-area="adventure"><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>안개바람</h2></div><div class="machine-monitor">'+art('adventure','monitor-art','신비로운 숲')+'<div class="machine-screen-caption">'+enc(conf.adventure.title)+'</div></div><div class="machine-console"><h2>'+enc(conf.adventure.title)+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p>'+act('adventure','모험하기')+'</div></section>'}
 function V20(){return wrap('v20',top({simple:true,label:'Y ARCADE'})+'<main class="content"><div class="arcade-marquee">'+greeting('가고 싶은 세계를 골라 봐!')+'<b>Y / ARCADE</b></div><div class="arcade-floor">'+machineLearning()+machineAdventure()+'<div class="arcade-personal">'+roomBlock()+'</div></div><div class="arcade-bottom">'+today()+utility()+'</div></main>')}
 /* V21: large sequential comic book panels. The captions serve actual information. */
 function V21(){return wrap('v21',top({simple:true,label:'Y POP!'})+'<main class="content"><div class="comic-mast">'+greeting('새로운 장면으로 출발!')+'<span class="comic-balloon">Y!<br>POP!</span></div><div class="comic-page">'+learning({cls:'comic-learning'})+roomBlock('comic-room')+adventure('comic-adventure')+today('comic-today')+'</div>'+utility('comic-utility')+'</main>')}
 /* V24: broad field entrances with a dedicated locker-room check-in and notice board. */
 function V24(){return wrap('v24',top({simple:true,label:'Y ARENA'})+'<main class="content"><div class="arena-score">'+greeting('너의 속도로 오늘의 플레이를 시작해!')+'<span class="arena-sign">MY DAY<br>MY PLAY</span></div><div class="arena-main"><div class="arena-field"><div class="arena-dest">'+learning({cls:'arena-learning'})+adventure('arena-adventure')+'</div><div class="arena-utility">'+utility()+'</div></div><aside class="arena-locker">'+roomBlock()+today()+'</aside></div></main>')}
 /* V25: a personal pinned wall, photographic artifacts, notes, purposeful stickers. */
-function V25(){return wrap('v25',top({simple:true,label:'MY WALL'})+'<main class="content"><div class="sticker-mast">'+greeting('이 공간의 주인공은 나!')+'<span class="sticker-tag">MAKE<br>IT YOURS</span></div><div class="sticker-wall"><div class="sticker-left"><section class="sticker-photo" data-area="learning"><div class="tape" aria-hidden="true"></div>'+art('map','polaroid','배움지도')+'<div class="sticker-caption"><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText({label:false})+act('map','이어가기')+'</div></section><section class="sticker-adventure" data-area="adventure">'+art('adventure','polaroid','엘프의 숲')+'<div><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>아바타모험</h2></div><h2>'+enc(conf.adventure.title)+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p>'+act('adventure','모험하기')+'</div></section></div><div class="sticker-right">'+roomBlock()+today()+'</div>'+utility()+'</div></main>')}
+function V25(){return wrap('v25',top({simple:true,label:'MY WALL'})+'<main class="content"><div class="sticker-mast">'+greeting('이 공간의 주인공은 나!')+'<span class="sticker-tag">MAKE<br>IT YOURS</span></div><div class="sticker-wall"><div class="sticker-left"><section class="sticker-photo" data-area="learning"><div class="tape" aria-hidden="true"></div>'+art('map','polaroid','배움지도')+'<div class="sticker-caption"><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText({label:false})+act('map','이어가기')+'</div></section><section class="sticker-adventure" data-area="adventure">'+art('adventure','polaroid','엘프의 숲')+'<div><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>안개바람</h2></div><h2>'+enc(conf.adventure.title)+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p>'+act('adventure','모험하기')+'</div></section></div><div class="sticker-right">'+roomBlock()+today()+'</div>'+utility()+'</div></main>')}
 /* V35: school common-room wall, large illustrated atrium and living bulletin board. */
-function V35(){return wrap('v35',top()+'<main class="content"><div class="club-mast">'+greeting('우리 학교에서 시작하는 나만의 하루')+'<div class="club-sign">OUR SPACE<br><b>학교 라운지</b></div></div><div class="club-wall"><section class="club-atrium" data-area="adventure">'+art('corridor','club-scene','햇살이 드는 학교 복도')+'<div class="club-atrium-caption"><div><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>아바타모험</h2></div><h2>'+enc(conf.adventure.title)+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p></div>'+act('adventure','모험하기')+'</div></section>'+today('club-notices')+'<section class="club-learning" data-area="learning"><div><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText()+act('map','배움 이어가기')+'</div>'+art('map','club-map','배움지도 미리보기')+'</section>'+roomBlock('club-locker')+'</div>'+utility()+'</main>')}
+function V35(){return wrap('v35',top()+'<main class="content"><div class="club-mast">'+greeting('우리 학교에서 시작하는 나만의 하루')+'<div class="club-sign">OUR SPACE<br><b>학교 라운지</b></div></div><div class="club-wall"><section class="club-atrium" data-area="adventure">'+art('corridor','club-scene','햇살이 드는 학교 복도')+'<div class="club-atrium-caption"><div><div class="feature-label inline-label">'+art('adventure-icon')+'<h2>안개바람</h2></div><h2>'+enc(conf.adventure.title)+'</h2><p class="summary" data-info="adventure-description">'+enc(conf.adventure.description)+'</p></div>'+act('adventure','모험하기')+'</div></section>'+today('club-notices')+'<section class="club-learning" data-area="learning"><div><div class="feature-label inline-label">'+art('map-icon')+'<h2>배움지도</h2></div>'+learningText()+act('map','배움 이어가기')+'</div>'+art('map','club-map','배움지도 미리보기')+'</section>'+roomBlock('club-locker')+'</div>'+utility()+'</main>')}
 const layouts={v5:V5,v4:V4,v7:V7,v11:V11,v13:V13,v20:V20,v21:V21,v24:V24,v25:V25,v35:V35};
 function homeHTML(skin=preferences().skin){return (layouts[skin]||V5)()}
 function moduleHTML(){
@@ -1250,7 +1250,7 @@ function applySigmaMap(active){
   const shell=$('sigmaMapShell'),stage=$('stage');
   if(!shell||!stage)return false;
   stage.hidden=active;shell.hidden=!active;
-  shell.dataset.voyage=route==='adventure'?'on':'off';shell.setAttribute('aria-label',route==='adventure'?'아바타모험':'배움지도');
+  shell.dataset.voyage=route==='adventure'?'on':'off';shell.setAttribute('aria-label',route==='adventure'?'안개바람':'배움지도');
   if(!active){setJourney5(false);return false}
   const prefs=preferences();
   shell.className='screen sigma-map-shell skin-'+prefs.skin+(mapQuestionFocused?' question-focus':'');
@@ -1586,7 +1586,7 @@ async function dashboard45(){
 const labKey=scope+'y.42.class';
 function readLab(){try{return JSON.parse(root.localStorage.getItem(labKey)||'{}')||{}}catch{return {}}}
 let options=npcMode?readLab():classroom?.settings||readLab(),lab,area='home',queued=null;
-const labels={home:'오늘 수업',access:'단원별 공개',map:'배움지도',people:'학생 기록',metrics:'문항 통계',inbox:'신고·제보함',room:'아바타룸',shop:'상점',adventure:'아바타모험',game:'게임',gifts:'학급 선물',npc:'학습 NPC'};
+const labels={home:'오늘 수업',access:'단원별 공개',map:'배움지도',people:'학생 기록',metrics:'문항 통계',inbox:'신고·제보함',room:'아바타룸',shop:'상점',adventure:'안개바람',game:'게임',gifts:'학급 선물',npc:'학습 NPC'};
 const isLab=()=>!pupil&&(npcMode||conf.student.id==='demo-01');
 function applyLab(){if(options.course?.settings)conf.attendance.amount=options.course.settings.attendance??10;
  if(npcMode){conf.student.name=npcName51();conf.student.className='학습 NPC';conf.student.room=npcName51()+'의 실험실'}
@@ -1969,6 +1969,7 @@ let journeyFrame,journeyStart,journeySignature,journeyRev=0,returnToVoyage=false
 const trailKey5=()=>context45().unit||'curr_g5_s1_math_04';
 const questPref=()=>({price:30,drop:35,cap:3,hours:8,cost:60,speed:12,kind:'mix',grade:'all',pet:false,locks:[],tags:[],...options.voyage5,open:(bound51()?[bound51()]:worlds()).map(v=>+v-1)});
 function linkState5(){
+ try{if(root.YSYS_ADAPTERS&&root.YSYS_ADAPTERS.adventure&&root.YSYS_ADAPTERS.adventure.replacesV51&&root.YSYS_ADAPTERS.adventure.replacesV51()){let ang=record().angae||{},doneN=0;for(let ai=1;ai<=40;ai++){let sk='theme'+(ai<10?'0'+ai:''+ai);let st=ang[sk];if(st&&st.themeCleared)doneN++;}conf.adventure.title='안개바람';conf.adventure.description='문지기를 만나며 성좌의 이야기를 풀어요 · 완료한 테마 '+doneN+'/40';return;}}catch(e){}
  let a=record().ad5||{},unit=trailKey5(),v=a.units?.[unit]||{},p=ledgerState().profiles?.[unit];
  let resume=Object.values(v.runs||{}).filter(r=>allowedWorld(String(1+Math.floor(r.n/10)).padStart(2,'0'))).sort((a,b)=>b.stamp-a.stamp)[0];
  conf.adventure.title=resume?resume.place:'안개바람의 여덟 대륙';
@@ -1986,7 +1987,7 @@ function setJourney5(active){
  if(journeyFrame&&journeySignature===sig&&journeyStart==null)return;
  $('mount5')?.remove();let rev=++journeyRev;journeyFrame?.remove();journeySignature=sig;
  const cover=doc.createElement('div');cover.id='mount5';cover.textContent='여덟 대륙의 지도를 펼치고 있어…';cover.style.cssText='position:absolute;inset:0;display:grid;place-items:center;background:#143338;color:#fff1c9;font-size:18px;font-weight:650;z-index:2';host.append(cover);
- const f=journeyFrame=doc.createElement('iframe');f.onload=()=>{if(f.contentDocument?.querySelector('#app main'))cover.remove()};f.id='atlas5';f.title='아바타모험';host.append(f);setTimeout(()=>{if(cover.isConnected&&rev===journeyRev){cover.remove();if(!f.contentDocument?.querySelector('#app main')){journeyFrame=null;f.remove();navigate('home');toast('지도를 다시 열어 줘. 최신 Chrome이나 Edge에서 확인할 수 있어.')}}},20000);
+ const f=journeyFrame=doc.createElement('iframe');f.onload=()=>{if(f.contentDocument?.querySelector('#app main'))cover.remove()};f.id='atlas5';f.title='안개바람';host.append(f);setTimeout(()=>{if(cover.isConnected&&rev===journeyRev){cover.remove();if(!f.contentDocument?.querySelector('#app main')){journeyFrame=null;f.remove();navigate('home');toast('지도를 다시 열어 줘. 최신 Chrome이나 Edge에서 확인할 수 있어.')}}},20000);
  async function mount(){
   if(rev!==journeyRev||route!=='adventure')return;
   if(!roomReady||!roomFrame?.contentWindow?.expRoom5){setTimeout(mount,70);return}
@@ -3572,7 +3573,7 @@ var UNITS={
 };
 var SUBJECT_LABEL={math:'수학',english:'영어',science:'과학',social:'사회'};
 var MOD_KEYS=['learningMap','littleTeacher','tower','adventure','avatarOur'];
-var MOD_NAME={learningMap:'배움 지도',littleTeacher:'꼬마 선생님',tower:'무한의 탑',adventure:'아바타 모험',avatarOur:'우리 반 마을'};
+var MOD_NAME={learningMap:'배움 지도',littleTeacher:'꼬마 선생님',tower:'무한의 탑',adventure:'안개바람',avatarOur:'우리 반 마을'};
 var CONTENT_KEY={learningMap:'map',littleTeacher:'lt',tower:'tower',adventure:'adventure',avatarOur:'our'};
 var PURPOSE={lesson:'이번 단원 수업',review:'누적 복습',final:'학기말 총괄 평가',free:'자유 탐험',global:'일괄 기준'};
 var CT_DEFAULT={
@@ -3633,7 +3634,7 @@ function angaeComputeOpen(cfg,todayStr){
  var cap=Math.max(1,Math.min(8,parseInt(cfg.constellationMax,10)||8));
  var a=angaeParseDay(cfg.startDate)||angaeParseDay(ANGAE_OPEN_START_DEFAULT);
  var b=angaeParseDay(todayStr);if(!b)b=angaeParseDay(new Date().toISOString().slice(0,10));
- var oc=0,ot=0,before=b.t<a.t;
+ var oc=0,ot=0,before=(mode!=='manual')&&(b.t<a.t);
  if(mode==='manual'){oc=cap;ot=Math.min(40,oc*5)}
  else if(mode==='monthly_constellation'){
   if(!before){var cnt=0,y=a.y,m=a.m;while(y<b.y||(y===b.y&&m<=b.m)){if((m>=3&&m<=6)||(m>=9&&m<=12))cnt++;m++;if(m>12){m=1;y++}if(cnt>64)break}oc=Math.min(8,Math.min(cap,cnt));ot=oc*5}
@@ -3873,7 +3874,7 @@ function CORE(){return root.YSYS_CORE}
 function $(id){return doc.getElementById(id)}
 function emit(name,detail){try{root.dispatchEvent(new root.CustomEvent(name,{detail:detail||{}}))}catch(e){}}
 var ANGAE_SRC='angae/index.html';
-var ANGAE_ASSET_V='20261230.1';
+var ANGAE_ASSET_V='20261231.1';
 var ANGAE_CAPS={dailyDefault:3,week:5,month:20,semester:120,single:2};
 var ANGAE_MEM={};
 var ANGAE_FRAME=null,ANGAE_STUDENT=null,ANGAE_READY=false,ANGAE_STATUS={title:'',sub:'',theme:null,gate:null,clearedCount:0};
@@ -3987,9 +3988,10 @@ function readEntries(ang,g){
  if(e.day!==g.day)return {day:g.day,used:0,seen:{}};
  return {day:e.day,used:Math.max(0,Number(e.used)||0),seen:(e.seen&&typeof e.seen==='object')?e.seen:{}};
 }
-function entriesUsed(){var g=guardNow();var ang=readAngae(CORE().getRecord())||{};return readEntries(ang,g).used}
+function entriesUsed(){if(isPreview())return 0;var g=guardNow();var ang=readAngae(CORE().getRecord())||{};return readEntries(ang,g).used}
 function entriesLimit(){return configNow().dailyEntries}
 function entriesCheck(gateKey,commit,opts){
+ if(isPreview())return {ok:true,allowed:true,counted:false,preview:true,used:0,limit:entriesLimit(),reason:'preview'};
  var g=guardNow(),lim=entriesLimit(),ang=readAngae(CORE().getRecord())||{},e=readEntries(ang,g);
  var k=String(gateKey||'');
  if(opts&&opts.review)return {ok:true,allowed:true,counted:false,used:e.used,limit:lim,reason:'review'};
@@ -4102,7 +4104,7 @@ root.YSYS_ANGAE={version:'1.0.0',source:ANGAE_SRC,assetV:ANGAE_ASSET_V,caps:ANGA
  activate:angaeActivate,
  isActive:function(){try{return !!(root.YSYS_ADAPTERS&&root.YSYS_ADAPTERS.adventure&&root.YSYS_ADAPTERS.adventure.hasPlugin())}catch(e){return false}},
  award:angaeAward,classify:classify,guardNow:guardNow,entriesCheck:entriesCheck,todayKst:todayKst};
-try{if(/[?&]angae=1(?:&|$)/.test(root.location.search||''))setTimeout(angaeActivate,0)}catch(e){}
+try{if(!/[?&]angae=0(?:&|$)/.test(root.location.search||''))setTimeout(angaeActivate,0)}catch(e){}
 })(window);
 </script>
 
