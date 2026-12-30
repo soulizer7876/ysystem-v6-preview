@@ -51,6 +51,25 @@
  *   · sessionId 는 익명 임의 문자열(개인정보 0). sessionStorage 에 유지한다(없으면 메모리).
  *   · 문항별 도전 횟수·attemptToken 도 sessionStorage 에 둔다(새로고침해도 재도전 상태 유지).
  *   · 실패해도 throw 하지 않고 { ok:false, code, message } 를 돌려준다 — 게임은 내장 문항으로 폴백하면 된다.
+ *
+ * v1.1 — 0ms 프리페치 큐 (과목·학년·단원·유형별)
+ *   · prefetchWarm(options)   최초 12문항 선로드(이미 5문항 초과로 차 있으면 즉시 반환). 응답의 units 도 보관.
+ *   · takeQuestion(options)   큐에서 **동기로 즉시 pop** → { ok:true, question, cached:true, queueLeft } | { ok:false, code:'empty' }.
+ *                             꺼낸 뒤 잔량이 4문항 이하이면 백그라운드에서 비동기 자동 보충(초기 12 수준).
+ *   · nextQuestion(options)   큐에 문항이 있으면 Promise.resolve(마이크로태스크)로 즉시 반환 + 백그라운드 보충,
+ *                             큐가 비었으면 선로드/inflight 를 기다렸다가 꺼낸다. (기존 API 그대로 호환)
+ *   · prefetchState(options)  { key, count, inflight, used, hits, misses, refills, lastStatus, units }
+ *   · clearPrefetch(options?) 해당 key(또는 전체) 큐를 비운다.
+ *   · 낸 문항 id 는 key 별 used 에 쌓아 다음 보충 요청의 excludeIds 로 보낸다(중복 출제 방지, 최근 160개).
+ *
+ * v1.1 — 초등학생용 세로 분수·수학 표기 렌더러 (DB 문항 풀은 그대로, 프론트 렌더링만 변환)
+ *   · formatMathHTML(rawText)  HTML escape 선행(XSS 안전) → 수학 표기 변환 후 HTML 문자열 반환.
+ *       - 대분수 `2 3/4`, `2와 3/4`, `3과 2/5` → <span class="ys-mixed"><span class="ys-whole">2</span><span class="ys-frac">…
+ *       - 진분수·가분수 `3/4`, `7/5`, `12/15` → <span class="ys-frac"><span class="ys-num">3</span><span class="ys-den">4</span></span>
+ *       - 유니코드 분수 ½ ⅓ ⅔ ¼ ¾ ⅕ … → 같은 세로 분수. `1½` → 대분수.
+ *       - 초등 보조: cm2→cm², m2→m², cm3→cm³, m3→m³, km2/km3, 숫자 사이 `*`→` × `.
+ *       - 오탐 방지: O/X·A/B·URL·2026/12/30·1/2/3·12/30(수)·km/h·m/s·g/cm³·3개/4명 은 그대로 둔다.
+ *   · injectMathStyles(doc?)  <style id="ysys-math-style"> 1회 주입(세로 분수 CSS: 2px 가로선, 0.82em 분자/분모, vertical-align:middle).
  * ========================================================================== */
 (function (root) {
   'use strict';
@@ -286,9 +305,294 @@
     return out;
   }
 
+  /* ==========================================================================
+   * 0ms 프리페치 큐 (v1.1)
+   *   key = 과목|학년|단원|단원명|학기|난이도|유형  → key 별 대기열·사용목록을 따로 둔다.
+   * ========================================================================== */
+  var PREFETCH = { initial: 12, refillBelow: 4, maxUsed: 160, maxStores: 4, failCooldownMs: 8000 };
+  var pq = {};
+  var pqOrder = [];
+
+  function prefetchKey(options) {
+    var o = options || {};
+    var types = Array.isArray(o.types) ? o.types.slice().sort().join(',') : String(o.types || '');
+    return [String(o.subject || ''), Number(o.grade || 0), String(o.unit || ''), String(o.unitName || ''),
+      String(o.semester || ''), String(o.difficulty || ''), types].join('|');
+  }
+
+  function getPrefetchStore(key, create) {
+    var st = pq[key];
+    if (st) return st;
+    if (!create) return null;
+    st = {
+      key: key, items: [], queued: {}, used: [], inflight: null, units: [],
+      lastStatus: 'idle', lastError: null, lastTryAt: 0,
+      hits: 0, misses: 0, refills: 0, received: 0
+    };
+    pq[key] = st;
+    pqOrder.push(key);
+    while (pqOrder.length > PREFETCH.maxStores) {
+      var old = pqOrder.shift();
+      if (old !== key) delete pq[old];
+    }
+    return st;
+  }
+
+  function prefetchQuery(options, count, used) {
+    var o = options || {};
+    return {
+      subject: o.subject,
+      grade: o.grade,
+      difficulty: o.difficulty,
+      unit: o.unit,
+      unitName: o.unitName,
+      semester: o.semester,
+      types: o.types,
+      count: count,
+      excludeIds: mergeExclude(used || [], o.excludeIds || [])
+    };
+  }
+
+  function prefetchRefill(key, st, options, count) {
+    if (st.inflight) return st.inflight;
+    var want = Math.max(1, Math.min(30, count || PREFETCH.initial));
+    st.lastStatus = 'pending';
+    st.lastTryAt = Date.now();
+    st.refills++;
+    var p = postJson(SPEC.paths.questions, prefetchQuery(options, want, st.used)).then(function (data) {
+      st.inflight = null;
+      if (!data || data.ok !== true || !Array.isArray(data.questions)) {
+        st.lastStatus = (data && data.code) || 'empty';
+        st.lastError = (data && data.message) || null;
+        return { ok: false, code: st.lastStatus, message: st.lastError || '문항을 불러오지 못했습니다.', units: st.units || [] };
+      }
+      if (Array.isArray(data.units) && data.units.length) st.units = data.units.slice();
+      st.lastStatus = 'ok';
+      st.lastError = null;
+      var added = 0;
+      for (var i = 0; i < data.questions.length; i++) {
+        var q = data.questions[i];
+        if (!q || !q.id) continue;
+        if (st.queued[q.id] || st.used.indexOf(q.id) >= 0) continue;
+        st.items.push(q);
+        st.queued[q.id] = true;
+        added++;
+      }
+      st.received += data.questions.length;
+      if (added === 0 && st.items.length === 0) {
+        st.lastStatus = 'empty';
+        return { ok: false, code: 'empty', key: key, message: '조건에 맞는 문항이 없습니다.', units: st.units || [], count: 0 };
+      }
+      return {
+        ok: true, bank: data.bank || SPEC.bank, cached: true, key: key, queued: added, count: st.items.length,
+        units: st.units || (Array.isArray(data.units) ? data.units : []),
+        poolTotal: data.poolTotal, poolAvailable: data.poolAvailable
+      };
+    }, function (e) {
+      st.inflight = null;
+      st.lastStatus = 'network_error';
+      st.lastError = String(e && e.message || e);
+      return { ok: false, code: 'network_error', message: st.lastError, units: st.units || [] };
+    });
+    st.inflight = p;
+    return p;
+  }
+
+  function prefetchFill(key, st, options) {
+    /* 잔량이 refillBelow 이하일 때 initial 수준까지 채운다 */
+    var count = Math.max(PREFETCH.refillBelow, PREFETCH.initial - st.items.length);
+    return prefetchRefill(key, st, options, count);
+  }
+
+  function prefetchWarmImpl(options) {
+    options = options || {};
+    var key = prefetchKey(options);
+    var st = getPrefetchStore(key, true);
+    if (st.inflight) return st.inflight;
+    if (st.lastStatus === 'ok') {
+      if (st.items.length > PREFETCH.refillBelow) {
+        return Promise.resolve({ ok: true, cached: true, key: key, queued: 0, count: st.items.length, units: st.units || [] });
+      }
+      if (st.items.length > 0) return prefetchFill(key, st, options);
+      /* 풀이 바닥난 경우 — 같은 실패를 연달아 반복하지 않도록 잠시 쿨다운 */
+      if (Date.now() - st.lastTryAt < PREFETCH.failCooldownMs) {
+        return Promise.resolve({ ok: false, code: 'empty', key: key, count: 0, units: st.units || [] });
+      }
+      return prefetchRefill(key, st, options, Math.max(PREFETCH.initial, Math.min(30, Number(options.count) || 0)));
+    }
+    if ((st.lastStatus === 'network_error' || st.lastStatus === 'empty' || st.lastStatus === 'invalid_response')
+      && Date.now() - st.lastTryAt < PREFETCH.failCooldownMs && st.items.length === 0) {
+      return Promise.resolve({ ok: false, code: st.lastStatus, key: key, message: st.lastError, count: 0, units: st.units || [] });
+    }
+    return prefetchRefill(key, st, options, Math.max(PREFETCH.initial, Math.min(30, Number(options.count) || 0)));
+  }
+
+  function takeQuestionImpl(options) {
+    options = options || {};
+    var key = prefetchKey(options);
+    var st = getPrefetchStore(key, false);
+    if (!st) return { ok: false, code: 'empty', key: key, queueLeft: 0 };
+    var extra = Array.isArray(options.excludeIds) ? options.excludeIds : null;
+    var q = null;
+    while (st.items.length) {
+      var cand = st.items.shift();
+      delete st.queued[cand.id];
+      if (extra && extra.indexOf(cand.id) >= 0) {
+        st.used.push(cand.id);
+        if (st.used.length > PREFETCH.maxUsed) st.used.shift();
+        continue;
+      }
+      q = cand;
+      break;
+    }
+    if (!q) { st.misses++; st.lastStatus = st.lastStatus === 'ok' ? 'empty' : st.lastStatus; return { ok: false, code: 'empty', key: key, queueLeft: 0 }; }
+    st.used.push(q.id);
+    if (st.used.length > PREFETCH.maxUsed) st.used.shift();
+    st.hits++;
+    var left = st.items.length;
+    if (left <= PREFETCH.refillBelow && !st.inflight) {
+      try { prefetchFill(key, st, options); } catch (e) { /* 백그라운드 보충 실패는 무시 */ }
+    }
+    return { ok: true, question: q, cached: true, key: key, queueLeft: left, refilling: left <= PREFETCH.refillBelow };
+  }
+
+  /* ==========================================================================
+   * 초등학생용 세로 분수·수학 표기 렌더러 (v1.1) — HTML escape 선행(XSS 안전)
+   * ========================================================================== */
+  var YS_MATH_STYLE_ID = 'ysys-math-style';
+  var YS_MATH_CSS = [
+    '.ys-frac{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:middle;font-size:.82em;line-height:1.06;margin:0 .14em;text-align:center;letter-spacing:0;text-indent:0;font-style:normal;white-space:nowrap}',
+    '.ys-frac>.ys-num,.ys-frac>.ys-den{display:block;padding:0 .24em;line-height:1.12}',
+    '.ys-frac>.ys-num{border-bottom:2px solid currentColor;padding-bottom:.05em}',
+    '.ys-frac>.ys-den{padding-top:.05em}',
+    '.ys-mixed{display:inline-flex;align-items:center;vertical-align:middle;gap:.1em;line-height:1.05;margin:0 .1em;white-space:nowrap}',
+    '.ys-mixed>.ys-whole{font-size:1em;line-height:1}',
+    '.ys-mixed>.ys-frac{font-size:.84em;margin:0}'
+  ].join('\n');
+
+  function injectMathStyles(doc) {
+    try {
+      doc = doc || (typeof document !== 'undefined' ? document : null);
+      if (!doc || !doc.head) return false;
+      if (doc.getElementById(YS_MATH_STYLE_ID)) return true;
+      var st = doc.createElement('style');
+      st.id = YS_MATH_STYLE_ID;
+      st.textContent = YS_MATH_CSS;
+      doc.head.appendChild(st);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function escapeMathHTML(s) {
+    return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : m === '"' ? '&quot;' : '&#39;';
+    });
+  }
+
+  var UNI_FRAC = {
+    '\u00BD': [1, 2], '\u2153': [1, 3], '\u2154': [2, 3], '\u00BC': [1, 4], '\u00BE': [3, 4],
+    '\u2155': [1, 5], '\u2156': [2, 5], '\u2157': [3, 5], '\u2158': [4, 5],
+    '\u2159': [1, 6], '\u215A': [5, 6], '\u2150': [1, 7],
+    '\u215B': [1, 8], '\u215C': [3, 8], '\u215D': [5, 8], '\u215E': [7, 8],
+    '\u2151': [1, 9], '\u2152': [1, 10]
+  };
+
+  function ysFracHTML(num, den) {
+    return '<span class="ys-frac"><span class="ys-num">' + num + '</span><span class="ys-den">' + den + '</span></span>';
+  }
+  function ysMixedHTML(whole, num, den) {
+    return '<span class="ys-mixed"><span class="ys-whole">' + whole + '</span>' + ysFracHTML(num, den) + '</span>';
+  }
+
+  function formatMathHTML(rawText) {
+    var s = escapeMathHTML(rawText);
+    if (!s) return s;
+    var tokens = [];
+    function tok(html) {
+      tokens.push(html);
+      return '\uE000' + (tokens.length - 1) + '\uE001';
+    }
+    function goodPrev(str, offset) {
+      if (offset <= 0) return true;
+      var c = str.charAt(offset - 1);
+      if (c >= '0' && c <= '9') return false;
+      if (c === '.' || c === '/' || c === '\uE001') return false;
+      if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) return false;
+      return true;
+    }
+    function isDateTail(str, end) {
+      var rest = str.slice(end, end + 5);
+      return /^\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\)/.test(rest);
+    }
+    function looksLikeYear(n) {
+      return n.length === 4 && Number(n) >= 1900 && Number(n) <= 2100;
+    }
+
+    /* 0) URL 은 건드리지 않는다 */
+    s = s.replace(/https?:\/\/[^\s<>"']+/g, function (m) { return tok(m); });
+
+    /* 1) 유니코드 대분수 : `1½` */
+    s = s.replace(/(\d{1,2})\s*([\u00BC-\u00BE\u2150-\u215E])/g, function (m, whole, ch, offset, str) {
+      if (!goodPrev(str, offset)) return m;
+      var f = UNI_FRAC[ch];
+      if (!f || Number(whole) < 1) return m;
+      return tok(ysMixedHTML(String(Number(whole)), String(f[0]), String(f[1])));
+    });
+
+    /* 2) 한국 교과서 대분수 : `2와 3/4`, `1과 1/2`, `3과 2/5` */
+    s = s.replace(/(\d{1,2})\s*[\uACFC\uC640]\s*(\d+)\s*\/\s*(\d+)(?![\d/])(?!\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\))/g, function (m, whole, num, den, offset, str) {
+      if (!goodPrev(str, offset)) return m;
+      var w = Number(whole), n = Number(num), d = Number(den);
+      if (!(w >= 1 && n >= 1 && d >= 1 && n < d)) return m;
+      if (isDateTail(str, offset + m.length)) return m;
+      return tok(ysMixedHTML(String(w), String(n), String(d)));
+    });
+
+    /* 3) 공백 대분수 : `2 3/4` (정수 + 공백 + 분자/분모, 분자<분모) */
+    s = s.replace(/(\d{1,2})[ \t\u00A0]+(\d+)\s*\/\s*(\d+)(?![\d/])(?!\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\))/g, function (m, whole, num, den, offset, str) {
+      if (!goodPrev(str, offset)) return m;
+      var w = Number(whole), n = Number(num), d = Number(den);
+      if (!(w >= 1 && n >= 1 && d >= 1 && n < d)) return m;
+      if (isDateTail(str, offset + m.length)) return m;
+      return tok(ysMixedHTML(String(w), String(n), String(d)));
+    });
+
+    /* 4) 유니코드 단일 분수 : `½`, `⅓`, `¾` … */
+    s = s.replace(/([\u00BC-\u00BE\u2150-\u215E])/g, function (m, ch, offset, str) {
+      var f = UNI_FRAC[ch];
+      if (!f) return m;
+      var pc = offset > 0 ? str.charAt(offset - 1) : '';
+      if (pc >= '0' && pc <= '9') return m;
+      return tok(ysFracHTML(String(f[0]), String(f[1])));
+    });
+
+    /* 5) 진분수·가분수 : `3/4`, `7/5`, `12/15` */
+    s = s.replace(/(\d+)\s*\/\s*(\d+)(?![\d/])(?!\s*\([\uC6D4\uD654\uC218\uBAA9\uAE08\uD1A0\uC77C]\))/g, function (m, num, den, offset, str) {
+      if (!goodPrev(str, offset)) return m;
+      if (looksLikeYear(num) || looksLikeYear(den)) return m;
+      if (isDateTail(str, offset + m.length)) return m;
+      return tok(ysFracHTML(num, den));
+    });
+
+    /* 6) 단위 지수 : cm2→cm², m2→m², cm3→cm³, m3→m³, km2/km3 (앞이 영문자면 제외) */
+    s = s.replace(/(cm|km|m)([23])(?![A-Za-z0-9])/g, function (m, unit, p, offset, str) {
+      var pc = offset > 0 ? str.charAt(offset - 1) : '';
+      if ((pc >= 'a' && pc <= 'z') || (pc >= 'A' && pc <= 'Z')) return m;
+      return unit + (p === '2' ? '\u00B2' : '\u00B3');
+    });
+
+    /* 7) 숫자 사이 곱셈 `*` → ` × ` */
+    s = s.replace(/([0-9])\s*\*\s*([0-9])/g, function (m, a, b) { return a + ' \u00D7 ' + b; });
+
+    /* 8) 토큰 복원 */
+    s = s.replace(/\uE000(\d+)\uE001/g, function (m, i) { return tokens[Number(i)] !== undefined ? tokens[Number(i)] : m; });
+    return s;
+  }
+
   var api = {
     SPEC: SPEC,
-    version: '1.0.0',
+    version: '1.1.0',
+    PREFETCH: PREFETCH,
 
     /** baseUrl · fetch · sessionId · storage 를 바꾼다. */
     configure: function (options) {
@@ -328,36 +632,66 @@
     },
 
     /**
-     * 한 문항씩 꺼내 쓴다. 내부 대기열에 `prefetch`(기본 4)개씩 받아 두고, 낸 문항 ID 는 자동으로
-     * 다음 요청의 excludeIds 에 넣는다. 같은 조건(과목·학년·단위…)으로 계속 부르는 용도다.
-     * → { ok:true, question } 또는 { ok:false, code, message }
+     * 0ms 프리페치 큐 — 미리 선로드(최초 12문항, 잔량 4 이하에서 자동 보충). 응답의 units 도 보관.
+     * → Promise<{ ok, cached, key, count, units, queued }>
+     */
+    prefetchWarm: function (options) { return prefetchWarmImpl(options || {}); },
+
+    /** 큐에서 **동기로 즉시** 꺼낸다(렌더링 0ms). → { ok:true, question, cached:true, queueLeft, refilling } | { ok:false, code:'empty' } */
+    takeQuestion: function (options) { return takeQuestionImpl(options || {}); },
+
+    /** key 별 큐 상태 스냅샷 (읽기 전용) */
+    prefetchState: function (options) {
+      var key = prefetchKey(options || {});
+      var st = pq[key];
+      if (!st) return { key: key, count: 0, inflight: false, units: [], used: 0, hits: 0, misses: 0, refills: 0, received: 0, lastStatus: 'idle', lastError: null };
+      return {
+        key: key, count: st.items.length, inflight: !!st.inflight, units: st.units.slice(), used: st.used.length,
+        hits: st.hits, misses: st.misses, refills: st.refills, received: st.received, lastStatus: st.lastStatus, lastError: st.lastError
+      };
+    },
+
+    /** 해당 key(옵션 없으면 전체) 프리페치 큐를 비운다. */
+    clearPrefetch: function (options) {
+      if (!options || typeof options !== 'object') { pq = {}; pqOrder = []; return true; }
+      var key = prefetchKey(options);
+      delete pq[key];
+      var i = pqOrder.indexOf(key);
+      if (i >= 0) pqOrder.splice(i, 1);
+      return true;
+    },
+
+    prefetchKey: prefetchKey,
+
+    /**
+     * 한 문항씩 꺼내 쓴다. 큐에 문항이 있으면 Promise 마이크로태스크로 **즉시** 반환하고
+     * 잔량이 4 이하면 백그라운드에서 보충한다. 큐가 비었으면 선로드(12문항)를 기다렸다가 꺼낸다.
+     * → Promise<{ ok:true, question, cached?, queueLeft? }> 또는 { ok:false, code, message }
      */
     nextQuestion: function (options) {
       options = options || {};
-      if (queue.length > 0) return serveNext();
-      var count = options.prefetch || 4;
-      if (options.count) count = options.count;
-      return api.questions({
-        subject: options.subject,
-        grade: options.grade,
-        difficulty: options.difficulty,
-        unit: options.unit,
-        unitName: options.unitName,
-        semester: options.semester,
-        types: options.types,
-        count: count,
-        excludeIds: mergeExclude(options.excludeIds, usedIds)
-      }).then(function (data) {
-        if (!data || data.ok !== true) {
-          return { ok: false, code: (data && data.code) || 'network_error', message: (data && data.message) || '문항을 불러오지 못했습니다.' };
+      var key = prefetchKey(options);
+      var st = getPrefetchStore(key, true);
+      if (st.items.length > 0) return Promise.resolve(takeQuestionImpl(options));
+      var pending = st.inflight || prefetchWarmImpl(options);
+      return pending.then(function () {
+        if (st.items.length > 0) return takeQuestionImpl(options);
+        if (st.inflight) {
+          return st.inflight.then(function () {
+            if (st.items.length > 0) return takeQuestionImpl(options);
+            return { ok: false, code: st.lastStatus || 'empty_pool', message: st.lastError || '조건에 맞는 문항이 없습니다.' };
+          });
         }
-        queue = Array.isArray(data.questions) ? data.questions.slice() : [];
-        if (queue.length === 0) {
-          return { ok: false, code: 'empty_pool', message: '조건에 맞는 문항이 없습니다.' };
-        }
-        return serveNext();
+        return { ok: false, code: st.lastStatus || 'empty_pool', message: st.lastError || '조건에 맞는 문항이 없습니다.' };
       });
     },
+
+    /** 초등학생용 세로 분수·수학 표기 렌더러 — HTML escape 선행(XSS 안전). */
+    formatMathHTML: formatMathHTML,
+    escapeHTML: escapeMathHTML,
+    /** 세로 분수 CSS(<style id="ysys-math-style">)를 문서에 1회 주입. */
+    injectMathStyles: injectMathStyles,
+    MATH_CSS: YS_MATH_CSS,
 
     /** 정답 키 정규화(서버와 같은 규칙) — 게임에서 직접 쓸 일이 있으면 노출. */
     normalizeChoiceKey: normalizeChoiceKey,
@@ -481,6 +815,8 @@
       queue = [];
       usedIds = [];
       attempts = {};
+      pq = {};
+      pqOrder = [];
       saveAttempts();
     },
 
@@ -500,8 +836,7 @@
             unitName: ctx.unitName,
             semester: ctx.semester,
             types: ctx.types,
-            excludeIds: ctx.usedIds,
-            count: 1
+            excludeIds: ctx.usedIds
           }).then(function (res) { return res && res.ok ? res.question : null; });
         },
         checkAnswer: api.checkAnswer,
@@ -511,9 +846,14 @@
       };
     },
 
-    /** 시험용 — 대기열·제외 목록 (읽기 전용 스냅샷) */
+    /** 시험용 — 대기열·제외 목록·프리페치 큐 (읽기 전용 스냅샷) */
     _state: function () {
-      return { queue: queue.slice(), usedIds: usedIds.slice(), sessionId: cfg.sessionId };
+      var pk = {};
+      for (var k in pq) {
+        if (!Object.prototype.hasOwnProperty.call(pq, k)) continue;
+        pk[k] = { count: pq[k].items.length, used: pq[k].used.length, inflight: !!pq[k].inflight, hits: pq[k].hits, misses: pq[k].misses, refills: pq[k].refills, lastStatus: pq[k].lastStatus };
+      }
+      return { queue: queue.slice(), usedIds: usedIds.slice(), sessionId: cfg.sessionId, prefetch: pk };
     }
   };
 
