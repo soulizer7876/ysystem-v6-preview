@@ -2107,7 +2107,7 @@ const QUIZ = QUIZ_RAW.map(it => ({
         (!useUnit || matchesUnit(it, unit, title))
       ).map(it => Object.assign({}, it));
       /* 오프라인 60문항은 일부 단원만 포함 → 단원에 문항이 없으면 학년 → 과목 → 전체 순으로 자동 폴백 */
-      let out = pick(true, subject, grade);
+      let out = pick(unit !== 'all', subject, grade);
       if (!out.length && unit !== 'all') out = pick(false, subject, grade);
       if (!out.length && unit !== 'all') out = pick(false, subject, 'all');
       if (!out.length && unit !== 'all') out = pick(false, 'all', 'all');
