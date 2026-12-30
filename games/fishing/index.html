@@ -676,6 +676,7 @@ body.touch .dpad,.dpad.force{display:block}
 <div class="modal" id="joinModal" hidden><div class="modal-card" id="joinCard" role="dialog" aria-modal="true" style="max-width:460px"></div></div>
 <div class="modal" id="resultModal" hidden><div class="modal-card dark" id="resultCard" role="dialog" aria-modal="true" style="max-width:560px"></div></div>
 
+<script src="../_shared/sfx/arcade_sound.js"></script>
 <script src="./qrcode.js"></script>
 <script src="./ysys_arcade_room_v1.js"></script>
 <script src="./arcade_client.js"></script>
@@ -962,11 +963,15 @@ window.YS = window.YS || {};
   function img(k) { return IMG[k] || null; }
   function fishImg(id) { return IMG['fish_' + id] || null; }
 
-  /* ---------- 소리 (WebAudio 미니 신디 — gentle pixel tones) ---------- */
+  /* ---------- 소리 (공용 CC0 사운드 헬퍼 YSYSArcadeSound 우선 · 미로드 시 WebAudio 미니 신디 폴백) ----------
+     · 공용 키 ysys.arcade.sound {sfx, bgm} — 다른 탭/게임(01·02·04·05·허브)과 즉시 동기화(storage 이벤트).
+     · 소리 토글 상태는 기존 상태(ysys.fishing.v1.state.sound)에도 함께 기록된다. */
+  var ARS = (typeof window !== 'undefined' && window.YSYSArcadeSound) ? window.YSYSArcadeSound : null;
   var soundOn = true;
   var Sfx = (function () {
     var ac = null;
     function ctx() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } return ac; }
+    function via(key, opts) { if (!ARS) return false; try { ARS.play(key, opts || undefined); } catch (e) { } return true; }
     function tone(freq, t0, dur, type, vol, slideTo) {
       if (!soundOn) return;
       var a = ctx(); if (!a) return;
@@ -984,22 +989,22 @@ window.YS = window.YS || {};
     }
     return {
       setOn: function (v) { soundOn = !!v; },
-      tap: function () { tone(520, 0, .06, 'triangle', .04); },
-      step: function () { tone(180, 0, .04, 'triangle', .025); },
-      ok: function () { tone(660, 0, .08, 'triangle', .06); tone(880, .07, .12, 'triangle', .06); },
-      bad: function () { tone(230, 0, .14, 'sawtooth', .045, 170); },
-      cast: function () { tone(420, 0, .09, 'sine', .05, 260); tone(720, .02, .05, 'sine', .02); },
-      plop: function () { tone(300, 0, .07, 'sine', .05, 140); tone(140, .02, .12, 'sine', .03); },
-      bite: function () { tone(880, 0, .07, 'square', .045); tone(1180, .07, .08, 'square', .045); tone(1180, .17, .09, 'square', .04); },
-      hook: function () { tone(520, 0, .08, 'triangle', .06, 760); },
-      reel: function () { tone(360, 0, .07, 'triangle', .05); tone(480, .07, .08, 'triangle', .05); tone(600, .14, .1, 'triangle', .05); },
-      catch: function (r) { var base = [520, 600, 700, 820, 980][r || 0]; tone(base, 0, .1, 'triangle', .06); tone(base * 1.25, .09, .1, 'triangle', .06); tone(base * 1.5, .18, .16, 'triangle', .06); if (r >= 2) tone(base * 2, .3, .22, 'sine', .07); },
-      drop: function () { tone(340, 0, .1, 'sine', .04, 180); },
-      chest: function () { tone(700, 0, .07, 'sine', .05); tone(900, .06, .08, 'sine', .05); tone(1200, .12, .14, 'sine', .06); },
-      chestBad: function () { tone(260, 0, .12, 'triangle', .05, 160); },
-      fever: function () { tone(500, 0, .09, 'square', .045); tone(700, .09, .09, 'square', .045); tone(900, .18, .18, 'square', .05); },
-      tick: function () { tone(760, 0, .04, 'square', .02); },
-      start: function () { tone(440, 0, .1, 'triangle', .05); tone(550, .1, .1, 'triangle', .05); tone(660, .2, .16, 'triangle', .06); }
+      tap: function () { if (via('ui_click')) return; tone(520, 0, .06, 'triangle', .04); },
+      step: function () { if (via('ui_click', { volume: .5, rate: 1.2 })) return; tone(180, 0, .04, 'triangle', .025); },
+      ok: function () { if (via('quiz_correct')) return; tone(660, 0, .08, 'triangle', .06); tone(880, .07, .12, 'triangle', .06); },
+      bad: function () { if (via('quiz_wrong')) return; tone(230, 0, .14, 'sawtooth', .045, 170); },
+      cast: function () { if (via('ui_open', { volume: .8 })) return; tone(420, 0, .09, 'sine', .05, 260); tone(720, .02, .05, 'sine', .02); },
+      plop: function () { if (via('impact_hit', { volume: .42, rate: 1.35 })) return; tone(300, 0, .07, 'sine', .05, 140); tone(140, .02, .12, 'sine', .03); },
+      bite: function () { if (via('countdown_tick', { rate: 1.25 })) return; tone(880, 0, .07, 'square', .045); tone(1180, .07, .08, 'square', .045); tone(1180, .17, .09, 'square', .04); },
+      hook: function () { if (via('impact_hit', { volume: .7, rate: 1.08 })) return; tone(520, 0, .08, 'triangle', .06, 760); },
+      reel: function () { if (via('upgrade', { volume: .65 })) return; tone(360, 0, .07, 'triangle', .05); tone(480, .07, .08, 'triangle', .05); tone(600, .14, .1, 'triangle', .05); },
+      catch: function (r) { if (via(r >= 2 ? 'reward_jackpot' : 'coin')) return; var base = [520, 600, 700, 820, 980][r || 0]; tone(base, 0, .1, 'triangle', .06); tone(base * 1.25, .09, .1, 'triangle', .06); tone(base * 1.5, .18, .16, 'triangle', .06); if (r >= 2) tone(base * 2, .3, .22, 'sine', .07); },
+      drop: function () { if (via('ui_error', { volume: .5, rate: .9 })) return; tone(340, 0, .1, 'sine', .04, 180); },
+      chest: function () { if (via('reward_pop')) return; tone(700, 0, .07, 'sine', .05); tone(900, .06, .08, 'sine', .05); tone(1200, .12, .14, 'sine', .06); },
+      chestBad: function () { if (via('ui_error')) return; tone(260, 0, .12, 'triangle', .05, 160); },
+      fever: function () { if (via('fever_start')) return; tone(500, 0, .09, 'square', .045); tone(700, .09, .09, 'square', .045); tone(900, .18, .18, 'square', .05); },
+      tick: function () { if (via('countdown_tick', { volume: .7 })) return; tone(760, 0, .04, 'square', .02); },
+      start: function () { if (via('phase_start')) return; tone(440, 0, .1, 'triangle', .05); tone(550, .1, .1, 'triangle', .05); tone(660, .2, .16, 'triangle', .06); }
     };
   })();
 
@@ -2156,7 +2161,7 @@ window.YS = window.YS || {};
           throw err;
         });
       };
-      window.YSYSArcadeBank.configure({ baseUrl: BANK.baseUrl, fetch: tf });
+      window.YSYSArcadeBank.configure({ baseUrl: BANK.baseUrl, fetch: tf, recentKey: 'ysys.arcade.recentQids.fishing' });
     }
   }
 
@@ -2274,18 +2279,24 @@ window.YS = window.YS || {};
     q.attempt = (q.attempt || 0) + 1;
     var ans = String(answer == null ? '' : answer).trim();
     var ok = false;
+    var correctText = '';
     if (q.answerMode === 'choice') {
+      /* 정답은 원본 choiceId(‘ABCD’[원본 인덱스]) — 보기를 셔플해도 id 는 그대로 따라다니므로 위치를 찾아 판정한다 */
       var pick = q.choices.filter(function (c) { return c.id === ans; })[0];
       var correctId = 'ABCD'[q._ans];
       ok = !!pick && ans === correctId;
+      var pos = -1; for (var ci = 0; ci < q.choices.length; ci++) if (q.choices[ci].id === correctId) { pos = ci; break; }
+      var dispLbl = pos >= 0 ? (String.fromCharCode(65 + pos)) : correctId;   /* 화면에는 위치 순서로 A·B·C·D 표시 */
+      correctText = dispLbl + ' · ' + (pos >= 0 ? q.choices[pos].text : '');
     } else if (q.answerMode === 'ox') {
       ok = ans.toUpperCase() === String(q._ans).toUpperCase();
+      correctText = String(q._ans);
     } else {
       var norm = function (s) { return String(s).replace(/\s+/g, '').replace(/[,.]/g, '').toLowerCase(); };
       ok = norm(ans) === norm(q._ans);
+      correctText = String(q._ans);
     }
     var canRetry = !ok && q.attempt < 2;
-    var correctText = q.answerMode === 'choice' ? ('ABCD'[q._ans] + ' · ' + q.choices[q._ans].text) : String(q._ans);
     return {
       ok: true, offline: true, correct: ok, firstTry: ok && q.attempt === 1, attempt: q.attempt, maxAttempts: 2,
       canRetry: canRetry, reveal: ok ? 'solved' : (canRetry ? 'retry' : 'final'),
@@ -2560,12 +2571,44 @@ window.YS = window.YS || {};
   function saveState() { Core.saveState(App.state); }
   function saveSet() { App.settings = Core.saveSettings(App.settings); }
 
-  function setSoundUi() {
-    var on = App.sfxOn();
-    Sfx.setOn(on);
-    ['harborSound', 'playSound', 'hostSound'].forEach(function (id) { var el = $(id); if (el) el.textContent = on ? '🔊' : '🔇'; });
+  /* 공용 사운드 헬퍼(YSYSArcadeSound) 연결 — 공용 키 ysys.arcade.sound 가 기준, 기존 App.state.sound 도 함께 맞춘다 */
+  var SND = (typeof window !== 'undefined' && window.YSYSArcadeSound) ? window.YSYSArcadeSound : null;
+  function soundOnNow() { return SND ? !!SND.getState().sfx : App.sfxOn(); }
+  function initArcadeSound() {
+    if (!SND) return;
+    try {
+      SND.init({ sfx: App.state.sound !== false });
+      SND.subscribe(function (st) {
+        App.state.sound = !!st.sfx; saveState();
+        Sfx.setOn(!!st.sfx);
+        ['harborSound', 'playSound', 'hostSound'].forEach(function (id) {
+          var el = $(id); if (!el) return;
+          el.textContent = st.sfx ? '🔊' : '🔇';
+          el.setAttribute('aria-pressed', st.sfx ? 'true' : 'false');
+          el.setAttribute('aria-label', st.sfx ? '효과음 끄기' : '효과음 켜기');
+        });
+      });
+    } catch (e) { }
   }
-  function toggleSound() { App.state.sound = !(App.state.sound !== false); saveState(); setSoundUi(); Sfx.tap(); }
+  function setSoundUi() {
+    var on = soundOnNow();
+    Sfx.setOn(on);
+    ['harborSound', 'playSound', 'hostSound'].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.textContent = on ? '🔊' : '🔇';
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      el.setAttribute('aria-label', on ? '효과음 끄기' : '효과음 켜기');
+    });
+  }
+  function toggleSound() {
+    if (SND) {
+      var on = SND.toggleSfx();
+      App.state.sound = !!on; saveState(); setSoundUi();
+      if (on) Sfx.tap();
+      return;
+    }
+    App.state.sound = !(App.state.sound !== false); saveState(); setSoundUi(); Sfx.tap();
+  }
 
   /* ---------- 화면 전환 ---------- */
   function showScreen(id) {
@@ -2955,6 +2998,7 @@ window.YS = window.YS || {};
     Core.resetBankQueue();
     Core.prefetch(sess.cfg.subject, sess.cfg.grade, sess.cfg.unit || '', sess.cfg.unitName || '');
     Core.warmCheck();   /* 1인칭 낚시 진입 즉시 채점 함수 워밍업 */
+    if (SND) { try { SND.playBgm('bgm_adventure'); } catch (e) { } }
     /* HUD 표시 */
     $('hudTime').hidden = sess.kind === 'solo';
     $('playSet').hidden = sess.kind !== 'solo';
@@ -3215,6 +3259,34 @@ window.YS = window.YS || {};
   }
 
   /* ---------- 퀴즈 ---------- */
+  /* 객관식 보기 순서 Fisher-Yates 셔플 (02·04·05 d624d1e 규격과 동일)
+     · OX(2지선다)·보기 3개 미만은 그대로
+     · 위치·전체 참조형 보기(①②③④, 1번~4번, 위 보기/위 내용, 모두 정답/모두 맞, 없음/모르겠)가 하나라도 있으면 제외
+     · choices 배열(각 보기의 원본 id 유지)만 같은 인덱스 순열로 섞는다. 화면 번호는 위치 순서 A·B·C·D,
+       제출값(data-ans)은 원본 choiceId — sha256-v1 해시 채점(checkAnswerLocal)도 원본 id 기준이라 순서를 바꿔도 정답 판정이 그대로다.
+     · 오프라인 폴백 문항은 _ans(원본 정답 인덱스)를 그대로 두고 checkLocal 이 원본 choiceId 로 판정한다. */
+  var QUIZ_SHUFFLE_GUARD = /(?:[①②③④⑤⑥⑦⑧⑨⑩]|(?:[1-9]|한|두|세|네|첫|둘|셋)\s*번(?:\s*(?:보기|째|문항|답|선택지))?|위\s*(?:의\s*)?(?:보기|내용)|앞의\s*보기|모두\s*(?:정답|옳|맞|고르|해당)|해당\s*없음|없음|없다|없습니다|없는|모르겠|정답\s*없)/;
+  function canShuffleQuizChoices(q) {
+    if (!q || q.type === 'OX' || q.answerMode === 'ox' || q.answerMode === 'text') return false;
+    var ch = q.choices;
+    if (!Array.isArray(ch) || ch.length < 3) return false;
+    var txt = ch.map(function (c) { return String(c && typeof c === 'object' ? (c.text != null ? c.text : '') : c); }).join(' ');
+    if (QUIZ_SHUFFLE_GUARD.test(txt)) return false;
+    return true;
+  }
+  function shuffleQuizChoices(q) {
+    if (!canShuffleQuizChoices(q) || q._shuffled) return q;
+    var n = q.choices.length;
+    var idx = q.choices.map(function (_, i) { return i; });
+    for (var i = n - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    var same = true; for (var k = 0; k < n; k++) if (idx[k] !== k) { same = false; break; }
+    if (same) { var tmp = idx[0]; idx[0] = idx[1]; idx[1] = tmp; }   /* 원래 순서와 같으면 한 번은 반드시 바꾼다 */
+    var old = q.choices.slice();
+    q.choices = idx.map(function (i) { return old[i]; });
+    q._choiceOrder = idx.slice();   /* 표시 위치 i ← 원본 인덱스 idx[i] */
+    q._shuffled = true;
+    return q;
+  }
   function openQuiz() {
     var s = App.sess;
     var tOpen = nowPerf();
@@ -3225,7 +3297,7 @@ window.YS = window.YS || {};
         App.quiz = { q: null, loading: false, attempt: 0, phase: 'loadfail', lastAns: null, lastRes: null };
         renderQuiz(); openModal('quizModal'); return;
       }
-      App.quiz = { q: q.question, offline: !!q.offline, loading: false, attempt: 0, phase: 'answering', lastAns: null, lastRes: null };
+      App.quiz = { q: shuffleQuizChoices(q.question), offline: !!q.offline, loading: false, attempt: 0, phase: 'answering', lastAns: null, lastRes: null };
       renderQuiz();
       openModal('quizModal');
       App.lastOpenMs = Math.round((nowPerf() - tOpen) * 100) / 100;
@@ -3240,7 +3312,7 @@ window.YS = window.YS || {};
       if (!r || !r.ok || !r.question) {
         App.quiz.loading = false; App.quiz.phase = 'loadfail'; renderQuiz(); return;
       }
-      App.quiz.q = r.question; App.quiz.offline = !!r.offline; App.quiz.loading = false; App.quiz.phase = 'answering';
+      App.quiz.q = shuffleQuizChoices(r.question); App.quiz.offline = !!r.offline; App.quiz.loading = false; App.quiz.phase = 'answering';
       App.quiz.attempt = 0;
       renderQuiz();
       App.lastOpenMs = Math.round((nowPerf() - tOpen) * 100) / 100;
@@ -3269,7 +3341,7 @@ window.YS = window.YS || {};
     var opts = '';
     if (q.answerMode === 'choice') {
       opts = '<div class="quiz-opts">' + q.choices.map(function (c, i) {
-        return '<button class="opt" data-ans="' + esc(c.id) + '"><span class="ol">' + esc(c.id) + '</span><span>' + fmtMath(c.text) + '</span></button>';
+        return '<button class="opt" data-ans="' + esc(c.id) + '"><span class="ol">' + String.fromCharCode(65 + i) + '</span><span>' + fmtMath(c.text) + '</span></button>';
       }).join('') + '</div>';
     } else if (q.answerMode === 'ox') {
       opts = '<div class="quiz-opts ox"><button class="opt oxb" data-ans="O"><span class="ol">O</span><span>맞아요</span></button><button class="opt oxb" data-ans="X"><span class="ol">X</span><span>아니에요</span></button></div>';
@@ -3342,13 +3414,13 @@ window.YS = window.YS || {};
     Core.resetBankQueue();
     var r = Core.nextQuestion(App.sess.cfg.subject, App.sess.cfg.grade, App.sess.cfg.unit || '', App.sess.cfg.unitName || '');
     if (r && typeof r.then !== 'function') {
-      if (r.ok && r.question) { App.quiz.q = r.question; App.quiz.offline = !!r.offline; App.quiz.loading = false; App.quiz.phase = 'answering'; App.quiz.lastAns = null; }
+      if (r.ok && r.question) { App.quiz.q = shuffleQuizChoices(r.question); App.quiz.offline = !!r.offline; App.quiz.loading = false; App.quiz.phase = 'answering'; App.quiz.lastAns = null; }
       else { App.quiz.loading = false; App.quiz.phase = 'loadfail'; }
       renderQuiz(); return;
     }
     r.then(function (rr) {
       if (!App.quiz) return;
-      App.quiz.q = rr.question; App.quiz.offline = !!rr.offline; App.quiz.loading = false; App.quiz.phase = 'answering'; App.quiz.lastAns = null;
+      App.quiz.q = shuffleQuizChoices(rr.question); App.quiz.offline = !!rr.offline; App.quiz.loading = false; App.quiz.phase = 'answering'; App.quiz.lastAns = null;
       renderQuiz();
     });
   }
@@ -3641,6 +3713,7 @@ window.YS = window.YS || {};
   function endSession(reason) {
     var s = App.sess; if (!s || s.ended) return;
     s.ended = true;
+    if (SND) { try { SND.stopBgm(); } catch (e) { } }
     clearSessionTimers();
     clearTimeout(App.timers.approach); clearTimeout(App.timers.bite); clearTimeout(App.timers.quizAuto);
     /* 열려 있는 문제/상자 정리 */
@@ -4110,7 +4183,8 @@ window.YS = window.YS || {};
     }
     Core.initBank();
     try { if (window.YSYSArcadeBank && window.YSYSArcadeBank.injectMathStyles) window.YSYSArcadeBank.injectMathStyles(); } catch (e) { }
-    Core.prefetch(App.settings.subject, App.settings.grade, App.settings.unit || '', App.settings.unitName || '');   /* 타이틀 진입 즉시 12문항 선로드 워밍업 */
+    Core.prefetch(App.settings.subject, App.settings.grade, App.settings.unit || '', App.settings.unitName || '');   /* 타이틀 진입 즉시 40문항 선로드 워밍업 */
+    initArcadeSound();
     setSoundUi();
     renderTitle();
     /* 타이틀 배경: 새 히어로 키아트(assets/title_hero.webp) — 캔버스 장면 없음 */

@@ -31,6 +31,10 @@ h1,h2,h3,p{margin:0}
 .top-right{display:flex;align-items:center;gap:8px}
 .back-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(29,47,62,.8);border:1px solid var(--line);font-size:13px;font-weight:700;color:#dbe6ee;white-space:nowrap;flex:0 0 auto;transition:border-color .15s,background .15s}
 .back-link:hover{border-color:rgba(224,168,69,.5);background:var(--navy3)}
+.snd-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;flex:0 0 auto;border-radius:12px;background:rgba(29,47,62,.8);border:1px solid var(--line);font-size:18px;line-height:1;color:var(--cream);transition:border-color .15s,background .15s,transform .08s ease}
+.snd-btn:hover{border-color:rgba(224,168,69,.5);background:var(--navy3)}
+.snd-btn:active{transform:scale(.94)}
+.snd-btn.muted{color:var(--dim)}
 .profile{display:flex;align-items:center;gap:9px;padding:6px 13px 6px 7px;border-radius:999px;background:rgba(29,47,62,.82);border:1px solid var(--line);min-height:46px}
 .profile.linked{border-color:rgba(224,168,69,.5);background:linear-gradient(180deg,rgba(224,168,69,.14),rgba(29,47,62,.86))}
 .profile-av{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#33506a,#1a2c3a 72%);border:1px solid rgba(224,168,69,.45);display:grid;place-items:center;overflow:hidden;flex:0 0 auto;font-family:var(--font-d);font-weight:800;color:var(--gold2);font-size:14px}
@@ -40,6 +44,7 @@ h1,h2,h3,p{margin:0}
 .profile-txt span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* hero */
 .hero{margin-bottom:20px}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .hero-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--gold2);background:rgba(224,168,69,.12);border:1px solid rgba(224,168,69,.32);padding:5px 12px;border-radius:999px}
 .hero h1{font-family:var(--font-d);font-size:clamp(28px,4.4vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1.18;margin:12px 0 6px;color:#fff8ea}
 .hero h1 em{font-style:normal;color:var(--gold2)}
@@ -144,7 +149,10 @@ h1,h2,h3,p{margin:0}
   </header>
 
   <section class="hero">
-    <span class="hero-kicker">✦ Y-SYSTEM LEARNING GAMES</span>
+    <div class="hero-top">
+      <span class="hero-kicker">✦ Y-SYSTEM LEARNING GAMES</span>
+      <button class="snd-btn" id="btnHubSound" type="button" aria-label="효과음 끄기" aria-pressed="true" title="효과음">🔊</button>
+    </div>
     <h1>쉬는 시간 3분, <em>배움 한 판</em>.</h1>
     <p>선생님이 만든 배움 게임을 골라 바로 시작하세요. 점수와 정답 기록은 게임이 끝나면 이 아케이드로 모여요.</p>
   </section>
@@ -264,10 +272,35 @@ h1,h2,h3,p{margin:0}
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="./_shared/sfx/arcade_sound.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  /* ── 공용 CC0 사운드 헬퍼(YSYSArcadeSound) — 공용 키 ysys.arcade.sound 로 5게임과 즉시 동기화(크로스탭) ── */
+  var ARS = (typeof window !== 'undefined' && window.YSYSArcadeSound) ? window.YSYSArcadeSound : null;
+  function syncHubSound() {
+    var b = $('btnHubSound'); if (!b) return;
+    var on = ARS ? !!ARS.getState().sfx : true;
+    b.textContent = on ? '🔊' : '🔇';
+    b.classList.toggle('muted', !on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? '효과음 끄기' : '효과음 켜기');
+  }
+  if (ARS) {
+    try { ARS.init(); ARS.subscribe(function () { syncHubSound(); }); } catch (e) { }
+  } else syncHubSound();
+  if ($('btnHubSound')) $('btnHubSound').addEventListener('click', function () {
+    if (ARS) {
+      try { var on = ARS.toggleSfx(); syncHubSound(); if (on) ARS.play('ui_toggle'); } catch (e) { }
+    }
+  });
+  /* 게임 카드·뒤로가기 링크를 누를 때 클릭/열기 효과음 */
+  document.addEventListener('pointerdown', function (e) {
+    if (!ARS) return;
+    var t = e.target && e.target.closest ? e.target.closest('a.gplay, a.gthumb, a.back-link, .foot a') : null;
+    if (t) { try { ARS.play(t.classList.contains('back-link') ? 'ui_click' : 'ui_open'); } catch (er) { } }
+  }, { capture: true, passive: true });
   var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v2_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }, { id: 'crypto', title: '암호를 지켜라!', href: './crypto/', recordKey: 'ysys.arcade.record.crypto' }, { id: 'castle', title: '뚝딱 성 공성전', href: './castle/', recordKey: 'ysys.arcade.record.castle' }];
   var profile = { pupil: false, student: '', name: '', grade: null, classId: '', linked: false };
   var avatarURL = null;
@@ -507,6 +540,7 @@ h1,h2,h3,p{margin:0}
     var d = e.data; if (!d || typeof d !== 'object') return;
     if (d.type === 'ysys:arcade:finish' && d.summary) { adapters.onGameFinish(d.gameId || (d.summary && d.summary.gameId) || 'survivor', d.summary); }
     else if (d.type === 'ysys:arcade:profile' && d.profile) { adapters.setProfile(d.profile); }
+    else if (d.type === 'ysys:arcade:soundDefault' && ARS) { try { ARS.applyDefaultFromRoom(d); } catch (e) { } }
     else if (/avatar/i.test(String(d.type || '')) && (d.dataURL || d.img || d.avatar)) { setAvatar(d.dataURL || d.img || d.avatar); }
   });
   // 다른 탭/창에서 게임을 마친 경우(storage 이벤트는 같은 key 변경 시)

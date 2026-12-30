@@ -53,14 +53,15 @@
  *   · 실패해도 throw 하지 않고 { ok:false, code, message } 를 돌려준다 — 게임은 내장 문항으로 폴백하면 된다.
  *
  * v1.1 — 0ms 프리페치 큐 (과목·학년·단원·유형별)
- *   · prefetchWarm(options)   최초 12문항 선로드(이미 5문항 초과로 차 있으면 즉시 반환). 응답의 units 도 보관.
+ *   · prefetchWarm(options)   최초 40문항 선로드(이미 12문항 초과로 차 있으면 즉시 반환). 응답의 units 도 보관.
  *   · takeQuestion(options)   큐에서 **동기로 즉시 pop** → { ok:true, question, cached:true, queueLeft } | { ok:false, code:'empty' }.
- *                             꺼낸 뒤 잔량이 4문항 이하이면 백그라운드에서 비동기 자동 보충(초기 12 수준).
+ *                             꺼낸 뒤 잔량이 12문항 이하이면 백그라운드에서 비동기 자동 보충(초기 40 수준).
  *   · nextQuestion(options)   큐에 문항이 있으면 Promise.resolve(마이크로태스크)로 즉시 반환 + 백그라운드 보충,
  *                             큐가 비었으면 선로드/inflight 를 기다렸다가 꺼낸다. (기존 API 그대로 호환)
  *   · prefetchState(options)  { key, count, inflight, used, hits, misses, refills, lastStatus, units }
  *   · clearPrefetch(options?) 해당 key(또는 전체) 큐를 비운다.
- *   · 낸 문항 id 는 key 별 used 에 쌓아 다음 보충 요청의 excludeIds 로 보낸다(중복 출제 방지, 최근 160개).
+ *   · 낸 문항 id 는 key 별 used 에 쌓고, configure({ recentKey }) 의 localStorage 에 최근 200개를 남겨
+ *     다음 보충 요청의 excludeIds(최대 300개)로 보낸다(중복 출제 방지 · 새 판에서도 반복 완화).
  *
  * v1.1 — 초등학생용 세로 분수·수학 표기 렌더러 (DB 문항 풀은 그대로, 프론트 렌더링만 변환)
  *   · formatMathHTML(rawText)  HTML escape 선행(XSS 안전) → 수학 표기 변환 후 HTML 문자열 반환.
@@ -290,28 +291,61 @@
     });
   }
 
-  function mergeExclude(a, b) {
+  /* 제외 목록 합치기 — 뒤에 올수록 최신. 최근 것부터 최대 maxExclude(300)개를 남긴다. */
+  function mergeExclude(a, b, c) {
+    var all = (a || []).concat(b || [], c || []);
     var out = [];
     var seen = {};
-    var list = (a || []).concat(b || []);
-    for (var i = 0; i < list.length; i++) {
-      var id = list[i];
+    for (var i = all.length - 1; i >= 0; i--) {
+      var id = all[i];
       if (typeof id !== 'string' || !id || seen[id]) continue;
       if (!/^[A-Za-z0-9_.:-]{1,80}$/.test(id)) continue;
       seen[id] = true;
       out.push(id);
-      if (out.length >= 200) break;
+      if (out.length >= PREFETCH.maxExclude) break;
     }
+    out.reverse();
     return out;
   }
 
   /* ==========================================================================
-   * 0ms 프리페치 큐 (v1.1)
+   * 0ms 프리페치 큐 (v1.2)
    *   key = 과목|학년|단원|단원명|학기|난이도|유형  → key 별 대기열·사용목록을 따로 둔다.
+   *   · 최초 40문항 선로드(initial 40 · 배치 최대 50) · 잔량 12 이하에서 자동 보충(refillBelow 12)
+   *   · 최근 푼 문항 ID 는 localStorage[recentKey] 에 최대 200개 보관 → 다음 배치 요청 excludeIds(최대 300)로 전달
+   *   · 풀 전체가 제외 목록에 걸려 빈 응답이 오면 최근 목록·사용 목록을 한 번 비우고 재요청(순환)
    * ========================================================================== */
-  var PREFETCH = { initial: 12, refillBelow: 4, maxUsed: 160, maxStores: 4, failCooldownMs: 8000 };
+  var PREFETCH = { initial: 40, refillBelow: 12, maxUsed: 200, maxExclude: 300, recentMax: 200, maxBatch: 50, maxStores: 4, failCooldownMs: 8000 };
   var pq = {};
   var pqOrder = [];
+  var recentKey = null;
+  var recentPersist = [];
+
+  function loadRecentPersist() {
+    recentPersist = [];
+    if (!recentKey) return;
+    try {
+      var raw = root.localStorage ? root.localStorage.getItem(recentKey) : null;
+      var arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) recentPersist = arr.filter(function (x) { return typeof x === 'string' && x; }).slice(-PREFETCH.recentMax);
+    } catch (e) { recentPersist = []; }
+  }
+  function saveRecentPersist() {
+    if (!recentKey) return;
+    try { root.localStorage.setItem(recentKey, JSON.stringify(recentPersist.slice(-PREFETCH.recentMax))); } catch (e) { /* 저장 실패는 무시 */ }
+  }
+  function rememberRecent(id) {
+    if (!recentKey || typeof id !== 'string' || !id) return;
+    var i = recentPersist.indexOf(id);
+    if (i >= 0) recentPersist.splice(i, 1);
+    recentPersist.push(id);
+    if (recentPersist.length > PREFETCH.recentMax) recentPersist = recentPersist.slice(-PREFETCH.recentMax);
+    saveRecentPersist();
+  }
+  function clearRecentPersist() {
+    recentPersist = [];
+    try { if (recentKey && root.localStorage) root.localStorage.removeItem(recentKey); } catch (e) { /* 무시 */ }
+  }
 
   function prefetchKey(options) {
     var o = options || {};
@@ -327,7 +361,7 @@
     st = {
       key: key, items: [], queued: {}, used: [], inflight: null, units: [],
       lastStatus: 'idle', lastError: null, lastTryAt: 0,
-      hits: 0, misses: 0, refills: 0, received: 0
+      hits: 0, misses: 0, refills: 0, received: 0, retriedExhaust: false
     };
     pq[key] = st;
     pqOrder.push(key);
@@ -349,13 +383,13 @@
       semester: o.semester,
       types: o.types,
       count: count,
-      excludeIds: mergeExclude(used || [], o.excludeIds || [])
+      excludeIds: mergeExclude(used || [], recentPersist, o.excludeIds || [])
     };
   }
 
   function prefetchRefill(key, st, options, count) {
     if (st.inflight) return st.inflight;
-    var want = Math.max(1, Math.min(30, count || PREFETCH.initial));
+    var want = Math.max(1, Math.min(PREFETCH.maxBatch, count || PREFETCH.initial));
     st.lastStatus = 'pending';
     st.lastTryAt = Date.now();
     st.refills++;
@@ -374,15 +408,24 @@
         var q = data.questions[i];
         if (!q || !q.id) continue;
         if (st.queued[q.id] || st.used.indexOf(q.id) >= 0) continue;
+        if (recentPersist.indexOf(q.id) >= 0) continue;   /* 서버가 제외 목록을 무시해도 최근 문항은 다시 넣지 않는다 */
         st.items.push(q);
         st.queued[q.id] = true;
         added++;
       }
       st.received += data.questions.length;
       if (added === 0 && st.items.length === 0) {
+        /* 풀 전체가 최근 제외 목록에 걸려 빈 응답 → 최근 목록·사용 목록을 비우고 한 번만 다시 요청(순환) */
+        if (!st.retriedExhaust) {
+          st.retriedExhaust = true;
+          clearRecentPersist();
+          st.used = [];
+          return prefetchRefill(key, st, options, count);
+        }
         st.lastStatus = 'empty';
         return { ok: false, code: 'empty', key: key, message: '조건에 맞는 문항이 없습니다.', units: st.units || [], count: 0 };
       }
+      if (added > 0) st.retriedExhaust = false;
       return {
         ok: true, bank: data.bank || SPEC.bank, cached: true, key: key, queued: added, count: st.items.length,
         units: st.units || (Array.isArray(data.units) ? data.units : []),
@@ -418,13 +461,13 @@
       if (Date.now() - st.lastTryAt < PREFETCH.failCooldownMs) {
         return Promise.resolve({ ok: false, code: 'empty', key: key, count: 0, units: st.units || [] });
       }
-      return prefetchRefill(key, st, options, Math.max(PREFETCH.initial, Math.min(30, Number(options.count) || 0)));
+      return prefetchRefill(key, st, options, Math.max(PREFETCH.initial, Math.min(PREFETCH.maxBatch, Number(options.count) || 0)));
     }
     if ((st.lastStatus === 'network_error' || st.lastStatus === 'empty' || st.lastStatus === 'invalid_response')
       && Date.now() - st.lastTryAt < PREFETCH.failCooldownMs && st.items.length === 0) {
       return Promise.resolve({ ok: false, code: st.lastStatus, key: key, message: st.lastError, count: 0, units: st.units || [] });
     }
-    return prefetchRefill(key, st, options, Math.max(PREFETCH.initial, Math.min(30, Number(options.count) || 0)));
+    return prefetchRefill(key, st, options, Math.max(PREFETCH.initial, Math.min(PREFETCH.maxBatch, Number(options.count) || 0)));
   }
 
   function takeQuestionImpl(options) {
@@ -437,7 +480,7 @@
     while (st.items.length) {
       var cand = st.items.shift();
       delete st.queued[cand.id];
-      if (extra && extra.indexOf(cand.id) >= 0) {
+      if ((extra && extra.indexOf(cand.id) >= 0) || recentPersist.indexOf(cand.id) >= 0) {
         st.used.push(cand.id);
         if (st.used.length > PREFETCH.maxUsed) st.used.shift();
         continue;
@@ -448,6 +491,7 @@
     if (!q) { st.misses++; st.lastStatus = st.lastStatus === 'ok' ? 'empty' : st.lastStatus; return { ok: false, code: 'empty', key: key, queueLeft: 0 }; }
     st.used.push(q.id);
     if (st.used.length > PREFETCH.maxUsed) st.used.shift();
+    rememberRecent(q.id);
     st.hits++;
     var left = st.items.length;
     if (left <= PREFETCH.refillBelow && !st.inflight) {
@@ -591,7 +635,7 @@
 
   var api = {
     SPEC: SPEC,
-    version: '1.1.0',
+    version: '1.2.0',
     PREFETCH: PREFETCH,
 
     /** baseUrl · fetch · sessionId · storage 를 바꾼다. */
@@ -607,6 +651,10 @@
         }
       }
       if (options.storage !== undefined) cfg.storage = options.storage;
+      if (options.recentKey !== undefined) {
+        recentKey = options.recentKey ? String(options.recentKey) : null;
+        loadRecentPersist();
+      }
       return api;
     },
 
@@ -627,7 +675,7 @@
         semester: options.semester,
         types: options.types,
         count: options.count || 5,
-        excludeIds: mergeExclude(options.excludeIds, [])
+        excludeIds: mergeExclude(options.excludeIds, recentPersist, [])
       });
     },
 
@@ -662,6 +710,11 @@
     },
 
     prefetchKey: prefetchKey,
+
+    /** 최근 푼 문항 ID 목록(localStorage recentKey 에 보관, 최대 200개). 읽기 전용 복사본. */
+    getRecentQids: function () { return recentPersist.slice(); },
+    /** 최근 푼 문항 ID 목록을 비운다. */
+    clearRecentQids: clearRecentPersist,
 
     /**
      * 한 문항씩 꺼내 쓴다. 큐에 문항이 있으면 Promise 마이크로태스크로 **즉시** 반환하고
@@ -853,7 +906,7 @@
         if (!Object.prototype.hasOwnProperty.call(pq, k)) continue;
         pk[k] = { count: pq[k].items.length, used: pq[k].used.length, inflight: !!pq[k].inflight, hits: pq[k].hits, misses: pq[k].misses, refills: pq[k].refills, lastStatus: pq[k].lastStatus };
       }
-      return { queue: queue.slice(), usedIds: usedIds.slice(), sessionId: cfg.sessionId, prefetch: pk };
+      return { queue: queue.slice(), usedIds: usedIds.slice(), sessionId: cfg.sessionId, prefetch: pk, recent: recentPersist.slice(), recentKey: recentKey };
     }
   };
 

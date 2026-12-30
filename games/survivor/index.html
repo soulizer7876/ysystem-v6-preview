@@ -497,6 +497,7 @@ h1,h2,h3,p{margin:0}
   </div>
 </div>
 
+<script src="../_shared/sfx/arcade_sound.js"></script>
 <script src="./arcade_client.js"></script>
 <script>
 
@@ -1158,16 +1159,67 @@ function buildBaseTile() {
   g.globalAlpha = 1; BASE_TILE = c;
 }
 
-/* ---------- 사운드 (WebAudio 미니 합성) ---------- */
+/* ---------- 사운드 (공용 CC0 사운드 헬퍼 YSYSArcadeSound 우선 · 미로드 시 WebAudio 미니 합성 폴백) ----------
+   · 공용 키 ysys.arcade.sound {sfx, bgm} — 다른 탭/게임(02·04·05·허브)과 즉시 동기화(storage 이벤트).
+   · 기존 ysys.survivor.sound(on/off)도 함께 기록해 새로고침 뒤 음소거 상태가 유지된다. */
 const SOUND_PREF_KEY = 'ysys.survivor.sound';
+const ARS = (typeof window !== 'undefined' && window.YSYSArcadeSound) ? window.YSYSArcadeSound : null;
+/* 게임 효과음 이름 → 공용 슬롯(arcade_sound.js) */
+const SFX_SLOTS = {
+  shoot: ['ui_click', { volume: .38, rate: 1.3 }],
+  hit: ['impact_hit', { volume: .5, rate: 1.12 }],
+  xp: ['reward_pop', { volume: .45, rate: 1.3 }],
+  hurt: ['ui_error', { volume: .8 }],
+  wave: ['countdown_tick', { volume: .9, rate: .72 }],
+  bolt: ['explosion', { volume: .42, rate: 1.25 }],
+  freeze: ['countdown_tick', { volume: .8, rate: 1.15 }],
+  levelup: ['upgrade', { volume: .9 }],
+  correct: ['quiz_correct'],
+  wrong: ['quiz_wrong'],
+  evo: ['reward_jackpot'],
+  chest: ['reward_pop', { volume: .9 }],
+  boss: ['fever_start', { volume: .8 }],
+  bossHit: ['impact_hit', { volume: .75 }],
+  break: ['impact_break', { volume: .8 }]
+};
 const Sfx = {
   ctx: null, muted: false, last: {},
-  load() { try { this.muted = localStorage.getItem(SOUND_PREF_KEY) === 'off'; } catch (e) { this.muted = false; } syncSoundUi(); return this.muted; },
+  load() {
+    let legacyOff = false;
+    try { legacyOff = localStorage.getItem(SOUND_PREF_KEY) === 'off'; } catch (e) { legacyOff = false; }
+    this.muted = legacyOff;
+    if (ARS) {
+      try {
+        ARS.init({ sfx: !legacyOff });
+        ARS.subscribe(function (st) {
+          Sfx.muted = !st.sfx;
+          try { localStorage.setItem(SOUND_PREF_KEY, st.sfx ? 'on' : 'off'); } catch (e) { }
+          syncSoundUi();
+        });
+        return this.muted;
+      } catch (e) { }
+    }
+    syncSoundUi();
+    return this.muted;
+  },
   save() { try { localStorage.setItem(SOUND_PREF_KEY, this.muted ? 'off' : 'on'); } catch (e) { } },
-  setMuted(m) { this.muted = !!m; this.save(); syncSoundUi(); },
-  toggle() { this.init(); this.resume(); this.setMuted(!this.muted); if (!this.muted) this.play('xp'); },
-  init() { if (this.ctx) return; try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) { this.ctx = null; } },
-  resume() { try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { } },
+  setMuted(m) {
+    this.muted = !!m;
+    if (ARS) { try { ARS.setSfx(!this.muted); } catch (e) { } }
+    this.save(); syncSoundUi();
+  },
+  toggle() {
+    this.init(); this.resume();
+    if (ARS) {
+      const on = ARS.toggleSfx();
+      this.muted = !on; this.save(); syncSoundUi();
+      if (on) { try { ARS.play('ui_toggle'); } catch (e) { } }
+      return;
+    }
+    this.setMuted(!this.muted); if (!this.muted) this.play('xp');
+  },
+  init() { if (ARS) return; if (this.ctx) return; try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) { this.ctx = null; } },
+  resume() { if (ARS) { try { ARS.unlock(); } catch (e) { } return; } try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { } },
   tone(freq, dur, type, vol, slide, delay) {
     if (!this.ctx || this.muted) return;
     try {
@@ -1183,6 +1235,8 @@ const Sfx = {
     if (this.muted) return; const now = performance.now();
     const gap = { shoot: 110, hit: 70, xp: 60, hurt: 220, wave: 260, bolt: 140, freeze: 180, evo: 400, chest: 300, bossHit: 90 };
     if (this.last[name] && now - this.last[name] < (gap[name] || 50)) return; this.last[name] = now;
+    /* 공용 사운드 헬퍼가 있으면 슬롯 재생, 없으면 아래 합성 폴백 */
+    if (ARS) { const m = SFX_SLOTS[name]; if (m) { try { ARS.play(m[0], m[1]); } catch (e) { } return; } }
     switch (name) {
       case 'shoot': this.tone(720, 0.07, 'triangle', 0.028, 980); break;
       case 'hit': this.tone(240, 0.05, 'square', 0.022, 150); break;
@@ -2925,7 +2979,7 @@ function initBank() {
         throw err;
       });
     };
-    window.YSYSArcadeBank.configure({ baseUrl: BANK.baseUrl, fetch: tf });
+    window.YSYSArcadeBank.configure({ baseUrl: BANK.baseUrl, fetch: tf, recentKey: 'ysys.arcade.recentQids.survivor' });
   }
 }
 function validAnswerCheck(ac) {
@@ -3156,6 +3210,32 @@ function fmtMath(text) {
   if (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.formatMathHTML === 'function') return window.YSYSArcadeBank.formatMathHTML(text);
   return escHtml(text);
 }
+/* 객관식 보기 순서 Fisher-Yates 셔플 (02·04·05 d624d1e 규격과 동일)
+   · OX(2지선다)·보기 3개 미만은 그대로
+   · 위치·전체 참조형 보기(①②③④, 1번~4번, 위 보기/위 내용, 모두 정답/모두 맞, 없음/모르겠)가 하나라도 있으면 제외
+   · choices 배열(각 보기의 원본 id 유지)만 같은 인덱스 순열로 섞고, 내장·외부 문항의 정답 index(a)는 새 위치로 옮긴다.
+   · 중앙 문항(sha256-v1)은 원본 choiceId 로 해시 채점하므로 순서를 바꿔도 정답 판정이 그대로다. */
+const CHOICE_SHUFFLE_GUARD = /(?:[①②③④⑤⑥⑦⑧⑨⑩]|(?:[1-9]|한|두|세|네|첫|둘|셋)\s*번(?:\s*(?:보기|째|문항|답|선택지))?|위\s*(?:의\s*)?(?:보기|내용)|앞의\s*보기|모두\s*(?:정답|옳|맞|고르|해당)|해당\s*없음|없음|없다|없습니다|없는|모르겠|정답\s*없)/;
+function canShuffleChoices(q) {
+  if (!q || q.type === 'OX' || q.answerMode === 'ox' || q.answerMode === 'text') return false;
+  const ch = q.choices;
+  if (!Array.isArray(ch) || ch.length < 3) return false;
+  const txt = ch.map(c => String(c && typeof c === 'object' ? (c.text != null ? c.text : '') : c)).join(' ');
+  if (CHOICE_SHUFFLE_GUARD.test(txt)) return false;
+  return true;
+}
+function shuffleChoices(q) {
+  if (!canShuffleChoices(q)) return q;
+  const n = q.choices.length;
+  const idx = q.choices.map((_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+  if (idx.every((v, i) => v === i)) { const t = idx[0]; idx[0] = idx[1]; idx[1] = t; } /* 원래 순서와 같으면 한 번은 반드시 바꾼다 */
+  const old = q.choices.slice();
+  q.choices = idx.map(i => old[i]);
+  if (typeof q.a === 'number' && q.a >= 0 && q.a < n) q.a = idx.indexOf(q.a);
+  q._choiceOrder = idx.slice(); /* 표시 위치 i ← 원본 인덱스 idx[i] */
+  return q;
+}
 function openQuiz() {
   if (G.mode !== 'playing') return;
   const tOpen = nowMs();
@@ -3183,6 +3263,7 @@ function openQuiz() {
   G.lastOpenMs = BANK.lastOpenMs;
 }
 function showQuiz(q) {
+  q = shuffleChoices(q);
   QUIZ = { q: q, tries: 0, phase: 'ask', lastRes: null, t0: 0 };
   G.quiz.asked++; G.usedQ.push(q.id); if (G.usedQ.length > 14) G.usedQ.shift();
   $('qPill').textContent = q.subject + ' · ' + q.grade + '학년' + (q.unitName ? ' · ' + q.unitName : '');
@@ -3448,6 +3529,7 @@ function resumeGame() { if (G.mode !== 'paused') return; $('pauseModal').hidden 
 function endRun(victory) {
   if (G.mode === 'result') return;
   G.mode = 'result'; G.victory = !!victory; endJoy(); keys.clear();
+  if (ARS) { try { ARS.stopBgm(); } catch (e) { } }
   $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('bossBar').hidden = true; hideBanner();
   const p = player, asked = G.quiz.asked, first = G.quiz.firstTryCorrect;
   const rate = asked ? Math.round(first / asked * 100) : 0;
@@ -3485,6 +3567,7 @@ function endRun(victory) {
 /* ---------- 시작 · 타이틀 ---------- */
 function startRun() {
   Sfx.init(); Sfx.resume();
+  if (ARS) { try { ARS.playBgm('bgm_adventure'); } catch (e) { } }
   enemies.length = 0; bullets.length = 0; ebullets.length = 0; orbs.length = 0; pickups.length = 0; waves.length = 0; strikes.length = 0; bolts.length = 0; telegraphs.length = 0; particles.length = 0; numbers.length = 0; texts.length = 0; timers.length = 0;
   WORLD.chunks.clear(); WORLD.destroyed.clear(); WORLD.objects.length = 0; WORLD.decor.length = 0; WORLD.springs.length = 0; WORLD.generated.clear(); springPops.length = 0;
   Object.assign(G, {
@@ -3506,6 +3589,7 @@ function startRun() {
 }
 function showTitle() {
   G.mode = 'title'; endJoy(); keys.clear();
+  if (ARS) { try { ARS.playBgm('bgm_calm'); } catch (e) { } }
   $('result').hidden = true; $('hud').hidden = true; $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('bossBar').hidden = true;
   $('title').hidden = false; hideBanner();
   updateTitleUI();
@@ -3637,7 +3721,7 @@ window.YSYS_SURVIVOR_DEBUG = {
   killBoss() { if (G.activeBoss) damageEnemy(G.activeBoss, 1e7, { crit: false }); },
   killAll() { for (const e of enemies) if (!e.boss) damageEnemy(e, 1e6, { crit: false }); },
   spawnNear(list) { if (!player || G.mode !== 'playing') return 0; const arr = (Array.isArray(list) && list.length) ? list : ['slime', 'bat', 'book', 'golem']; let n = 0; arr.forEach((k, i) => { const a = (i / arr.length) * TAU + rand(-0.2, 0.2), d = rand(110, 175); spawnEnemy(k, player.x + Math.cos(a) * d, player.y + Math.sin(a) * d, false); n++; }); return n; },
-  currentQuiz() { if (!QUIZ || !QUIZ.q) return null; const q = QUIZ.q; return { id: q.id, subject: q.subject, grade: q.grade, q: q.q, choices: q.choices.map(c => c.text), choiceIds: q.choices.map(c => c.id), a: q.a, ex: q.ex, tries: QUIZ.tries, phase: QUIZ.phase, answerMode: q.answerMode, source: q.source, hasHash: !!q.answerCheck, unitName: q.unitName || '', cached: !!q._cached, mathHTML: $('qText') ? $('qText').innerHTML : '', fracCount: $('qText') ? $('qText').querySelectorAll('.ys-frac').length : 0 }; },
+  currentQuiz() { if (!QUIZ || !QUIZ.q) return null; const q = QUIZ.q; return { id: q.id, subject: q.subject, grade: q.grade, q: q.q, choices: q.choices.map(c => c.text), choiceIds: q.choices.map(c => c.id), choiceOrder: q._choiceOrder || null, a: q.a, ex: q.ex, tries: QUIZ.tries, phase: QUIZ.phase, answerMode: q.answerMode, source: q.source, hasHash: !!q.answerCheck, unitName: q.unitName || '', cached: !!q._cached, mathHTML: $('qText') ? $('qText').innerHTML : '', fracCount: $('qText') ? $('qText').querySelectorAll('.ys-frac').length : 0 }; },
   answer(i) { answerChoice(i); },
   answerText(t) { submitAnswer(String(t)); },
   bank() { return ADAPTERS.getBankState(); },
