@@ -2201,7 +2201,7 @@
         '<span class="chip sm dtype">' + esc(q.d || '') + (q.t === 'OX' ? ' · O/X' : ' · 객관식') + '</span></div>';
       if (rnOn()) {
         h += '<div class="band-row" role="group" aria-label="학년 밴드 필터"><span class="band-lbl">학년 밴드</span>' + bandCtrlHtml() +
-          '<span class="band-note">출제 풀 ' + bandPoolCount(S.band).toLocaleString('ko-KR') + '문항 · 이 문제 vb ' + esc(q.vb || '-') + '</span></div>';
+          '<span class="band-note">출제 풀 ' + bandPoolCount(S.band).toLocaleString('ko-KR') + '문항</span></div>';
       }
       h += '<div class="qcard' + (du.answered ? ' answered' : '') + '"><div class="q-row"><div class="qtext">' + fmtMathHtml(q.q) + '</div>' +
         (rnOn() ? '<button type="button" class="tts-btn q-tts" data-tts data-tts-text="' + esc(q.q) + '" aria-label="문제 읽어주기">🔊 문제 읽기</button>' : '') + '</div>';

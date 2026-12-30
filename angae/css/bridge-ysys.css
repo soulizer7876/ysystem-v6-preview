@@ -56,6 +56,16 @@ html.is-embed main.view > .screen{min-height:100%}
 @media(max-width:959px){
   /* 자체 상단바·하단탭이 없으니 표지가 iframe 화면 전체를 쓴다 */
   html.is-embed .cover{min-height:calc(100dvh - 18px)}
+  /* ── 스토리(관문) 화면: iframe 안에는 자체 상단바(56px)·하단 탭바(51px)가 없다.
+        standalone용 높이 계산(100dvh - 56 - 8 - 118)과 고정 액션바(bottom:52px)를 그대로 쓰면
+        무대는 ~114px 비고, iframe 높이가 640px 이하인 화면(360×740 호스트 등)에서는
+        고정 액션바가 마지막 선택지·버튼을 덮는다.
+        → 무대가 iframe 화면을 꽉 채우고, 액션바는 무대 안 flex 흐름 끝에 둔다(가림 원천 차단). */
+  html.is-embed body[data-screen="story"] main.view{padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px));}
+  html.is-embed body[data-screen="story"] .stage{height:calc(100dvh - 16px - env(safe-area-inset-bottom, 0px));max-height:none;min-height:0;}
+  html.is-embed body[data-screen="story"] .actionbar{position:relative;left:auto;right:auto;bottom:auto;flex:0 0 auto;}
+  /* 검수 모드 배지(26px) + main padding-top 34px 보정 */
+  html.is-embed.is-preview body[data-screen="story"] .stage{height:calc(100dvh - 42px - env(safe-area-inset-bottom, 0px));}
 }
 
 /* ── 검수 모드 배지 (?as_teacher=1 · preview=1) ── */

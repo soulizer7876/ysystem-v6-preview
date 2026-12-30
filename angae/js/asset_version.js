@@ -1,2 +1,2 @@
 /* 안개바람 정적 자산 버전 — ?v= 캐시 버스팅 단일 원천 (Phase 2 · 2026-12-31) */
-window.ANGAE_ASSET_V = '20261231.1';
+window.ANGAE_ASSET_V = '20261231.2';
