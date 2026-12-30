@@ -209,6 +209,23 @@ h1,h2,h3,p{margin:0}
         </div>
       </div>
     </article>
+    <!-- 5호 게임 -->
+    <article class="gcard play" id="cardCastle">
+      <a class="gthumb" id="linkCastleThumb" href="./castle/" aria-label="뚝딱 성 공성전 시작">
+        <img src="./castle/arcade_thumbnail_16x9.webp" alt="하늘 위 3D 복셀 섬 두 곳의 나무·돌·황금 성 — 피버 타임 대왕 투석기 불꽃과 '대왕 직격! [연습 성] 성 3칸 와르르!' 배너, 4지선다 문제">
+        <span class="gno">GAME 05</span><span class="gnew">NEW</span>
+      </a>
+      <div class="gbody">
+        <div class="gtitle"><b>뚝딱 성 공성전</b><small>3D 복셀 공성 배틀</small></div>
+        <p class="gdesc">문제를 맞히면 보상 3장 중 1장! 블록을 쌓아 성을 짓고, 평화 시간이 끝나면 투석기로 상대 성을 와르르 무너뜨려요. 피버 타임엔 1.6배 대왕 투석기까지 — 남은 블록이 가장 많은 기사가 우승!</p>
+        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">3D 복셀</span><span class="gtag">투석기 공성</span><span class="gtag">피버 대왕</span></div>
+        <div class="grecord" id="recordCastle">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
+        <div class="gfoot">
+          <a class="gplay" id="linkCastle" href="./castle/">바로 플레이 →</a>
+          <span class="gmeta" id="metaCastle">탭 · 클릭 · 드래그</span>
+        </div>
+      </div>
+    </article>
   </section>
 
   <div class="sec-title"><h2>QR · 연동 안내</h2><span>학생별 이름·아바타·기록을 이어 붙이는 자리</span></div>
@@ -238,7 +255,7 @@ setProfile(p) / setAvatar(dataURL)</div>
   </section>
 
   <footer class="foot">
-    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="./slime/">슬라임 진화 머지</a> &nbsp;·&nbsp; <a href="./fishing/">보물 낚시왕</a> &nbsp;·&nbsp; <a href="./crypto/">암호를 지켜라!</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
+    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="./slime/">슬라임 진화 머지</a> &nbsp;·&nbsp; <a href="./fishing/">보물 낚시왕</a> &nbsp;·&nbsp; <a href="./crypto/">암호를 지켜라!</a> &nbsp;·&nbsp; <a href="./castle/">뚝딱 성 공성전</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
   </footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -247,7 +264,7 @@ setProfile(p) / setAvatar(dataURL)</div>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v1_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }, { id: 'crypto', title: '암호를 지켜라!', href: './crypto/', recordKey: 'crypto_hack_kr_v1_2_settings_v1' }];
+  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v1_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }, { id: 'crypto', title: '암호를 지켜라!', href: './crypto/', recordKey: 'crypto_hack_kr_v1_2_settings_v1' }, { id: 'castle', title: '뚝딱 성 공성전', href: './castle/', recordKey: 'castle_siege_v1_settings_v1' }];
   var profile = { pupil: false, student: '', name: '', grade: null, classId: '', linked: false };
   var avatarURL = null;
 
@@ -323,6 +340,8 @@ setProfile(p) / setAvatar(dataURL)</div>
     $('linkFishingThumb').href = './fishing/' + suffix;
     $('linkCrypto').href = './crypto/' + suffix;
     $('linkCryptoThumb').href = './crypto/' + suffix;
+    $('linkCastle').href = './castle/' + suffix;
+    $('linkCastleThumb').href = './castle/' + suffix;
     var base = location.origin + location.pathname;
     var sample = base + '?pupil=1&student=2026-0501&name=별빛&grade=' + (profile.grade || 5) + '&class=' + (profile.classId || '5-2');
     $('sampleLink').textContent = sample.replace(/^https?:\/\//, '');
