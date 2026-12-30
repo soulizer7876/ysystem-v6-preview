@@ -2717,7 +2717,7 @@ function advProgress(){
   if(!label&&D.themes.length){for(k=0;k<D.themes.length;k++){if(String(D.themes[k].slot)===slot){label=String(D.themes[k].label||'');break}}}
  }
  if(!label&&slot)label=slot+'번 테마';
- var hasProgress=!!(slot&&(ts||ang['theme'+slot]))||doneT>0||doneC>0;
+ var hasProgress=!!slot||doneT>0||doneC>0;
  return {openC:openC,totalC:totalC,doneC:doneC,doneT:doneT,totalT:totalT,slot:slot,label:label,gates:gates,hasProgress:hasProgress};
 }
 function adventureHub(){
