@@ -1,0 +1,463 @@
+{
+  "schema": "ysys.arcade.sound.manifest/1",
+  "name": "Y 아케이드 공용 CC0 사운드 팩",
+  "version": "1.0.0",
+  "generatedAt": "2026-12-31",
+  "license": "모든 음원 CC0 1.0 Universal (퍼블릭 도메인) — 저작자 표기는 선택",
+  "storageKey": "ysys.arcade.sound",
+  "defaults": {
+    "sfx": true,
+    "bgm": false,
+    "vol": 0.7
+  },
+  "format": {
+    "codec": "mp3 (libmp3lame)",
+    "channels": 1,
+    "sampleRateHz": 44100,
+    "sfxBitrate": "64k",
+    "bgmBitrate": "96k"
+  },
+  "counts": {
+    "sfx": 22,
+    "bgm": 3,
+    "total": 25
+  },
+  "totals": {
+    "sfxBytes": 110516,
+    "bgmBytes": 2434402,
+    "allBytes": 2544918
+  },
+  "slots": {
+    "ui_click": {
+      "kind": "sfx",
+      "group": "ui",
+      "file": "ui_click.mp3",
+      "bytes": 1252,
+      "durationMs": 97,
+      "source": {
+        "pack": "kenney_interface-sounds",
+        "file": "Audio/click_001.ogg",
+        "title": "Click 001",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": 0.9,
+      "sourceRms": 0.0479
+    },
+    "ui_toggle": {
+      "kind": "sfx",
+      "group": "ui",
+      "file": "ui_toggle.mp3",
+      "bytes": 1670,
+      "durationMs": 136,
+      "source": {
+        "pack": "kenney_interface-sounds",
+        "file": "Audio/toggle_002.ogg",
+        "title": "Toggle 002",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -6.7,
+      "sourceRms": 0.2485
+    },
+    "ui_open": {
+      "kind": "sfx",
+      "group": "ui",
+      "file": "ui_open.mp3",
+      "bytes": 3133,
+      "durationMs": 315,
+      "source": {
+        "pack": "kenney_interface-sounds",
+        "file": "Audio/open_002.ogg",
+        "title": "Open 002",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.4,
+      "sourceRms": 0.152
+    },
+    "ui_error": {
+      "kind": "sfx",
+      "group": "ui",
+      "file": "ui_error.mp3",
+      "bytes": 1252,
+      "durationMs": 104,
+      "source": {
+        "pack": "kenney_interface-sounds",
+        "file": "Audio/error_004.ogg",
+        "title": "Error 004",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -5.4,
+      "sourceRms": 0.2147
+    },
+    "quiz_correct": {
+      "kind": "sfx",
+      "group": "quiz",
+      "file": "quiz_correct.mp3",
+      "bytes": 8149,
+      "durationMs": 956,
+      "source": {
+        "pack": "kenney_music-jingles",
+        "file": "Audio/Pizzicato jingles/jingles_PIZZI02.ogg",
+        "title": "Pizzicato jingle PIZZI02 (상승 60→70)",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/music-jingles",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -7.0,
+      "sourceRms": 0.2577
+    },
+    "quiz_wrong": {
+      "kind": "sfx",
+      "group": "quiz",
+      "file": "quiz_wrong.mp3",
+      "bytes": 6686,
+      "durationMs": 781,
+      "source": {
+        "pack": "kenney_digital-audio",
+        "file": "Audio/lowDown.ogg",
+        "title": "Low Down",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -8.7,
+      "sourceRms": 0.3135
+    },
+    "reward_pop": {
+      "kind": "sfx",
+      "group": "reward",
+      "file": "reward_pop.mp3",
+      "bytes": 1879,
+      "durationMs": 162,
+      "source": {
+        "pack": "kenney_interface-sounds",
+        "file": "Audio/pluck_002.ogg",
+        "title": "Pluck 002",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -3.0,
+      "sourceRms": 0.1157
+    },
+    "reward_jackpot": {
+      "kind": "sfx",
+      "group": "reward",
+      "file": "reward_jackpot.mp3",
+      "bytes": 14627,
+      "durationMs": 1758,
+      "source": {
+        "pack": "kenney_music-jingles",
+        "file": "Audio/8-Bit jingles/jingles_NES00.ogg",
+        "title": "8-Bit jingle NES00 (1.76s 팡파르)",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/music-jingles",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -7.7,
+      "sourceRms": 0.2775
+    },
+    "coin": {
+      "kind": "sfx",
+      "group": "reward",
+      "file": "coin.mp3",
+      "bytes": 7313,
+      "durationMs": 846,
+      "source": {
+        "pack": "kenney_rpg-audio",
+        "file": "Audio/handleCoins.ogg",
+        "title": "Handle Coins",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -3.7,
+      "sourceRms": 0.0489
+    },
+    "block_wood": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "block_wood.mp3",
+      "bytes": 3133,
+      "durationMs": 330,
+      "source": {
+        "pack": "kenney_impact-sounds",
+        "file": "Audio/impactWood_medium_002.ogg",
+        "title": "Impact Wood Medium 002",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.4,
+      "sourceRms": 0.1051
+    },
+    "block_stone": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "block_stone.mp3",
+      "bytes": 7104,
+      "durationMs": 830,
+      "source": {
+        "pack": "kenney_impact-sounds",
+        "file": "Audio/impactMining_004.ogg",
+        "title": "Impact Mining 004",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.5,
+      "sourceRms": 0.1454
+    },
+    "block_gold": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "block_gold.mp3",
+      "bytes": 3551,
+      "durationMs": 373,
+      "source": {
+        "pack": "kenney_impact-sounds",
+        "file": "Audio/impactMetal_light_000.ogg",
+        "title": "Impact Metal Light 000",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.5,
+      "sourceRms": 0.1251
+    },
+    "impact_hit": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "impact_hit.mp3",
+      "bytes": 3969,
+      "durationMs": 431,
+      "source": {
+        "pack": "kenney_impact-sounds",
+        "file": "Audio/impactPunch_medium_000.ogg",
+        "title": "Impact Punch Medium 000",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -4.6,
+      "sourceRms": 0.1957
+    },
+    "impact_break": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "impact_break.mp3",
+      "bytes": 3969,
+      "durationMs": 429,
+      "source": {
+        "pack": "kenney_impact-sounds",
+        "file": "Audio/impactGlass_heavy_001.ogg",
+        "title": "Impact Glass Heavy 001",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/impact-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.5,
+      "sourceRms": 0.0771
+    },
+    "explosion": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "explosion.mp3",
+      "bytes": 6686,
+      "durationMs": 777,
+      "source": {
+        "pack": "kenney_sci-fi-sounds",
+        "file": "Audio/explosionCrunch_000.ogg",
+        "title": "Explosion Crunch 000",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/sci-fi-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -5.0,
+      "sourceRms": 0.205
+    },
+    "repair": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "repair.mp3",
+      "bytes": 2715,
+      "durationMs": 262,
+      "source": {
+        "pack": "kenney_rpg-audio",
+        "file": "Audio/metalLatch.ogg",
+        "title": "Metal Latch",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -4.1,
+      "sourceRms": 0.1201
+    },
+    "upgrade": {
+      "kind": "sfx",
+      "group": "action",
+      "file": "upgrade.mp3",
+      "bytes": 4805,
+      "durationMs": 546,
+      "source": {
+        "pack": "kenney_digital-audio",
+        "file": "Audio/powerUp4.ogg",
+        "title": "Power Up 4",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.2,
+      "sourceRms": 0.1488
+    },
+    "countdown_tick": {
+      "kind": "sfx",
+      "group": "state",
+      "file": "countdown_tick.mp3",
+      "bytes": 1043,
+      "durationMs": 55,
+      "source": {
+        "pack": "kenney_interface-sounds",
+        "file": "Audio/tick_004.ogg",
+        "title": "Tick 004",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/interface-sounds",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.9,
+      "sourceRms": 0.1612
+    },
+    "phase_start": {
+      "kind": "sfx",
+      "group": "state",
+      "file": "phase_start.mp3",
+      "bytes": 5641,
+      "durationMs": 639,
+      "source": {
+        "pack": "kenney_music-jingles",
+        "file": "Audio/Sax jingles/jingles_SAX10.ogg",
+        "title": "Sax jingle SAX10 (상승 74→79 시작 나팔)",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/music-jingles",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.1,
+      "sourceRms": 0.1461
+    },
+    "fever_start": {
+      "kind": "sfx",
+      "group": "state",
+      "file": "fever_start.mp3",
+      "bytes": 7313,
+      "durationMs": 859,
+      "source": {
+        "pack": "kenney_digital-audio",
+        "file": "Audio/powerUp12.ogg",
+        "title": "Power Up 12",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/digital-audio",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -5.0,
+      "sourceRms": 0.2036
+    },
+    "game_win": {
+      "kind": "sfx",
+      "group": "state",
+      "file": "game_win.mp3",
+      "bytes": 7522,
+      "durationMs": 870,
+      "source": {
+        "pack": "kenney_music-jingles",
+        "file": "Audio/Sax jingles/jingles_SAX02.ogg",
+        "title": "Sax jingle SAX02 (상승 72→82 승리)",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/music-jingles",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.3,
+      "sourceRms": 0.1496
+    },
+    "game_end": {
+      "kind": "sfx",
+      "group": "state",
+      "file": "game_end.mp3",
+      "bytes": 7104,
+      "durationMs": 835,
+      "source": {
+        "pack": "kenney_music-jingles",
+        "file": "Audio/8-Bit jingles/jingles_NES11.ogg",
+        "title": "8-Bit jingle NES11 (하강 70→60 종료)",
+        "author": "Kenney (www.kenney.nl)",
+        "url": "https://kenney.nl/assets/music-jingles",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -8.1,
+      "sourceRms": 0.2923
+    },
+    "bgm_calm": {
+      "kind": "bgm",
+      "group": "bgm",
+      "file": "bgm_calm.mp3",
+      "bytes": 594651,
+      "durationMs": 49500,
+      "loop": true,
+      "source": {
+        "pack": "opengameart_classroom-bgm-loops",
+        "file": "01_수업-집중·잔잔/01_snowfall-loop.ogg",
+        "title": "Snowfall (Looped ver.)",
+        "author": "Kistol",
+        "url": "https://opengameart.org/content/snowfall",
+        "license": "CC0 1.0"
+      },
+      "gainDb": 2.4,
+      "sourceRms": 0.0758,
+      "recommendedUse": "평화·수업·집중"
+    },
+    "bgm_adventure": {
+      "kind": "bgm",
+      "group": "bgm",
+      "file": "bgm_adventure.mp3",
+      "bytes": 1266416,
+      "durationMs": 105482,
+      "loop": true,
+      "source": {
+        "pack": "opengameart_classroom-bgm-loops",
+        "file": "02_모험·판타지/06_old-tower-inn.mp3",
+        "title": "Medieval: The Old Tower Inn",
+        "author": "RandomMind",
+        "url": "https://opengameart.org/content/medieval-the-old-tower-inn",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.0,
+      "sourceRms": 0.1264,
+      "recommendedUse": "공성·탐험·중세"
+    },
+    "bgm_fever": {
+      "kind": "bgm",
+      "group": "bgm",
+      "file": "bgm_fever.mp3",
+      "bytes": 573335,
+      "durationMs": 47722,
+      "loop": true,
+      "source": {
+        "pack": "opengameart_classroom-bgm-loops",
+        "file": "03_시스템·상황/11_menu-music.ogg",
+        "title": "Menu Music (awesomeness)",
+        "author": "mrpoly",
+        "url": "https://opengameart.org/content/menu-music",
+        "license": "CC0 1.0"
+      },
+      "gainDb": -2.0,
+      "sourceRms": 0.1232,
+      "recommendedUse": "피버·긴장·메뉴"
+    }
+  }
+}
