@@ -853,6 +853,18 @@ body.y6-route-our .y6-our-frame{display:block;width:100%;height:100%;border:0;ba
  .y6-our-bar .y6-our-bar-gap{min-width:12px}
 }
 
+/* ===== V6.11 — [모험] 상위 허브(안개바람·펫 모험): [배움] 허브와 같은 카드 규격 ===== */
+.y6-adv-hub .y6-worlds{grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:20px}
+.y6-adv-hub .y6-world--angae .y6-world-art{background-position:center 42%}
+.y6-adv-hub .y6-world--angae:after{background:linear-gradient(180deg,rgba(8,20,26,.0) 0%,rgba(8,20,26,.10) 30%,rgba(7,17,22,.64) 62%,rgba(6,15,19,.95) 100%)}
+.y6-adv-hub .y6-world--pet .y6-world-art{background-position:center}
+.y6-adv-hub .y6-world--pet .y6-world-title{color:#eef3f0}
+.y6-world.is-off{opacity:.62;filter:saturate(.55) brightness(.88)}
+.y6-world[disabled]{cursor:default;opacity:.62}
+.y6-world[disabled]:hover .y6-world-art{transform:none}
+.y6-cta--soon{background:rgba(255,255,255,.14);color:#e9efec;border:1px solid rgba(255,255,255,.22)}
+@media(max-width:900px){.y6-adv-hub .y6-worlds{grid-template-columns:1fr}}
+
 </style>
 <style id="ysysV67Css">
 /* ============================================================
@@ -2664,6 +2676,91 @@ function learnHub(){
  '</main>';
 }
 
+/* ---------- [모험] 상위 허브 (V6.11) — [배움] 허브와 같은 카드 규격 ---------- */
+var ADV_VIEW={open:false},ADV_INDEX_STATE={loading:false,failed:false};
+function advIndexData(){
+ var themes=Array.isArray(root.THEME_INDEX)?root.THEME_INDEX:[];
+ var cons=Array.isArray(root.THEME_CONSTELLATIONS)?root.THEME_CONSTELLATIONS:[];
+ return {themes:themes,cons:cons};
+}
+function advEnsureIndex(){
+ if(ADV_INDEX_STATE.loading||ADV_INDEX_STATE.failed||Array.isArray(root.THEME_INDEX))return;
+ ADV_INDEX_STATE.loading=true;
+ try{
+  var s=doc.createElement('script');s.src='angae/data/themes_index.js?v='+encodeURIComponent((root.YSYS_ANGAE&&root.YSYS_ANGAE.assetV)||'');
+  s.async=true;
+  s.onload=function(){ADV_INDEX_STATE.loading=false;try{if(CORE.route()==='adventure'&&!ADV_VIEW.open)CORE.render()}catch(e){}};
+  s.onerror=function(){ADV_INDEX_STATE.loading=false;ADV_INDEX_STATE.failed=true};
+  (doc.head||doc.documentElement).appendChild(s);
+ }catch(e){ADV_INDEX_STATE.loading=false;ADV_INDEX_STATE.failed=true}
+}
+function advProgress(){
+ var rec={},ang={},prof={};
+ try{rec=CORE.getRecord()||{}}catch(e){}
+ ang=(rec&&rec.angae&&typeof rec.angae==='object')?rec.angae:{};
+ prof=(ang.profile&&typeof ang.profile==='object')?ang.profile:{};
+ var D=advIndexData(),totalC=D.cons.length||8,totalT=D.themes.length||40;
+ var openC=totalC;try{if(root.YSYS_ANGAE_HOST&&typeof root.YSYS_ANGAE_HOST.openConstellations==='function'){var oc=Number(root.YSYS_ANGAE_HOST.openConstellations());if(oc>0)openC=Math.min(totalC,oc)}}catch(e){}
+ var doneC=Array.isArray(prof.constellations)?prof.constellations.length:0;
+ var themes=(prof.themes&&typeof prof.themes==='object')?prof.themes:{};
+ var doneT=0,k;for(k in themes){if(themes[k]&&themes[k].cleared===true)doneT++}
+ var slot=prof.activeSlot?String(prof.activeSlot):'';
+ var ts=slot&&themes[slot]?themes[slot]:null;
+ var gates=0;
+ if(ts&&Number.isFinite(Number(ts.clearedCount)))gates=Number(ts.clearedCount);
+ var label='';
+ if(ts&&ts.label)label=String(ts.label);
+ if(slot){
+  var stt=ang['theme'+slot];
+  if(stt&&Array.isArray(stt.cleared)){var c=0;for(k=0;k<stt.cleared.length;k++)if(stt.cleared[k])c++;if(c>gates)gates=c}
+  if(stt&&stt.themeCleared)gates=10;
+  if(!label&&D.themes.length){for(k=0;k<D.themes.length;k++){if(String(D.themes[k].slot)===slot){label=String(D.themes[k].label||'');break}}}
+ }
+ if(!label&&slot)label=slot+'번 테마';
+ var hasProgress=!!(slot&&(ts||ang['theme'+slot]))||doneT>0||doneC>0;
+ return {openC:openC,totalC:totalC,doneC:doneC,doneT:doneT,totalT:totalT,slot:slot,label:label,gates:gates,hasProgress:hasProgress};
+}
+function adventureHub(){
+ var st=STARS.balance(),P=advProgress();
+ advEnsureIndex();
+ var stat1='열린 성좌 '+P.openC+' / '+P.totalC+' · 완주한 테마 '+P.doneT+' / '+P.totalT;
+ var stat2=P.slot?('이어서 · '+P.label+' · 관문 '+P.gates+' / 10'):'아직 출발 전이에요';
+ var cta=P.hasProgress?'이어하기 →':'입장 →';
+ var angCard='<button class="y6-world y6-world--hero y6-world--angae" type="button" data-adv-enter="1" aria-label="안개바람 모험 시작하기">'+
+  '<span class="y6-world-art" aria-hidden="true" style="background-image:url(\'angae/img/constellations/bg_constellation_01_compass.webp\')"></span>'+
+  '<span class="y6-world-body">'+
+   '<span class="y6-tagrow"><em class="y6-badge y6-badge--core">핵심</em><em class="y6-badge">시나리오 모험</em></span>'+
+   '<strong class="y6-world-title">안개바람</strong>'+
+   '<span class="y6-world-desc">성좌의 항로를 따라 테마마다 10개 관문을 지나며 이야기를 풀어 가는 모험. 선택과 단서로 나만의 결말을 만들어요.</span>'+
+   '<span class="y6-world-meta">8성좌 · 40테마 · 관문 400 · 3~6학년</span>'+
+   '<span class="y6-world-foot"><span class="y6-world-stat">'+esc(stat1)+'</span><span class="y6-world-stat" data-adv-stat2>'+esc(stat2)+'</span><span class="y6-cta" data-adv-cta>'+esc(cta)+'</span></span>'+
+  '</span></button>';
+ var petCard='<button class="y6-world y6-world--pet is-off" type="button" disabled aria-disabled="true" aria-label="펫 모험 · 준비 중">'+
+  '<span class="y6-world-art" aria-hidden="true" style="background-image:url(\'angae/img/constellations/bg_constellation_02_seed.webp\')"></span>'+
+  '<span class="y6-world-body">'+
+   '<span class="y6-tagrow"><em class="y6-badge">준비 중</em></span>'+
+   '<strong class="y6-world-title">펫 모험</strong>'+
+   '<span class="y6-world-desc">아바타와 함께 반려 친구를 키우며 작은 모험을 떠나는 세계. 곧 열릴 예정이에요.</span>'+
+   '<span class="y6-world-meta">준비 중 · 열리면 이곳에서 안내해요</span>'+
+   '<span class="y6-world-foot"><span class="y6-world-stat">아직 준비 중이에요</span><span class="y6-cta y6-cta--soon">준비 중</span></span>'+
+  '</span></button>';
+ return '<main class="content module-page y6-page y6-learn y6-adv-hub" data-adv-hub="1">'+
+  '<header class="y6-mast"><div><p class="y6-eyebrow">모험</p><h1>오늘은 어떤 모험을 떠날까?</h1>'+
+   '<p class="y6-sub">시나리오 모험 〈안개바람〉과 새로 만날 〈펫 모험〉. 지금 열린 모험 중에서 골라 출발해요.</p></div>'+
+   '<div class="y6-wallet"><span class="y6-star-bal">'+STAR_ICO+' 내 별 <b data-stars>'+num(st)+'</b></span><button class="y6-link" data-shop45="star">별 상점 <span>→</span></button></div></header>'+
+  '<div class="y6-worlds">'+angCard+petCard+'</div>'+
+ '</main>';
+}
+function advHubEnter(ev){
+ if(ev&&ev.preventDefault)ev.preventDefault();
+ ADV_VIEW.open=true;try{CORE.render()}catch(e){}try{if(root.scrollTo)root.scrollTo({top:0,behavior:'instant'})}catch(e){}return true;
+}
+function advHubExit(ev){
+ if(ev&&ev.preventDefault)ev.preventDefault();
+ ADV_VIEW.open=false;try{CORE.render()}catch(e){}try{if(root.scrollTo)root.scrollTo({top:0,behavior:'instant'})}catch(e){}return true;
+}
+function advHubClick(b,d){if(d&&d.advEnter)return advHubEnter();return false}
+
 /* ---------- 무한의 탑 (V2.5.1 임베드 · 어댑터 브리지) ---------- */
 /* V6.3 — 탑 HTML(2,880문항 풀 포함)은 index.html 인라인에서 빼고 필요할 때 같은 origin 상대경로로 받아 srcdoc 으로 띄운다 */
 var TOWER_HTML='',TOWER_TA=null,TOWER_AVATAR_TRIES=0,TOWER_LOADING=null;
@@ -3186,6 +3283,7 @@ doc.addEventListener('click',function(e){
  var b=e.target&&e.target.closest?e.target.closest('button,[data-role-enter],[data-role-exit]'):null;
  if(!b||b.disabled)return;
  var d=b.dataset||{};
+ if(d.route==='adventure'&&ADV_VIEW.open&&CORE.route()==='adventure')ADV_VIEW.open=false;
  if(d.ourbar){e.stopImmediatePropagation();e.preventDefault();ourBarAct(d.ourbar);return}
  if(d.ourbarExt){e.stopImmediatePropagation();e.preventDefault();var ex=null;for(var xi=0;xi<OUR_BAR_EXTRA.length;xi++){if(OUR_BAR_EXTRA[xi]&&OUR_BAR_EXTRA[xi].id===d.ourbarExt)ex=OUR_BAR_EXTRA[xi]}if(ex){try{ex.onClick()}catch(err){}}return}
  if(d.ltSound){e.stopImmediatePropagation();e.preventDefault();toggleLtSound();return}
@@ -3215,7 +3313,7 @@ function moduleHTML(route){
  else if(route==='lt')main=ltEmbedHTML();
  else if(route==='tower')main=towerPage();
  else if(route==='our')main=ourPage();
- else if(route==='adventure')main=adventurePluginPage();
+ else if(route==='adventure')main=ADV_VIEW.open?adventurePluginPage():adventureHub();
  return CORE.wrap(skin,CORE.side()+main);
 }
 function mountSlot(slotId,adapter){
@@ -3250,7 +3348,8 @@ function afterRender(route){
  ensureRoleDom();
  applyRoleDom();
  if(ROLE_STATE.role!=='student'&&route!==ROLE_STATE.routeAt){ROLE_STATE.role='student';applyRoleDom()}
- try{doc.body.classList.toggle('y6-route-tower',route==='tower');doc.body.classList.toggle('y6-route-lt',route==='lt');doc.body.classList.toggle('y6-route-our',route==='our');doc.body.classList.toggle('y6-route-angae',route==='adventure'&&adapters.adventure.hasPlugin())}catch(e){}
+ if(route!=='adventure')ADV_VIEW.open=false;
+ try{doc.body.classList.toggle('y6-route-tower',route==='tower');doc.body.classList.toggle('y6-route-lt',route==='lt');doc.body.classList.toggle('y6-route-our',route==='our');doc.body.classList.toggle('y6-route-angae',route==='adventure'&&adapters.adventure.hasPlugin()&&ADV_VIEW.open)}catch(e){}
  if(HANDLED.indexOf(route)>=0||route==='adventure'){
   var pane=$('pane-'+CORE.preferences().skin);
   if(pane&&route!=='adventure'){typesetFractions(pane)}
@@ -3258,7 +3357,7 @@ function afterRender(route){
  if(route==='lt')mountLtFrame();
  if(route==='tower')mountTowerFrame();
  if(route==='our')mountSlot('y6OurSlot',adapters.our);
- if(route==='adventure')mountSlot('y6AdventureSlot',adapters.adventure);
+ if(route==='adventure'&&ADV_VIEW.open)mountSlot('y6AdventureSlot',adapters.adventure);
  if(route==='room')applyOurRoomState();
  else if(OUR_ROOM.guest||OUR_ROOM.fromOur){OUR_ROOM.guest=null;OUR_ROOM.fromOur=false;try{if(root.RoomHost&&('fromOur' in root.RoomHost))root.RoomHost.fromOur=false;var rw=ourRoomWin();if(rw&&typeof rw.clearFromOur46==='function')rw.clearFromOur46()}catch(e){}}
  syncStars();
@@ -3275,7 +3374,7 @@ function afterRender(route){
  if(DATA.art.lt)r.setProperty('--y6-lt-card','url("'+DATA.art.lt+'")');
 })();
 
-root.YSYS_V6={handles:handles,moduleHTML:moduleHTML,afterRender:afterRender,pillarsHTML:pillarsHTML,click:function(){return false},version:'6.6.0-alpha.1'};
+root.YSYS_V6={handles:handles,moduleHTML:moduleHTML,afterRender:afterRender,pillarsHTML:pillarsHTML,click:advHubClick,adventureHub:{enter:advHubEnter,exit:advHubExit,isOpen:function(){return ADV_VIEW.open},progress:advProgress},version:'6.6.0-alpha.1'};
 root.YSYS_V63={version:'6.3.0-alpha.1',towerFullAvatar:towerFullAvatar,updateChromeVars:updateChromeVars};
 root.YSYS_V64={version:'6.4.0-alpha.1',leaveRoomToOur:leaveRoomToOur,openGuestRoom:ourGuestRoom,openMyHouse:ourMineRoom,timeNow:seoulTimeNow,ourTimeNow:seoulTimeNow,ourStorage:OUR_STORAGE,ourPage:ourPage,applyOurRoomState:applyOurRoomState};
 root.YSYS_V65={version:'6.6.0-alpha.1',preloadOur:ourPreloadNow,ourReady:function(){return OUR_READY},barRefresh:ourSyncBar,barState:ourBarState,addBarItem:function(it){if(!it||!it.id)return false;OUR_BAR_EXTRA.push(it);OUR_BAR_EXTRA.sort(function(a,b){return (a.order||0)-(b.order||0)});var bar=$('y6OurBar');if(bar){bar.dataset.built='0';ourRenderBar()}return true}};
@@ -4048,7 +4147,7 @@ function buildAngaeHost(){
 function escAttr(s){try{return CORE().enc(String(s==null?'':s))}catch(e){return String(s==null?'':s).replace(/[&<>"']/g,'')}}
 function angaeBarHTML(){
  var bal=0;try{bal=root.YSYS_ADAPTERS.stars.balance()}catch(e){}
- return '<button type="button" class="y6-angae-back" data-angae-bar="home" aria-label="홈으로 돌아가기">← 홈</button>'+
+ return '<button type="button" class="y6-angae-back" data-angae-bar="hub" aria-label="모험 허브로 돌아가기">← 모험 허브로</button>'+
   '<span class="y6-angae-name">안개바람</span>'+
   '<span class="y6-angae-sub" id="y6AngaeSub">'+escAttr(ANGAE_STATUS.title||ANGAE_STATUS.sub||'문지기를 만나러 가는 길')+'</span>'+
   '<span class="y6-angae-star">별 <b data-stars>'+bal+'</b></span>';
@@ -4090,7 +4189,7 @@ root.addEventListener('message',function(e){
   if(d.type==='ysys:angae:leave'){try{CORE().navigate(d.to||'home')}catch(_){}return}
  }catch(err){}
 });
-doc.addEventListener('click',function(e){try{var t=e.target&&e.target.closest?e.target.closest('[data-angae-bar="home"]'):null;if(t){e.preventDefault();CORE().navigate('home')}}catch(err){}});
+doc.addEventListener('click',function(e){try{var t=e.target&&e.target.closest?e.target.closest('[data-angae-bar]'):null;if(!t)return;var act=t.getAttribute('data-angae-bar');if(act==='hub'){e.preventDefault();if(e.stopImmediatePropagation)e.stopImmediatePropagation();else e.stopPropagation();var hub=root.YSYS_V6&&root.YSYS_V6.adventureHub;if(hub&&typeof hub.exit==='function'){hub.exit(e);return}CORE().navigate('adventure');return}if(act==='home'){e.preventDefault();CORE().navigate('home')}}catch(err){}});
 root.addEventListener('storage',function(){setTimeout(angaeSendConfig,0)});
 doc.addEventListener('visibilitychange',function(){if(!doc.hidden)angaeSendConfig()});
 
