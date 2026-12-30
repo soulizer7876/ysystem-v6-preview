@@ -941,6 +941,13 @@ body.y67-hide-teacher #y67TeacherBack{display:none!important}
 /* V6.9 — 홈 유틸리티 줄: 옛 게임·상점 버튼 제거 후 출처 버튼만 차분하게 */
 .utility.utility--clean{padding-top:10px;justify-content:flex-end}
 .utility.utility--clean .credits{margin-left:auto;opacity:.62}
+/* V6.9.1 — 홈 유틸리티 줄: Y 아케이드 입구 버튼 1개 복원 (상점 버튼은 복원하지 않음) */
+.utility.utility--clean>button[data-action="arcade"]{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #e0a845;background:rgba(224,168,69,.13);color:#ffe7b0;font-weight:800;font-size:16px;letter-spacing:-.01em;transition:background .15s,color .15s,border-color .15s}
+.utility.utility--clean>button[data-action="arcade"]:hover{background:#e0a845;color:#1b2a35}
+.utility.utility--clean>button[data-action="arcade"]:focus-visible{outline:2px solid #f3d08a;outline-offset:2px}
+.utility.utility--clean>button[data-action="arcade"] .pixel{width:26px;height:26px}
+.utility.utility--clean>button[data-action="arcade"] .arrow{font-size:18px;line-height:1}
+.utility.utility--clean>button.credits:nth-child(2){background:transparent!important}
 
 </style>
 </head>
@@ -1185,7 +1192,7 @@ function roomBlock(cls=''){return '<section class="room-block '+cls+'" data-area
 function noticeRow(t){return '<button type="button" class="task notice-row is-read" data-task="'+enc(t.id)+'" data-notice="'+enc(t.id)+'" data-read="1" aria-label="'+enc(t.title)+' 다시 보기">'+'<span class="task-symbol done" aria-hidden="true">✓</span>'+'<span class="task-copy"><strong>'+enc(t.title)+'</strong></span>'+'<span class="notice-badge is-read">확인함</span>'+'<span class="task-arrow" aria-hidden="true">›</span></button>'}
 function noticeCard(t,read){const badge='<span class="notice-badge '+(read?'is-read':'is-new')+'">'+(read?'확인함':'새 공지')+'</span>';return '<article class="notice-card '+(read?'is-read':'is-unread')+'" data-notice="'+enc(t.id)+'" data-read="'+(read?'1':'0')+'">'+'<div class="notice-head"><span class="task-symbol '+(read?'done':'notice')+'" aria-hidden="true">'+(read?'✓':'!')+'</span><strong class="notice-title">'+enc(t.title)+'</strong>'+badge+'</div>'+'<p class="notice-meta">'+enc((t.author||'선생님')+(t.subtitle?' · '+t.subtitle:''))+'</p>'+'<p class="notice-body">'+enc(t.body||t.subtitle||'')+'</p>'+'<div class="notice-actions"><button type="button" class="notice-check" data-task="'+enc(t.id)+'" aria-label="'+enc(t.title)+' '+(read?'다시 보기':'확인했어요')+'">'+(read?'다시 보기':'확인했어요')+'</button></div>'+'</article>'}function taskLine(t){const isNotice=t.kind==='notice',read=isNotice&&readTask(t);if(isNotice){if(read)return noticeRow(t);return noticeCard(t,false)}const isAsg=t.kind==='assignment';return '<button class="task'+(isAsg?' task--assign':' ')+'" data-task="'+enc(t.id)+'"'+(isAsg?' data-assign="1"':'')+'><span class="task-symbol book" aria-hidden="true">'+art('map-icon')+'</span><span class="task-copy"><strong>'+enc(isAsg?'과제 · '+t.title:t.title)+'</strong><small>'+enc(t.subtitle||'오늘 할 일')+'</small></span><span class="task-arrow" aria-hidden="true">›</span></button>'}
 function today(cls=''){return '<section class="today-block '+cls+'" data-area="today"><div class="today-head"><h2>오늘 할 일</h2><span data-info="task-count">'+conf.tasks.length+'가지</span></div><div class="task-list">'+(conf.tasks.length?conf.tasks.map(taskLine).join(''):'<p class="empty">오늘 새로 확인할 일은 없어요.</p>')+'</div></section>'}
-function utility(cls=''){return '<div class="utility utility--clean '+cls+'" data-area="utility"><button class="credits" data-action="credits">이미지 및 폰트 출처</button></div>'}
+function utility(cls=''){return '<div class="utility utility--clean '+cls+'" data-area="utility"><button type="button" class="util-arcade" data-action="arcade" aria-label="Y 아케이드 열기">'+art('game')+'<span>Y 아케이드</span>'+arrow()+'</button><button class="credits" data-action="credits">이미지 및 폰트 출처</button></div>'}
 function portal(r,cls=''){return '<button data-route="'+r+'" class="portal '+r+' '+cls+'"><span class="portal-art"></span><span class="portal-copy"><strong>'+ROUTES[r].name+'</strong><small>'+enc(r==='map'?conf.learning.shortTitle||conf.learning.title:conf.adventure.description)+'</small></span>'+arrow()+'</button>'}
 function wrap(skin,content){return '<div class="screen skin-'+skin+'" data-skin="'+skin+'">'+content+mobileNav()+'</div>'}
 /* V5 representative: a game launcher with a permanent left rail, a large world window,
@@ -1414,6 +1421,7 @@ function dispatchClick(e){
 case 'profile':profile44();break;
  case 'room-rename':openDialog('내 아바타룸 이름 짓기','<label for="roomNameInput">나의 공간에 어울리는 이름을 지어 줘!</label><input id="roomNameInput" class="room-name-input" maxlength="160" autocomplete="off" value="'+enc(roomLabel())+'"><p class="dialog-meta">최대 20글자 · 모든 스킨에서 같은 이름을 사용해요.</p>','저장하기');$('dialogConfirm').dataset.action='room-name-save';decorate($('roomNameInput'));setTimeout(()=>$('roomNameInput')?.focus(),0);break;
  case 'room-name-save':{const value=$('roomNameInput')?.value.trim();if(!value){toast('방 이름을 입력해 줘.');return}if(!emit('ysystem:room-name',{studentId:conf.student.id,roomName:value},true))return;const r=record();r.roomName=short(value);persist(r);closeDialog(false);$('dialogConfirm').dataset.action='close';render();toast('방 이름을 바꿨어!');break}
+ case 'arcade':{root.location.assign('games/');break}
  case 'credits':openDialog('이미지 및 폰트 출처','<p>Y-SYSTEM의 배움지도 및 아바타모험 배경은 기존 프로젝트 에셋을 사용했습니다.</p><p>픽셀 캐릭터·룸·아이콘: Cozy Interiors / Town Life (MichelClauwaert). 학교, 아케이드, 경기장 및 그래픽 배경은 이 시안을 위해 제작했습니다.</p><p>Pretendard (SIL Open Font License 1.1). 포함된 에셋은 원래 이용 조건을 확인한 뒤 실제 배포에 사용하세요.</p>','닫기');break;
  }
 }

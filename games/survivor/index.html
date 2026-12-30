@@ -221,6 +221,28 @@ h1,h2,h3,p{margin:0}
 .r-actions{display:flex;gap:10px;justify-content:center}
 .r-actions .btn{flex:1;max-width:220px}
 
+/* ---------- v1.0.1+ · 중앙 문항 은행(arcade-bank-v1) · 단원 선택 · 즉시 채점 표시 ---------- */
+.pick-unit{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 15px}
+.pick-unit .sec-head{margin-bottom:0;flex:none}
+.pick-unit .sec-head h2 small{font-size:11.5px;font-weight:600;color:var(--muted);margin-left:2px}
+.pick-unit select{flex:1 1 240px;min-width:0;min-height:40px;border-radius:11px;border:1.5px solid rgba(244,239,228,.16);background-color:rgba(10,20,28,.6);color:var(--cream);font-family:inherit;font-size:14px;font-weight:600;padding:0 36px 0 12px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M3 6L9 12L15 6' stroke='%23f6d27a' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;outline:none;cursor:pointer}
+.pick-unit select:focus{border-color:var(--gold)}
+.pick-unit select option{background:#1a2e3e;color:#f4efe4}
+.bank-state{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(244,239,228,.08);border:1px solid rgba(244,239,228,.14);color:var(--muted);white-space:nowrap}
+.bank-state.ok{background:rgba(127,214,164,.14);border-color:rgba(127,214,164,.36);color:#c8f3da}
+.bank-state.off{background:rgba(224,168,69,.16);border-color:rgba(224,168,69,.42);color:#ffe6a8}
+.q-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.pill.qbank{padding:3px 9px;font-size:11.5px;background:rgba(127,214,164,.16);color:#c8f3da;border:1px solid rgba(127,214,164,.42)}
+.pill.qbank.offline{background:rgba(224,168,69,.2);color:#ffe6a8;border-color:rgba(224,168,69,.5)}
+.choices.ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choices.ox .choice{justify-content:center;min-height:66px;font-size:17px;font-weight:800}
+.choices.ox .choice .num{width:34px;height:34px;font-size:17px;font-weight:900}
+.choices.text{display:block}
+.qtext{display:flex;gap:8px}
+.qtext input{flex:1;min-width:0;min-height:50px;border-radius:14px;border:1.5px solid rgba(244,239,228,.2);background:rgba(10,20,28,.55);color:var(--cream);padding:0 14px;font-family:inherit;font-size:16px;font-weight:600;outline:none}
+.qtext input:focus{border-color:var(--gold)}
+.qtext .btn{min-height:50px}
+
 /* ---------- responsive ---------- */
 @media (max-width:760px){
   .title-inner{padding:16px 14px 24px;gap:10px}
@@ -355,6 +377,12 @@ h1,h2,h3,p{margin:0}
       </div>
     </section>
 
+    <section class="panel pick-unit">
+      <div class="sec-head"><h2>단원 <small>(선택)</small></h2></div>
+      <select id="unitSel" aria-label="단원 선택 (선택 사항)"><option value="">전체 단원 (선택 안 함)</option></select>
+      <span class="bank-state" id="bankState">중앙 문항 은행 확인 중…</span>
+    </section>
+
     <section class="panel avatar-bar">
       <div class="avatar-prev" id="avatarPrev"><canvas id="avatarPrevCv" width="64" height="64"></canvas></div>
       <div class="avatar-info">
@@ -372,7 +400,7 @@ h1,h2,h3,p{margin:0}
     <div class="start-wrap">
       <button id="btnStart" class="cta" type="button"><span>모험 시작</span><small>이동: 조이스틱 · WASD/방향키 &nbsp;|&nbsp; 공격은 자동!</small></button>
     </div>
-    <footer class="title-foot">3분 생존 · 1분 왕슬라임 · 2분 책의 수호자 · 3분 별빛 골렘 &nbsp;·&nbsp; 문제 80문항 내장 (3~6학년 × 4과목)</footer>
+    <footer class="title-foot">3분 생존 · 1분 왕슬라임 · 2분 책의 수호자 · 3분 별빛 골렘 &nbsp;·&nbsp; 중앙 문항 은행 즉시 채점 · 오프라인 시 내장 80문항</footer>
   </div>
 </div>
 
@@ -380,7 +408,7 @@ h1,h2,h3,p{margin:0}
 <div id="quizModal" class="modal" hidden>
   <div class="modal-card quiz-card" role="dialog" aria-modal="true" aria-labelledby="qText">
     <div class="q-top">
-      <span class="pill" id="qPill">수학 · 5학년</span>
+      <div class="q-pills"><span class="pill" id="qPill">수학 · 5학년</span><span class="pill qbank" id="qBank" hidden>중앙 문항</span></div>
       <span class="q-level" id="qLevel">Lv.2</span>
     </div>
     <div class="q-progress" id="qProgress">LEVEL UP! 문제를 맞히면 파워업!</div>
@@ -444,6 +472,7 @@ h1,h2,h3,p{margin:0}
   </div>
 </div>
 
+<script src="./arcade_client.js"></script>
 <script>
 
 /* ================= 02_questions.js ================= */
@@ -1209,7 +1238,7 @@ function phaseIndex(t) { let i = 0; for (let k = 0; k < PHASES.length; k++) if (
 /* ---------- 게임 상태 ---------- */
 const G = {
   mode: 'title', time: 0, level: 1, xp: 0, xpNeed: 8, kills: 0, coins: 0, bossKills: 0,
-  classId: 'archer', subject: '수학', grade: 5, victory: false,
+  classId: 'archer', subject: '수학', grade: 5, unit: '', unitName: '', lastCheckMs: 0, victory: false,
   pendingQuiz: false, slowmo: 0, quizKind: 'level', quizNext: null,
   activeBoss: null, spawned: {}, swarmDone: {}, warnDone: {},
   quiz: { asked: 0, firstTryCorrect: 0, gritTries: 0, gritSuccess: 0, wrongTwice: 0 },
@@ -2810,6 +2839,10 @@ const ADAPTERS = {
     if (typeof ADAPTER_STATE.questionProvider === 'function') {
       try { const r = ADAPTER_STATE.questionProvider(ctx); if (r) return r; } catch (e) { }
     }
+    /* 중앙 문항 은행(arcade-bank-v1) 우선 — 실패하면 내장 80문항으로 자동 폴백 */
+    if (window.YSYSArcadeBank) {
+      return nextBankQuestion(ctx).then(r => (r && r.ok && r.question) ? r.question : pickBuiltinQuestion(ctx));
+    }
     return pickBuiltinQuestion(ctx);
   },
   onFinish(summary) {
@@ -2819,10 +2852,139 @@ const ADAPTERS = {
   setFinishHandler(fn) { ADAPTER_STATE.finishHandler = (typeof fn === 'function') ? fn : null; return true; },
   getAvatarDataURL() { return Avatar.dataURL; },
   getProfile() { return profileFromQuery(); },
-  getConfig() { return { subject: G.subject, grade: G.grade, classId: G.classId }; },
+  getConfig() { return { subject: G.subject, grade: G.grade, classId: G.classId, unit: G.unit, unitName: G.unitName, bank: BANK.baseUrl }; },
   setAvatar(u, name) { return Avatar.set(u, 'adapter', name || ''); },
-  bank: QUESTION_BANK
+  bank: QUESTION_BANK,
+  getBankState() { return JSON.parse(JSON.stringify(BANK)); }
 };
+
+/* ---------- 중앙 문항 은행 (arcade-bank-v1 · 0.01초 해시 즉시 채점) ---------- */
+const BANK = {
+  baseUrl: 'https://ysystem-eight.vercel.app',
+  queue: [], queueKey: '', used: [], units: [], unitsKey: '',
+  lastQStatus: 'idle', lastCStatus: 'idle', lastMode: 'idle', lastOkQ: 'idle', lastError: null, calls: 0, inflight: 0, lastMs: null
+};
+const SUBJ_KO = { math: '수학', science: '과학', social: '사회', english: '영어' };
+const BANK_TYPES = ['객관식', 'OX'];   /* answerCheck(sha256-v1) 해시로 즉시 채점되는 유형만 */
+
+function initBank() {
+  try {
+    const sp = new URLSearchParams(location.search);
+    const b = sp.get('bank') || window.YSYS_SURVIVOR_BANK_BASE || BANK.baseUrl;
+    BANK.baseUrl = String(b || '').replace(/\/+$/, '');
+  } catch (e) { }
+  if (window.YSYSArcadeBank) {
+    const tf = (url, opt) => {
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const to = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) { } }, 8000) : null;
+      if (ctl) { opt = opt || {}; opt.signal = ctl.signal; }
+      BANK.calls++;
+      return fetch(url, opt).then(res => {
+        if (to) clearTimeout(to);
+        BANK.lastQStatus = BANK.lastCStatus = 'http' + res.status;
+        if (res.ok && url.indexOf('/api/arcade/questions') >= 0) BANK.lastOkQ = 'http' + res.status;
+        if (!res.ok) BANK.lastError = 'HTTP ' + res.status;
+        return res;
+      }, err => {
+        if (to) clearTimeout(to);
+        BANK.lastQStatus = BANK.lastCStatus = 'network_error'; BANK.lastError = String(err && err.message || err);
+        throw err;
+      });
+    };
+    window.YSYSArcadeBank.configure({ baseUrl: BANK.baseUrl, fetch: tf });
+  }
+}
+function validAnswerCheck(ac) {
+  return (ac && ac.alg === 'sha256-v1' && typeof ac.salt === 'string' && ac.salt.length >= 8 && typeof ac.hash === 'string' && /^[0-9a-fA-F]{64}$/.test(ac.hash))
+    ? { alg: ac.alg, salt: ac.salt, hash: ac.hash } : null;
+}
+/* API 문항(정답·해설 없음) → 게임 공통 문항 모양 */
+function normalizeArcadeQuestion(q) {
+  if (!q || !q.id) return null;
+  const text = q.text || q.q || q.prompt;
+  if (!text) return null;
+  let mode = q.answerMode || (q.type === 'OX' ? 'ox' : (q.type === '객관식' ? 'choice' : (Array.isArray(q.choices) && q.choices.length ? 'choice' : 'text')));
+  if (mode === 'OX') mode = 'ox';
+  const choices = Array.isArray(q.choices) ? q.choices.map(c => ({ id: String(c.id), text: String(c.text) })) : [];
+  if (mode === 'ox' && !choices.length) choices.push({ id: 'O', text: 'O' }, { id: 'X', text: 'X' });
+  if (mode === 'choice' && choices.length < 2) return null;
+  return {
+    id: String(q.id), subject: SUBJ_KO[q.subject] || q.subject || G.subject, grade: q.grade || G.grade,
+    q: String(text), text: String(text), choices: choices, answerMode: mode, a: -1, ex: '',
+    answerCheck: validAnswerCheck(q.answerCheck), source: 'arcade-bank-v1',
+    unitId: q.unitId || '', unitName: q.unitName || '', type: q.type || '', difficulty: q.difficulty || ''
+  };
+}
+function bankKey(ctx) { return [ctx.subject, Number(ctx.grade), G.unit || '', G.unitName || ''].join('|'); }
+function nextBankQuestion(ctx) {
+  if (!window.YSYSArcadeBank) return Promise.resolve({ ok: false, code: 'no_client' });
+  const key = bankKey(ctx);
+  if (BANK.queue.length && BANK.queueKey === key) {
+    const q = BANK.queue.shift();
+    if (q) return Promise.resolve({ ok: true, question: q });
+  }
+  if (BANK.queueKey !== key) { BANK.queue = []; BANK.queueKey = key; }
+  const opt = { subject: ctx.subject, grade: Number(ctx.grade), count: 5, types: BANK_TYPES, excludeIds: BANK.used.slice(-40).concat(ctx.usedIds || []) };
+  if (G.unit) opt.unit = G.unit;
+  if (G.unitName) opt.unitName = G.unitName;
+  BANK.lastQStatus = 'pending'; BANK.inflight++;
+  return window.YSYSArcadeBank.questions(opt).then(data => {
+    BANK.inflight = Math.max(0, BANK.inflight - 1);
+    if (data && Array.isArray(data.units) && data.units.length) applyUnits(data.units, ctx);
+    if (!data || data.ok !== true || !Array.isArray(data.questions) || !data.questions.length) {
+      BANK.lastQStatus = (data && data.code) || 'empty';
+      return { ok: false, code: BANK.lastQStatus };
+    }
+    BANK.used = BANK.used.concat(data.questions.map(x => x.id));
+    if (BANK.used.length > 120) BANK.used = BANK.used.slice(-120);
+    const qs = data.questions.map(normalizeArcadeQuestion).filter(Boolean);
+    if (!qs.length) { BANK.lastQStatus = 'empty'; return { ok: false, code: 'empty' }; }
+    const first = qs.shift();
+    qs.forEach(x => { if (BANK.queue.length < 4) BANK.queue.push(x); });
+    return { ok: true, question: first };
+  }, e => {
+    BANK.inflight = Math.max(0, BANK.inflight - 1);
+    BANK.lastQStatus = 'network_error'; BANK.lastError = String(e && e.message || e);
+    return { ok: false, code: 'network_error' };
+  });
+}
+
+/* ---------- 단원 목록(선택) — 과목·학년이 바뀌면 API 의 units 로 다시 채운다 ---------- */
+let unitReqSeq = 0;
+function applyUnits(units, ctx) {
+  if (!Array.isArray(units) || !units.length) return;
+  if (ctx && (ctx.subject !== G.subject || Number(ctx.grade) !== Number(G.grade))) return;
+  const key = G.subject + '|' + G.grade;
+  if (BANK.unitsKey === key && BANK.units.length) return;
+  BANK.unitsKey = key; BANK.units = units.slice();
+  const sel = $('unitSel'); if (!sel) return;
+  sel.innerHTML = '<option value="">전체 단원 (선택 안 함)</option>' + units.map(u =>
+    '<option value="' + escHtml(u.unitId) + '" data-name="' + escHtml(u.unitName || '') + '">' + (u.semester ? u.semester + '학기 ' : '') + u.unitNo + '단원 · ' + escHtml(u.unitName || '') + '</option>').join('');
+  if (G.unit && units.some(u => u.unitId === G.unit)) { sel.value = G.unit; }
+  else if (G.unit) { G.unit = ''; G.unitName = ''; sel.value = ''; savePrefs(); }
+  setBankState('online', units.length);
+}
+function setBankState(state, n) {
+  const el = $('bankState'); if (!el) return;
+  if (state === 'online') { el.className = 'bank-state ok'; el.textContent = '중앙 문항 은행 연결 · 단원 ' + (n || 0) + '개'; }
+  else if (state === 'offline') { el.className = 'bank-state off'; el.textContent = '오프라인 · 내장 80문항 사용'; }
+  else { el.className = 'bank-state'; el.textContent = '중앙 문항 은행 확인 중…'; }
+}
+function refreshUnits() {
+  const seq = ++unitReqSeq;
+  if (!window.YSYSArcadeBank) { setBankState('offline'); return; }
+  BANK.unitsKey = ''; BANK.units = [];
+  setBankState('checking');
+  window.YSYSArcadeBank.questions({ subject: G.subject, grade: G.grade, count: 1 }).then(data => {
+    if (seq !== unitReqSeq) return;
+    if (data && data.ok === true && Array.isArray(data.units)) {
+      applyUnits(data.units, { subject: G.subject, grade: G.grade });
+      BANK.lastQStatus = 'http200'; BANK.lastOkQ = 'http200';
+    } else setBankState('offline');
+  }, () => { if (seq === unitReqSeq) setBankState('offline'); });
+}
+
+/* 내장 80문항(오프라인 폴백) — 중앙 문항과 같은 모양으로 맞춘다 */
 function pickBuiltinQuestion(ctx) {
   ctx = ctx || { subject: G.subject, grade: G.grade };
   const subj = ctx.subject || G.subject, grade = Number(ctx.grade || G.grade);
@@ -2833,17 +2995,30 @@ function pickBuiltinQuestion(ctx) {
   let cand = pool.filter(q => !used.has(q.id));
   if (!cand.length) cand = pool;
   const q = pick(cand);
-  return { id: q.id, subject: q.subject, grade: q.grade, q: q.q, choices: q.choices.slice(), a: q.a, ex: q.ex, source: 'builtin-v1.0' };
+  return {
+    id: q.id, subject: q.subject, grade: q.grade, q: q.q, text: q.q,
+    choices: q.choices.map((t, i) => ({ id: 'ABCDEF'[i] || String(i), text: String(t) })),
+    answerMode: 'choice', a: q.a, ex: q.ex, answerCheck: null, source: 'builtin-v1.0', unitId: '', unitName: '', type: '객관식', difficulty: ''
+  };
 }
+/* 외부 공급자(setQuestionProvider)·구형 {choices:[문자열], a:index} 호환 정규화 */
 function normalizeQuestion(q, ctx) {
   if (!q || typeof q !== 'object') return null;
-  const choices = Array.isArray(q.choices) ? q.choices.map(c => String(c)) : (Array.isArray(q.options) ? q.options.map(c => String(c)) : null);
-  if (!choices || choices.length < 2 || choices.length > 6) return null;
-  let a = (q.a !== undefined) ? q.a : q.answer;
-  if (typeof a !== 'number' || a < 0 || a >= choices.length) return null;
+  if (q.source === 'arcade-bank-v1' || q.source === 'builtin-v1.0') return q;
   const text = q.q || q.question || q.text || q.prompt;
   if (!text) return null;
-  return { id: q.id || ('ext-' + Math.random().toString(36).slice(2)), subject: q.subject || (ctx && ctx.subject) || G.subject, grade: q.grade || (ctx && ctx.grade) || G.grade, q: String(text), choices: choices, a: a, ex: q.ex || q.explain || q.explanation || q.explanationText || '' };
+  if (Array.isArray(q.choices) && q.choices.length && typeof q.choices[0] === 'object') {
+    const ch = q.choices.map(c => ({ id: String(c.id !== undefined ? c.id : ''), text: String(c.text !== undefined ? c.text : '') }));
+    if (typeof q.a === 'number' && q.a >= 0 && q.a < ch.length) {
+      return { id: q.id || ('ext-' + Math.random().toString(36).slice(2)), subject: q.subject || (ctx && ctx.subject) || G.subject, grade: q.grade || (ctx && ctx.grade) || G.grade, q: String(text), text: String(text), choices: ch, answerMode: 'choice', a: q.a, ex: q.ex || q.explain || q.explanation || q.explanationText || '', answerCheck: null, source: 'external', unitId: '', unitName: '', type: '', difficulty: '' };
+    }
+    return normalizeArcadeQuestion(q);
+  }
+  const choices = Array.isArray(q.choices) ? q.choices.map(c => String(c)) : (Array.isArray(q.options) ? q.options.map(c => String(c)) : null);
+  if (!choices || choices.length < 2 || choices.length > 6) return null;
+  const a = (q.a !== undefined) ? q.a : q.answer;
+  if (typeof a !== 'number' || a < 0 || a >= choices.length) return null;
+  return { id: q.id || ('ext-' + Math.random().toString(36).slice(2)), subject: q.subject || (ctx && ctx.subject) || G.subject, grade: q.grade || (ctx && ctx.grade) || G.grade, q: String(text), text: String(text), choices: choices.map((t, i) => ({ id: 'ABCDEF'[i] || String(i), text: t })), answerMode: 'choice', a: a, ex: q.ex || q.explain || q.explanation || q.explanationText || '', answerCheck: null, source: 'external', unitId: '', unitName: '', type: '', difficulty: '' };
 }
 function profileFromQuery() {
   try {
@@ -2904,76 +3079,166 @@ function hideBanner() { $('banner').hidden = true; clearTimeout(bannerTimer); }
 
 /* ---------- 문제 모달 ---------- */
 let QUIZ = null, POWER = null;
+function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
 function openQuiz() {
   if (G.mode !== 'playing') return;
   G.mode = 'quiz'; endJoy();
-  const ctx = { subject: G.subject, grade: G.grade, level: G.level, time: G.time, usedIds: G.usedQ.slice(), gameId: 'survivor' };
+  const ctx = { subject: G.subject, grade: G.grade, unit: G.unit, unitName: G.unitName, level: G.level, time: G.time, usedIds: G.usedQ.slice(), gameId: 'survivor' };
   let res = null;
   try { res = window.YSYS_SURVIVOR_ADAPTERS.getQuestion(ctx); } catch (e) { res = null; }
   $('quizModal').hidden = false;
   if (res && typeof res.then === 'function') {
-    QUIZ = { loading: true }; $('qPill').textContent = G.subject + ' · ' + G.grade + '학년'; $('qLevel').textContent = 'Lv.' + G.level;
-    $('qProgress').textContent = 'LEVEL UP! 문제를 불러오는 중…'; $('qText').textContent = '…'; $('qChoices').innerHTML = ''; $('qExplain').hidden = true; $('qActions').hidden = true;
-    res.then(q => { const nq = normalizeQuestion(q, ctx) || pickBuiltinQuestion(ctx); showQuiz(nq); }).catch(() => { showQuiz(pickBuiltinQuestion(ctx)); });
+    QUIZ = { loading: true };
+    $('qPill').textContent = G.subject + ' · ' + G.grade + '학년' + (G.unitName ? ' · ' + G.unitName : ''); $('qBank').hidden = true; $('qLevel').textContent = 'Lv.' + G.level;
+    $('qProgress').textContent = 'LEVEL UP! 문제를 불러오는 중…'; $('qText').textContent = '…'; $('qChoices').innerHTML = ''; $('qChoices').className = 'choices'; $('qExplain').hidden = true; $('qActions').hidden = true;
+    res.then(q => { const nq = (q && q.source) ? q : normalizeQuestion(q, ctx); showQuiz(nq || pickBuiltinQuestion(ctx)); }).catch(() => { showQuiz(pickBuiltinQuestion(ctx)); });
     return;
   }
   showQuiz(normalizeQuestion(res, ctx) || pickBuiltinQuestion(ctx));
 }
 function showQuiz(q) {
-  QUIZ = { q: q, tries: 0, phase: 'ask' };
+  QUIZ = { q: q, tries: 0, phase: 'ask', lastRes: null, t0: 0 };
   G.quiz.asked++; G.usedQ.push(q.id); if (G.usedQ.length > 14) G.usedQ.shift();
-  $('qPill').textContent = q.subject + ' · ' + q.grade + '학년';
+  $('qPill').textContent = q.subject + ' · ' + q.grade + '학년' + (q.unitName ? ' · ' + q.unitName : '');
+  const qb = $('qBank');
+  if (qb) {
+    qb.hidden = false;
+    if (q.source === 'arcade-bank-v1') { qb.className = 'pill qbank'; qb.textContent = (q.answerCheck ? '⚡ 즉시 채점' : '중앙 문항') + (q.type ? ' · ' + q.type : ''); }
+    else { qb.className = 'pill qbank offline'; qb.textContent = '오프라인 · 내장 80문항'; }
+  }
   $('qLevel').textContent = 'Lv.' + G.level;
   $('qProgress').textContent = 'LEVEL UP! 정답을 맞히면 파워업 3장!';
   $('qText').textContent = q.q;
   $('qFoot').textContent = '맞히면 파워업 3장 · 틀려도 한 번 더 도전할 수 있어요';
   $('qExplain').hidden = true; $('qActions').hidden = true; $('qActions').innerHTML = '';
   const box = $('qChoices'); box.innerHTML = '';
+  if (q.answerMode === 'text') {
+    box.className = 'choices text';
+    const row = document.createElement('div'); row.className = 'qtext';
+    row.innerHTML = '<input id="qTextIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="정답을 입력해 주세요" aria-label="정답 입력"><button class="btn gold" type="button" id="qTextGo">확인</button>';
+    box.appendChild(row);
+    const go = () => { const inp = $('qTextIn'); const v = inp ? inp.value.trim() : ''; if (v) submitAnswer(v); };
+    $('qTextGo').addEventListener('click', go);
+    $('qTextIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    return;
+  }
+  box.className = 'choices' + (q.answerMode === 'ox' ? ' ox' : '');
   q.choices.forEach((c, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.dataset.i = i;
-    b.innerHTML = '<span class="num">' + ('①②③④⑤⑥'[i] || (i + 1)) + '</span><span>' + escHtml(c) + '</span>';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.dataset.i = i; b.dataset.answer = String(c.id);
+    if (q.answerMode === 'ox') {
+      const ch = String(c.id || c.text || '').toUpperCase();
+      b.innerHTML = '<span class="num">' + (ch === 'O' ? 'O' : (ch === 'X' ? 'X' : escHtml(c.text))) + '</span><span>' + (ch === 'O' ? '맞아요' : '아니에요') + '</span>';
+    } else {
+      b.innerHTML = '<span class="num">' + ('①②③④⑤⑥'[i] || (i + 1)) + '</span><span>' + escHtml(c.text) + '</span>';
+    }
     b.addEventListener('click', () => answerChoice(i));
     box.appendChild(b);
   });
 }
 function closeQuiz() { $('quizModal').hidden = true; QUIZ = null; }
+function chosenIndex(q, answer) {
+  if (q.source === 'builtin-v1.0' || q.source === 'external') return Number(answer);
+  for (let j = 0; j < q.choices.length; j++) if (String(q.choices[j].id) === String(answer)) return j;
+  return -1;
+}
 function answerChoice(i) {
   if (!QUIZ || QUIZ.phase !== 'ask' || !QUIZ.q) return;
-  const q = QUIZ.q, btns = Array.prototype.slice.call($('qChoices').children);
-  if (i === q.a) {
+  const q = QUIZ.q;
+  if (!q.choices || !q.choices[i]) return;
+  if (q.source === 'arcade-bank-v1') { submitAnswer(String(q.choices[i].id)); return; }
+  /* 내장 80문항(오프라인 폴백)·외부 공급자: 정답 index 로 즉시 판정 (v1.0.1 과 동일) */
+  QUIZ.t0 = nowMs();
+  const ok = i === q.a;
+  onQuizResult({
+    ok: true, local: true, correct: ok, firstTry: ok && QUIZ.tries === 0, attempt: QUIZ.tries + 1, maxAttempts: 2,
+    canRetry: !ok && QUIZ.tries === 0, reveal: ok ? 'solved' : (QUIZ.tries === 0 ? 'retry' : 'final'),
+    explanation: q.ex || '', correctAnswerText: ok ? null : (q.choices[q.a] ? q.choices[q.a].text : '')
+  }, i);
+}
+function submitAnswer(answer) {
+  if (!QUIZ || QUIZ.phase !== 'ask' || !QUIZ.q) return;
+  const q = QUIZ.q;
+  QUIZ.t0 = nowMs();
+  if (!window.YSYSArcadeBank) {
+    /* 클라이언트 스크립트가 없으면 내장 문항으로 바꿔 바로 이어서 푼다 */
+    showQuiz(pickBuiltinQuestion({ subject: q.subject, grade: q.grade, usedIds: G.usedQ.slice() }));
+    return;
+  }
+  window.YSYSArcadeBank.checkAnswer({ questionId: q.id, question: q, answer: String(answer), maxAttempts: 2 })
+    .then(res => onQuizResult(res, answer))
+    .catch(() => onQuizResult({ ok: false, code: 'network_error' }, answer));
+}
+function onQuizResult(res, answer) {
+  if (!QUIZ || !QUIZ.q) return;
+  const q = QUIZ.q;
+  const dt = QUIZ.t0 ? (nowMs() - QUIZ.t0) : 0;
+  BANK.lastMs = Math.round(dt * 100) / 100;
+  G.lastCheckMs = BANK.lastMs;
+  if (!res || res.ok !== true) {
+    BANK.lastCStatus = (res && res.code) || 'error';
+    const ex = $('qExplain'); ex.hidden = false; ex.className = 'explain';
+    ex.innerHTML = '<b>채점 연결 실패</b>기본 회복으로 바로 돌아가요.';
+    $('qActions').hidden = true;
+    const t = QUIZ;
+    setTimeout(() => { if (QUIZ === t) checkFailRecover(); }, 700);
+    return;
+  }
+  BANK.lastCStatus = 'ok'; BANK.lastMode = res.local ? 'local' : 'server';
+  QUIZ.lastRes = res;
+  const btns = Array.prototype.slice.call($('qChoices').children);
+  const idx = chosenIndex(q, answer);
+  if (res.correct) {
     QUIZ.phase = 'answered';
-    btns.forEach((b, j) => { b.disabled = true; if (j === i) b.classList.add('correct'); });
+    btns.forEach((b, j) => { b.disabled = true; if (j === idx) b.classList.add('correct'); });
     if (QUIZ.tries === 0) { G.quiz.firstTryCorrect++; $('qProgress').textContent = '정답! 파워업 카드를 고르세요 ✨'; }
     else { G.quiz.gritSuccess++; $('qProgress').textContent = '근성 성공! 다시 도전해서 맞혔어요 ✨'; }
     Sfx.play('correct');
-    const ex = $('qExplain'); ex.hidden = false; ex.className = 'explain ok'; ex.innerHTML = '<b>정답!</b>' + escHtml(q.ex || '잘했어요!');
+    const ex = $('qExplain'); ex.hidden = false; ex.className = 'explain ok';
+    ex.innerHTML = '<b>정답!</b>' + escHtml(q.ex || res.explanation || '즉시 채점으로 바로 확인했어요.');
     setTimeout(() => { if (!QUIZ || QUIZ.phase !== 'answered') return; closeQuiz(); if (G.mode === 'quiz') openPowerups({ kicker: 'LEVEL UP!', title: '파워업을 고르세요', chest: false }); }, 560);
-  } else {
-    btns[i].classList.add('wrong'); btns[i].disabled = true; Sfx.play('wrong');
-    const ex = $('qExplain'); ex.hidden = false;
-    if (QUIZ.tries === 0) {
-      QUIZ.phase = 'failedOnce'; QUIZ.tries = 1;
-      ex.className = 'explain'; ex.innerHTML = '<b>아쉬워요!</b>' + escHtml(q.ex || '한 번 더 생각해 봐요.');
-      $('qProgress').textContent = '괜찮아요! 한 번 더 도전하면 파워업을 받을 수 있어요.';
-      const act = $('qActions'); act.hidden = false; act.innerHTML = '';
-      const b = document.createElement('button'); b.className = 'btn gold'; b.type = 'button'; b.textContent = '한 번 더 도전 (근성)'; b.addEventListener('click', retryQuiz); act.appendChild(b);
-      const sk = document.createElement('button'); sk.className = 'btn ghost'; sk.type = 'button'; sk.textContent = '기본 회복으로 돌아가기'; sk.addEventListener('click', basicRecovery); act.appendChild(sk);
-    } else {
-      QUIZ.phase = 'failedTwice'; QUIZ.tries = 2;
-      btns.forEach((b, j) => { b.disabled = true; if (j === q.a) b.classList.add('correct'); });
-      ex.className = 'explain'; ex.innerHTML = '<b>정답은</b>「' + escHtml(q.choices[q.a]) + '」 · ' + escHtml(q.ex || '');
-      $('qProgress').textContent = '두 번 아쉬웠어요. 괜찮아요! 기본 회복과 작은 선물로 바로 돌아가요.';
-      const act = $('qActions'); act.hidden = false; act.innerHTML = '';
-      const b = document.createElement('button'); b.className = 'btn gold'; b.type = 'button'; b.textContent = '기본 회복 받고 돌아가기'; b.addEventListener('click', basicRecovery); act.appendChild(b);
-    }
+    return;
   }
+  if (res.canRetry && QUIZ.tries === 0) {
+    if (idx >= 0 && btns[idx]) { btns[idx].classList.add('wrong'); btns[idx].disabled = true; }
+    const ti = $('qTextIn'); if (ti) ti.disabled = true;
+    Sfx.play('wrong');
+    QUIZ.phase = 'failedOnce'; QUIZ.tries = 1;
+    const ex = $('qExplain'); ex.hidden = false; ex.className = 'explain';
+    ex.innerHTML = '<b>아쉬워요!</b>' + escHtml(q.ex || res.explanation || '한 번 더 생각해 봐요.');
+    $('qProgress').textContent = '괜찮아요! 한 번 더 도전하면 파워업을 받을 수 있어요.';
+    const act = $('qActions'); act.hidden = false; act.innerHTML = '';
+    const b = document.createElement('button'); b.className = 'btn gold'; b.type = 'button'; b.textContent = '한 번 더 도전 (근성)'; b.addEventListener('click', retryQuiz); act.appendChild(b);
+    const sk = document.createElement('button'); sk.className = 'btn ghost'; sk.type = 'button'; sk.textContent = '기본 회복으로 돌아가기'; sk.addEventListener('click', basicRecovery); act.appendChild(sk);
+    return;
+  }
+  QUIZ.phase = 'failedTwice'; QUIZ.tries = 2;
+  const correctIdx = (res.correctAnswer !== undefined && res.correctAnswer !== null) ? chosenIndex(q, res.correctAnswer) : (q.source === 'builtin-v1.0' ? q.a : -1);
+  btns.forEach((b, j) => { b.disabled = true; if (j === correctIdx) b.classList.add('correct'); });
+  const ti = $('qTextIn'); if (ti) ti.disabled = true;
+  const ansText = q.source === 'builtin-v1.0' ? (q.choices[q.a] ? q.choices[q.a].text : '') : (res.correctAnswerText || (correctIdx >= 0 ? q.choices[correctIdx].text : ''));
+  const ex = $('qExplain'); ex.hidden = false; ex.className = 'explain';
+  ex.innerHTML = '<b>정답은</b>「' + escHtml(ansText) + '」' + ((q.ex || res.explanation) ? ' · ' + escHtml(q.ex || res.explanation) : '');
+  $('qProgress').textContent = '두 번 아쉬웠어요. 괜찮아요! 기본 회복과 작은 선물로 바로 돌아가요.';
+  const act = $('qActions'); act.hidden = false; act.innerHTML = '';
+  const b = document.createElement('button'); b.className = 'btn gold'; b.type = 'button'; b.textContent = '기본 회복 받고 돌아가기'; b.addEventListener('click', basicRecovery); act.appendChild(b);
 }
 function retryQuiz() {
   if (!QUIZ) return;
   QUIZ.phase = 'ask'; G.quiz.gritTries++;
   $('qExplain').hidden = true; $('qActions').hidden = true;
   $('qProgress').textContent = '근성 도전! 다시 한번 골라 보세요 💪';
-  Array.prototype.forEach.call($('qChoices').children, b => { if (!b.classList.contains('wrong')) b.disabled = false; });
+  Array.prototype.forEach.call($('qChoices').children, b => { if (b && b.tagName === 'BUTTON' && !b.classList.contains('wrong')) b.disabled = false; });
+  const ti = $('qTextIn'); if (ti) { ti.disabled = false; try { ti.focus(); } catch (e) { } }
+  const go = $('qTextGo'); if (go) go.disabled = false;
+}
+function checkFailRecover() {
+  closeQuiz();
+  if (G.mode !== 'quiz') return;
+  G.mode = 'playing';
+  const p = player;
+  if (p) { p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * 0.12)); p.iframe = Math.max(p.iframe, 1.4); addText(p.x, p.y - 46, '채점 연결 실패 · 기본 회복', '#ffe08a', 16, 1.4); }
+  Sfx.play('correct');
+  checkPendingLevel();
 }
 function basicRecovery() {
   G.quiz.wrongTwice++;
@@ -3138,7 +3403,7 @@ function startRun() {
   WORLD.chunks.clear(); WORLD.destroyed.clear(); WORLD.objects.length = 0; WORLD.decor.length = 0; WORLD.springs.length = 0; WORLD.generated.clear(); springPops.length = 0;
   Object.assign(G, {
     mode: 'playing', time: 0, level: 1, xp: 0, xpNeed: xpNeedFor(1), kills: 0, coins: 0, bossKills: 0, victory: false,
-    pendingQuiz: false, slowmo: 0, activeBoss: null, spawned: {}, swarmDone: {}, warnDone: {},
+    pendingQuiz: false, slowmo: 0, activeBoss: null, spawned: {}, swarmDone: {}, warnDone: {}, lastCheckMs: 0,
     quiz: { asked: 0, firstTryCorrect: 0, gritTries: 0, gritSuccess: 0, wrongTwice: 0 }, evolutions: [], usedQ: [],
     shake: 0, flashT: 0, magnetAll: 0, spawnAcc: 0, phaseIdx: 0, finalDefeated: false, bossChestPending: false, quizKind: 'level'
   });
@@ -3160,13 +3425,15 @@ function showTitle() {
 }
 
 /* ---------- 타이틀 UI ---------- */
-function savePrefs() { try { localStorage.setItem('ysys.survivor.prefs', JSON.stringify({ subject: G.subject, grade: G.grade, classId: G.classId, useAvatar: Avatar.useOn })); } catch (e) { } }
+function savePrefs() { try { localStorage.setItem('ysys.survivor.prefs', JSON.stringify({ subject: G.subject, grade: G.grade, classId: G.classId, unit: G.unit || '', unitName: G.unitName || '', useAvatar: Avatar.useOn })); } catch (e) { } }
 function loadPrefs() {
   try {
     const o = JSON.parse(localStorage.getItem('ysys.survivor.prefs') || '{}');
     if (['수학', '영어', '과학', '사회'].indexOf(o.subject) >= 0) G.subject = o.subject;
     if ([3, 4, 5, 6].indexOf(Number(o.grade)) >= 0) G.grade = Number(o.grade);
     if (CLASSES[o.classId]) G.classId = o.classId;
+    if (typeof o.unit === 'string') G.unit = o.unit;
+    if (typeof o.unitName === 'string') G.unitName = o.unitName;
     if (o.useAvatar === false) Avatar.useOn = false;
   } catch (e) { }
 }
@@ -3186,6 +3453,7 @@ function updateTitleUI() {
   Array.prototype.forEach.call($('classList').children, el => { const on = el.dataset.id === G.classId; el.classList.toggle('on', on); el.setAttribute('aria-checked', on ? 'true' : 'false'); });
   Array.prototype.forEach.call($('subjectSeg').children, el => el.classList.toggle('on', el.dataset.v === G.subject));
   Array.prototype.forEach.call($('gradeSeg').children, el => el.classList.toggle('on', Number(el.dataset.v) === G.grade));
+  const us = $('unitSel'); if (us && G.unit && us.querySelector('option[value="' + String(G.unit).replace(/"/g, '') + '"]')) us.value = G.unit; else if (us && !G.unit) us.value = '';
   const useBtn = $('btnUseAvatar');
   useBtn.textContent = Avatar.useOn ? '내 아바타 사용 중' : '내 아바타 사용 안 함';
   useBtn.setAttribute('aria-pressed', Avatar.useOn ? 'true' : 'false');
@@ -3219,8 +3487,16 @@ function drawAvatarPreview() {
 /* ---------- 셋업 ---------- */
 function setupTitleUI() {
   buildClassCards();
-  Array.prototype.forEach.call($('subjectSeg').children, b => b.addEventListener('click', () => { G.subject = b.dataset.v; savePrefs(); updateTitleUI(); }));
-  Array.prototype.forEach.call($('gradeSeg').children, b => b.addEventListener('click', () => { G.grade = Number(b.dataset.v); savePrefs(); updateTitleUI(); }));
+  Array.prototype.forEach.call($('subjectSeg').children, b => b.addEventListener('click', () => { if (G.subject !== b.dataset.v) { G.subject = b.dataset.v; G.unit = ''; G.unitName = ''; } savePrefs(); updateTitleUI(); refreshUnits(); }));
+  Array.prototype.forEach.call($('gradeSeg').children, b => b.addEventListener('click', () => { const g = Number(b.dataset.v); if (G.grade !== g) { G.grade = g; G.unit = ''; G.unitName = ''; } savePrefs(); updateTitleUI(); refreshUnits(); }));
+  const unitSel = $('unitSel');
+  if (unitSel) unitSel.addEventListener('change', e => {
+    const v = e.target.value || '';
+    G.unit = v;
+    const o = e.target.options[e.target.selectedIndex];
+    G.unitName = (v && o) ? (o.getAttribute('data-name') || '') : '';
+    savePrefs(); updateTitleUI();
+  });
   $('btnStart').addEventListener('click', () => { Sfx.init(); Sfx.resume(); startRun(); });
   $('btnPause').addEventListener('click', pauseGame);
   $('btnSound').addEventListener('click', () => { Sfx.init(); Sfx.resume(); Sfx.muted = !Sfx.muted; $('btnSound').classList.toggle('muted', Sfx.muted); });
@@ -3256,6 +3532,9 @@ window.YSYS_SURVIVOR_DEBUG = {
       enemies: enemies.length, orbs: orbs.length, objects: WORLD.objects.filter(o => !o.dead).length, springs: WORLD.springs.length, springList: WORLD.springs.map(s => ({ x: s.x, y: s.y, key: s.key })),
       activeBoss: G.activeBoss ? G.activeBoss.kind : null, bossHp: G.activeBoss ? Math.round(G.activeBoss.hp) : null,
       pendingQuiz: G.pendingQuiz, quiz: JSON.parse(JSON.stringify(G.quiz)), evolutions: G.evolutions.slice(),
+      source: QUIZ && QUIZ.q ? QUIZ.q.source : null, hasHash: !!(QUIZ && QUIZ.q && QUIZ.q.answerCheck), lastCheckMs: G.lastCheckMs || null,
+      unit: G.unit || '', unitName: G.unitName || '',
+      bank: { baseUrl: BANK.baseUrl, lastQStatus: BANK.lastQStatus, lastCStatus: BANK.lastCStatus, lastMode: BANK.lastMode, lastOkQ: BANK.lastOkQ, lastError: BANK.lastError, calls: BANK.calls, queue: BANK.queue.length, units: BANK.units.length, lastMs: BANK.lastMs },
       weapons: player ? JSON.parse(JSON.stringify(player.weapons)) : null, passives: player ? Object.assign({}, player.passives) : null,
       iframe: player ? +player.iframe.toFixed(2) : 0, subject: G.subject, grade: G.grade, classId: G.classId, victory: G.victory, phase: G.phaseIdx,
       zoom: ZOOM, bullets: bullets.length, ebullets: ebullets.length
@@ -3269,8 +3548,10 @@ window.YSYS_SURVIVOR_DEBUG = {
   killBoss() { if (G.activeBoss) damageEnemy(G.activeBoss, 1e7, { crit: false }); },
   killAll() { for (const e of enemies) if (!e.boss) damageEnemy(e, 1e6, { crit: false }); },
   spawnNear(list) { if (!player || G.mode !== 'playing') return 0; const arr = (Array.isArray(list) && list.length) ? list : ['slime', 'bat', 'book', 'golem']; let n = 0; arr.forEach((k, i) => { const a = (i / arr.length) * TAU + rand(-0.2, 0.2), d = rand(110, 175); spawnEnemy(k, player.x + Math.cos(a) * d, player.y + Math.sin(a) * d, false); n++; }); return n; },
-  currentQuiz() { if (!QUIZ || !QUIZ.q) return null; return { id: QUIZ.q.id, subject: QUIZ.q.subject, grade: QUIZ.q.grade, q: QUIZ.q.q, choices: QUIZ.q.choices.slice(), a: QUIZ.q.a, ex: QUIZ.q.ex, tries: QUIZ.tries, phase: QUIZ.phase }; },
+  currentQuiz() { if (!QUIZ || !QUIZ.q) return null; const q = QUIZ.q; return { id: q.id, subject: q.subject, grade: q.grade, q: q.q, choices: q.choices.map(c => c.text), choiceIds: q.choices.map(c => c.id), a: q.a, ex: q.ex, tries: QUIZ.tries, phase: QUIZ.phase, answerMode: q.answerMode, source: q.source, hasHash: !!q.answerCheck, unitName: q.unitName || '' }; },
   answer(i) { answerChoice(i); },
+  answerText(t) { submitAnswer(String(t)); },
+  bank() { return ADAPTERS.getBankState(); },
   choices() { return POWER ? POWER.choices.map((c, i) => { const info = cardInfo(c); return { i: i, type: c.type, id: c.id || (c.ev && c.ev.id) || '', name: info.name, tag: info.tag }; }) : []; },
   pick(i) { chooseCard(i); },
   start(subject, grade, cls) { if (subject) G.subject = subject; if (grade) G.grade = Number(grade); if (cls && CLASSES[cls]) G.classId = cls; startRun(); },
@@ -3288,6 +3569,7 @@ function boot() {
   loadPrefs();
   setupTitleUI();
   updateTitleUI();
+  initBank(); refreshUnits();
   try { var backHref = '../' + (location.search || ''); $('arcadeBackTitle').href = backHref; $('arcadeBackResult').href = backHref; } catch (e) { }
   requestAnimationFrame(frame);
   // 아바타 자동 감지 (본체의 room 렌더러가 늦게 뜨는 경우 대비 재시도 — tower 방식 60×200ms 축소판)
