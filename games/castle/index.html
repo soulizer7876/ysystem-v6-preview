@@ -4181,7 +4181,9 @@ function loadSettings() {
   const subj = QS.get('subject'); if (['all', 'math', 'eng', 'sci', 'soc'].indexOf(subj) >= 0) s.subject = subj;
   const gr = QS.get('grade'); if (['all', '3', '4', '5', '6'].indexOf(gr) >= 0) s.grade = gr;
   const un = QS.get('unit'); if (un && (un === 'all' || UNIT_ID_RE.test(un))) s.unit = un;
-  if (QS.get('nick')) s.nick = cleanNick(QS.get('nick'));
+  /* 허브는 name= 파라미터로 학생 이름을 넘긴다 → name 우선, 없으면 nick (둘 다 수용) */
+  const qNick = QS.get('name') || QS.get('nick');
+  if (qNick) s.nick = cleanNick(qNick);
   const av = QS.get('avatar'); if (av && AVATARS.some(a => a.id === av)) s.avatarId = av;
   return s;
 }
