@@ -154,8 +154,8 @@ games/fishing/
 
 ## 7. 검증
 - **실시간 방 규격 연동 E2E** `work/ysystem_fishing_room_v1/tests/room_e2e.py` — **80/80 PASS** (모듈 상수·호스트 가드·스로틀 병합 · 자동 4자리 방 코드·점유 확인·오프라인 QR · 대기실 실시간 명단 2명→AI 6명 포함 8명 · `host_start` `endAt-startAt=180000ms`·설정 전달 · 잡기/뺏기/교체 전광판·학생 순위표 동기화 · 새로고침 재접속 복구 · 종료 결과 · 다시 하기 · 설정 변경 `host_settings` · `leave` · `?pupil=1` 교사 흔적 0 · 모바일 390×844 풀화면·검은 띠 0 · 콘솔/페이지/4xx·5xx 0). 스크린샷: `work/ysystem_fishing_room_v1/shots/`.
-- 로컬 회귀 `work/ysystem_fishing_v2/tests/v201_test.py local` — **53/53 PASS** (v2.0.1 타이틀·부두·1인칭·캐치 카드·모바일 검은 띠 0).
-- 라이브 검증 `work/ysystem_fishing_room_v1/tests/live_room_smoke.py` — GitHub Pages 실주소 방 생성·QR·학생 입장·시작·종료.
+- 로컬 회귀 `work/ysystem_fishing_v2/tests/v201_test.py local` — **53/53 PASS** (v2.0.1 타이틀·부두·1인칭·캐치 카드·모바일 검은 띠 0). ※ 구 테스트의 `채점 대기: ….금빛 하이라이트` 1항목은 sha256 즉시 채점이 그 샘플보다 빨리 끝나면 간헐 실패(순정 main `a273b9c` 에서도 동일 재현 — 앱 회귀 아님).
+- 라이브 스모크 `work/ysystem_fishing_room_v1/tests/live_room_smoke.py` — GitHub Pages 실주소 **10/10 PASS** (모듈 로드·자동 방 코드·QR·학생 입장·`host_start` 180000ms·캐치→전광판·새로고침 복구·종료 결과·콘솔 오류 0).
 
 ## 8. 크레딧
 - Pixel art: **Eklirik** (Fishing Harbor v2.0, 절차적 픽셀아트 · 이미지 생성 AI 미사용) · **Slopbot** · **Admurin** · **ARoachIFoundOnMyPillow (OGA Fish DB32, CC0)**
