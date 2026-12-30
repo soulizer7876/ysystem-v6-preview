@@ -192,6 +192,23 @@ h1,h2,h3,p{margin:0}
         </div>
       </div>
     </article>
+    <!-- 4호 게임 -->
+    <article class="gcard play" id="cardCrypto">
+      <a class="gthumb" id="linkCryptoThumb" href="./crypto/" aria-label="암호를 지켜라! 시작">
+        <img src="./crypto/arcade_thumbnail_16x9.webp" alt="도트 너구리 보안 대장과 '초코우유' 우리말 암호를 지키고 OX 문제를 푸는 플레이 화면 — 순위판 민준·서아·지우·도윤">
+        <span class="gno">GAME 04</span><span class="gnew">NEW</span>
+      </a>
+      <div class="gbody">
+        <div class="gtitle"><b>암호를 지켜라!</b><small>우리말 해킹 배틀</small></div>
+        <p class="gdesc">내 우리말 암호를 지켜라! 문제를 맞히면 보물상자가 열리고, 점수를 쌓아 친구의 암호를 해킹해요. 3분 동안 AI 반 친구들과 실시간 순위 대결, 가끔 터지는 횡재 상자와 피버 타임까지!</p>
+        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">우리말 암호</span><span class="gtag">해킹 배틀</span><span class="gtag">횡재 상자</span></div>
+        <div class="grecord" id="recordCrypto">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
+        <div class="gfoot">
+          <a class="gplay" id="linkCrypto" href="./crypto/">바로 플레이 →</a>
+          <span class="gmeta" id="metaCrypto">탭 · 클릭 · 1~4 키</span>
+        </div>
+      </div>
+    </article>
   </section>
 
   <div class="sec-title"><h2>QR · 연동 안내</h2><span>학생별 이름·아바타·기록을 이어 붙이는 자리</span></div>
@@ -221,7 +238,7 @@ setProfile(p) / setAvatar(dataURL)</div>
   </section>
 
   <footer class="foot">
-    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="./slime/">슬라임 진화 머지</a> &nbsp;·&nbsp; <a href="./fishing/">보물 낚시왕</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
+    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="./slime/">슬라임 진화 머지</a> &nbsp;·&nbsp; <a href="./fishing/">보물 낚시왕</a> &nbsp;·&nbsp; <a href="./crypto/">암호를 지켜라!</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
   </footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -230,7 +247,7 @@ setProfile(p) / setAvatar(dataURL)</div>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v1_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }];
+  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v1_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }, { id: 'crypto', title: '암호를 지켜라!', href: './crypto/', recordKey: 'crypto_hack_kr_v1_2_settings_v1' }];
   var profile = { pupil: false, student: '', name: '', grade: null, classId: '', linked: false };
   var avatarURL = null;
 
@@ -304,6 +321,8 @@ setProfile(p) / setAvatar(dataURL)</div>
     $('linkSlimeThumb').href = './slime/' + suffix;
     $('linkFishing').href = './fishing/' + suffix;
     $('linkFishingThumb').href = './fishing/' + suffix;
+    $('linkCrypto').href = './crypto/' + suffix;
+    $('linkCryptoThumb').href = './crypto/' + suffix;
     var base = location.origin + location.pathname;
     var sample = base + '?pupil=1&student=2026-0501&name=별빛&grade=' + (profile.grade || 5) + '&class=' + (profile.classId || '5-2');
     $('sampleLink').textContent = sample.replace(/^https?:\/\//, '');
