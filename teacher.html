@@ -97,7 +97,7 @@ p{margin:0}
 .aq-n{width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--goldink);display:inline-grid;place-items:center;font-size:12px;font-weight:860;flex:none}
 .aq-head h2{font-size:14.5px;font-weight:830}
 .aq-head .hint{margin-left:auto}
-.aq-picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.aq-picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .aq-pick{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:#152838;cursor:pointer;text-align:left;min-width:0;color:inherit;font-family:inherit}
 .aq-pick .emo{font-size:17px;line-height:1.15}
 .aq-pick b{font-size:13px;font-weight:820;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -1242,7 +1242,7 @@ function qrPanelHTML(){
   '</article>'+
  '</div>';
 }
-/* ============ v1.3 · Y 아케이드 탭 (허브 QR · 4게임 카드 · 게임별 QR/열기) ============ */
+/* ============ v1.3 · Y 아케이드 탭 (허브 QR · 5게임 카드 · 게임별 QR/열기) ============ */
 var ARCADE_GAMES=[
  {id:'survivor',no:'GAME 01',name:'별빛 서바이벌',sub:'뱀서 학습 서바이벌',
   thumb:'games/survivor/assets/title_keyart.webp',thumbAlt:'밤숲과 황금 들판, 세 영웅이 서 있는 별빛 서바이벌 키아트',
@@ -1259,12 +1259,16 @@ var ARCADE_GAMES=[
  {id:'crypto',no:'GAME 04',name:'암호를 지켜라!',sub:'우리말 해킹 배틀',
   thumb:'games/crypto/arcade_thumbnail_16x9.webp',thumbAlt:'도트 너구리 보안 대장과 우리말 암호, OX 문제 화면',
   desc:'내 우리말 암호를 지켜라! 문제를 맞히면 보물상자가 열리고 친구의 암호를 해킹해요. 3분 실시간 순위 대결.',
-  open:'games/crypto/',openLabel:'게임 열기 ↗',tags:['수학·과학·사회·영어','3~6학년'],state:'운영 중',ver:'V1.2'}
+  open:'games/crypto/',openLabel:'게임 열기 ↗',tags:['수학·과학·사회·영어','3~6학년'],state:'운영 중',ver:'V1.2'},
+ {id:'castle',no:'GAME 05',name:'뚝딱 성 공성전',sub:'3D 복셀 공성 배틀',
+  thumb:'games/castle/arcade_thumbnail_16x9.webp',thumbAlt:'하늘 위 3D 복셀 섬 두 곳의 나무·돌·황금 성과 대왕 투석기 불꽃, 4지선다 문제 화면',
+  desc:'문제를 맞히면 보상 3장 중 1장! 블록을 쌓아 성을 짓고, 평화 시간이 끝나면 투석기로 상대 성을 와르르 무너뜨려요. 피버 타임엔 1.6배 대왕 투석기까지 — 남은 블록이 가장 많은 기사가 우승!',
+  open:'games/castle/',openLabel:'게임 열기 ↗',tags:['수학·과학·사회·영어','3~6학년'],state:'운영 중',ver:'v1.1',hot:'3D 복셀'}
 ];
 function arcadeGameLink(g){return qrBaseUrl()+'games/'+g.id+'/?'+arcadeQueryStr()}
 function arcadeGameById(id){return ARCADE_GAMES.filter(function(g){return g.id===id})[0]||null}
 function arcadeQrTarget(id){
- if(!id||id==='arcade')return {link:arcadeLink(),title:'Y 아케이드 입장',sub:arcadeContextLabel(),hint:'칠판이나 전자칠판에 이 화면을 띄워 학생들이 찍게 해요. 허브에는 4개 게임이 모두 모여 있어요.'};
+ if(!id||id==='arcade')return {link:arcadeLink(),title:'Y 아케이드 입장',sub:arcadeContextLabel(),hint:'칠판이나 전자칠판에 이 화면을 띄워 학생들이 찍게 해요. 허브에는 5개 게임이 모두 모여 있어요.'};
  if(id.indexOf('arcade-')===0){
   var g=arcadeGameById(id.slice(7));
   if(g)return {link:arcadeGameLink(g),title:g.name+' 입장',sub:arcadeContextLabel(),hint:'학생이 이 QR을 찍으면 '+g.name+'이 바로 열려요. 학년·과목이 함께 담겨요.'};
@@ -1292,7 +1296,7 @@ function renderArcade(){
    '<div class="arc-hero-info">'+
     '<span class="arc-kicker">Y-SYSTEM LEARNING GAMES · 교사용 허브</span>'+
     '<h2>Y 아케이드 — 쉬는 시간 3분, 배움 한 판</h2>'+
-    '<p class="hint">4개 게임이 한곳에 모여 있어요. 허브 QR을 칠판에 크게 띄우면 학생들이 한 번에 입장하고, 아래 게임 카드에서는 그 게임만 바로 열거나 게임 전용 QR을 띄울 수 있어요.</p>'+
+    '<p class="hint">5개 게임이 한곳에 모여 있어요. 허브 QR을 칠판에 크게 띄우면 학생들이 한 번에 입장하고, 아래 게임 카드에서는 그 게임만 바로 열거나 게임 전용 QR을 띄울 수 있어요.</p>'+
     '<div class="arc-hero-acts">'+
      '<button type="button" class="btn btn--gold" data-act="qr-big" data-id="arcade">허브 QR 크게 띄우기</button>'+
      '<a class="btn" href="games/" target="_blank" rel="noopener" data-arcade-open="hub">허브 바로 열기 ↗</a>'+
@@ -1302,7 +1306,7 @@ function renderArcade(){
    '</div>'+
    '<button type="button" class="arc-hero-qr" data-act="qr-big" data-id="arcade" aria-label="Y 아케이드 허브 QR 크게 보기">'+qrSvg(hub,178,'Y 아케이드 허브')+'<span>눌러서 크게 보기</span></button>'+
   '</section>'+
-  '<div class="arc-sec-title"><h2>게임 4종</h2><span>카드의 [QR 크게 띄우기] · [게임 열기] · [전광판 열기]</span></div>'+
+  '<div class="arc-sec-title"><h2>게임 5종</h2><span>카드의 [QR 크게 띄우기] · [게임 열기] · [전광판 열기]</span></div>'+
   '<div class="arc-grid" id="arcadeGrid">'+cards+'</div>'+
  '</div>';
 }
@@ -1971,15 +1975,15 @@ function renderArcadeV2(){
  var targetId=g?('arcade-'+g.id):'arcade';
  var tgt=arcadeQrTarget(targetId)||{link:arcadeLink(),title:'Y 아케이드 입장',sub:arcadeContextLabel(),hint:''};
  var ctx=arcadeContextLabel();
- var emo={hub:'🎮',survivor:'🌟',slime:'🟢',fishing:'🎣',crypto:'🔐'};
- var picks=[{id:'hub',name:'전체 허브',sub:'4개 게임 한 번에'}].concat(ARCADE_GAMES.map(function(x){return {id:x.id,name:x.name,sub:x.sub}}));
+ var emo={hub:'🎮',survivor:'🌟',slime:'🟢',fishing:'🎣',crypto:'🔐',castle:'🏰'};
+ var picks=[{id:'hub',name:'전체 허브',sub:'5개 게임 한 번에'}].concat(ARCADE_GAMES.map(function(x){return {id:x.id,name:x.name,sub:x.sub}}));
  var pickHtml=picks.map(function(p){return '<button type="button" class="aq-pick" data-act="arc-pick" data-game="'+p.id+'" aria-pressed="'+(cur===p.id)+'"><span class="emo" aria-hidden="true">'+(emo[p.id]||'🎮')+'</span><b>'+esc(p.name)+'</b><small>'+esc(p.sub)+'</small></button>'}).join('');
  var gradeOpts=GRADES.map(function(x){return '<option value="'+x+'"'+(String(ui.arcade.grade)===x?' selected':'')+'>'+x+'학년</option>'}).join('');
  var subjOpts=SUBJECTS.map(function(x){return '<option value="'+x.id+'"'+(ui.arcade.subject===x.id?' selected':'')+'>'+esc(x.label)+'</option>'}).join('');
  var units=unitOptions(ui.arcade.subject,ui.arcade.grade);if(units.indexOf(ui.arcade.unit)<0)ui.arcade.unit=units[0];
  var unitOpts=units.map(function(x){return '<option value="'+esc(x)+'"'+(ui.arcade.unit===x?' selected':'')+'>'+esc(x)+'</option>'}).join('');
  var title=g?(g.name+' 입장'):'Y 아케이드 입장';
- var desc=g?g.desc:'4개 게임이 한곳에 모여 있어요. 허브 QR 하나로 학생 모두가 한 번에 입장해요.';
+ var desc=g?g.desc:'5개 게임이 한곳에 모여 있어요. 허브 QR 하나로 학생 모두가 한 번에 입장해요.';
  var openHref=g?g.open:'games/';var openLbl=g?g.openLabel:'허브 바로 열기 ↗';
  return '<div class="arc-quick">'+
   '<section class="aq-card" id="aqStep1">'+
