@@ -1482,7 +1482,7 @@ function dispatchClick(e){
 case 'profile':profile44();break;
  case 'room-rename':openDialog('내 아바타룸 이름 짓기','<label for="roomNameInput">나의 공간에 어울리는 이름을 지어 줘!</label><input id="roomNameInput" class="room-name-input" maxlength="160" autocomplete="off" value="'+enc(roomLabel())+'"><p class="dialog-meta">최대 20글자 · 모든 스킨에서 같은 이름을 사용해요.</p>','저장하기');$('dialogConfirm').dataset.action='room-name-save';decorate($('roomNameInput'));setTimeout(()=>$('roomNameInput')?.focus(),0);break;
  case 'room-name-save':{const value=$('roomNameInput')?.value.trim();if(!value){toast('방 이름을 입력해 줘.');return}if(!emit('ysystem:room-name',{studentId:conf.student.id,roomName:value},true))return;const r=record();r.roomName=short(value);persist(r);closeDialog(false);$('dialogConfirm').dataset.action='close';render();toast('방 이름을 바꿨어!');break}
- case 'arcade':{root.location.assign('games/');break}
+ case 'arcade':{root.location.assign('games/'+(root.location.search||''));break}
  case 'credits':openDialog('이미지 및 폰트 출처','<p>Y-SYSTEM의 배움지도 및 아바타모험 배경은 기존 프로젝트 에셋을 사용했습니다.</p><p>픽셀 캐릭터·룸·아이콘: Cozy Interiors / Town Life (MichelClauwaert). 학교, 아케이드, 경기장 및 그래픽 배경은 이 시안을 위해 제작했습니다.</p><p>Pretendard (SIL Open Font License 1.1). 포함된 에셋은 원래 이용 조건을 확인한 뒤 실제 배포에 사용하세요.</p>','닫기');break;
  }
 }
@@ -1753,7 +1753,7 @@ function showLab(k=route,confirm=false){
  }
  if(k==='npc'){html=field('학습 NPC 이름','npcname',npcName51())+button('rename51','이름 저장')+'<p>관문에서 ‘바로 통과’를 누르면 만점 보상까지 볼 수 있어요. 방의 화분에서는 12종의 성장을 확인할 수 있어요.</p><label>이동할 곳<select id="opt-where">'+Object.keys(ROUTES).map(r=>'<option value="'+r+'" '+(r==='map'?'selected':'')+'>'+labels[r]+'</option>').join('')+'</select></label><p>방 넓히기에서 한 번에 모두 열거나 기본 크기로 되돌릴 수 있어요. 루미의 공간·수업·보상은 학생에게 적용되지 않아요.</p>';foot=button('npc','루미로 열기','solid')+button('student','학생으로 열기')}
  if(['home','map'].includes(k))html=(k==='home'?summary51():'')+picker45()+html;
- if(classroom?.teacher)html='<a href="qr" target="_blank" rel="noopener" style="color:#215e51;display:inline-block;margin-bottom:15px;font-weight:750">학생 접속 QR 열기 ↗</a>'+html;
+ if(classroom?.teacher)html='<a href="teacher.html?tab=settings" target="_blank" rel="noopener" style="color:#215e51;display:inline-block;margin-bottom:15px;font-weight:750">학생 접속 QR 열기 ↗</a>'+html;
  lab.innerHTML='<header><div><small>Y-SYSTEM　 /　'+(npcMode?enc(npcName51())+' · 학습 NPC':'교사 모드')+'</small><h2>'+labels[area]+'</h2></div>'+button('x','닫기')+'</header><div class="lab-frame"><nav>'+Object.entries(labels).map(([id,title])=>'<button data-section="'+id+'" aria-current="'+(id===area)+'">'+title+'</button>').join('')+'</nav><section>'+html+'</section></div><footer><span role="status" id="labStatus"></span>'+foot+'</footer>';
  if(k==='access'&&!npcMode)rows51();if(!lab.open)lab.showModal();lab.querySelector('[aria-current=true]').scrollIntoView({block:'nearest',inline:'nearest'})
 }
@@ -1944,7 +1944,8 @@ async function reportStats(){
  let reports=new Map();try{for(const x of await (await fetch('inbox',{cache:'no-store'})).json())if(x.q&&!x.done)reports.set(x.q.id,1+(reports.get(x.q.id)||0))}catch{}
  const attention=rows.filter(([id,n,t,y])=>reports.has(id)||(t>=5&&y/t<=.6)).sort((a,b)=>(reports.get(b[0])||0)-(reports.get(a[0])||0)||(a[3]/a[2]-b[3]/b[2]));
  const flagged='<details><summary>함께 살필 문항 '+attention.length+'개</summary><p>미확인 신고가 있거나 5회 이상 제출되고 오답률이 40% 이상인 문항이에요. 난이도는 검토 후 조정해 주세요.</p>'+attention.slice(0,100).map(([id,n,t,y])=>'<p>'+enc(id)+' · 오답 '+(t-y)+' / '+t+' · 미확인 신고 '+(reports.get(id)||0)+'건</p>').join('')+'</details>';
- node.innerHTML=flagged+'<p>총 '+rows.length+'문항이 학생 화면에 나왔어요. 정답률과 오답률은 제출 횟수를 기준으로 계산해요.</p><a href="questions.csv" download>전체 문항 통계 내려받기 ↓</a><table><thead><tr><th>문항</th><th>출제</th><th>제출</th><th>정답률</th><th>오답률</th></tr></thead><tbody>'+rows.sort((a,b)=>b[2]-b[3]-(a[2]-a[3])).slice(0,100).map(([id,n,t,y])=>'<tr><td>'+enc(id)+'</td><td>'+n+'</td><td>'+t+'</td><td>'+score(y,t)+'</td><td>'+score(t-y,t)+'</td></tr>').join('')+'</tbody></table><small>오답이 많은 순으로 최대 100개 표시 · 누적 집계</small>'
+ node.innerHTML=flagged+'<p>총 '+rows.length+'문항이 학생 화면에 나왔어요. 정답률과 오답률은 제출 횟수를 기준으로 계산해요.</p><button type="button" id="csv44" style="background:none;border:0;padding:0;font:inherit;font-weight:750;color:#215e51;text-decoration:underline;cursor:pointer">전체 문항 통계 내려받기 ↓</button><table><thead><tr><th>문항</th><th>출제</th><th>제출</th><th>정답률</th><th>오답률</th></tr></thead><tbody>'+rows.sort((a,b)=>b[2]-b[3]-(a[2]-a[3])).slice(0,100).map(([id,n,t,y])=>'<tr><td>'+enc(id)+'</td><td>'+n+'</td><td>'+t+'</td><td>'+score(y,t)+'</td><td>'+score(t-y,t)+'</td></tr>').join('')+'</tbody></table><small>오답이 많은 순으로 최대 100개 표시 · 누적 집계</small>'
+ const cb44=$('csv44');if(cb44)cb44.onclick=()=>{const q44=v=>'"'+String(v).replace(/"/g,'""')+'"',lines=['문항,출제,제출,정답률,오답률'].concat(rows.map(([id,n,t,y])=>[id,n,t,score(y,t),score(t-y,t)].map(q44).join(',')));const url44=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a44=doc.createElement('a');a44.href=url44;a44.download='문항통계_'+dateKey()+'.csv';doc.body.appendChild(a44);a44.click();a44.remove();setTimeout(()=>URL.revokeObjectURL(url44),1000)};
  }catch{node.textContent='수업 실행기 연결을 확인해 주세요.'}
 }
 

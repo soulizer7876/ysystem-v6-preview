@@ -235,7 +235,7 @@ h1,h2,h3,p{margin:0}
       </a>
       <div class="gbody">
         <div class="gtitle"><b>뚝딱 성 공성전</b><small>3D 복셀 공성 배틀</small></div>
-        <p class="gdesc">문제를 맞히면 보상 3장 중 1장! 블록을 쌓아 성을 짓고, 평화 시간이 끝나면 투석기로 상대 성을 와르르 무너뜨려요. 피버 타임엔 1.6배 대왕 투석기까지 — 남은 블록이 가장 많은 기사가 우승!</p>
+        <p class="gdesc">문제를 맞히면 즉시 랜덤 보상! 블록을 쌓아 성을 짓고, 평화 시간이 끝나면 투석기로 상대 성을 와르르 무너뜨려요. 피버 타임엔 1.6배 대왕 투석기까지 — 남은 블록이 가장 많은 기사가 우승!</p>
         <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">3D 복셀</span><span class="gtag">투석기 공성</span><span class="gtag">피버 대왕</span></div>
         <div class="grecord" id="recordCastle">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
         <div class="gfoot">
@@ -379,6 +379,13 @@ h1,h2,h3,p{margin:0}
     $('linkCryptoThumb').href = './crypto/' + suffix;
     $('linkCastle').href = './castle/' + suffix;
     $('linkCastleThumb').href = './castle/' + suffix;
+    var back = document.querySelector('a.back-link'); if (back) back.setAttribute('href', '../' + suffix);
+    var foot = document.querySelectorAll('.foot a');
+    for (var i = 0; i < foot.length; i++) {
+      var fh = foot[i].getAttribute('href') || '';
+      if (fh === '../') foot[i].setAttribute('href', '../' + suffix);
+      else if (fh.indexOf('./') === 0) foot[i].setAttribute('href', fh.split('?')[0] + suffix);
+    }
     var base = location.origin + location.pathname;
     var sample = base + '?pupil=1&student=2026-0501&name=별빛&grade=' + (profile.grade || 5) + '&class=' + (profile.classId || '5-2');
     $('sampleLink').textContent = sample.replace(/^https?:\/\//, '');
