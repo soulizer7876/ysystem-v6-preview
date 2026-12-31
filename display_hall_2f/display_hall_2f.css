@@ -27,6 +27,7 @@
   --dh2f-teal: #235f55;
   --dh2f-focus: #e0a845;
   --dh2f-bar-bg: #142631;
+  --dh2f-fs: 2;
 
   position: absolute;
   inset: 0;
@@ -1166,4 +1167,272 @@ button.dh2f-cel:focus-visible { outline: 3px solid var(--dh2f-gold); outline-off
 }
 @media (min-width: 760px) {
   .dh2f-cab__cell .dh2f-fig--stamp { height: 55px; width: 55px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   2단계 — 2층 바닥 가구 배치 UI (편집 진입 · 카탈로그 시트 · 선택 도구 · 토스트)
+   ══════════════════════════════════════════════════════════════════════════ */
+.dh2f-root { --dh2f-fs: 2; }
+@media (min-width: 760px) { .dh2f-root { --dh2f-fs: 3; } }
+
+/* ── 바닥 영역(정규화 0~1 좌표의 기준) ── */
+.dh2f-floor {
+  position: absolute; left: 4.16%; top: 66.1%; width: 91.68%; height: 31.9%;
+  z-index: 1; pointer-events: none; border-radius: 6px;
+}
+.dh2f-floor__grid { display: none; }
+.dh2f-floor__items { position: absolute; inset: 0; }
+.dh2f-floor__empty {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 86%; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 10px; border-radius: 10px; pointer-events: none; text-align: center;
+  background: rgba(18, 32, 44, .80); border: 1.5px dashed rgba(255, 236, 190, .55);
+  color: #ffeccb; font-size: 11px; font-weight: 750; line-height: 1.35; letter-spacing: -.02em;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+.dh2f-floor__empty b { font-size: 12px; font-weight: 850; color: #ffda85; }
+.dh2f-floor__empty[hidden] { display: none !important; }
+
+.dh2f-floor--edit { pointer-events: auto; }
+.dh2f-floor--edit .dh2f-floor__grid {
+  display: block; position: absolute; inset: 0; pointer-events: none; border-radius: 6px;
+  border: 1.5px dashed rgba(255, 236, 190, .68);
+  background-color: rgba(20, 32, 44, .10);
+  background-image:
+    linear-gradient(to right, rgba(255, 240, 205, .20) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 240, 205, .20) 1px, transparent 1px);
+  background-size: calc(100% / 20) calc(100% / 8);
+  box-shadow: inset 0 0 0 1px rgba(43, 26, 16, .28), inset 0 0 18px rgba(255, 222, 150, .12);
+}
+
+/* ── 바닥 가구 아이템 ── */
+.dh2f-furn {
+  position: absolute; transform: translate(-50%, -100%);
+  display: flex; align-items: flex-end; justify-content: center;
+  min-width: 44px; min-height: 44px; margin: 0; padding: 0;
+}
+.dh2f-furn--view { pointer-events: none; }
+.dh2f-furn__spr {
+  width: calc(var(--w, 16) * var(--dh2f-fs) * 1px);
+  height: calc(var(--h, 16) * var(--dh2f-fs) * 1px);
+  transform: rotate(var(--rot, 0deg)) scaleX(var(--flip, 1));
+  transform-origin: 50% 50%;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(0 3px 3px rgba(18, 12, 8, .45));
+  pointer-events: none; -webkit-user-drag: none;
+}
+.dh2f-furn--edit {
+  cursor: grab; touch-action: none; border-radius: 8px;
+  transition: background .12s, outline-color .12s, filter .12s;
+}
+.dh2f-furn--edit:hover { filter: brightness(1.06); }
+.dh2f-furn--edit:focus-visible { outline: 3px solid #ffda85; outline-offset: 2px; }
+.dh2f-furn--edit.is-sel {
+  outline: 2.5px solid #ffda85; outline-offset: 2px; z-index: 6;
+  background: rgba(255, 218, 133, .16);
+  box-shadow: 0 0 0 5px rgba(255, 218, 133, .18);
+}
+.dh2f-furn--edit.is-drag { cursor: grabbing; opacity: .92; }
+.dh2f-furn--edit.is-locked .dh2f-furn__spr { filter: grayscale(.6) opacity(.82) drop-shadow(0 3px 3px rgba(18, 12, 8, .45)); }
+
+/* ── 편집 진입 버튼 (기존 .dh2f-hint 자리) ── */
+.dh2f-editbtn {
+  position: absolute; left: 32.5%; top: 87.6%; width: 38.33%; min-height: 44px; z-index: 5;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 4px 8px; border-radius: 10px;
+  border: 1.5px solid rgba(255, 224, 150, .88);
+  background: linear-gradient(180deg, rgba(30, 50, 66, .95) 0%, rgba(18, 32, 44, .95) 100%);
+  color: #ffeccb; font-size: 11.5px; font-weight: 850; letter-spacing: -.02em; line-height: 1.2;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 236, 190, .18);
+  transition: transform .12s, border-color .12s, background .12s;
+}
+.dh2f-editbtn:hover { border-color: #ffda85; background: linear-gradient(180deg, rgba(42, 66, 88, .98) 0%, rgba(24, 42, 58, .98) 100%); }
+.dh2f-editbtn:active { transform: scale(.97); }
+.dh2f-editbtn:focus-visible { outline: 3px solid #ffda85; outline-offset: 2px; }
+.dh2f-editbtn__ic { flex: none; display: grid; place-items: center; color: #ffda85; }
+.dh2f-editbtn__ic svg { width: 17px; height: 17px; display: block; }
+.dh2f-editbtn__txt { white-space: nowrap; }
+.dh2f-editbtn__n {
+  flex: none; min-width: 18px; height: 17px; padding: 0 4px; border-radius: 999px;
+  background: #ffda85; color: #22303a; font-size: 10px; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+}
+.dh2f-editbtn.is-dirty::after {
+  content: ''; position: absolute; right: -3px; top: -3px; width: 11px; height: 11px; border-radius: 50%;
+  background: #ff9f43; border: 1.5px solid #142631;
+}
+
+/* ── 하단 편집 도크 ── */
+.dh2f-root--edit .dh2f-main { padding-bottom: 220px; }
+.dh2f-dock {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(14, 26, 36, .93) 0%, rgba(11, 21, 31, .98) 100%);
+  border-top: 1.5px solid rgba(224, 168, 69, .62);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .45);
+  color: #f4efe4;
+}
+.dh2f-dock[hidden] { display: none !important; }
+.dh2f-dock__inner { width: 100%; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.dh2f-dock__sel {
+  display: flex; flex-direction: column; gap: 5px; padding: 6px 7px 7px; border-radius: 12px;
+  background: rgba(34, 56, 74, .78); border: 1px solid rgba(224, 168, 69, .45);
+  animation: dh2f-pop .16s ease-out both;
+}
+.dh2f-dock__selhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 2px; }
+.dh2f-dock__selname { font-size: 12.5px; font-weight: 850; color: #ffe9b8; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh2f-dock__selmeta { flex: none; font-size: 10.5px; font-weight: 750; color: #c9dae6; font-variant-numeric: tabular-nums; }
+.dh2f-dock__btns { display: grid; gap: 5px; }
+.dh2f-dock__btns--sel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dh2f-dock__btns--main { grid-template-columns: 1.55fr 1fr 0.9fr 0.9fr; }
+.dh2f-dbtn {
+  min-height: 46px; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; padding: 4px 3px; border-radius: 10px; border: 1px solid #3d586e; background: #263e52; color: #f4efe4;
+  font-size: 12px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 236, 190, .10);
+  transition: transform .1s, background .12s, border-color .12s;
+}
+.dh2f-dbtn:hover { background: #2f4c63; border-color: #6b8ba5; }
+.dh2f-dbtn:active { transform: translateY(1px); }
+.dh2f-dbtn:focus-visible { outline: 3px solid #ffda85; outline-offset: 2px; }
+.dh2f-dbtn svg { width: 18px; height: 18px; flex: none; }
+.dh2f-dbtn__t { font-size: 11.5px; white-space: nowrap; }
+.dh2f-dbtn--gold { background: linear-gradient(180deg, #f6d28f, #edc37a); color: #263239; border-color: #fff0c8; box-shadow: 0 2px 0 #b2925b; }
+.dh2f-dbtn--gold:hover { background: linear-gradient(180deg, #f6d28f, #edc37a); filter: brightness(1.05); }
+.dh2f-dbtn--danger { background: #3a2630; border-color: #7a4450; color: #ffd7d7; }
+.dh2f-dbtn--danger:hover { background: #4a2e3a; border-color: #c26a78; }
+.dh2f-dbtn--bag { flex-direction: row; gap: 5px; background: linear-gradient(180deg, #27455c, #1c3446); border-color: rgba(224, 168, 69, .7); color: #ffe9b8; }
+.dh2f-dbtn--bag:hover { background: linear-gradient(180deg, #2e516c, #21405a); border-color: #ffda85; }
+.dh2f-dbtn__badge {
+  flex: none; min-width: 22px; height: 17px; padding: 0 5px; border-radius: 999px;
+  background: #ffda85; color: #22303a; font-size: 10px; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+}
+.dh2f-dock__status { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; min-height: 16px; font-size: 11px; font-weight: 750; color: #b8c9c9; }
+.dh2f-state { display: inline-flex; align-items: center; gap: 5px; }
+.dh2f-state i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dh2f-state--dirty { color: #ffb454; }
+.dh2f-state--dirty i { background: #ffb454; box-shadow: 0 0 0 3px rgba(255, 180, 84, .18); }
+.dh2f-state--ok { color: #9be2b4; }
+.dh2f-state--ok i { background: #9be2b4; }
+.dh2f-count { flex: none; color: #c9dae6; font-variant-numeric: tabular-nums; }
+.dh2f-count b { color: #ffda85; font-weight: 900; }
+.dh2f-dock__lock, .dh2f-dock__err {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 9px;
+  font-size: 11px; font-weight: 800; line-height: 1.35; letter-spacing: -.01em;
+}
+.dh2f-dock__lock { background: rgba(224, 168, 69, .14); border: 1px solid rgba(224, 168, 69, .48); color: #ffe3a6; }
+.dh2f-dock__lock svg { width: 14px; height: 14px; flex: none; }
+.dh2f-dock__err { background: rgba(214, 72, 72, .18); border: 1px solid rgba(255, 143, 143, .62); color: #ffd7d7; }
+
+/* ── 토스트 ── */
+.dh2f-toast {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 7px; max-width: min(92%, 520px);
+  padding: 10px 14px; border-radius: 12px;
+  background: rgba(16, 28, 38, .97); border: 1.5px solid rgba(224, 168, 69, .78); color: #fff7e6;
+  font-size: 12.5px; font-weight: 750; line-height: 1.4; letter-spacing: -.02em; text-align: left;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .5); pointer-events: none;
+  animation: dh2f-pop .16s ease-out both;
+}
+.dh2f-toast[hidden] { display: none !important; }
+.dh2f-toast__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ffda85; }
+.dh2f-toast__txt { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.dh2f-toast--ok { border-color: #8bdcae; }
+.dh2f-toast--ok .dh2f-toast__dot { background: #8bdcae; }
+.dh2f-toast--warn { border-color: #ffb454; }
+.dh2f-toast--warn .dh2f-toast__dot { background: #ffb454; }
+.dh2f-toast--lock { border-color: #ffd7a0; }
+.dh2f-toast--lock .dh2f-toast__dot { background: #ffd7a0; }
+.dh2f-toast--err { border-color: #ff8f8f; }
+.dh2f-toast--err .dh2f-toast__dot { background: #ff8f8f; }
+.dh2f-root--edit .dh2f-toast { bottom: 196px; }
+
+/* ── 가구 가방(카탈로그) 시트 ── */
+.dh2f-bagicon {
+  width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px;
+  background: linear-gradient(180deg, #27455c, #1a3144); color: #ffda85; border: 1.5px solid rgba(224, 168, 69, .7);
+}
+.dh2f-bagicon svg { width: 20px; height: 20px; }
+.dh2f-bagrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 8px; border-radius: 16px; background: linear-gradient(180deg, #8a4b2f 0%, #6b3823 55%, #56301f 100%); box-shadow: inset 0 1px 0 rgba(255, 214, 150, .4), inset 0 0 0 1px #4c2a1d, 0 8px 18px rgba(34, 30, 20, .22); }
+.dh2f-bagcell {
+  position: relative; display: flex; flex-direction: column; width: 100%; min-height: 122px; overflow: hidden;
+  border-radius: 8px; text-align: center; color: #f4efe4;
+  background: radial-gradient(130% 100% at 50% 0%, #2f4d6b 0%, #1c3149 50%, #101c2b 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), inset 0 2px 8px rgba(0, 0, 0, .5);
+  transition: transform .14s ease, box-shadow .14s ease;
+}
+.dh2f-bagcell:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255, 224, 150, .82), 0 6px 14px rgba(0, 0, 0, .32); }
+.dh2f-bagcell:active { transform: translateY(0) scale(.985); }
+.dh2f-bagcell:focus-visible { outline: 3px solid #ffda85; outline-offset: 2px; }
+.dh2f-bagcell__stage { position: relative; flex: 1; min-height: 84px; display: flex; align-items: center; justify-content: center; padding: 12px 4px 6px; }
+.dh2f-bagcell__spr {
+  width: calc(var(--w, 16) * 2px); height: calc(var(--h, 16) * 2px);
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .55)); pointer-events: none;
+}
+.dh2f-bagcell__tag {
+  flex: none; display: block; padding: 4px 5px 5px; text-align: center;
+  background: linear-gradient(180deg, #fbe1a0 0%, #efbe5e 30%, #d99a39 100%);
+  border-top: 1px solid #8a5c1c; color: #3a2408; box-shadow: inset 0 1px 0 rgba(255, 250, 215, .85);
+}
+.dh2f-bagcell__name { display: block; font-size: 11.5px; font-weight: 850; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 rgba(255, 244, 200, .5); }
+.dh2f-bagcell__meta { display: block; margin-top: 1px; font-size: 10px; font-weight: 750; color: #5a3c12; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh2f-bagcell.is-locked .dh2f-bagcell__spr { filter: grayscale(.85) brightness(.62) opacity(.9) drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
+.dh2f-bagcell.is-locked .dh2f-bagcell__tag { background: linear-gradient(180deg, #a7b1ac 0%, #87938f 100%); color: #1c2a2a; border-top-color: #5d6864; text-shadow: none; }
+.dh2f-bagcell.is-locked .dh2f-bagcell__meta { color: #26383a; }
+.dh2f-bagcell__lock {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px;
+  background: rgba(14, 24, 34, .88); border: 1px solid rgba(255, 255, 255, .3); color: #e8eef2;
+  font-size: 10px; font-weight: 850; letter-spacing: -.01em; white-space: nowrap;
+}
+.dh2f-bagcell__lock svg { width: 11px; height: 11px; }
+.dh2f-bagcell.is-placed { box-shadow: inset 0 0 0 2px #ffda85, 0 0 0 2px rgba(255, 218, 133, .32), 0 6px 14px rgba(0, 0, 0, .3); }
+.dh2f-bagcell__badge {
+  position: absolute; top: 6px; left: 6px; padding: 2px 6px; border-radius: 6px;
+  background: #ffda85; color: #22303a; font-size: 10px; font-weight: 900; letter-spacing: .01em;
+  box-shadow: 0 1px 0 #b2925b; white-space: nowrap;
+}
+
+@media (min-width: 760px) {
+  .dh2f-floor { left: 2.8%; top: 63.4%; width: 94.4%; height: 34.0%; }
+  .dh2f-editbtn { left: 42.5%; top: 81.5%; width: 15%; min-height: 46px; font-size: 13px; border-radius: 12px; }
+  .dh2f-editbtn__ic svg { width: 20px; height: 20px; }
+  .dh2f-editbtn__n { height: 19px; font-size: 11px; min-width: 20px; }
+  .dh2f-floor__empty { width: auto; max-width: 60%; padding: 10px 16px; font-size: 13px; }
+  .dh2f-floor__empty b { font-size: 14px; }
+  .dh2f-dock { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .dh2f-dock__inner { max-width: 760px; gap: 8px; }
+  .dh2f-dock__btns--main { grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr; }
+  .dh2f-dbtn { min-height: 48px; }
+  .dh2f-dbtn--bag { flex-direction: row; }
+  .dh2f-dbtn__t { font-size: 13px; }
+  .dh2f-dbtn svg { width: 20px; height: 20px; }
+  .dh2f-root--edit .dh2f-toast { bottom: 178px; }
+  .dh2f-toast { font-size: 13.5px; padding: 11px 16px; bottom: 30px; }
+  .dh2f-bagrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 10px; border-radius: 18px; }
+  .dh2f-bagcell { min-height: 146px; border-radius: 10px; }
+  .dh2f-bagcell__stage { min-height: 104px; padding: 14px 6px 8px; }
+  .dh2f-bagcell__name { font-size: 12.5px; }
+  .dh2f-bagcell__meta { font-size: 10.5px; }
+  .dh2f-bagcell__badge { font-size: 11px; top: 8px; left: 8px; padding: 2px 7px; }
+  .dh2f-bagcell__lock { top: 8px; font-size: 11px; }
+  .dh2f-sheet--bag { width: min(760px, 94vw); }
+}
+
+@media (max-width: 359px) {
+  .dh2f-dbtn__t { font-size: 10.5px; }
+  .dh2f-dbtn svg { width: 16px; height: 16px; }
+  .dh2f-editbtn { font-size: 10.5px; gap: 3px; }
+}
+
+/* PC 편집 모드: 도크가 있어도 방 전체가 한 화면에 들어오도록 방 높이를 줄인다 */
+@media (min-width: 760px) {
+  .dh2f-root--edit .dh2f-room {
+    height: min(calc(100dvh - 328px), calc((100vw - 48px) * 228 / 320));
+    min-height: 300px;
+  }
+  .dh2f-root--edit .dh2f-main { padding-bottom: 236px; }
+  .dh2f-root--edit .dh2f-note { margin-top: 8px; }
 }

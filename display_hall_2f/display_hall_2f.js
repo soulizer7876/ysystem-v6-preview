@@ -168,11 +168,38 @@
   }
   function toArray(x) { return Array.isArray(x) ? x : []; }
   function pick(valid, v, fallback) { return valid.indexOf(v) >= 0 ? v : fallback; }
+  function clamp01(v) { v = +v; if (!isFinite(v)) return 0.5; return Math.min(1, Math.max(0, v)); }
+  function round3(v) { return Math.round(v * 1000) / 1000; }
+  function cloneList(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) { var it = list[i]; out.push({ item_key: it.item_key, x: it.x, y: it.y, z: it.z, flip: !!it.flip, rot: it.rot || 0 }); }
+    return out;
+  }
+  function furnSlug(itemKey) { return String(itemKey || '').replace(/^room:/, '').replace(/[^a-z0-9_]/gi, ''); }
+  var FURN_ROTS = [0, 90, 180, 270];
+  var SLOT_KO = { shelf: '선반', chest: '상자', desk: '탁자', pot: '화분', plant: '식물', stool: '걸상' };
+  function cmpFloor(a, b) {
+    if (a.z !== b.z) return a.z - b.z;
+    if (a.y !== b.y) return a.y - b.y;
+    if (a.x !== b.x) return a.x - b.x;
+    return a.item_key < b.item_key ? -1 : (a.item_key > b.item_key ? 1 : 0);
+  }
 
   var ICON = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+    sofa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5V11"/><path d="M3 11.5a1.8 1.8 0 0 1 3.6 0V14h10.8v-2.5a1.8 1.8 0 0 1 3.6 0V18H3z"/><path d="M5.5 18v2M18.5 18v2"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l1 11.5h-15z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    rotate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
+    flip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5z"/><path d="M16 7l5 5-5 5z"/></svg>',
+    front: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
+    backz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l.9 12.2h9.2L17.5 7"/><path d="M10 10.5v5.5M14 10.5v5.5"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg>'
   };
 
   /* ─────────────── 데이터 정규화 ─────────────── */
@@ -269,7 +296,9 @@
       arcade: arcade,
       trophies: trophies, slots: slots, counts: counts,
       arcadeSchemaVersion: arcade && arcade.schema_version ? arcade.schema_version : null,
-      viewerRole: arcade && arcade.viewer_role ? arcade.viewer_role : (payload.meta && payload.meta.viewerRole) || 'student'
+      viewerRole: arcade && arcade.viewer_role ? arcade.viewer_role : (payload.meta && payload.meta.viewerRole) || 'student',
+      floor2Furniture: (payload.floor2_furniture && typeof payload.floor2_furniture === 'object') ? payload.floor2_furniture : null,
+      floor2Items: toArray(payload.floor2_items)
     };
   }
 
@@ -368,13 +397,30 @@
   }
 
   /* ─────────────── 인스턴스 ─────────────── */
+  function getLayoutAdapter() { return global.YSYS_ROOM2F_LAYOUT || null; }
+  function hasBatchim(word) {
+    var s = String(word == null ? '' : word).replace(/[^\uAC00-\uD7A3]/g, '');
+    if (!s) return false;
+    return ((s.charCodeAt(s.length - 1) - 0xAC00) % 28) !== 0;
+  }
+  function josaTopic(word) { return hasBatchim(word) ? '은' : '는'; }
+  function josaObj(word) { return hasBatchim(word) ? '을' : '를'; }
+
   function createInstance() {
     var st = {
       el: null, container: null, base: 'assets/', opts: {},
       data: normalizePayload({}),
-      modal: null,            // { zone, view:'list'|'detail', id }
+      modal: null,            // { zone, view:'list'|'detail', id } | { type:'bag', view:'list' }
       lastFocus: null,
-      mounted: false
+      mounted: false,
+      /* 2단계 — 2층 바닥 가구 배치 */
+      editing: false,
+      floor: { layout: [], saved: [], meta: {}, limits: { max_items: 24, max_bytes: 8192 }, grid: { cols: 20, rows: 8 }, canSave: false, error: null, loaded: false },
+      catalog: [], catMap: {}, unlockedKeys: [], unlockedExtras: [],
+      selKey: null,
+      drag: null,
+      dirty: false,
+      toast: null, toastTimer: null
     };
 
     function onClick(e) {
@@ -413,12 +459,46 @@
         toggleMusic();
       } else if (act === 'nexttrack') {
         nextTrack();
+      } else if (act === 'edit') {
+        enterEdit();
+      } else if (act === 'done') {
+        exitEdit();
+      } else if (act === 'bag') {
+        openBag();
+      } else if (act === 'save') {
+        doSave();
+      } else if (act === 'revert') {
+        doRevert();
+      } else if (act === 'rot') {
+        rotateSel();
+      } else if (act === 'flip') {
+        flipSel();
+      } else if (act === 'zfront') {
+        reorderSel(1);
+      } else if (act === 'zback') {
+        reorderSel(-1);
+      } else if (act === 'remove') {
+        removeSel();
+      } else if (act === 'floor') {
+        if (st.editing && st.selKey) deselectItem();
+      } else if (act === 'cat') {
+        onCatalogTap(el.getAttribute('data-cat-key'));
+      } else if (act === 'furn') {
+        if (st.editing) selectItem(el.getAttribute('data-item-key'));
       }
     }
 
     function onKey(e) {
       if (!st.el) return;
-      if (e.key === 'Escape' && st.modal) { e.preventDefault(); closeModal(); return; }
+      if (e.key === 'Escape') {
+        if (st.modal) { e.preventDefault(); closeModal(); return; }
+        if (st.editing) {
+          e.preventDefault();
+          if (st.selKey) deselectItem(); else exitEdit();
+          return;
+        }
+        return;
+      }
       if (e.key === 'Tab' && st.modal) {
         var sheet = st.el.root.querySelector('.dh2f-sheet');
         if (!sheet) return;
@@ -427,7 +507,530 @@
         var first = f[0], last = f[f.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        return;
       }
+      /* 키보드 대안 — 선택한 가구: 방향키 미세 이동(Shift 크게) · R 회전 · F 반전 · Delete/Backspace 빼기 */
+      if (st.editing && !st.modal && st.selKey) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var it = getSelItem();
+        if (!it) return;
+        if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSel(); return; }
+        if (e.key === 'r' || e.key === 'R') { e.preventDefault(); rotateSel(); return; }
+        if (e.key === 'f' || e.key === 'F') { e.preventDefault(); flipSel(); return; }
+        var step = e.shiftKey ? 0.05 : 0.01;
+        var nx = it.x, ny = it.y;
+        if (e.key === 'ArrowLeft') nx -= step;
+        else if (e.key === 'ArrowRight') nx += step;
+        else if (e.key === 'ArrowUp') ny -= step;
+        else if (e.key === 'ArrowDown') ny += step;
+        else return;
+        e.preventDefault();
+        var p = clampXY(it, nx, ny);
+        if (p.x === it.x && p.y === it.y) return;
+        it.x = p.x; it.y = p.y;
+        markDirty(); renderFloorItems(); renderDock();
+      }
+    }
+
+    /* ═══════════ 2단계 — 2층 바닥 가구 배치 ═══════════ */
+    function catByKey(key) { return st.catMap[key] || null; }
+    function maxItems() { return (st.floor.limits && st.floor.limits.max_items) || 24; }
+    function studentIdOf() { return (st.floor.meta && st.floor.meta.studentId) || (st.data.meta && st.data.meta.studentId) || 'demo-01'; }
+    function readonlyMessage() {
+      var A = getLayoutAdapter();
+      if (A && A.READONLY_MESSAGE) return A.READONLY_MESSAGE;
+      return '선생님 검수 모드에서는 저장되지 않아요';
+    }
+    function syncCatalog() {
+      var A = getLayoutAdapter();
+      var cat = [];
+      if (A && typeof A.catalogFor === 'function') { try { cat = A.catalogFor(st.unlockedExtras) || []; } catch (e) { cat = []; } }
+      st.catalog = cat;
+      st.catMap = {};
+      st.unlockedKeys = [];
+      for (var i = 0; i < cat.length; i++) {
+        st.catMap[cat[i].item_key] = cat[i];
+        if (cat[i].unlocked) st.unlockedKeys.push(cat[i].item_key);
+      }
+    }
+    function normalizeFloorList(list) {
+      if (!Array.isArray(list)) return [];
+      var out = [], seen = {};
+      var max = maxItems();
+      for (var i = 0; i < list.length && out.length < max; i++) {
+        var it = list[i];
+        if (!it || typeof it !== 'object') continue;
+        var key = String(it.item_key || it.itemKey || it.item_id || '').trim();
+        if (!key || seen[key]) continue;
+        if (st.catalog.length && !st.catMap[key]) continue;
+        var x = Number(it.x), y = Number(it.y);
+        if (!isFinite(x) || !isFinite(y)) continue;
+        var z = Math.round(Number(it.z)); if (!isFinite(z)) z = 0;
+        z = Math.max(0, Math.min(999, z));
+        var rot = Number(it.rot); if (FURN_ROTS.indexOf(rot) < 0) rot = 0;
+        seen[key] = 1;
+        out.push({ item_key: key, x: clamp01(x), y: clamp01(y), z: z, flip: !!it.flip, rot: rot });
+      }
+      return out;
+    }
+    function adoptFloor(rawPayload) {
+      var A = getLayoutAdapter();
+      var payload = rawPayload || {};
+      var meta = st.data.meta || {};
+      var f2 = (payload.floor2_furniture && typeof payload.floor2_furniture === 'object') ? payload.floor2_furniture : (st.data.floor2Furniture || {});
+      st.floor.meta = meta;
+      st.floor.limits = {
+        max_items: (f2.limits && +f2.limits.max_items) || 24,
+        max_bytes: (f2.limits && +f2.limits.max_bytes) || 8192,
+        z_min: 0, z_max: 999, rot_choices: [0, 90, 180, 270]
+      };
+      st.floor.grid = (f2.grid && f2.grid.cols && f2.grid.rows) ? { cols: +f2.grid.cols, rows: +f2.grid.rows } : { cols: 20, rows: 8 };
+      st.unlockedExtras = Array.isArray(f2.unlocked_keys) ? f2.unlocked_keys.slice() : [];
+      st.floor.canSave = (A && typeof A.canSaveLayout === 'function') ? !!A.canSaveLayout(meta) : false;
+      syncCatalog();
+      var list = null;
+      if (A && typeof A.loadLayout === 'function') { try { list = A.loadLayout(studentIdOf(), meta); } catch (e) { list = null; } }
+      if (!Array.isArray(list)) list = payload.floor2_items || st.data.floor2Items || [];
+      list = normalizeFloorList(list);
+      if (!st.editing || !st.dirty) {
+        st.floor.saved = cloneList(list);
+        st.floor.layout = cloneList(list);
+        st.dirty = false;
+      }
+      st.floor.loaded = true;
+    }
+
+    function floorMetrics() {
+      var el = st.el && st.el.root ? st.el.root.querySelector('.dh2f-floor__items') : null;
+      var w = el ? el.clientWidth : 0, h = el ? el.clientHeight : 0;
+      var fs = 2;
+      try { fs = parseFloat(global.getComputedStyle(st.el.root).getPropertyValue('--dh2f-fs')) || 2; } catch (e) { fs = 2; }
+      return { w: w, h: h, fs: fs };
+    }
+    function itemDims(item) {
+      var c = catByKey(item && item.item_key) || { px_w: 16, px_h: 16 };
+      var m = floorMetrics();
+      var w = m.w > 0 ? m.w : 360, h = m.h > 0 ? m.h : 230;
+      var bw = Math.max(44, (c.px_w || 16) * m.fs), bh = Math.max(44, (c.px_h || 16) * m.fs);
+      var halfW = Math.min(0.45, (bw / 2) / w);
+      var hNorm = Math.min(0.96, bh / h);
+      return { halfW: halfW, hNorm: hNorm, minX: Math.min(0.5, halfW), maxX: Math.max(0.5, 1 - halfW), minY: Math.min(0.96, hNorm), maxY: 0.985 };
+    }
+    function clampToDims(d, x, y) {
+      return { x: round3(Math.min(d.maxX, Math.max(d.minX, x))), y: round3(Math.min(d.maxY, Math.max(d.minY, y))) };
+    }
+    function clampXY(item, x, y) { return clampToDims(itemDims(item), x, y); }
+    function getItem(key) {
+      for (var i = 0; i < st.floor.layout.length; i++) if (st.floor.layout[i].item_key === key) return st.floor.layout[i];
+      return null;
+    }
+    function getSelItem() { return st.selKey ? getItem(st.selKey) : null; }
+    function markDirty() { st.dirty = true; st.floor.error = null; }
+
+    function furnStyle(it) {
+      var c = catByKey(it.item_key) || { px_w: 16, px_h: 16 };
+      return 'left:' + (it.x * 100).toFixed(3) + '%;top:' + (it.y * 100).toFixed(3) + '%;' +
+        '--rot:' + (it.rot || 0) + 'deg;--flip:' + (it.flip ? -1 : 1) + ';--w:' + (c.px_w || 16) + ';--h:' + (c.px_h || 16) + ';';
+    }
+    function furnSrc(itemKey) { return st.base + 'assets/furniture/' + furnSlug(itemKey) + '.png'; }
+    function floorItemHtml(it, edit) {
+      var c = catByKey(it.item_key);
+      var label = c ? c.label : String(it.item_key).replace(/^room:/, '');
+      var img = '<img class="dh2f-furn__spr dh2f-px" src="' + esc(furnSrc(it.item_key)) + '" alt="" draggable="false" width="' + ((c && c.px_w) || 16) + '" height="' + ((c && c.px_h) || 16) + '">';
+      if (!edit) {
+        return '<span class="dh2f-furn dh2f-furn--view" role="img" aria-label="2층 바닥 가구 — ' + esc(label) + '" style="' + furnStyle(it) + '">' + img + '</span>';
+      }
+      var sel = st.selKey === it.item_key;
+      var locked = !!(c && !c.unlocked);
+      var aria = label + ' — 선택해서 옮기기. 지금 위치 가로 ' + Math.round(it.x * 100) + '%, 세로 ' + Math.round(it.y * 100) + '%' + (locked ? ', 잠긴 가구' : '');
+      return '<button type="button" class="dh2f-furn dh2f-furn--edit' + (sel ? ' is-sel' : '') + (locked ? ' is-locked' : '') + '"' +
+        ' data-dh2f="furn" data-item-key="' + esc(it.item_key) + '" data-x="' + it.x + '" data-y="' + it.y + '"' +
+        ' aria-pressed="' + (sel ? 'true' : 'false') + '" aria-label="' + esc(aria) + '" style="' + furnStyle(it) + '">' + img + '</button>';
+    }
+    function floorItemsHtml() {
+      var order = st.floor.layout.slice().sort(cmpFloor);
+      var h = '';
+      for (var i = 0; i < order.length; i++) h += floorItemHtml(order[i], !!st.editing);
+      return h;
+    }
+    function renderFloorItems() {
+      if (!st.el || !st.el.root) return;
+      var box = st.el.root.querySelector('.dh2f-floor__items');
+      if (!box) return;
+      var ae = document.activeElement;
+      var fk = (ae && ae.getAttribute) ? ae.getAttribute('data-item-key') : null;
+      box.innerHTML = floorItemsHtml();
+      var emptyEl = st.el.root.querySelector('.dh2f-floor__empty');
+      if (emptyEl) emptyEl.hidden = st.floor.layout.length > 0;
+      if (fk) {
+        var btns = box.querySelectorAll('[data-item-key]');
+        for (var i = 0; i < btns.length; i++) if (btns[i].getAttribute('data-item-key') === fk) {
+          try { btns[i].focus({ preventScroll: true }); } catch (e) { btns[i].focus(); }
+          break;
+        }
+      }
+    }
+    function syncSelDom() {
+      if (!st.el || !st.el.root) return;
+      var els = st.el.root.querySelectorAll('.dh2f-furn--edit');
+      for (var i = 0; i < els.length; i++) {
+        var on = els[i].getAttribute('data-item-key') === st.selKey;
+        els[i].classList.toggle('is-sel', on);
+        els[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+    function selectItem(key) {
+      if (!st.editing) return;
+      if (!getItem(key)) return;
+      if (st.selKey === key) return;
+      st.selKey = key;
+      syncSelDom();
+      renderDock();
+    }
+    function deselectItem() {
+      if (!st.selKey) return;
+      st.selKey = null;
+      syncSelDom();
+      renderDock();
+    }
+
+    /* ── 토스트 ── */
+    function toast(msg, kind, ms) {
+      var prevId = st.toast ? (st.toast.id || 0) : 0;
+      st.toast = { msg: String(msg == null ? '' : msg), kind: kind || 'info', id: prevId + 1 };
+      renderToast();
+      if (st.toastTimer) clearTimeout(st.toastTimer);
+      var id = st.toast.id;
+      st.toastTimer = setTimeout(function () {
+        st.toastTimer = null;
+        if (st.toast && st.toast.id === id) { st.toast = null; renderToast(); }
+      }, ms || (kind === 'lock' ? 4200 : 3000));
+    }
+    function renderToast() {
+      if (!st.el || !st.el.root) return;
+      var box = st.el.root.querySelector('.dh2f-toast');
+      if (!box) return;
+      if (!st.toast) { box.hidden = true; box.className = 'dh2f-toast'; box.innerHTML = ''; return; }
+      box.hidden = false;
+      box.className = 'dh2f-toast dh2f-toast--' + st.toast.kind;
+      box.innerHTML = '<span class="dh2f-toast__dot" aria-hidden="true"></span><span class="dh2f-toast__txt">' + esc(st.toast.msg) + '</span>';
+    }
+
+    /* ── 편집 도크 ── */
+    function dockBtn(act, icon, label, title, extraCls) {
+      return '<button type="button" class="dh2f-dbtn' + (extraCls ? ' ' + extraCls : '') + '" data-dh2f="' + act + '" aria-label="' + esc(title || label) + '">' + icon + '<span class="dh2f-dbtn__t">' + esc(label) + '</span></button>';
+    }
+    function dockInnerHtml() {
+      if (!st.editing) return '<div class="dh2f-dock" hidden></div>';
+      var maxN = maxItems();
+      var n = st.floor.layout.length;
+      var sel = getSelItem();
+      var c = sel ? catByKey(sel.item_key) : null;
+      var selHtml = '';
+      if (sel) {
+        selHtml = '<div class="dh2f-dock__sel" role="group" aria-label="선택한 가구 조작">' +
+          '<div class="dh2f-dock__selhead"><span class="dh2f-dock__selname">' + esc(c ? c.label : sel.item_key) + '</span>' +
+          '<span class="dh2f-dock__selmeta">' + (sel.rot || 0) + '°' + (sel.flip ? ' · 좌우 반전' : '') + ' · z ' + sel.z + '</span></div>' +
+          '<div class="dh2f-dock__btns dh2f-dock__btns--sel">' +
+            dockBtn('rot', ICON.rotate, '회전', '오른쪽으로 90° 회전 (R)') +
+            dockBtn('flip', ICON.flip, '반전', '좌우 반전 (F)') +
+            dockBtn('zfront', ICON.front, '앞으로', '한 겹 앞으로 (z 올리기)') +
+            dockBtn('zback', ICON.backz, '뒤로', '한 겹 뒤로 (z 내리기)') +
+            dockBtn('remove', ICON.trash, '빼기', '바닥에서 빼기 (Delete)', 'dh2f-dbtn--danger') +
+          '</div>' +
+        '</div>';
+      }
+      var stateHtml = st.dirty
+        ? '<span class="dh2f-state dh2f-state--dirty"><i aria-hidden="true"></i>저장하지 않은 변경이 있어요</span>'
+        : '<span class="dh2f-state dh2f-state--ok"><i aria-hidden="true"></i>저장된 상태예요</span>';
+      return '<div class="dh2f-dock" role="region" aria-label="가구 배치 도구"><div class="dh2f-dock__inner">' +
+        selHtml +
+        '<div class="dh2f-dock__btns dh2f-dock__btns--main">' +
+          '<button type="button" class="dh2f-dbtn dh2f-dbtn--bag" data-dh2f="bag" aria-haspopup="dialog" aria-label="가구 가방 열기 — 바닥에 ' + n + '개 놓였어요">' +
+            ICON.bag + '<span class="dh2f-dbtn__t">가구 가방</span><span class="dh2f-dbtn__badge">' + n + '/' + maxN + '</span></button>' +
+          dockBtn('revert', ICON.undo, '되돌리기', '마지막 저장 상태로 되돌리기') +
+          dockBtn('save', ICON.save, '저장', '2층 바닥 배치 저장', 'dh2f-dbtn--gold') +
+          dockBtn('done', ICON.check, '완료', '가구 배치 마치기 (Esc)') +
+        '</div>' +
+        '<div class="dh2f-dock__status"><span class="dh2f-dock__state">' + stateHtml + '</span>' +
+        '<span class="dh2f-count">바닥 <b>' + n + '</b> / ' + maxN + '</span></div>' +
+        (!st.floor.canSave ? '<div class="dh2f-dock__lock">' + ICON.lock + '<span>' + esc(readonlyMessage()) + '</span></div>' : '') +
+        (st.floor.error ? '<div class="dh2f-dock__err" role="alert"><span>' + esc(st.floor.error) + '</span></div>' : '') +
+      '</div></div>';
+    }
+    function renderDock() {
+      if (!st.el || !st.el.root) return;
+      var old = st.el.root.querySelector('.dh2f-dock');
+      if (!old) return;
+      var ae = document.activeElement;
+      var fk = null;
+      if (ae && ae.getAttribute && old.contains(ae)) fk = ae.getAttribute('data-dh2f');
+      var tmp = document.createElement('div');
+      tmp.innerHTML = dockInnerHtml();
+      var fresh = tmp.firstChild;
+      old.parentNode.replaceChild(fresh, old);
+      st.el.dock = fresh;
+      if (fk) {
+        var btns = fresh.querySelectorAll('[data-dh2f]');
+        for (var i = 0; i < btns.length; i++) if (btns[i].getAttribute('data-dh2f') === fk) {
+          try { btns[i].focus({ preventScroll: true }); } catch (e) { btns[i].focus(); }
+          break;
+        }
+      }
+    }
+    function editBtnHtml(n) {
+      return '<button type="button" class="dh2f-editbtn' + (st.dirty ? ' is-dirty' : '') + '" data-dh2f="edit" aria-label="가구 배치 시작 — 1층 가구를 2층 바닥에 놓아 꾸미기' + (n ? ', 지금 ' + n + '개 놓임' : '') + '">' +
+        '<span class="dh2f-editbtn__ic" aria-hidden="true">' + ICON.sofa + '</span>' +
+        '<span class="dh2f-editbtn__txt">가구 배치</span>' +
+        (n ? '<span class="dh2f-editbtn__n" aria-hidden="true">' + n + '</span>' : '') +
+      '</button>';
+    }
+
+    /* ── 편집 진입·종료 ── */
+    function enterEdit() {
+      if (st.editing) return;
+      if (st.modal) closeModal();
+      st.editing = true; st.selKey = null; st.floor.error = null; st.drag = null;
+      renderHall();
+      try { if (st.el.main) st.el.main.scrollTop = st.el.main.scrollHeight; } catch (e) {}
+      if (!st.floor.canSave) toast(readonlyMessage(), 'lock', 4200);
+      var bag = st.el.root.querySelector('[data-dh2f="bag"]');
+      if (bag) { try { bag.focus({ preventScroll: true }); } catch (e) { bag.focus(); } }
+    }
+    function exitEdit() {
+      if (!st.editing) return;
+      if (st.modal) closeModal();
+      st.editing = false; st.selKey = null; st.floor.error = null; st.drag = null;
+      var wasDirty = st.dirty;
+      renderHall();
+      var btn = st.el.root.querySelector('[data-dh2f="edit"]');
+      if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
+      if (wasDirty) toast('아직 저장하지 않은 배치가 있어요. 다시 [가구 배치]를 누르면 이어서 저장할 수 있어요.', 'warn', 3600);
+    }
+    function openBag() {
+      if (!st.editing) return;
+      if (!st.modal) st.lastFocus = document.activeElement;
+      st.modal = { type: 'bag', zone: null, view: 'list', id: null };
+      renderModal();
+    }
+
+    /* ── 카탈로그(가방) ── */
+    function lockMessage(c) {
+      var A = getLayoutAdapter();
+      var deco = (A && A.SETS && A.SETS.room_deco) || {};
+      var minG = deco.min_gateways || 5;
+      var note = c.lock_note || deco.label || '내 방 꾸미기 — 가구·소품';
+      return "'" + c.label + "'" + josaTopic(c.label) + ' 아직 잠겨 있어요 — ' + note + ' (관문 ' + minG + '개를 통과하면 열려요)';
+    }
+    function bagCellHtml(c) {
+      var placed = !!getItem(c.item_key);
+      var locked = !c.unlocked;
+      var cls = 'dh2f-bagcell' + (locked ? ' is-locked' : '') + (placed ? ' is-placed' : '');
+      var aria = c.label + (locked ? ' — 잠김. ' + lockMessage(c) : (placed ? ' — 이미 배치됨' : ' — 바닥에 놓기'));
+      var meta = (SLOT_KO[c.slot_key] || c.slot_key) + ' · ' + (locked ? '잠금' : (c.set_key === 'room_basic' ? '기본' : '꾸미기')) + (placed ? ' · 배치됨' : '');
+      return '<button type="button" class="' + cls + '" data-dh2f="cat" data-cat-key="' + esc(c.item_key) + '" aria-label="' + esc(aria) + '">' +
+        '<span class="dh2f-bagcell__stage">' +
+          '<img class="dh2f-bagcell__spr dh2f-px" src="' + esc(furnSrc(c.item_key)) + '" alt="" draggable="false" width="' + (c.px_w || 16) + '" height="' + (c.px_h || 16) + '" style="--w:' + (c.px_w || 16) + ';--h:' + (c.px_h || 16) + ';">' +
+          (locked ? '<span class="dh2f-bagcell__lock" aria-hidden="true">' + ICON.lock + '잠금</span>' : '') +
+          (placed ? '<span class="dh2f-bagcell__badge" aria-hidden="true">배치됨</span>' : '') +
+        '</span>' +
+        '<span class="dh2f-bagcell__tag"><span class="dh2f-bagcell__name">' + esc(c.label) + '</span><span class="dh2f-bagcell__meta">' + esc(meta) + '</span></span>' +
+      '</button>';
+    }
+    function findFreeSpot(c) {
+      var d = itemDims({ item_key: c.item_key });
+      var cx = 0.5, cy = Math.min(d.maxY, Math.max(d.minY, (d.minY + d.maxY) / 2));
+      var cands = [[cx, cy]];
+      var ax = [0, 1, 0, -1, 1, -1, 1, -1], ay = [-1, 0, 1, 0, -1, -1, 1, 1];
+      for (var ring = 1; ring <= 4; ring++) {
+        for (var i = 0; i < 8; i++) cands.push([cx + ax[i] * ring * 0.12, cy + ay[i] * ring * 0.10]);
+      }
+      for (var k = 0; k < cands.length; k++) {
+        var p = clampToDims(d, cands[k][0], cands[k][1]);
+        if (!overlapsAny(p, d)) return p;
+      }
+      return clampToDims(d, cx, cy);
+    }
+    function staticObstacles() {
+      var out = [];
+      if (!st.el || !st.el.root) return out;
+      var box = st.el.root.querySelector('.dh2f-floor__items');
+      if (!box) return out;
+      var fr = box.getBoundingClientRect();
+      if (!fr.width || !fr.height) return out;
+      var els = st.el.root.querySelectorAll('.dh2f-pick, .dh2f-stair, .dh2f-music');
+      for (var i = 0; i < els.length; i++) {
+        var r = els[i].getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        out.push({
+          l: (r.left - fr.left) / fr.width - 0.01, r: (r.right - fr.left) / fr.width + 0.01,
+          t: (r.top - fr.top) / fr.height - 0.01, b: (r.bottom - fr.top) / fr.height + 0.03
+        });
+      }
+      return out;
+    }
+    function overlapsAny(pos, d) {
+      var aL = pos.x - d.halfW, aR = pos.x + d.halfW, aT = pos.y - d.hNorm, aB = pos.y;
+      for (var i = 0; i < st.floor.layout.length; i++) {
+        var it = st.floor.layout[i]; var od = itemDims(it);
+        if (aL < it.x + od.halfW && aR > it.x - od.halfW && aT < it.y && aB > it.y - od.hNorm) return true;
+      }
+      var obs = staticObstacles();
+      for (var j = 0; j < obs.length; j++) {
+        if (aL < obs[j].r && aR > obs[j].l && aT < obs[j].b && aB > obs[j].t) return true;
+      }
+      return false;
+    }
+    function addFromCatalog(c) {
+      var pos = findFreeSpot(c);
+      var item = { item_key: c.item_key, x: pos.x, y: pos.y, z: Math.max(0, Math.min(999, Math.round(pos.y * 999))), flip: false, rot: 0 };
+      var cand = cloneList(st.floor.layout); cand.push(item);
+      var A = getLayoutAdapter();
+      var v = (A && typeof A.validateLayout === 'function') ? A.validateLayout(cand, { unlockedKeys: st.unlockedKeys }) : null;
+      if (v && !v.ok) { toast(v.message || '지금은 놓을 수 없어요.', 'warn', 3600); return; }
+      st.floor.layout.push(item);
+      st.selKey = item.item_key;
+      markDirty();
+      renderFloorItems(); renderDock();
+      if (st.modal && st.modal.type === 'bag') renderModal();
+      toast("'" + c.label + "'" + josaObj(c.label) + ' 바닥 가운데에 놓았어요. 끌어서 옮겨 보세요.', 'ok', 3000);
+    }
+    function onCatalogTap(key) {
+      var c = catByKey(key);
+      if (!c) return;
+      if (!c.unlocked) { toast(lockMessage(c), 'lock', 4200); return; }
+      if (getItem(key)) {
+        var A = getLayoutAdapter();
+        var cand = cloneList(st.floor.layout);
+        cand.push({ item_key: key, x: 0.5, y: 0.5, z: 0, flip: false, rot: 0 });
+        var v = (A && typeof A.validateLayout === 'function') ? A.validateLayout(cand, { unlockedKeys: st.unlockedKeys }) : null;
+        toast((v && !v.ok && v.message) ? v.message : '같은 가구는 한 번만 놓을 수 있습니다.', 'warn', 3600);
+        return;
+      }
+      addFromCatalog(c);
+    }
+
+    /* ── 선택 가구 조작 ── */
+    function rotateSel() {
+      var it = getSelItem(); if (!it) return;
+      it.rot = (Number(it.rot) + 90) % 360;
+      markDirty(); renderFloorItems(); renderDock();
+    }
+    function flipSel() {
+      var it = getSelItem(); if (!it) return;
+      it.flip = !it.flip;
+      markDirty(); renderFloorItems(); renderDock();
+    }
+    function reorderSel(dir) {
+      var it = getSelItem(); if (!it) return;
+      var order = st.floor.layout.slice().sort(cmpFloor);
+      var i = order.indexOf(it), j = i + dir;
+      if (j < 0 || j >= order.length) { toast(dir > 0 ? '이미 가장 앞에 있어요.' : '이미 가장 뒤에 있어요.', 'info', 2200); return; }
+      var other = order[j];
+      if (dir > 0) {
+        if (other.z > it.z) { var t = it.z; it.z = other.z; other.z = t; }
+        else if (other.z < 999) { it.z = other.z + 1; }
+        else if (it.z > 0) { other.z = it.z - 1; }
+        else { toast('이미 가장 앞에 있어요.', 'info', 2200); return; }
+      } else {
+        if (other.z < it.z) { var t2 = it.z; it.z = other.z; other.z = t2; }
+        else if (other.z > 0) { it.z = other.z - 1; }
+        else if (it.z < 999) { other.z = it.z + 1; }
+        else { toast('이미 가장 뒤에 있어요.', 'info', 2200); return; }
+      }
+      markDirty(); renderFloorItems(); renderDock();
+      toast(dir > 0 ? '한 겹 앞으로 보냈어요.' : '한 겹 뒤로 보냈어요.', 'info', 1600);
+    }
+    function removeSel() {
+      var it = getSelItem(); if (!it) return;
+      var idx = st.floor.layout.indexOf(it);
+      if (idx >= 0) st.floor.layout.splice(idx, 1);
+      var c = catByKey(it.item_key);
+      st.selKey = null;
+      markDirty(); renderFloorItems(); renderDock();
+      if (st.modal && st.modal.type === 'bag') renderModal();
+      toast("'" + (c ? c.label : it.item_key) + "'" + josaObj(c ? c.label : it.item_key) + ' 바닥에서 뺐어요.', 'info', 2600);
+    }
+    function doRevert() {
+      if (!st.dirty) { toast('되돌릴 변경이 없어요 — 지금이 마지막 저장 상태예요.', 'info', 2400); return; }
+      st.floor.layout = cloneList(st.floor.saved);
+      st.selKey = null; st.dirty = false; st.floor.error = null; st.drag = null;
+      renderFloorItems(); renderDock();
+      if (st.modal && st.modal.type === 'bag') renderModal();
+      toast('마지막 저장 상태로 되돌렸어요.', 'ok', 2600);
+    }
+    function doSave() {
+      var A = getLayoutAdapter();
+      if (!A || typeof A.saveLayout !== 'function') { toast('2층 배치 저장 도구를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 'err', 3600); return; }
+      var meta = {}, src = st.floor.meta || {};
+      for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) meta[k] = src[k];
+      meta.unlockedKeys = st.unlockedKeys.slice();
+      var res = null;
+      try { res = A.saveLayout(studentIdOf(), cloneList(st.floor.layout), meta); }
+      catch (e) { res = { ok: false, reason: 'exception', message: '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' }; }
+      if (res && res.ok) {
+        var saved = Array.isArray(res.layout) ? res.layout : cloneList(st.floor.layout);
+        st.floor.saved = cloneList(normalizeFloorList(saved));
+        st.floor.layout = cloneList(st.floor.saved);
+        st.floor.error = null; st.dirty = false; st.drag = null;
+        renderFloorItems(); renderDock();
+        if (st.modal && st.modal.type === 'bag') renderModal();
+        toast('2층 바닥 배치를 저장했어요' + (res.provider === 'localStorage' ? ' — 이 기기에 저장됐어요.' : ' — 저장됐어요.'), 'ok', 3000);
+      } else {
+        var msg = (res && res.message) || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+        if (!res || res.reason !== 'readonly_mode') st.floor.error = msg;
+        st.dirty = true;
+        renderDock();
+        toast(msg, (res && res.reason === 'readonly_mode') ? 'lock' : 'err', 4200);
+      }
+    }
+
+    /* ── 포인터: 끌어서 옮기기 (터치·마우스) ── */
+    function onPointerDown(e) {
+      if (!st.editing || st.modal) return;
+      if (e.button != null && e.button !== 0) return;
+      var el = e.target && e.target.closest ? e.target.closest('[data-dh2f="furn"]') : null;
+      if (!el || !st.el.root.contains(el)) return;
+      var key = el.getAttribute('data-item-key');
+      var it = getItem(key); if (!it) return;
+      selectItem(key);
+      var box = st.el.root.querySelector('.dh2f-floor__items');
+      if (!box) return;
+      var rect = box.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      st.drag = {
+        key: key, el: el, pointerId: e.pointerId, moved: false,
+        startX: e.clientX, startY: e.clientY,
+        itemX: it.x, itemY: it.y,
+        rectW: rect.width, rectH: rect.height, dims: itemDims(it)
+      };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    function onPointerMove(e) {
+      var dr = st.drag;
+      if (!dr || e.pointerId !== dr.pointerId) return;
+      var dx = e.clientX - dr.startX, dy = e.clientY - dr.startY;
+      if (!dr.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      dr.moved = true;
+      var it = getItem(dr.key); if (!it) return;
+      var p = clampToDims(dr.dims, dr.itemX + dx / dr.rectW, dr.itemY + dy / dr.rectH);
+      it.x = p.x; it.y = p.y;
+      dr.el.classList.add('is-drag');
+      dr.el.style.left = (it.x * 100).toFixed(3) + '%';
+      dr.el.style.top = (it.y * 100).toFixed(3) + '%';
+      dr.el.setAttribute('data-x', String(it.x));
+      dr.el.setAttribute('data-y', String(it.y));
+      if (e.cancelable) e.preventDefault();
+    }
+    function onPointerUp(e) {
+      var dr = st.drag;
+      if (!dr || (e.pointerId != null && e.pointerId !== dr.pointerId)) return;
+      st.drag = null;
+      try { dr.el.releasePointerCapture(dr.pointerId); } catch (err) {}
+      dr.el.classList.remove('is-drag');
+      if (!dr.moved) return;
+      markDirty();
+      renderFloorItems(); renderDock();
     }
 
     function findTrophy(id) {
@@ -528,11 +1131,20 @@
       var total = totalCount();
       var isEmpty = total === 0;
       var title = st.opts.label || '2층 진열실';
+      var editing = !!st.editing;
+      var placedN = st.floor.layout.length;
 
       var note = isEmpty
         ? '증표는 배움·모험·우리 활동을 마치면 하나씩 늘어나요. 벽면의 빈 진열장이 첫 증표를 기다리고 있어요.'
         : '벽면 유리 진열장을 누르면 안을 들여다볼 수 있어요. 바닥은 1층 가구를 올려 꾸밀 수 있는 자리예요.';
 
+      var prevMain = st.el.root.querySelector('.dh2f-main');
+      var prevScroll = prevMain ? prevMain.scrollTop : 0;
+      var ae = document.activeElement;
+      var focusAct = (ae && ae.getAttribute && st.el.root.contains(ae)) ? ae.getAttribute('data-dh2f') : null;
+      var focusKey = (ae && ae.getAttribute) ? ae.getAttribute('data-item-key') : null;
+
+      st.el.root.classList.toggle('dh2f-root--edit', editing);
       st.el.root.innerHTML =
         '<header class="dh2f-bar">' +
         '<button type="button" class="dh2f-back" data-dh2f="back" aria-label="1층 아바타룸으로 돌아가기">' + ICON.back + '<span>1층</span></button>' +
@@ -541,9 +1153,14 @@
         '</header>' +
         '<main class="dh2f-main" tabindex="-1">' +
         '<div class="dh2f-roomwrap">' +
-        '<div class="dh2f-room' + (isEmpty ? ' dh2f-room--empty' : '') + '" role="group" aria-label="2층 진열실 방">' +
+        '<div class="dh2f-room' + (isEmpty ? ' dh2f-room--empty' : '') + (editing ? ' dh2f-room--edit' : '') + '" role="group" aria-label="2층 진열실 방">' +
         '<div class="dh2f-room__bg dh2f-room__bg--m" aria-hidden="true"></div>' +
         '<div class="dh2f-room__bg dh2f-room__bg--pc" aria-hidden="true"></div>' +
+        '<div class="dh2f-floor' + (editing ? ' dh2f-floor--edit' : '') + '" data-dh2f="floor" role="group" aria-label="2층 바닥 가구 배치' + (editing ? ' — 빈 곳을 누르면 선택이 풀려요' : '') + '">' +
+          '<div class="dh2f-floor__grid" aria-hidden="true"></div>' +
+          '<div class="dh2f-floor__items">' + floorItemsHtml() + '</div>' +
+          (editing ? '<div class="dh2f-floor__empty"' + (placedN ? ' hidden' : '') + ' aria-hidden="true"><b>바닥이 비어 있어요</b><span>[가구 가방]에서 가구를 골라 놓아 보세요</span></div>' : '') +
+        '</div>' +
         ZONES.map(cabinetHtml).join('') +
         '<div class="dh2f-avwrap">' +
         '<span class="dh2f-avshadow" aria-hidden="true"></span>' +
@@ -553,17 +1170,32 @@
         '<button type="button" class="dh2f-stair" data-dh2f="back" aria-label="1층 아바타룸으로 내려가기">' + ICON.back + '<span class="dh2f-stair__label">1층 계단</span></button>' +
         '<button type="button" class="dh2f-music" data-dh2f="music" aria-pressed="' + (music.on ? 'true' : 'false') + '" aria-label="미니 오르골 켜기·끄기"><span class="dh2f-music__ic" aria-hidden="true">♪</span><span class="dh2f-music__on" aria-hidden="true">ON</span></button>' +
         musicPanelHtml() +
-        '<div class="dh2f-hint" aria-hidden="true"><span class="dh2f-hint__plus">＋</span><span class="dh2f-hint__txt">여기에도 1층 가구를 놓을 수 있어요</span></div>' +
+        (editing ? '' : editBtnHtml(placedN)) +
         '</div>' +
         '<p class="dh2f-note">' + esc(note) + '</p>' +
         '</div>' +
         '</main>' +
+        dockInnerHtml() +
+        '<div class="dh2f-toast" role="status" aria-live="polite" hidden></div>' +
         '<div class="dh2f-modal" hidden></div>';
 
       st.el.main = st.el.root.querySelector('.dh2f-main');
       st.el.modal = st.el.root.querySelector('.dh2f-modal');
+      st.el.dock = st.el.root.querySelector('.dh2f-dock');
+      st.el.toast = st.el.root.querySelector('.dh2f-toast');
+      if (st.el.main) st.el.main.scrollTop = prevScroll;
+      renderToast();
       renderMusicUi();
       if (st.modal) renderModal();
+      if (focusAct) {
+        var cands = st.el.root.querySelectorAll('[data-dh2f]');
+        for (var i = 0; i < cands.length; i++) {
+          if (cands[i].getAttribute('data-dh2f') === focusAct && (!focusKey || cands[i].getAttribute('data-item-key') === focusKey)) {
+            try { cands[i].focus({ preventScroll: true }); } catch (e) { cands[i].focus(); }
+            break;
+          }
+        }
+      }
     }
 
     /* ── 모달 ── */
@@ -736,6 +1368,62 @@
         '</div></div></div>';
     }
 
+    function swapModalHtml(html) {
+      var mod = st.el.modal;
+      var prevBody = mod.querySelector('.dh2f-sheet__body');
+      var prevScroll = prevBody ? prevBody.scrollTop : 0;
+      var wasOpen = !mod.hidden;
+      var ae = document.activeElement;
+      var hadIn = !!(wasOpen && ae && mod.contains(ae));
+      var fk = (ae && ae.getAttribute) ? ae.getAttribute('data-cat-key') : null;
+      mod.innerHTML = html;
+      mod.hidden = false;
+      st.el.root.classList.add('dh2f-root--modal');
+      var b = mod.querySelector('.dh2f-sheet__body');
+      if (b) b.scrollTop = hadIn ? prevScroll : 0;
+      if (fk) {
+        var cells = mod.querySelectorAll('[data-cat-key]');
+        for (var i = 0; i < cells.length; i++) if (cells[i].getAttribute('data-cat-key') === fk) {
+          try { cells[i].focus({ preventScroll: true }); } catch (e) { cells[i].focus(); }
+          return;
+        }
+      }
+      if (!hadIn) {
+        var f = mod.querySelector('.dh2f-sheet__x');
+        if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
+      }
+    }
+
+    function renderBagModal() {
+      var A = getLayoutAdapter();
+      var deco = (A && A.SETS && A.SETS.room_deco) || {};
+      var minG = deco.min_gateways || 5;
+      var cat = st.catalog || [];
+      var un = [], lk = [];
+      for (var i = 0; i < cat.length; i++) (cat[i].unlocked ? un : lk).push(cat[i]);
+      var n = st.floor.layout.length, maxN = maxItems();
+      var sub = '총 ' + cat.length + '종 · 해금 ' + un.length + ' · 잠금 ' + lk.length + ' · 바닥 ' + n + '/' + maxN;
+      var lead = '1층에서 쓰는 가구를 2층 바닥에도 놓을 수 있어요. 해금된 가구를 고르면 바닥 가운데 빈 자리에 놓여요. 같은 가구는 한 번만 놓을 수 있어요.';
+      var body = '<p class="dh2f-lead">' + esc(lead) + '</p>';
+      body += '<div class="dh2f-sect">기본 소품 <small>내 방 기본 소품 · ' + un.length + '종 · 바로 놓을 수 있어요</small></div>';
+      body += '<div class="dh2f-bagrid" role="list">' + un.map(bagCellHtml).join('') + '</div>';
+      body += '<div class="dh2f-sect">꾸미기 가구 <small>' + esc(deco.label || '내 방 꾸미기 — 가구·소품') + ' · ' + lk.length + '종 · 관문 ' + minG + '개를 통과하면 열려요</small></div>';
+      body += '<div class="dh2f-bagrid" role="list">' + lk.map(bagCellHtml).join('') + '</div>';
+      var sheet = '<div class="dh2f-modal__backdrop" data-dh2f="close"></div>' +
+        '<section class="dh2f-sheet dh2f-sheet--bag" role="dialog" aria-modal="true" aria-labelledby="dh2f-sheet-title">' +
+        '<span class="dh2f-sheet__grab" aria-hidden="true"></span>' +
+        '<header class="dh2f-sheet__head">' +
+        '<span class="dh2f-bagicon" aria-hidden="true">' + ICON.bag + '</span>' +
+        '<div class="dh2f-sheet__titles"><h2 class="dh2f-sheet__title" id="dh2f-sheet-title">가구 가방</h2>' +
+        '<div class="dh2f-sheet__sub">' + esc(sub) + '</div></div>' +
+        '<button type="button" class="dh2f-sheet__x" data-dh2f="close" aria-label="닫기">' + ICON.close + '</button>' +
+        '</header>' +
+        '<div class="dh2f-sheet__body">' + body + '</div>' +
+        '<footer class="dh2f-sheet__foot"><button type="button" class="dh2f-btn dh2f-btn--gold" data-dh2f="close">닫기</button></footer>' +
+        '</section>';
+      swapModalHtml(sheet);
+    }
+
     function renderModal() {
       if (!st.el || !st.el.modal) return;
       var m = st.modal;
@@ -745,6 +1433,7 @@
         st.el.root.classList.remove('dh2f-root--modal');
         return;
       }
+      if (m.type === 'bag') { renderBagModal(); return; }
       var Z = ZONE_MAP[m.zone];
       var count = zoneCount(m.zone);
       var body, sub;
@@ -766,17 +1455,7 @@
           : Z.desc + ' · ' + count + '점';
         body = zoneListHtml(m.zone);
       }
-      st.el.modal.innerHTML = zoneShell(Z, sub, body, m.view === 'detail' ? 'dh2f-sheet--detail' : '');
-      st.el.modal.hidden = false;
-      st.el.root.classList.add('dh2f-root--modal');
-      // 스크롤 맨 위
-      var b = st.el.modal.querySelector('.dh2f-sheet__body');
-      if (b) b.scrollTop = 0;
-      // 포커스
-      var f = st.el.modal.querySelector('.dh2f-sheet__x');
-      if (f && !(st.lastFocus && st.el.modal.contains(st.lastFocus))) {
-        try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
-      }
+      swapModalHtml(zoneShell(Z, sub, body, m.view === 'detail' ? 'dh2f-sheet--detail' : ''));
     }
 
     function openZone(zoneId) {
@@ -789,12 +1468,12 @@
 
     function closeModal() {
       if (!st.modal) return;
-      var zone = st.modal.zone;
+      var zone = st.modal.zone || null;
       st.modal = null;
       renderModal();
       if (st.lastFocus && st.lastFocus.focus) { try { st.lastFocus.focus({ preventScroll: true }); } catch (e) {} }
       st.lastFocus = null;
-      if (typeof st.opts.onClose === 'function') { try { st.opts.onClose(zone); } catch (e) {} }
+      if (zone && typeof st.opts.onClose === 'function') { try { st.opts.onClose(zone); } catch (e) {} }
     }
 
     /* ── 오르골 UI ── */
@@ -830,6 +1509,12 @@
     function hide() {
       if (!st.el) return;
       closeModal();
+      if (st.toastTimer) { clearTimeout(st.toastTimer); st.toastTimer = null; }
+      if (st.toast) { st.toast = null; renderToast(); }
+      if (st.editing) {
+        st.editing = false; st.selKey = null; st.floor.error = null; st.drag = null;
+        renderHall();
+      }
       if (music.on) musicStop();
       renderMusicUi();
       st.el.root.hidden = true;
@@ -853,12 +1538,19 @@
       st._fixedPos = false;
       if (cs && cs.position === 'static') { c.style.position = 'relative'; st._fixedPos = true; }
       c.appendChild(root);
-      st.el = { root: root, main: null, modal: null };
+      st.el = { root: root, main: null, modal: null, dock: null, toast: null };
       st.data = normalizePayload(options.data || {});
       st.modal = null;
+      st.editing = false; st.selKey = null; st.dirty = false; st.drag = null;
+      st.floor.layout = []; st.floor.saved = []; st.floor.error = null;
+      adoptFloor(options.data || {});
       st.mounted = true;
 
       root.addEventListener('click', onClick);
+      root.addEventListener('pointerdown', onPointerDown);
+      root.addEventListener('pointermove', onPointerMove);
+      root.addEventListener('pointerup', onPointerUp);
+      root.addEventListener('pointercancel', onPointerUp);
       document.addEventListener('keydown', onKey);
       renderHall();
       if (options.hidden) root.hidden = true;
@@ -868,23 +1560,31 @@
     function destroy() {
       if (!st.mounted) return;
       if (music.on) musicStop();
+      if (st.toastTimer) { clearTimeout(st.toastTimer); st.toastTimer = null; }
+      st.toast = null;
       document.removeEventListener('keydown', onKey);
       if (st.el && st.el.root) {
         st.el.root.removeEventListener('click', onClick);
+        st.el.root.removeEventListener('pointerdown', onPointerDown);
+        st.el.root.removeEventListener('pointermove', onPointerMove);
+        st.el.root.removeEventListener('pointerup', onPointerUp);
+        st.el.root.removeEventListener('pointercancel', onPointerUp);
         if (st.el.root.parentNode) st.el.root.parentNode.removeChild(st.el.root);
       }
       if (st._fixedPos && st.container) { st.container.style.position = ''; st._fixedPos = false; }
       st.el = null; st.mounted = false; st.modal = null; st.container = null;
+      st.editing = false; st.selKey = null; st.dirty = false; st.drag = null;
       st.data = normalizePayload({});
     }
 
     function setData(payload) {
       st.data = normalizePayload(payload || {});
+      adoptFloor(payload || {});
       if (st.el) {
         if (st.modal) {
           // 열려 있던 구역이 데이터에서 사라지면 목록으로 강등
-          if (st.modal.view === 'detail' && st.modal.zone === 'arcade' && !findTrophy(st.modal.id)) { st.modal.view = 'list'; st.modal.id = null; }
-          if (st.modal.view === 'detail' && st.modal.zone !== 'arcade' && !findItem(st.modal.zone, st.modal.id)) { st.modal.view = 'list'; st.modal.id = null; }
+          if (st.modal.type !== 'bag' && st.modal.view === 'detail' && st.modal.zone === 'arcade' && !findTrophy(st.modal.id)) { st.modal.view = 'list'; st.modal.id = null; }
+          if (st.modal.type !== 'bag' && st.modal.view === 'detail' && st.modal.zone !== 'arcade' && !findItem(st.modal.zone, st.modal.id)) { st.modal.view = 'list'; st.modal.id = null; }
         }
         renderHall();
       }
@@ -910,9 +1610,10 @@
       hide: hide,
       isOpen: function () { return !!(st.el && !st.el.root.hidden); },
       getState: function () {
-        return { mounted: st.mounted, modal: st.modal ? { zone: st.modal.zone, view: st.modal.view, id: st.modal.id } : null, total: st.mounted ? totalCount() : 0 };
+        return { mounted: st.mounted, modal: st.modal ? { zone: st.modal.zone, view: st.modal.view, id: st.modal.id, type: st.modal.type || 'zone' } : null, total: st.mounted ? totalCount() : 0,
+          editing: !!st.editing, selected: st.selKey || null, floorCount: st.floor.layout.length, dirty: !!st.dirty, canSave: !!st.floor.canSave };
       },
-      getData: function () { return st.data; }
+      getData: function () { return st.data; },
     };
     return instance;
   }
