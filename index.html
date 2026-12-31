@@ -853,7 +853,7 @@ body.y6-route-our .y6-our-frame{display:block;width:100%;height:100%;border:0;ba
  .y6-our-bar .y6-our-bar-gap{min-width:12px}
 }
 
-/* ===== V6.11 — [모험] 상위 허브(안개바람·펫 모험): [배움] 허브와 같은 카드 규격 ===== */
+/* ===== V6.11 — [모험] 상위 허브(별빛 항해록·펫 모험): [배움] 허브와 같은 카드 규격 ===== */
 .y6-adv-hub .y6-worlds{grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:20px}
 .y6-adv-hub .y6-world--angae .y6-world-art{background-position:center 42%}
 .y6-adv-hub .y6-world--angae:after{background:linear-gradient(180deg,rgba(8,20,26,.0) 0%,rgba(8,20,26,.10) 30%,rgba(7,17,22,.64) 62%,rgba(6,15,19,.95) 100%)}
@@ -961,7 +961,7 @@ body.y67-hide-teacher #y67TeacherBack{display:none!important}
 .utility.utility--clean>button[data-action="arcade"] .arrow{font-size:18px;line-height:1}
 .utility.utility--clean>button.credits:nth-child(2){background:transparent!important}
 
-/* V6.10 — 안개바람 Phase 1 호스트 슬롯(플러그인 활성 시에만 표시) */
+/* V6.10 — 별빛 항해록 Phase 1 호스트 슬롯(플러그인 활성 시에만 표시) */
 body.y6-route-angae{overflow:hidden}
 body.y6-route-angae .screen{min-height:100dvh!important}
 .y6-plugin-slot.y6-adventure-slot{position:fixed;top:var(--y6-our-top,0px);left:var(--y6-our-left,0px);right:0;bottom:var(--y6-our-bottom,0px);width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden;background:#152430;z-index:5;display:flex;flex-direction:column}
@@ -3186,14 +3186,14 @@ function flushLtCmd(){
 }
 
 function adventurePluginPage(){
- /* V6.10 — 안개바람 플러그인 활성 시에만 쓰이는 셸: 48px 슬림바 + 상시 iframe 스테이지(§2.3) */
+ /* V6.10 — 별빛 항해록 플러그인 활성 시에만 쓰이는 셸: 48px 슬림바 + 상시 iframe 스테이지(§2.3) */
  return '<main class="content module-page y6-page y6-adventure"><div id="y6AdventureSlot" class="y6-plugin-slot y6-adventure-slot">'+
   '<div id="y6AngaeBar" class="y6-angae-bar" role="toolbar" aria-label="별빛 항해록 빠른 메뉴"></div>'+
   '<div id="y6AngaeStage" class="y6-angae-stage"></div></div></main>';
 }
 
 /* =====================================================================
-   4) 플러그인 슬롯 어댑터: adventure(안개바람) · tower · our
+   4) 플러그인 슬롯 어댑터: adventure(별빛 항해록) · tower · our
    ===================================================================== */
 function makeSlotAdapter(name,noRerender){
  return {
@@ -3210,7 +3210,7 @@ var adapters={storage:STORAGE,stars:STARS,adventure:makeSlotAdapter('adventure')
 adapters.adventure.replacesV51=function(){return this.hasPlugin()};
 adapters.adventure.specExpected='angae.theme-pack/v1';
 function ADAPTER_CTX(){return{adapters:adapters,stars:STARS,storage:STORAGE,littleTeacher:adapters.littleTeacher,roles:adapters.roles,navigate:CORE.navigate,toast:CORE.toast,student:CORE.conf().student,route:function(){return CORE.route()},
- /* V6.10 — 안개바람 Phase 1: 검수 모드(교사 미리보기) 플래그 · KST 날짜 키 */
+ /* V6.10 — 별빛 항해록 Phase 1: 검수 모드(교사 미리보기) 플래그 · KST 날짜 키 */
  teacherPreview:starIsPreview(),preview:starIsPreview(),dayKey:CORE.dateKey,
  /* V6.8 — 교사실 v1.1 콘텐츠 컨트롤 타워 효력 설정 */
  controlTower:(root.YSYS_CONTROL_TOWER?root.YSYS_CONTROL_TOWER.effectiveAll():null),effectiveConfig:(root.YSYS_CONTROL_TOWER?root.YSYS_CONTROL_TOWER.effective:null),
@@ -3403,7 +3403,7 @@ function updateChromeVars(){
   var ob=$('y6OurBar');var obh=ob?Math.round(ob.getBoundingClientRect().height):0;
   var obdef=root.matchMedia('(min-width:769px)').matches?62:48;
   doc.documentElement.style.setProperty('--y6-our-bar-h',(obh>0?obh:obdef)+'px');
-  /* V6.10 — 안개바람 슬림바 높이 */
+  /* V6.10 — 별빛 항해록 슬림바 높이 */
   var ab=$('y6AngaeBar');var abh=ab?Math.round(ab.getBoundingClientRect().height):0;
   doc.documentElement.style.setProperty('--y6-angae-bar-h',(abh>0?abh:48)+'px');
   doc.documentElement.style.setProperty('--y6-our-top',top+'px');
@@ -3788,7 +3788,7 @@ function mergeCT(sh){
  return out;
 }
 
-/* V6.10 — 안개바람 개방 범위 계산(교사실 ctAngaeOpen 과 동일 규칙)
+/* V6.10 — 별빛 항해록 개방 범위 계산(교사실 ctAngaeOpen 과 동일 규칙)
    · manual: constellationMax(1~8) 만큼 제1~N성좌 개방
    · monthly_constellation: 기준 시작일부터 학기 월(3~6월·9~12월)마다 1성좌(방학 7~8월·1~2월 동결), constellationMax 는 상한
    · weekly_theme: 기준 시작일부터 학기 일수 7일마다 1테마(40테마=8성좌), constellationMax*5 가 상한 */
@@ -3850,7 +3850,7 @@ function effective(key,shArg){
  var e=(sh&&sh.economy)||{};
  out.season=e.season||'auto';out.timeOfDay=e.timeOfDay||'auto';out.treeAuto=(e.treeAuto!==false);out.treePaused=!!e.treePaused;out.starCap=(e.starCap===4?4:3);
  if(key==='adventure'){
-  /* V6.10 — 안개바람 Phase 1: 과목·단원 폐기 → 학년 밴드 · 개방 방식 3종 · 기준 시작일 · 별 상한 */
+  /* V6.10 — 별빛 항해록 Phase 1: 과목·단원 폐기 → 학년 밴드 · 개방 방식 3종 · 기준 시작일 · 별 상한 */
   if(m.mode==='inherit'){out.gradeBand=(Number(g.grade)<=4)?'3-4':'5-6';out.openMode='manual';out.constellationMax=8;out.startDate='2027-03-02';out.dailyEntries=3}
   else{
    out.gradeBand=(c.gradeBand==='3-4'||c.gradeBand==='5-6')?c.gradeBand:((Number(c.grade||g.grade)<=4)?'3-4':'5-6');
@@ -4025,9 +4025,9 @@ root.YSYS_V69={version:'6.9.0-alpha.1',shopExpansion:true,homeClean:true,roomRef
 </script>
 <script id="ysysV610">
 /* =====================================================================
-   Y-SYSTEM V6.10 ALPHA — 안개바람 Phase 1 호스트 기반 (실자산 복사 전 단계)
+   Y-SYSTEM V6.10 ALPHA — 별빛 항해록 Phase 1 호스트 기반 (실자산 복사 전 단계)
    · window.YSYS_ANGAE_HOST — 학생별 record().angae.{profile, theme01…40, daily, entries, caps}
-     · KST 날짜 역행 차단 · 안개바람 단독 상한(주 5 · 월 20 · 학기 120별) · 일일 starCap 연동
+     · KST 날짜 역행 차단 · 별빛 항해록 단독 상한(주 5 · 월 20 · 학기 120별) · 일일 starCap 연동
      · effectiveConfig('adventure') · openMode(manual/monthly_constellation/weekly_theme) 오픈 범위 계산
      · 옛 V5.1 ad5 는 무삭제·무변환 보존
    · #y6AngaePersist 상시 마운트 슬롯 + window.YSYS_ANGAE.plugin(angae.adventure.v1 · angae.theme-pack/v1)

@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 37 · 정본 37 crystal_cave 「크리스털 동굴」 《거울 속의 열한 번째 나》 (제8성좌 〈거울의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 37 · 정본 37 crystal_cave 「크리스털 동굴」 《거울 속의 열한 번째 나》 (제8성좌 〈거울의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme37_build/build_theme37.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['37'] = {
  "schema": "angae.theme-pack/v1",

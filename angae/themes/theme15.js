@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 15 · 정본 22 time_travel 「시간 여행」 (제3성좌 〈모래시계의 별〉 5/5장 · 성좌 완성 피날레) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 15 · 정본 22 time_travel 「시간 여행」 (제3성좌 〈모래시계의 별〉 5/5장 · 성좌 완성 피날레) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme15_build/build_theme15.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['15'] = {
  "schema": "angae.theme-pack/v1",

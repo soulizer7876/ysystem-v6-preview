@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 27 · 정본 24 fire_kingdom 「불의 왕국」 (제6성좌 〈왕관의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 27 · 정본 24 fire_kingdom 「불의 왕국」 (제6성좌 〈왕관의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme27_build/build_theme27.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['27'] = {
  "schema": "angae.theme-pack/v1",

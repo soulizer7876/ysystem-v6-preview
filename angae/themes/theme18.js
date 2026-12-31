@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 18 · 정본 10 halloween_event 「핼러윈」 (제4성좌 〈열쇠의 별〉 3/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 18 · 정본 10 halloween_event 「핼러윈」 (제4성좌 〈열쇠의 별〉 3/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme18_build/build_theme18.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['18'] = {
  "schema": "angae.theme-pack/v1",

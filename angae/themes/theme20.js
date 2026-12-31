@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 20 · 정본 19 fairy_tale_kingdom 「동화 왕국」 (제4성좌 〈열쇠의 별〉 5/5장 · 성좌 완성 피날레) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 20 · 정본 19 fairy_tale_kingdom 「동화 왕국」 (제4성좌 〈열쇠의 별〉 5/5장 · 성좌 완성 피날레) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme20_build/build_theme20.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['20'] = {
  "schema": "angae.theme-pack/v1",

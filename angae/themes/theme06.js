@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 06 · 정본 05 dino_era 「공룡시대」 (제2성좌 〈씨앗의 별〉 1/5) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 06 · 정본 05 dino_era 「공룡시대」 (제2성좌 〈씨앗의 별〉 1/5) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme06_build/build_theme06.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['06'] = {
  "schema": "angae.theme-pack/v1",

@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 28 · 정본 25 elf_forest 「엘프의 숲」 (제6성좌 〈왕관의 별〉 3/5장 · 거점 의뢰소 「이슬 약초방」 수록) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 28 · 정본 25 elf_forest 「엘프의 숲」 (제6성좌 〈왕관의 별〉 3/5장 · 거점 의뢰소 「이슬 약초방」 수록) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme28_build/build_theme28.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['28'] = {
  "schema": "angae.theme-pack/v1",

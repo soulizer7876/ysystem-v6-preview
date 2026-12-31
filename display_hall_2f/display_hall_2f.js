@@ -29,10 +29,10 @@
     },
     {
       id: 'adventure', name: '모험', desc: '유물·기념품',
-      lead: '「안개바람」 여덟 대륙을 지나며 얻은 유물과 기념품이에요. 테마마다 하나씩, 여기 모아 두었어요.',
+      lead: '「별빛 항해록」 여덟 대륙을 지나며 얻은 유물과 기념품이에요. 테마마다 하나씩, 여기 모아 두었어요.',
       emptyStrong: '아직 모험 진열대는 비어 있어요',
-      emptyHint: '「안개바람」 모험에서 첫 유물을 만나면 여기에 놓여요.',
-      emptySheet: '「안개바람」의 여덟 대륙에서 유물·기념품을 얻으면 테마별로 이 진열대에 차곡차곡 쌓여요.',
+      emptyHint: '「별빛 항해록」 모험에서 첫 유물을 만나면 여기에 놓여요.',
+      emptySheet: '「별빛 항해록」의 여덟 대륙에서 유물·기념품을 얻으면 테마별로 이 진열대에 차곡차곡 쌓여요.',
       icon: 'assets/souvenirs/item_01_coral_stamp.webp', iconPx: false,
       mark: 'assets/souvenirs/souv_38_01.webp'
     },
@@ -367,7 +367,7 @@
     if (zone === 'adventure') {
       if (it.kicker) return it.kicker;
       var no = it.theme_no ? (String(it.theme_no).length < 2 ? '0' + it.theme_no : it.theme_no) : '';
-      return (no ? no + ' ' : '') + (it.theme_name || '안개바람');
+      return (no ? no + ' ' : '') + (it.theme_name || '별빛 항해록');
     }
     if (zone === 'our') {
       if (it.kicker) return it.kicker;

@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 07 · 정본 16 jungle_expedition 「정글 탐험」 (제2성좌 〈씨앗의 별〉 2/5) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 07 · 정본 16 jungle_expedition 「정글 탐험」 (제2성좌 〈씨앗의 별〉 2/5) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme07_build/build_theme07.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['07'] = {
  "schema": "angae.theme-pack/v1",

@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 01 · 정본 01 voyage_2026 대항해시대 — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 01 · 정본 01 voyage_2026 대항해시대 — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 생성: tools/build_theme_pack.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['01'] = {
  "schema": "angae.theme-pack/v1",

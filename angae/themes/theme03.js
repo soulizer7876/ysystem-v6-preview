@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 03 · 정본 31 mermaid_kingdom 「인어 왕국」 — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 03 · 정본 31 mermaid_kingdom 「인어 왕국」 — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme03_build/build_theme03.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['03'] = {
  "schema": "angae.theme-pack/v1",

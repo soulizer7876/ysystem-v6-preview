@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 39 · 정본 39 music_kingdom 「음악 왕국」 《한 박자짜리 도둑과 마흔 화음의 밤》 (제8성좌 〈거울의 별〉 4/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 39 · 정본 39 music_kingdom 「음악 왕국」 《한 박자짜리 도둑과 마흔 화음의 밤》 (제8성좌 〈거울의 별〉 4/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme39_build/build_theme39.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['39'] = {
  "schema": "angae.theme-pack/v1",

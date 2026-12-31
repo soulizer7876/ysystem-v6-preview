@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 35 · 정본 36 dessert_kingdom 「디저트 왕국」 《사라진 한 입》 (제7성좌 〈등불의 별〉 5/5장 피날레 · constellation_07_lantern 점등 · 거점 의뢰소 「도넛 거리 빵집」 수록) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 35 · 정본 36 dessert_kingdom 「디저트 왕국」 《사라진 한 입》 (제7성좌 〈등불의 별〉 5/5장 피날레 · constellation_07_lantern 점등 · 거점 의뢰소 「도넛 거리 빵집」 수록) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme35_build/build_theme35.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['35'] = {
  "schema": "angae.theme-pack/v1",

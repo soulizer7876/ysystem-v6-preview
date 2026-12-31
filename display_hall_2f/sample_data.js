@@ -98,7 +98,7 @@
         caption: '무한의 탑에 처음 오른 날 받은 기념 마그넷이에요. 진열실의 첫 증표였어요.' }
     ],
 
-    /* ── 2. 모험 — 「안개바람」 테마 유물·기념품 (실제 수채화 메달리온 webp) ── */
+    /* ── 2. 모험 — 「별빛 항해록」 테마 유물·기념품 (실제 수채화 메달리온 webp) ── */
     adventure: [
       { id: 'adv_01_01_coral_stamp', kind: 'souvenir', name: '분홍 산호 우표', theme_no: '01', theme_name: '대항해시대',
         date: '2026-12-02', img: 'assets/souvenirs/item_01_coral_stamp.webp',

@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 10 · 정본 17 volcano_expedition 「화산 탐험」 (제2성좌 〈씨앗의 별〉 5/5 완성) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 10 · 정본 17 volcano_expedition 「화산 탐험」 (제2성좌 〈씨앗의 별〉 5/5 완성) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme10_build/build_theme10.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['10'] = {
  "schema": "angae.theme-pack/v1",

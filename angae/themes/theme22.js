@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 22 · 정본 20 robot_city 「로봇 도시」 (제5성좌 〈톱니의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 22 · 정본 20 robot_city 「로봇 도시」 (제5성좌 〈톱니의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme22_build/build_theme22.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['22'] = {
  "schema": "angae.theme-pack/v1",

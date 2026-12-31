@@ -1402,7 +1402,7 @@ var CT_META={
  learningMap:{name:'배움 지도',ck:'map',desc:'단원별 관문 지도 · 매일 훈련'},
  littleTeacher:{name:'꼬마 선생님',ck:'lt',desc:'교실 친구들에게 개념 가르치기'},
  tower:{name:'무한의 탑',ck:'tower',desc:'한 층씩 오르는 문항 세계'},
- adventure:{name:'안개바람 · 모험',ck:'adventure',desc:'성좌별 10관문 게임북 · 문지기와 이야기 탐험'},
+ adventure:{name:'별빛 항해록 · 모험',ck:'adventure',desc:'성좌별 10관문 게임북 · 문지기와 이야기 탐험'},
  avatarOur:{name:'아바타 룸 · 우리 반 마을',ck:'our',desc:'우리 반 마을 운영 · 재화 · 계절'}
 };
 var CT_PURPOSE={lesson:'이번 단원 수업',review:'누적 복습',final:'학기말 총괄 평가',free:'자유 탐험'};
@@ -1410,7 +1410,7 @@ var CT_SEASON={auto:'자동 (서울 기준)',spring:'봄',summer:'여름',autumn
 var CT_TOD={auto:'자동 (서울 기준)',day:'낮',dusk:'해질녘',night:'밤'};
 var CT_DIFF={basic:'기초',standard:'표준',advanced:'심화'};
 var CT_FIELD_LABEL={grade:'학년',semester:'학기',subject:'과목',unitFrom:'단원 시작',unitTo:'단원 끝',unit:'단원 고정',gateFrom:'관문 시작',gateTo:'관문 끝',dailyCap:'하루 훈련 상한',xpRate:'XP 기본값',floorCap:'층수 상한',reviewRule:'오답 복습 규칙',gradeBand:'학년 밴드',openMode:'개방 방식',startDate:'기준 시작일',constellationMax:'열린 성좌',dailyEntries:'하루 관문 입장 상한',treeGoal:'황금 나무 목표',treeBonus:'황금 나무 보너스',expandPrice:'방 확장권 가격'};
-/* V6.10 — 안개바람 개방 방식 3종 · 오픈 범위 계산(본체 index.html YSYS_ANGAE_OPEN 과 동일 규칙) */
+/* V6.10 — 별빛 항해록 개방 방식 3종 · 오픈 범위 계산(본체 index.html YSYS_ANGAE_OPEN 과 동일 규칙) */
 var CT_ANGAE_OPEN={manual:'수동 지정',monthly_constellation:'월 1성좌',weekly_theme:'주 1테마'};
 var CT_ANGAE_START_DEFAULT='2027-03-02';
 function ctAngaeParse(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));if(!m)return null;var y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return null;var t=Date.UTC(y,mo-1,d),dt=new Date(t);if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;return {y:y,m:mo,d:d,t:t}}
@@ -1625,18 +1625,18 @@ function ctFieldsAdventure(c){
  var auto=(mode!=='manual');
  var capN=parseInt(c.constellationMax,10)||8,deN=parseInt(c.dailyEntries,10)||3;
  return '<div class="ct-fields">'+
-  '<label class="field"><span>학년 밴드</span><select class="in" data-ctf="adventure:gradeBand" aria-label="안개바람 학년 밴드">'+ctSelOpts(['3-4','5-6'],band,function(x){return x==='3-4'?'3~4학년':'5~6학년'})+'</select></label>'+
-  '<div class="field f-span2"><span>개방 방식</span><div class="seg" role="group" aria-label="안개바람 개방 방식">'+
+  '<label class="field"><span>학년 밴드</span><select class="in" data-ctf="adventure:gradeBand" aria-label="별빛 항해록 학년 밴드">'+ctSelOpts(['3-4','5-6'],band,function(x){return x==='3-4'?'3~4학년':'5~6학년'})+'</select></label>'+
+  '<div class="field f-span2"><span>개방 방식</span><div class="seg" role="group" aria-label="별빛 항해록 개방 방식">'+
    '<button type="button" data-act="ct-seg" data-mod="adventure" data-f="openMode" data-v="manual" aria-pressed="'+(mode==='manual')+'">수동 지정</button>'+
    '<button type="button" data-act="ct-seg" data-mod="adventure" data-f="openMode" data-v="monthly_constellation" aria-pressed="'+(mode==='monthly_constellation')+'">월 1성좌</button>'+
    '<button type="button" data-act="ct-seg" data-mod="adventure" data-f="openMode" data-v="weekly_theme" aria-pressed="'+(mode==='weekly_theme')+'">주 1테마</button>'+
   '</div></div>'+
   '<label class="field"><span>열린 성좌 <span class="unit-tag">'+(auto?'자동 상한 1~8':'1~8')+'</span></span><select class="in" data-ctf="adventure:constellationMax" aria-label="열린 성좌 '+(auto?'상한':'범위')+'">'+ctSelOpts([1,2,3,4,5,6,7,8],capN,function(x){return '제'+x+'성좌까지'})+'</select></label>'+
-  '<label class="field"><span>기준 시작일 <span class="unit-tag">'+(auto?'자동 개방 기준':'자동 모드에서만 씀')+'</span></span><input class="in" type="date" data-ctf="adventure:startDate" value="'+esc(sd)+'" aria-label="안개바람 기준 시작일"></label>'+
+  '<label class="field"><span>기준 시작일 <span class="unit-tag">'+(auto?'자동 개방 기준':'자동 모드에서만 씀')+'</span></span><input class="in" type="date" data-ctf="adventure:startDate" value="'+esc(sd)+'" aria-label="별빛 항해록 기준 시작일"></label>'+
   '<label class="field"><span>하루 관문 입장 상한 <span class="unit-tag">1~10</span></span><input class="in" type="number" min="1" max="10" data-ctf="adventure:dailyEntries" value="'+esc(deN)+'" aria-label="하루 관문 입장 상한"></label>'+
   '<div class="field f-span2 ct-angae-reward" data-readonly="1"><span>별 보상 요약 (읽기 전용)</span>'+
    '<div class="chips"><span class="chip chip--dim">일일 +1</span><span class="chip chip--dim">테마 최초 클리어 +1</span><span class="chip chip--dim">성좌 완주 +2</span><span class="chip chip--dim">숨은 결말 최초 +1</span><span class="chip chip--dim">재도전 0별</span></div>'+
-   '<p class="hint">안개바람 단독 상한 주 5 · 월 20 · 학기 120별 · 일일 별 상한 '+(cf.starCap===4?4:3)+'별과 연동(전체 공유)</p></div>'+
+   '<p class="hint">별빛 항해록 단독 상한 주 5 · 월 20 · 학기 120별 · 일일 별 상한 '+(cf.starCap===4?4:3)+'별과 연동(전체 공유)</p></div>'+
   '<div class="field f-span2 ct-angae-links"><span>지금 열림</span><div class="chips">'+
    '<span class="chip chip--dim" data-angae-opennow="1">'+(auto&&cf.beforeStart?('아직 시작 전 · 기준일 '+esc(cf.startDate)):('지금 열림 · 제'+cf.openConstellations+'성좌까지 (테마 '+cf.openThemes+'개)'))+'</span>'+
   '</div><p class="hint">'+(auto?'기준 시작일부터 학기 월(3~6월·9~12월) 또는 학기 일주일마다 차례로 열려요.':'수동 지정에서는 열린 성좌 수만큼 바로 열려요.')+'</p></div>'+
@@ -1688,7 +1688,7 @@ function ctBodyHTML(key){
  var reset=mode==='override'?'<button type="button" class="btn btn--sm btn--ghost ct-reset" data-act="ct-reset" data-mod="'+key+'">일괄로 되돌리기</button>':'';
  var head='<div class="ct-moderow"><span class="ct-modelead">적용 방식</span>'+seg+reset+'</div>';
  var extra='';
- if(key==='adventure')extra='<p class="ct-note"><b>안개바람 · 모험</b> · 문항은 교양·상식·가치(학년 밴드로 고름)라 과목·단원 범위는 쓰지 않아요. 별은 테마 최초 완주·성좌 완주 같은 1회성 보상과 하루 캡 안의 일일 1별에만 붙어요.</p><p class="ct-note ct-angae-reviewrow"><a class="btn btn--sm" href="index.html?as_teacher=1&amp;route=adventure" target="_blank" rel="noopener" data-angae-review="1">검수 모드로 열기</a> <span class="hint">검수 모드에서는 기록·별이 저장되지 않아요.</span></p>';
+ if(key==='adventure')extra='<p class="ct-note"><b>별빛 항해록 · 모험</b> · 문항은 교양·상식·가치(학년 밴드로 고름)라 과목·단원 범위는 쓰지 않아요. 별은 테마 최초 완주·성좌 완주 같은 1회성 보상과 하루 캡 안의 일일 1별에만 붙어요.</p><p class="ct-note ct-angae-reviewrow"><a class="btn btn--sm" href="index.html?as_teacher=1&amp;route=adventure" target="_blank" rel="noopener" data-angae-review="1">검수 모드로 열기</a> <span class="hint">검수 모드에서는 기록·별이 저장되지 않아요.</span></p>';
  if(mode==='inherit'){
   var hint= key==='avatarOur'
    ? '기본 운영값(확장권 300 · 도장 ON · 황금 나무 500 · 보너스 1조각)을 쓰고 있어요. 가격·도장·계절을 바꾸려면 <b>개별 설정</b>을 누르세요.'
@@ -1930,14 +1930,14 @@ function homeRangeEditor(){
  var caps=[1,2,3,4,5,6,7,8].map(function(n){return '<option value="'+n+'"'+(+adv.constellationMax===n?' selected':'')+'>제'+n+'성좌까지</option>'}).join('');
  return '<div class="h-edit" id="hRangeEdit">'+
   '<div class="h-edit-grid">'+
-   '<div class="field h-edit-pol"><span>안개바람 개방 방식</span>'+seg('openMode',[['manual','수동 지정'],['monthly_constellation','월 1성좌'],['weekly_theme','주 1테마']],adv.openMode,'안개바람 개방 방식')+'</div>'+
+   '<div class="field h-edit-pol"><span>별빛 항해록 개방 방식</span>'+seg('openMode',[['manual','수동 지정'],['monthly_constellation','월 1성좌'],['weekly_theme','주 1테마']],adv.openMode,'별빛 항해록 개방 방식')+'</div>'+
    '<label class="field"><span>열린 성좌 '+(adv.openMode==='manual'?'(1~8)':'상한 (1~8)')+'</span><select class="in" data-mr="constellationMax" aria-label="열린 성좌">'+caps+'</select></label>'+
    '<label class="field"><span>기준 시작일</span><input class="in" type="date" data-mr="startDate" value="'+esc(adv.startDate)+'" aria-label="기준 시작일"></label>'+
    '<label class="field"><span>하루 관문 입장 상한 (1~10)</span><input class="in" type="number" min="1" max="10" data-mr="dailyEntries" value="'+esc(adv.dailyEntries)+'" aria-label="하루 관문 입장 상한"></label>'+
    '<label class="field"><span>학년 밴드</span><select class="in" data-mr="gradeBand" aria-label="학년 밴드">'+ctSelOpts(['3-4','5-6'],adv.gradeBand,function(x){return x==='3-4'?'3~4학년':'5~6학년'})+'</select></label>'+
    '<div class="field"><span>일일 별 상한</span><div class="seg" role="group" aria-label="일일 별 상한"><button type="button" data-act="ct-star" data-n="3" aria-pressed="'+(e.starCap!==4)+'">3별</button><button type="button" data-act="ct-star" data-n="4" aria-pressed="'+(e.starCap===4)+'">4별</button></div></div>'+
   '</div>'+
-  '<div class="formrow"><span class="hint">'+(mode==='override'?'안개바람만 따로 설정돼 있어요.':'바꾸면 안개바람만 따로 설정으로 저장되고, 바로 되돌릴 수 있어요.')+'</span>'+
+  '<div class="formrow"><span class="hint">'+(mode==='override'?'별빛 항해록만 따로 설정돼 있어요.':'바꾸면 별빛 항해록만 따로 설정으로 저장되고, 바로 되돌릴 수 있어요.')+'</span>'+
    '<button type="button" class="btn btn--sm btn--ghost" data-act="home-cancel">닫기</button></div>'+
  '</div>';
 }
@@ -1987,7 +1987,7 @@ function renderHome(){
    '<div class="hc-head"><span class="hc-no" aria-hidden="true">3</span><h2>이번 달 진행 범위</h2>'+(!editingRange?'<button type="button" class="btn btn--sm hc-act" data-act="home-edit" data-card="range">바꾸기</button>':'')+'</div>'+
    '<div class="hc-lines">'+
     '<div class="hc-line"><small>수업 범위</small><b>'+g.grade+'학년 · '+esc(subjLabel('math'))+' '+esc(scopeTxt)+'</b></div>'+
-    '<div class="hc-line"><small>안개바람</small><b>'+esc(angaeRangeText(adv))+'</b></div>'+
+    '<div class="hc-line"><small>별빛 항해록</small><b>'+esc(angaeRangeText(adv))+'</b></div>'+
     '<div class="hc-line"><small>별·계절</small><b>별 하루 '+(e.starCap===4?4:3)+'개</b><span class="hc-sub">· 계절 '+esc(ctSeasonLabel(e.season))+' · 시간대 '+esc(ctTimeLabel(e.timeOfDay||'auto'))+'</span></div>'+
    '</div>'+
    (editingRange?homeRangeEditor():'')+
@@ -1999,7 +1999,7 @@ function renderHome(){
     '<button type="button" class="btn" data-act="qr-big" data-id="arcade">아케이드 QR 크게</button>'+
     '<a class="btn" id="tGoStudent" href="index.html?as_teacher=1" target="_blank" rel="noopener" title="교사 미리보기로 학생 화면 열기">학생 화면 보기 ↗</a>'+
    '</div>'+
-   '<div class="hc-links"><a id="tGoRoom" href="index.html?as_teacher=1&amp;route=avatar" target="_blank" rel="noopener">우리 반 룸 보기</a><span>·</span><a href="index.html?as_teacher=1&amp;route=adventure" target="_blank" rel="noopener" data-angae-review="1">안개바람 검수 링크</a><span>·</span><span>검수 모드 스위치는 [더보기 → 테스트·미리보기 도구]</span></div>'+
+   '<div class="hc-links"><a id="tGoRoom" href="index.html?as_teacher=1&amp;route=avatar" target="_blank" rel="noopener">우리 반 룸 보기</a><span>·</span><a href="index.html?as_teacher=1&amp;route=adventure" target="_blank" rel="noopener" data-angae-review="1">별빛 항해록 검수 링크</a><span>·</span><span>검수 모드 스위치는 [더보기 → 테스트·미리보기 도구]</span></div>'+
   '</section>'+
  '</div>'+
  '<details class="sec t-adv" id="advSettings" data-sec="adv"'+(ui.secOpen.adv?' open':'')+'><summary>고급 설정 <span class="hint">세부 범위 · 콘텐츠별 설정 · 명렬·QR · 재화 · 변경 이력</span></summary><div class="sec-body t-adv-body">'+
@@ -2169,7 +2169,7 @@ function saveNote(id,val,showToast){
  if(showToast)toast('관찰 메모를 저장했어요');
 }
 function exportCSV(){
- var rows=[['번호','이름','첫 시도 정답률(%)','지난주 대비(%p)','재도전 완주율(%)','지난주 대비(%p)','배움지도(관문)','꼬마 선생님(단원)','무한의 탑(층)','안개바람(성좌)','최근 활동','관찰 메모']];
+ var rows=[['번호','이름','첫 시도 정답률(%)','지난주 대비(%p)','재도전 완주율(%)','지난주 대비(%p)','배움지도(관문)','꼬마 선생님(단원)','무한의 탑(층)','별빛 항해록(성좌)','최근 활동','관찰 메모']];
  STUDENTS.forEach(function(s){rows.push([s.num,s.name,s.first,s.firstD,s.grit,s.gritD,s.map+'/'+TOTAL.map,s.lt+'/'+TOTAL.lt,s.tower+'/'+TOTAL.tower,'제'+s.angae+'성좌',s.last,state.teacher.notes[s.id]||''])});
  var csv='\uFEFF'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
  try{window.__lastCsv=csv}catch(e){}
@@ -2242,7 +2242,7 @@ function onAct(act,el,e){
    break;
   }
   case 'content': {
-   var k=el.getAttribute('data-key');var cur=state.modes.content[k]!==false;var nm={our:'우리 반 마을',tower:'무한의 탑',lt:'꼬마 선생님',map:'배움 지도',adventure:'안개바람'}[k]||k;
+   var k=el.getAttribute('data-key');var cur=state.modes.content[k]!==false;var nm={our:'우리 반 마을',tower:'무한의 탑',lt:'꼬마 선생님',map:'배움 지도',adventure:'별빛 항해록'}[k]||k;
    applyChange('콘텐츠 '+(cur?'OFF':'ON'),nm,function(){state.modes.content[k]=!cur});
    break;
   }

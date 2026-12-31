@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 09 · 정본 15 polar_expedition 「극지 탐험」 (제2성좌 〈씨앗의 별〉 4/5) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 09 · 정본 15 polar_expedition 「극지 탐험」 (제2성좌 〈씨앗의 별〉 4/5) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme09_build/build_theme09.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['09'] = {
  "schema": "angae.theme-pack/v1",

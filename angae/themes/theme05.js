@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 05 · 정본 38 wind_kingdom 「바람의 왕국」 + 거점 의뢰소 05 「구름 돛 우편소」 — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 05 · 정본 38 wind_kingdom 「바람의 왕국」 + 거점 의뢰소 05 「구름 돛 우편소」 — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme05_build/build_theme05.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['05'] = {
  "schema": "angae.theme-pack/v1",

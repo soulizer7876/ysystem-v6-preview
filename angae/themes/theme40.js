@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 40 · 정본 40 dream_world 「꿈속 세계」 《도망친 아침을 찾아서: 기억이 머무는 방》 (제8성좌 〈거울의 별〉 5/5장 · 400관문 대피날레) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 40 · 정본 40 dream_world 「꿈속 세계」 《도망친 아침을 찾아서: 기억이 머무는 방》 (제8성좌 〈거울의 별〉 5/5장 · 400관문 대피날레) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme40_build/build_theme40.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['40'] = {
  "schema": "angae.theme-pack/v1",

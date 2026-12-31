@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 30 · 정본 28 dragon_kingdom 「드래곤 왕국」 (제6성좌 〈왕관의 별〉 5/5 피날레 · constellation_06_crown 점등) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 30 · 정본 28 dragon_kingdom 「드래곤 왕국」 (제6성좌 〈왕관의 별〉 5/5 피날레 · constellation_06_crown 점등) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme30_build/build_theme30.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['30'] = {
  "schema": "angae.theme-pack/v1",

@@ -1258,7 +1258,7 @@ function add69(id,o){book[id]=Object.assign({id:id,v69:true,tag:'always',stage:0
  ['star47_title_story','칭호 · 이야기 선생님',8,'친구에게 이야기처럼 가르쳐 준 사람'],
  ['star47_title_constellation','칭호 · 별들을 이은 사람',10,'모은 별을 별자리처럼 이은 사람'],
  ['star47_title_towerlight','칭호 · 탑의 등불',12,'무한의 탑을 한 걸음씩 밝혀 오른 사람'],
- ['star47_title_wind','칭호 · 안개 너머 바람',12,'안개바람 너머까지 걸어간 사람'],
+ ['star47_title_wind','칭호 · 안개 너머 바람',12,'별빛 항해록 너머까지 걸어간 사람'],
  ['star47_title_classstar','칭호 · 우리 반의 별',15,'우리 반에서 가장 빛나는 별']].forEach(function(a){
  add69(a[0],{name:a[1],cat:6,w:1,h:1,art:['star_chart',0,0,32,32],width:22,star:a[2],title46:a[1].replace('칭호 · ',''),desc46:a[3]});
 });
@@ -1268,7 +1268,7 @@ function add69(id,o){book[id]=Object.assign({id:id,v69:true,tag:'always',stage:0
 });
 add69('star47_frame_gate',{name:'첫 관문 트로피',cat:2,w:2,h:2,art:['trophy',0,0,16,16],width:24,star:6,desc46:'배움 지도의 첫 관문을 통과한 기념 트로피예요.'});
 add69('star47_frame_tower',{name:'무한의 탑 마그넷 액자',cat:2,w:2,h:2,art:['photo_frame',0,0,16,16],width:24,star:10,frame69:'tower',desc46:'무한의 탑에 다녀온 날을 담은 마그넷 액자예요.'});
-add69('star47_frame_mist',{name:'안개바람 마그넷 액자',cat:2,w:2,h:2,art:['photo_frame',0,0,16,16],width:24,star:10,frame69:'mist',desc46:'안개바람 모험을 기념하는 마그넷 액자예요.'});
+add69('star47_frame_mist',{name:'별빛 항해록 마그넷 액자',cat:2,w:2,h:2,art:['photo_frame',0,0,16,16],width:24,star:10,frame69:'mist',desc46:'별빛 항해록 모험을 기념하는 마그넷 액자예요.'});
 add69('star47_frame_class',{name:'우리 반 마그넷 액자',cat:2,w:2,h:2,art:['photo_frame',0,0,16,16],width:24,star:10,frame69:'class',desc46:'우리 반과 함께한 날을 담은 마그넷 액자예요.'});
 add69('star47_pet_cushion',{name:'펫 별자리 방석',cat:3,w:2,h:2,art:['rug_gold_round_32x32',0,0,32,32],width:26,star:10,desc46:'별자리 무늬가 새겨진 펫 전용 방석이에요.'});
 function acc69(id,name,star,socket,piece,mode,tag,desc){add69(id,{name:name,cat:5,w:1,h:1,art:['finery',0,0,20,12],width:20,star:star,socket:socket,piece:piece,mode:mode,tag:tag,desc46:desc})}
@@ -1329,12 +1329,12 @@ xp69('xp47_key_land3','방 넓히기 열쇠 3장 묶음',1000,{cat:6,w:2,h:2,art
 xp69('xp47_coupon_bag','가방 한 장 반값권',200,{cat:6,w:2,h:2,art:['gift_box',0,0,16,16],width:24,coupon69:true,specialDraw:'ticketbag',desc46:'다음 가방 한 장을 반값에 열 수 있는 할인권이에요.'});
 xp69('xp47_theme_shell','계절 테마 방 틀',1200,{cat:6,w:2,h:2,art:['star_chart',0,0,32,32],width:24,themeShell69:true,tag:'special',desc46:'지금 계절에 맞는 테마 방 틀을 여는 열쇠예요. 계절이 바뀌면 새 계절 방 틀을 다시 살 수 있어요.'});
 xp69('xp47_slot_plate','마을 방문 명패 자리',300,{cat:6,w:2,h:2,art:['star_chart',0,0,32,32],width:24,soon69:true,unlockContent:'our',desc46:'우리 반 마을의 방문 명패 자리예요. 마을 엔진을 이식하면 열려요.'});
-xp69('xp47_slot_memory','모험 기억 슬롯 +1',1200,{cat:6,w:2,h:2,art:['star_chart',0,0,32,32],width:24,soon69:true,unlockContent:'adventure',desc46:'안개바람 모험의 기억의 문 저장 슬롯이 하나 늘어요. 모험 이식 후 열려요.'});
+xp69('xp47_slot_memory','모험 기억 슬롯 +1',1200,{cat:6,w:2,h:2,art:['star_chart',0,0,32,32],width:24,soon69:true,unlockContent:'adventure',desc46:'별빛 항해록 모험의 기억의 문 저장 슬롯이 하나 늘어요. 모험 이식 후 열려요.'});
 /* ✨ XP 상점 2단계 4종 (기념 가구 2 + 슬롯 2) */
 xp69('xp47_lv15_fountain','별빛 기념 분수',1000,{cat:1,w:4,h:4,art:['snow_globe',0,0,16,16],width:44,lv69:15,specialDraw:'fountain',desc46:'누적 XP Lv.15를 달성하면 열리는 별빛 분수예요.'});
 xp69('xp47_lv20_star','우리 반 명예의 별',1500,{cat:1,w:4,h:4,art:['trophy',0,0,16,16],width:44,lv69:20,specialDraw:'honorstar',desc46:'누적 XP Lv.20을 달성하면 열리는 우리 반 명예의 별이에요.'});
 xp69('xp47_slot_garden','우리 반 마을 텃밭 자리',500,{cat:6,w:2,h:2,art:['star_chart',0,0,32,32],width:24,soon69:true,unlockContent:'our',desc46:'우리 반 마을의 텃밭 자리예요. 마을 이식 후 열려요.'});
-xp69('xp47_slot_companion','모험 동료 자리',800,{cat:6,w:2,h:2,art:['star_chart',0,0,32,32],width:24,soon69:true,unlockContent:'adventure',desc46:'안개바람 모험의 동료 자리예요. 모험 이식 후 열려요.'});
+xp69('xp47_slot_companion','모험 동료 자리',800,{cat:6,w:2,h:2,art:['star_chart',0,0,32,32],width:24,soon69:true,unlockContent:'adventure',desc46:'별빛 항해록 모험의 동료 자리예요. 모험 이식 후 열려요.'});
 
 /* ---------- 2) 픽셀 드로잉 도우미 (canvas · 기존 방 화풍) ---------- */
 function px69(c,x,y,w,h,rows,pal){var n=rows.length,m=rows[0].length,cw=w/m,ch=h/n;for(var j=0;j<n;j++){var row=rows[j];for(var i=0;i<m;i++){var k=row.charAt(i);if(k!=='.'&&k!==' '){var col=pal[k];if(col)rect(c,x+i*cw,y+j*ch,Math.ceil(cw),Math.ceil(ch),col)}}}}

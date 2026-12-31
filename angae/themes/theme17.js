@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 17 · 정본 03 magic_school 「마법학교」 (제4성좌 〈열쇠의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 17 · 정본 03 magic_school 「마법학교」 (제4성좌 〈열쇠의 별〉 2/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme17_build/build_theme17.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['17'] = {
  "schema": "angae.theme-pack/v1",

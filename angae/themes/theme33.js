@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 33 · 정본 34 insect_kingdom 「곤충 왕국」 (제7성좌 〈등불의 별〉 3/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 33 · 정본 34 insect_kingdom 「곤충 왕국」 (제7성좌 〈등불의 별〉 3/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme33_build/build_theme33.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['33'] = {
  "schema": "angae.theme-pack/v1",

@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 16 · 정본 04 detective_club 「탐정단」 (제4성좌 〈열쇠의 별〉 1/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 16 · 정본 04 detective_club 「탐정단」 (제4성좌 〈열쇠의 별〉 1/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme16_build/build_theme16.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['16'] = {
  "schema": "angae.theme-pack/v1",

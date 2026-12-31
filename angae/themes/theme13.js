@@ -1,4 +1,4 @@
-/* 안개바람 테마팩 · slot 13 · 정본 08 medieval_knights 「중세 기사」 (제3성좌 〈모래시계의 별〉 3/5장) — 원문 무수정 · 규칙 층만 부가 */
+/* 별빛 항해록 테마팩 · slot 13 · 정본 08 medieval_knights 「중세 기사」 (제3성좌 〈모래시계의 별〉 3/5장) — 원문 무수정 · 규칙 층만 부가 */
 /* schema angae.theme-pack/v1 · 빌드: work/beta_adventure_theme13_build/build_theme13.py · 검증: tools/validate_theme_pack.py */
 (window.ANGAE_THEMES = window.ANGAE_THEMES || {})['13'] = {
  "schema": "angae.theme-pack/v1",
