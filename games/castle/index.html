@@ -411,6 +411,17 @@ body[data-screen="play"] .ticker { display: flex; }
 .nick-input:focus { outline: none; border-color: #ffb020; box-shadow: 0 0 0 3px rgba(255, 176, 32, .25); }
 .random-btn { min-width: 48px; height: 48px; font-size: 19px; padding: 0 10px; }
 .start-meta { margin: 5px 2px 8px; font-size: 12px; font-weight: 700; color: #7a869c; min-height: 14px; }
+.diff-row { display: flex; align-items: center; gap: 8px; margin: 9px 2px 0; }
+.diff-row[hidden] { display: none; }
+.diff-label { font-size: 13px; font-weight: 900; color: #6a5a3a; white-space: nowrap; }
+.diff-seg { display: flex; gap: 5px; flex: 1 1 auto; min-width: 0; }
+.diff-seg button {
+  flex: 1 1 0; min-width: 0; height: 40px; padding: 0 6px; border-radius: 11px; background: #f3ecdc; color: #4a5a76;
+  border: 2px solid #e3d7c1; font-size: 13.5px; font-weight: 800; white-space: nowrap;
+  transition: transform .08s, background .12s;
+}
+.diff-seg button.on { background: linear-gradient(#ffd758, #ffb61f); color: #3a2400; border-color: #e09a00; box-shadow: 0 2px 0 #c17e00; }
+.diff-seg button:active { transform: translateY(1px); }
 .start-btns { display: flex; flex-wrap: wrap; gap: 7px; }
 .start-btns #btnJoin { flex: 1 1 100%; }
 .start-btns .host-btn { flex: 1 1 auto; }
@@ -905,6 +916,14 @@ body[data-screen="play"] .ticker { display: flex; }
       <input class="nick-input" id="inpNick" type="text" maxlength="8" placeholder="예: 초코우유" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
       <button class="ghost-btn random-btn" id="btnRandomNick" type="button" aria-label="랜덤 아이디">🎲</button>
     </div>
+    <div class="diff-row" id="diffRow" role="group" aria-label="AI 난이도 선택">
+      <span class="diff-label">⚖️ AI 난이도</span>
+      <div class="diff-seg" id="segDiff">
+        <button type="button" data-v="easy" aria-pressed="false" title="AI가 느긋하고 자주 실수해요">쉬움</button>
+        <button type="button" data-v="normal" class="on" aria-pressed="true" title="AI가 무난한 학생 페이스로 놀아요">보통</button>
+        <button type="button" data-v="hard" aria-pressed="false" title="AI가 더 열심히 놀아요 (도전!)">어려움</button>
+      </div>
+    </div>
     <p class="start-meta" id="startMeta"></p>
     <div class="start-btns">
       <button class="gold-btn big" id="btnJoin" type="button">입장하기 →</button>
@@ -950,6 +969,7 @@ body[data-screen="play"] .ticker { display: flex; }
         <p class="help-line">⚔️ <b>공성전 개시!</b> — 투석기 해금!</p>
         <p class="help-line">🔥 <b>피버</b> — 블록 2배 + 💣 <b>대왕 투석기</b></p>
         <p class="help-note">순위는 <b>남은 블록 개수</b> · 드래그로 내 섬을 360° 회전!</p>
+        <p class="help-note">⚖️ AI 친구마다 실력이 달라요 — 느긋·평범·열심!</p>
       </section>
     </div>
     <button class="gold-btn help-ok" id="btnHelpOk" type="button">알겠어요</button>
@@ -3437,6 +3457,28 @@ const AVATARS = [
 ];
 const AI_NAMES = ['민준', '서아', '지우', '도윤', '하린', '수아', '준우', '예린'];
 const NICK_SUGGEST = ['초코우유', '별빛기사', '딸기성주', '번개고양이', '수상한오리', '멍멍기사', '포근한만두', '용감한곰'];
+/* ═════════════ AI 개별 실력 티어 · 성격 · 난이도 ═════════════
+   티어(실력): chill(느긋·초보) / normal(평범) / keen(열심) — 느린 간격·낮은 정답률·긴 허탕
+   성격(개성): builder(건축 선호) / balanced(균형) / striker(투석기 약간 선호) */
+const AI_TIER_KEYS = ['chill', 'normal', 'keen'];
+const AI_TIERS = {
+  chill:  { key: 'chill',  intervalMs: [11000, 15000], missRestMs: 3000, acc: { easy: [0.50, 0.56], normal: [0.64, 0.69], hard: [0.78, 0.82] } },
+  normal: { key: 'normal', intervalMs: [8500, 11500],  missRestMs: 1800, acc: { easy: [0.60, 0.66], normal: [0.72, 0.77], hard: [0.84, 0.87] } },
+  keen:   { key: 'keen',   intervalMs: [6500, 9000],   missRestMs: 800,  acc: { easy: [0.68, 0.72], normal: [0.81, 0.85], hard: [0.89, 0.92] } }
+};
+const AI_STYLE_KEYS = ['builder', 'balanced', 'striker'];
+const AI_STYLES = {
+  builder:  { key: 'builder',  attackDelta: -0.06, buildBoost: 1.30 },
+  balanced: { key: 'balanced', attackDelta: 0.00,  buildBoost: 1.00 },
+  striker:  { key: 'striker',  attackDelta: 0.07,  buildBoost: 0.80 }
+};
+const AI_DIFFICULTY = {
+  easy:   { key: 'easy',   label: '쉬움',   tierMul: 1.35, attackRatio: 0.20 },
+  normal: { key: 'normal', label: '보통',   tierMul: 1.00, attackRatio: 0.28 },
+  hard:   { key: 'hard',   label: '어려움', tierMul: 0.80, attackRatio: 0.38 }
+};
+const AI_ME_HIT_COOLDOWN_MS = 6000; /* AI가 연달아 내 성만 때리지 않도록 피격 직후 쿨다운 */
+const AI_TOP_TARGET_WEIGHT = 1.25;  /* 1위 성만 살짝 더 노리는 정도(균등 가중치 1.0에 소폭) */
 const SPEC = { name: 'CastleSiegeKR', version: VERSION, bank: ARCADE_BANK, game: GAME_ID };
 const STORE_KEY = 'castle_siege_v1_settings_v1';
 const MAX_LEVEL = 12;
@@ -3607,7 +3649,7 @@ function defaultSettings() {
   return {
     subject: 'all', grade: 'all', unit: 'all', timeSec: 180,
     peaceSec: 60, feverOn: true, feverStart: 30, giantChance: 65,
-    aiCount: 4, tickerOn: true, sound: true, bgm: false, skipQuiz: false,
+    aiCount: 4, difficulty: 'normal', tickerOn: true, sound: true, bgm: false, skipQuiz: false,
     nick: '', avatarId: 'raccoon'
   };
 }
@@ -3629,6 +3671,9 @@ function loadSettings() {
   const fs = num('feverStart'); if (fs === 30 || fs === 60) s.feverStart = fs;
   const gc = num('giant'); if ([50, 65, 100].indexOf(gc) >= 0) s.giantChance = gc;
   if (QS.get('skip') === '1') s.skipQuiz = true;
+  const df = QS.get('diff') || QS.get('difficulty');
+  if (['easy', 'normal', 'hard'].indexOf(df) >= 0) s.difficulty = df;
+  if (['easy', 'normal', 'hard'].indexOf(s.difficulty) < 0) s.difficulty = 'normal';
   const subj = QS.get('subject'); if (['all', 'math', 'eng', 'sci', 'soc'].indexOf(subj) >= 0) s.subject = subj;
   const gr = QS.get('grade'); if (['all', '3', '4', '5', '6'].indexOf(gr) >= 0) s.grade = gr;
   const un = QS.get('unit'); if (un && (un === 'all' || UNIT_ID_RE.test(un))) s.unit = un;
@@ -3645,6 +3690,7 @@ const state = {
   screen: 'start', phase: 'idle',
   settings: loadSettings(),
   profile: null,
+  roomPlay: false, lastMeHitAt: 0,
   timer: { total: 180, left: 180, endAt: 0, running: false },
   peaceSec: 60, _peaceAnnounced: false, _feverAnnounced: false, _forceFever: false,
   me: null, ais: [], targetId: null, lastTargetId: null,
@@ -3728,12 +3774,24 @@ function fmtClock(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(se
 function fillStartScreen() {
   const nickEl = $('inpNick');
   if (nickEl) nickEl.value = state.settings.nick || '';
+  const diff = AI_DIFFICULTY[state.settings.difficulty] || AI_DIFFICULTY.normal;
   const meta = $('startMeta');
-  if (meta) meta.textContent = 'AI 친구 ' + state.settings.aiCount + '명 · ' + fmtTimeShort(state.settings.timeSec) + ' · 🕊️ 건축 ' + state.settings.peaceSec + '초';
+  if (meta) meta.textContent = 'AI 친구 ' + state.settings.aiCount + '명 · ' + fmtTimeShort(state.settings.timeSec) + ' · 🕊️ 건축 ' + state.settings.peaceSec + '초 · ⚖️ ' + diff.label;
+  const dr = $('diffRow'); if (dr) dr.hidden = !!IN_ROOM; /* 호스트 방은 선생님 설정을 따른다 */
+  syncDifficultyUI();
   if (IN_ROOM) {
     const chip = $('startRoomChip');
     if (chip) { chip.hidden = false; chip.textContent = '🏫 방 ' + ROOM_CODE + ' · 대기실로 입장합니다'; }
   }
+}
+function syncDifficultyUI() {
+  const seg = $('segDiff'); if (!seg) return;
+  const cur = AI_DIFFICULTY[state.settings.difficulty] ? state.settings.difficulty : 'normal';
+  seg.querySelectorAll('button').forEach(function (b) {
+    const on = b.dataset.v === cur;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
 }
 function goScreen(name) { state.screen = name; document.body.dataset.screen = name; }
 function hideAllScrims() {
@@ -4073,35 +4131,97 @@ function setTarget(id) {
 function renderFoeChip() { /* V1.1: 적 미니 배지 제거 → 내 순위 배지(#myRankChip)로 대체 */ }
 
 /* ═════════════ 9. AI 친구 ═════════════ */
+function activeDifficultyKey() {
+  if (state.roomPlay) return 'normal'; /* 호스트 방에서는 난이도 선택을 무시 */
+  const k = state.settings.difficulty;
+  return AI_DIFFICULTY[k] ? k : 'normal';
+}
+function activeDifficulty() { return AI_DIFFICULTY[activeDifficultyKey()] || AI_DIFFICULTY.normal; }
+function aiTierOf(ai) { return AI_TIERS[ai && ai.tier] || AI_TIERS.normal; }
+function aiStyleOf(ai) { return AI_STYLES[ai && ai.style] || AI_STYLES.balanced; }
+function aiAccOf(ai) { return (ai && typeof ai.acc === 'number') ? ai.acc : 0.72; }
+function aiAttackChanceOf(ai) {
+  const chance = activeDifficulty().attackRatio + aiStyleOf(ai).attackDelta;
+  return Math.max(0.08, Math.min(0.55, chance));
+}
+function aiTurnIntervalMs(ai) {
+  const tier = aiTierOf(ai), diff = activeDifficulty();
+  const base = tier.intervalMs[0] + Math.random() * (tier.intervalMs[1] - tier.intervalMs[0]);
+  return Math.round(base * diff.tierMul);
+}
+function aiMissRestMs(ai) { return Math.round(aiTierOf(ai).missRestMs * activeDifficulty().tierMul); }
 function buildAis(n) {
   if (!n) return [{ id: 'dummy', name: '연습 성', avatarId: 'panda', sprite: 'av_panda', dummy: true, castle: makeCastle(), nextActAt: Infinity }];
   const names = shuffle(AI_NAMES.slice()).slice(0, Math.min(6, n));
   const pool = shuffle(AVATARS.filter(a => a.id !== state.profile.avatarId));
   const now = Date.now();
+  const diffKey = activeDifficultyKey();
+  /* 실력 티어를 골고루 섞어 배정 (전원 같은 속도 X) */
+  const tierDeck = shuffle(AI_TIER_KEYS.slice());
+  const tierList = [];
+  for (let i = 0; i < n; i++) tierList.push(n < 3 ? tierDeck[i] : tierDeck[i % AI_TIER_KEYS.length]);
+  shuffle(tierList);
+  const styleDeck = shuffle(AI_STYLE_KEYS.slice());
+  const styleList = [];
+  for (let i = 0; i < n; i++) styleList.push(n === 1 ? styleDeck[0] : (n === 2 ? styleDeck[i] : styleDeck[i % AI_STYLE_KEYS.length]));
+  shuffle(styleList);
   return names.map(function (nm, i) {
+    const tierKey = tierList[i], styleKey = styleList[i];
+    const tier = AI_TIERS[tierKey];
+    const accRange = tier.acc[diffKey] || tier.acc.normal;
+    const acc = +(accRange[0] + Math.random() * (accRange[1] - accRange[0])).toFixed(3);
     return {
       id: 'ai' + i, name: nm, avatarId: pool[i % pool.length].id, sprite: pool[i % pool.length].sprite,
-      dummy: false, castle: makeCastle(), nextActAt: now + 1400 + i * 700
+      dummy: false, castle: makeCastle(), tier: tierKey, style: styleKey, acc: acc,
+      stats: { turns: 0, builds: 0, siegeBuilds: 0, attacks: 0, hitMe: 0, hitAi: 0, misses: 0 },
+      nextActAt: now + 1600 + i * 1100
     };
   });
 }
 function aiBuild(ai) {
   const c = ai.castle;
   const cnt = castleCounts(c);
+  const boost = aiStyleOf(ai).buildBoost;
   const r = Math.random();
-  if (cnt.cracked > 0 && r < 0.08) repairCastle(c);
-  else if (r < 0.14) upgradeCastle(c);
-  else if (r < 0.24) addBlocks(c, 'gold', 1);
-  else if (r < 0.46) addBlocks(c, 'stone', randInt(1, 2));
+  /* 나무 위주로 소박하게 — 건축형(builder)은 돌·황금·수리·업글이 조금 넉넉 */
+  const pRepair = cnt.cracked > 0 ? 0.06 * boost : 0;
+  const pUpgrade = 0.05 * boost;
+  const pGold = 0.06 * boost;
+  const pStone = 0.20 * boost;
+  if (r < pRepair) repairCastle(c);
+  else if (r < pRepair + pUpgrade) upgradeCastle(c);
+  else if (r < pRepair + pUpgrade + pGold) addBlocks(c, 'gold', 1);
+  else if (r < pRepair + pUpgrade + pGold + pStone) addBlocks(c, 'stone', randInt(1, 2));
   else addBlocks(c, 'wood', randInt(1, 3));
+  if (ai.stats) ai.stats.builds++;
   if (ai.id === state.targetId) { syncFoe3D({ animate: true, celebrateFoe: true }); renderFoeChip(); }
   renderHUD(); renderRank();
 }
+/* AI 투석기 목표: [내 성, ...다른 AI 성] 전체 풀에서 추첨 — 나만 집중 피격 폐지 */
+function pickAiVictim(ai) {
+  const now = Date.now();
+  const ranked = ranking();
+  const top = ranked[0] || null;
+  const meCool = state.lastMeHitAt && (now - state.lastMeHitAt) < AI_ME_HIT_COOLDOWN_MS;
+  const cands = [];
+  if (state.me && !meCool) cands.push({ v: 'me', w: (top === state.me) ? AI_TOP_TARGET_WEIGHT : 1 });
+  state.ais.forEach(function (a) {
+    if (a === ai || a.dummy) return;
+    cands.push({ v: a.id, w: (top === a) ? AI_TOP_TARGET_WEIGHT : 1 });
+  });
+  if (!cands.length) return 'me'; /* 남은 상대가 나뿐이면(예: AI 1명·쿨다운 중) 나를 노린다 */
+  const total = cands.reduce(function (s, c) { return s + c.w; }, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < cands.length; i++) { r -= cands[i].w; if (r <= 0) return cands[i].v; }
+  return cands[cands.length - 1].v;
+}
 function aiAttack(ai) {
-  const others = state.ais.filter(a => a.id !== ai.id && !a.dummy);
-  let victim = state.me;
-  if (others.length && Math.random() < 0.4) victim = others[Math.floor(Math.random() * others.length)];
-  if (victim === state.me) {
+  const victimId = pickAiVictim(ai);
+  const victimAi = victimId === 'me' ? null : state.ais.filter(a => a.id === victimId)[0];
+  if (ai.stats) ai.stats.attacks++;
+  if (!victimAi) {
+    if (ai.stats) ai.stats.hitMe++;
+    state.lastMeHitAt = Date.now();
     setTarget(ai.id);
     Castle3D.fire({
       from: 'foe', giant: false,
@@ -4109,10 +4229,11 @@ function aiAttack(ai) {
       onImpact: function () { resolveAiHitMe(ai); }
     });
   } else {
-    const res = applyHits(victim.castle, rollHits());
-    const text = describeHit(victim.name, res, false);
+    if (ai.stats) ai.stats.hitAi++;
+    const res = applyHits(victimAi.castle, rollHits());
+    const text = describeHit(victimAi.name, res, false);
     pushTicker('🎯', text.replace(/^[^ ]+ /, ''), false);
-    if (victim.id === state.targetId) { syncFoe3D({ animate: true, hurtFoe: true }); renderFoeChip(); }
+    if (victimAi.id === state.targetId) { syncFoe3D({ animate: true, hurtFoe: true }); renderFoeChip(); }
     if (res.cracked > 0) setTimeout(function () { Sound.chink(topMatOf(res)); }, 150);
     renderHUD(); renderRank();
   }
@@ -4141,10 +4262,22 @@ function tickAI() {
   state.ais.forEach(function (ai) {
     if (ai.dummy) return;
     if (now < ai.nextActAt) return;
-    if (peace) { aiBuild(ai); ai.nextActAt = now + 3400 + Math.random() * 2600; return; }
     if (state.timer.left < 6) { ai.nextActAt = now + 4000; return; }
-    if (Math.random() < 0.56) { aiAttack(ai); ai.nextActAt = now + 4200 + Math.random() * 2600; }
-    else { aiBuild(ai); ai.nextActAt = now + 3200 + Math.random() * 2200; }
+    const interval = aiTurnIntervalMs(ai);
+    if (ai.stats) ai.stats.turns++;
+    /* 티어별 정답률 — 오답이면 아무 보상 없이 다음 턴까지 쉰다 */
+    if (Math.random() > aiAccOf(ai)) {
+      if (ai.stats) ai.stats.misses++;
+      ai.nextActAt = now + interval + aiMissRestMs(ai);
+      return;
+    }
+    if (!peace && Math.random() < aiAttackChanceOf(ai)) {
+      aiAttack(ai);
+    } else {
+      aiBuild(ai);
+      if (!peace && ai.stats) ai.stats.siegeBuilds++;
+    }
+    ai.nextActAt = now + interval;
   });
 }
 
@@ -4343,6 +4476,7 @@ function resetRoundState() {
   state.tickerMsgs = [];
   state._peaceAnnounced = false; state._feverAnnounced = false; state._forceFever = false;
   state.lastTargetId = null; state.targetId = null; state.phase = 'idle';
+  state.lastMeHitAt = 0;
   state.round = mkRound();
   state.reward = { open: false, cards: [], picked: -1, done: false, text: '', lastKey: '', lastAt: 0 };
   state._clackN = 0; state._clackMat = 'wood';
@@ -4370,6 +4504,7 @@ function startSolo() {
   s.nick = state.profile.name; s.avatarId = state.profile.avatarId; saveSettings();
   const now = Date.now();
   resetRoundState();
+  state.roomPlay = false;
   state.me = { id: 'me', name: state.profile.name, avatarId: state.profile.avatarId, castle: makeCastle(), stats: { correct: 0, wrong: 0, attacks: 0, destroyed: 0 } };
   state.ais = buildAis(s.aiCount);
   state.targetId = (pickTarget() || state.ais[0]).id;
@@ -4396,6 +4531,7 @@ function startGameFromHost(settingsPatch, endAt) {
   const total = s.timeSec;
   const realEnd = (endAt && endAt > now) ? endAt : now + total * 1000;
   resetRoundState();
+  state.roomPlay = true; /* 호스트 방: 방에서는 선택 난이도를 무시하고 '보통'으로 진행 */
   state.me = { id: 'me', name: prof.name, avatarId: prof.avatarId, castle: makeCastle(), stats: { correct: 0, wrong: 0, attacks: 0, destroyed: 0 } };
   state.ais = buildAis(s.aiCount);
   state.targetId = (pickTarget() || state.ais[0]).id;
@@ -5267,6 +5403,10 @@ function bindEvents() {
   bindSeg('segTime', function (v) { state.settings.timeSec = Number(v); saveSettings(); syncTeacherUI(); if (state.screen === 'play') resetTimerForSettings(); });
   bindSeg('segPeace', function (v) { state.settings.peaceSec = Number(v); saveSettings(); syncTeacherUI(); if (state.screen === 'play') resetTimerForSettings(); });
   bindSeg('segAi', function (v) { state.settings.aiCount = Number(v); saveSettings(); syncTeacherUI(); });
+  bindSeg('segDiff', function (v) {
+    if (!AI_DIFFICULTY[v]) return;
+    state.settings.difficulty = v; saveSettings(); syncDifficultyUI(); fillStartScreen();
+  });
   bindSeg('segFeverStart', function (v) { state.settings.feverStart = Number(v); saveSettings(); syncTeacherUI(); });
   bindSeg('segGiant', function (v) { state.settings.giantChance = Number(v); saveSettings(); syncTeacherUI(); });
   bindSeg('segSubject', function (v) { state.settings.subject = v; state.settings.unit = 'all'; saveSettings(); syncTeacherUI(); bankEnsure(); });
@@ -5388,8 +5528,10 @@ function stateSnapshot() {
     } : null,
     ais: state.ais.map(function (a) {
       const c = castleCounts(a.castle);
-      return { id: a.id, name: a.name, avatarId: a.avatarId, dummy: !!a.dummy, cubes: c.total, wood: c.wood, stone: c.stone, gold: c.gold, height: c.height, cracked: c.cracked, levels: cloneCastle(a.castle).levels };
+      return { id: a.id, name: a.name, avatarId: a.avatarId, dummy: !!a.dummy, cubes: c.total, wood: c.wood, stone: c.stone, gold: c.gold, height: c.height, cracked: c.cracked, levels: cloneCastle(a.castle).levels,
+        tier: a.tier || null, style: a.style || null, acc: a.acc != null ? a.acc : null, stats: a.stats ? JSON.parse(JSON.stringify(a.stats)) : null };
     }),
+    aiDifficulty: activeDifficultyKey(),
     targetId: state.targetId, lastTargetId: state.lastTargetId, targetWeights: targetWeights(),
     round: {
       q: q, answered: rd.answered, locked: !!rd.locked, correct: rd.correct, picked: rd.picked, pending: rd.pending, revealIdx: rd.revealIdx,
