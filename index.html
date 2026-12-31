@@ -1114,7 +1114,7 @@ const LEARNING_STORE=scope+'ysystem.testing.room2.learning:demo-01';
 let ledgerMemory=null;
 function freshProgress(){return {passed:{},wrong:[],seen:{},sessions:{},xp:0,coin:0,best:{},questionRewards:{},gateQuestionXP:{},reviewRewards:{},attendanceDays:{},trainingDays:{},categories:{study:0,gate:0,grit:0,attendance:0,training:0}}}
 function ledgerState(){try{const v=JSON.parse(root.localStorage.getItem(LEARNING_STORE)||'null');if(v?.assignments){if(!v.settings.v51){for(let [key,a,b] of [['questionXP',10,4],['gateXP',100,40],['finalXP',500,150],['trainingLimit',20,15]])if(v.settings[key]===a)v.settings[key]=b;v.settings.v51=true}if(!v.settings.ed45){if(v.settings.finalXP===1000)v.settings.finalXP=500;v.settings.ed45=true}ledgerMemory=v}}catch(_){}return ledgerMemory||{assignments:{},profiles:{},attendance:freshProgress(),training:freshProgress(),settings:{v51:true,attendance:10,questionXP:4,gritXP:10,gateXP:40,finalXP:150,ed45:true,coin:3,trainingLimit:15,trainingXP:2}}}
-function ledgerTotals(){if(conf.student.id!=='demo-01')return {xp:finite(conf.student.xp),coin:finite(conf.student.coins),attendance:0};let l=ledgerState();return Object.values(l.profiles||{}).reduce((a,p)=>({xp:a.xp+finite(p.xp),coin:a.coin+finite(p.coin),attendance:a.attendance}),{xp:finite(record().wallet51?.xp)+finite(l.attendance?.xp)+finite(l.training?.xp),coin:finite(conf.student.coins)+finite(l.attendance?.coin),attendance:finite(l.attendance?.xp)});}
+function ledgerTotals(){if(conf.student.id!=='demo-01')return {xp:finite(conf.student.xp),coin:finite(conf.student.coins),attendance:0};let l=ledgerState(),r0=record();return Object.values(l.profiles||{}).reduce((a,p)=>({xp:a.xp+finite(p.xp),coin:a.coin+finite(p.coin),attendance:a.attendance}),{xp:finite(r0.wallet51?.xp)+finite(l.attendance?.xp)+finite(l.training?.xp)+finite(r0.lt?.v92?.total)+finite(r0.towerEarn51?.totalXp),coin:finite(conf.student.coins)+finite(l.attendance?.coin)+finite(r0.towerEarn51?.totalCoin),attendance:finite(l.attendance?.xp)});}
 function claimed(){return conf.attendance.managed?Boolean(conf.attendance.claimedToday):conf.student.id==='demo-01'?Boolean(ledgerState().attendance?.attendanceDays?.[dateKey()]):Boolean(record().claimed?.[dateKey()])}
 let roomFrame,roomOwner,roomPic,roomIcon,roomReady=false,roomNet=0;
 function bootRoom(){
@@ -2271,7 +2271,7 @@ function init(){
  if(!npcMode&&claimed()&&seedInfo().last!==dateKey())grow();
  booted=true;try{mergeLearningSnapshot(JSON.parse(root.localStorage.getItem(scope+'ysystem.testing.room2.snapshot:demo-01')||'null'))}catch(_){}render();doc.documentElement.classList.add('js-ready');setTimeout(checkGuest51,450);
 }
-const api={isDemoTeacherEnabled:()=>isLab(),rewardMarkup,getDemoLedgerState:()=>conf.student.id==='demo-01'?copy(ledgerState()):null,publishDemoLedger:(v,source)=>{if(conf.student.id!=='demo-01'||!sigmaMapFrame||source!==sigmaMapFrame.contentWindow||!v?.assignments)return false;ledgerMemory=copy(v);conf.attendance.amount=v.settings?.attendance??10;try{root.localStorage.setItem(LEARNING_STORE,JSON.stringify(ledgerMemory))}catch(_){}return true},getLedger:()=>({...ledgerTotals(),xp:xp(),coin:balance(),baseCoin:finite(conf.student.coins)+finite(ledgerState().attendance?.coin)+roomNet,claimed:claimed(),studentId:conf.student.id}),setMapFocus:(focused,source)=>{if(sigmaMapFrame&&source===sigmaMapFrame.contentWindow){mapQuestionFocused=!!focused;$('sigmaMapShell').classList.toggle('question-focus',mapQuestionFocused)}},acceptLearningSnapshot,getLearningSnapshot:()=>sigmaSnapshot?copy(sigmaSnapshot):null,configure:configPatch,setRoomName:(name)=>{const value=short(String(name||'').trim());if(!value)return false;const r=record();r.roomName=value;persist(r);if(booted)render();return true},greetings:()=>copy(GREETINGS),getXP:xp,getState:state,getPreferences:preferences,setPreference,setSkin,resetPreferences,navigate,claim,openSettings,render,skins:()=>copy(SKINS)};
+const api={isDemoTeacherEnabled:()=>isLab(),rewardMarkup,getDemoLedgerState:()=>conf.student.id==='demo-01'?copy(ledgerState()):null,publishDemoLedger:(v,source)=>{if(conf.student.id!=='demo-01'||!sigmaMapFrame||source!==sigmaMapFrame.contentWindow||!v?.assignments)return false;ledgerMemory=copy(v);conf.attendance.amount=v.settings?.attendance??10;try{root.localStorage.setItem(LEARNING_STORE,JSON.stringify(ledgerMemory))}catch(_){}return true},getLedger:()=>({...ledgerTotals(),xp:xp(),coin:balance(),baseCoin:ledgerTotals().coin+roomNet,claimed:claimed(),studentId:conf.student.id}),setMapFocus:(focused,source)=>{if(sigmaMapFrame&&source===sigmaMapFrame.contentWindow){mapQuestionFocused=!!focused;$('sigmaMapShell').classList.toggle('question-focus',mapQuestionFocused)}},acceptLearningSnapshot,getLearningSnapshot:()=>sigmaSnapshot?copy(sigmaSnapshot):null,configure:configPatch,setRoomName:(name)=>{const value=short(String(name||'').trim());if(!value)return false;const r=record();r.roomName=value;persist(r);if(booted)render();return true},greetings:()=>copy(GREETINGS),getXP:xp,getState:state,getPreferences:preferences,setPreference,setSkin,resetPreferences,navigate,claim,openSettings,render,skins:()=>copy(SKINS)};
 root.YHome=api;
 api.setPillars=next=>{const r=record();r.prefs=normalizePrefs({...preferences(),pillars:next});persist(r);render();return true};
 root.YSYS_CORE={xp:()=>xp(),coin:()=>balance(),getRecord:()=>copy(record()),setRecord:r=>{persist(r)},updateRecord:fn=>{const r=record();fn(r);persist(r);return copy(r)},storage,route:()=>route,render,navigate,toast,dateKey,preferences,conf:()=>conf,sessionInfo:()=>({pupil:!!pupil||Y67_PUPIL(),npc:npcMode,teacherAllowed:isLab()&&!Y67_PUPIL(),channel:classroom?.teacher?'teacher-qr':(pupil?'student-qr':(npcMode?'npc':(Y67_PUPIL()?'student-qr':'demo')))}),wrap,side,art,enc,ROUTES,PILLARS,roomReady:()=>roomReady&&!!roomFrame?.contentWindow?.enterRoom,enterRoom:t=>{try{roomFrame.contentWindow.enterRoom(t);return true}catch(_){return false}}};
@@ -2495,17 +2495,40 @@ function typesetFractions(rootEl){
 }
 
 /* =====================================================================
+   0) 보상 고리(⑤) — 무한의 탑 하루 봉투(record().tower.daily) → 영구 누적(record().towerEarn51) 정산 워터마크
+   · daily 는 날짜가 바뀌면 탑이 0으로 리셋하는 '하루 봉투'라서 그대로 더하면 지갑이 줄어든다.
+   · 워터마크(s.day/s.xp/s.coin)로 그날 증가분만 1회 적립하고, 누적(totalXp/totalCoin)은 영구 보존한다.
+   · 같은 daily 로 몇 번을 불러도 delta 0(멱등) · 더 이른 날짜(시계 되돌림)는 무시 · xpCap/coinCap 으로 상한.
+   ===================================================================== */
+function settleTower51(r){
+ if(!r||typeof r!=='object')return false;
+ var d=r.tower&&r.tower.daily;if(!d||!d.date)return false;
+ var s=r.towerEarn51||(r.towerEarn51={day:'',xp:0,coin:0,totalXp:0,totalCoin:0});
+ var N=function(v,fb){var n=Number(v);return Number.isFinite(n)?n:fb};
+ if(s.day&&d.date<s.day)return false;                               /* 시계 되돌림 방어 */
+ if(s.day!==d.date){s.day=d.date;s.xp=0;s.coin=0}                   /* 날짜 변경 → 그날 워터마크만 초기화(누적 유지) */
+ var nx=Math.max(0,Math.min(N(d.xp,0),N(d.xpCap,19)));
+ var nc=Math.max(0,Math.min(N(d.coin,0),N(d.coinCap,1)));
+ var ox=N(s.xp,0),oc=N(s.coin,0),tx=N(s.totalXp,0),tc=N(s.totalCoin,0),ch=false;
+ if(nx>ox){s.totalXp=tx+(nx-ox);s.xp=nx;ch=true}
+ if(nc>oc){s.totalCoin=tc+(nc-oc);s.coin=nc;ch=true}
+ return ch;
+}
+
+/* =====================================================================
    1) 어댑터: storage
    ===================================================================== */
 var STORAGE={
  namespace:'ysystem.v6/student',
  scope:function(){var s=CORE.sessionInfo();return{channel:s.channel,studentId:CORE.conf().student.id}},
  get:function(key,fallback){var r=CORE.getRecord();return r[key]===undefined?fallback:r[key]},
- set:function(key,value){CORE.updateRecord(function(r){r[key]=value});return true},
+ set:function(key,value){CORE.updateRecord(function(r){r[key]=value;if(key==='tower')settleTower51(r)});return true},
  remove:function(key){CORE.updateRecord(function(r){delete r[key]});return true},
  snapshot:function(){return CORE.getRecord()},
  restore:function(snap){if(!snap||typeof snap!=='object')return false;CORE.setRecord(snap);return true}
 };
+/* 1회 이관: 패치 전 이미 번 오늘의 탑 XP·코인 구제(탑 기록이 실제로 있을 때만 기록을 건드린다 — 첫 방문 시드 1,000/1,000 보호) */
+try{var _tw0=CORE.getRecord();if(_tw0&&_tw0.tower&&_tw0.tower.daily&&_tw0.tower.daily.date)CORE.updateRecord(function(r){settleTower51(r)})}catch(e){}
 
 /* =====================================================================
    2) 어댑터: stars  (통합 "별" 단일 재화 · 멱등 지급)
@@ -4018,7 +4041,7 @@ function CORE(){return root.YSYS_CORE}
 function $(id){return doc.getElementById(id)}
 function emit(name,detail){try{root.dispatchEvent(new root.CustomEvent(name,{detail:detail||{}}))}catch(e){}}
 var ANGAE_SRC='angae/index.html';
-var ANGAE_ASSET_V='20261231.3';
+var ANGAE_ASSET_V='20261231.4';
 var ANGAE_CAPS={dailyDefault:3,week:5,month:20,semester:120,single:2};
 var ANGAE_MEM={};
 var ANGAE_FRAME=null,ANGAE_STUDENT=null,ANGAE_READY=false,ANGAE_STATUS={title:'',sub:'',theme:null,gate:null,clearedCount:0};

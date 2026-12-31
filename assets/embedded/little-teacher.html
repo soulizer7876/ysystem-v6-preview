@@ -932,6 +932,7 @@ function result(){
  let again=l<2?main('go:'+(l+1),stages[l+1]+' 시작'):b.festival>S.exhibits.length?main('festival','중간 발표회 열기'):b.clear?main('certs','나의 자격증'):main('topics','다음 수업 고르기')
  return line(tag('ribbon',c.term+' · '+stages[l]),small((l+1)+'단계 완료'))+gift+
  '<div class="goldPath">'+keeps.map((t,j)=>'<b class="'+(j<=l?'filled':'')+'">'+t+'</b>').join('')+'</div>'+
+ (x.reward?'<p class="l2stars">✦ +'+x.reward+' XP</p>':'<p class="l2sub">오늘 보상은 모두 받았어요 · 자유 연습</p>')+
  '<h2 class="unlocked">'+(l<2?stages[l+1]+' 열림':b.clear?'우리 반 목표 달성':'우리 반의 한 걸음')+'</h2>'+
  (l<2?btn('notes',art('diary_locked',38)+textBlock(keeps[l]+' 저장',S.moments[x.id][l]),'card')+(l===0?mine(c.summary.complete_line):''):
  friend(i,kids[i][4+x.after.stage],x.after.stage>x.before.stage?'달라진 모습':'오늘 대화한 친구')+small((x.care===2?'친구에게 할 일을 짚어 주었어요. ':'스스로 생각할 시간을 주었어요. ')+'처음 물음표를 든 '+x.initial.filter(v=>!v).length+'명도 끝까지 함께했어요.'))+

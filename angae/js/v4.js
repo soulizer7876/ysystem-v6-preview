@@ -110,7 +110,7 @@
       '<div class="v4o-stars" aria-hidden="true">' + stars + '</div>' +
       '<div class="v4o-top"><span class="v4o-crumb">✦ 별빛 항해록</span><button type="button" class="v4o-skip" id="v4o-skip">건너뛰기 ›</button></div>' +
       '<div class="v4o-mid">' +
-      '<div class="v4o-logo"><img src="img/v4/logo_starlight.png" alt="별빛 항해록" draggable="false"></div>' +
+      '<div class="v4o-logo"><img src="img/v4/logo_starlight.webp" alt="별빛 항해록" draggable="false"></div>' +
       '<div class="v4o-sub">여덟 성좌의 기억</div>' +
       '<div class="v4o-div" aria-hidden="true"><i></i><b>✦</b><i></i></div>' +
       '<p class="v4o-tag">잃어버린 별들의 소리를 찾아 떠나는 모험</p>' +
@@ -161,7 +161,7 @@
     hero.innerHTML =
       '<div class="v4l-hero-bg" aria-hidden="true"></div>' +
       '<div class="v4l-hero-in">' +
-      '<img class="v4l-logo" src="img/v4/logo_starlight.png" alt="별빛 항해록 — 여덟 성좌의 기억" draggable="false">' +
+      '<img class="v4l-logo" src="img/v4/logo_starlight.webp" alt="별빛 항해록 — 여덟 성좌의 기억" draggable="false">' +
       '<div class="v4l-sub">여덟 성좌의 기억</div>' +
       '<p class="v4l-tag">별빛을 따라, 여덟 성좌에 잠든 마흔 개의 이야기를 깨워요</p>' +
       '<div class="v4l-cta">' +
