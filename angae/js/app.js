@@ -67,7 +67,10 @@
   function dayIndex() { var d = new Date(); return Math.floor(d.getTime() / 86400000); }
 
   /* 저장 — 테마별 진행은 ANGAE.adapter.loadTheme/saveTheme (meta.saveKey) · 성좌 공용은 registry PROFILE */
-  var V5 = window.V5_BANK, FACT = window.FACT_BANK;
+  /* 문항 은행은 첫 테마 입장 시 registry.ensureBanks()가 지연 로드한다 — 스크립트 실행 시점에 캡처하지 않고 쓸 때 읽는다
+     (전역 window.V5_BANK · window.FACT_BANK 계약은 그대로) */
+  function getV5() { return window.V5_BANK || null; }
+  function getFact() { return window.FACT_BANK || null; }
   var G = null, IT = null, GR = null, IMG = null, IMG_ST = null, R = null, S = null;
   var SAVE_KEY = '', SLOT = '', PROFILE = null;
   var RARE_CLUES = [], WOUND_KEYS = [];
@@ -320,6 +323,7 @@
     }).join('');
   }
   function bandPoolCount(band) {
+    var FACT = getFact();
     if (!FACT || !FACT.q) return 0;
     if (band === 'all') return FACT.q.length;
     return FACT.q.filter(function (q) { return ((q && (q.vb || q.gb)) || null) === band; }).length;
@@ -363,6 +367,35 @@
   }
   function closeModal() { var root = $('#modal-root'); root.innerHTML = ''; modalOpen = false; }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modalOpen) closeModal(); });
+
+  /* ────────────────────────────── 문제 은행 지연 로드 실패 안내 ──────────────────────────────
+     · registry.ensureBanks() 실패 시 registry가 'angae:bank-error' 이벤트를 보낸다(로비 카드 · v4 이어하기 등 모든 입장 경로 공통).
+     · 학생 화면에 안내 문구와 재시도 버튼을 띄운다 — 재시도는 ANGAE.enter(slot)를 다시 호출한다. */
+  function openBankErrorModal(slot) {
+    openModal(
+      '<div class="modal-h"><h3>문제 은행을 불러오지 못했어요 · 다시 시도</h3></div>' +
+      '<p class="card-sub">인터넷 연결을 확인한 뒤 다시 시도해 주세요. 문제 은행은 테마에 들어갈 때 한 번만 불러와요.</p>' +
+      '<div class="btn-row"><button type="button" class="btn primary block" id="bank-retry-btn">다시 시도</button></div>',
+      function (m) {
+        var btn = $('#bank-retry-btn', m);
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          closeModal();
+          if (!(window.ANGAE && ANGAE.enter)) return;
+          ANGAE.enter(slot).catch(function (err) {
+            if (err && err.angaeBankLoad) return; /* registry가 이벤트를 다시 보내 안내 모달이 다시 열린다 */
+            btn.disabled = false;
+            toast((err && err.message) || '테마를 열지 못했어요');
+          });
+        });
+      }
+    );
+  }
+  window.addEventListener('angae:bank-error', function (e) {
+    var d = (e && e.detail) || {};
+    openBankErrorModal(d.slot != null ? String(d.slot) : '');
+  });
 
   /* ────────────────────────────── 이미지 ────────────────────────────── */
   /* 이미지 경로 단일 규칙: pack.images.base + file · 팩 로드 시 빌드 스캔한 have로 폴백 판정 */
@@ -903,16 +936,24 @@
     }
     return cons.length ? cons[0].id : null;
   }
+  function enterTheme(slot, btn) {
+    if (!(window.ANGAE && ANGAE.enter)) return;
+    var s = String(slot);
+    var cards = $$('.theme-card.open[data-slot]', document).filter(function (c) { return String(c.dataset.slot) === s; });
+    if (btn) btn.disabled = true;
+    cards.forEach(function (c) { c.disabled = true; });
+    ANGAE.enter(slot).then(function () { audioPlay('click'); }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      cards.forEach(function (c) { c.disabled = false; });
+      if (err && err.angaeBankLoad) return; /* registry의 'angae:bank-error' 이벤트가 재시도 모달을 띄운다 */
+      toast((err && err.message) || '테마를 열지 못했어요');
+    });
+  }
   function bindLobbyCards(el) {
     $$('.theme-card.open', el).forEach(function (b) {
       b.addEventListener('click', function () {
         var slot = b.dataset.slot; if (!slot || b.disabled) return;
-        b.disabled = true;
-        if (window.ANGAE && ANGAE.enter) {
-          ANGAE.enter(slot).then(function () { audioPlay('click'); }).catch(function (err) {
-            b.disabled = false; toast((err && err.message) || '테마를 열지 못했어요');
-          });
-        }
+        enterTheme(slot, b);
       });
     });
   }
@@ -2201,6 +2242,7 @@
      · 한 결투 n문항 중 약 65%(기대값 n×weight · 확률적 반올림)는 primary 분야, 나머지 35%는 다양한 비연관 교양
      · 객관식 70% · OX 30% 비율과 중복 회피(S.asked)는 그대로 유지 */
   function factThemeBind() {
+    var FACT = getFact();
     var tt = FACT && FACT.meta && FACT.meta.themeTopics;
     var no = G && G.meta ? (G.meta.slot || G.meta.themeNo) : null;
     var t = tt && no ? tt[String(no)] : null;
@@ -2208,6 +2250,7 @@
     return { primary: t.primary, weight: (typeof t.weight === 'number' ? t.weight : 0.65) };
   }
   function pickDuelQuestions(g, n) {
+    var FACT = getFact();
     var bind = factThemeBind();
     function isPri(q) { return !!bind && bind.primary.indexOf(q.topic) >= 0; }
     /* Phase 2 §5.2 — 하드 밴드 게이트: bandOf(q)=q.vb||q.gb||null · null 문항은 절대 통과 금지
@@ -2515,6 +2558,7 @@
     return tg * 2 + hit * 4;
   }
   function pickV5(g) {
+    var V5 = getV5();
     var tags = g.mirror.hiddenTags.concat(g.mirror.specialTags);
     /* Phase 2 §5.2 — V5_BANK.gb 하드 밴드 게이트(bandOf = q.vb||q.gb||null) */
     var band = (S && S.band) || 'all';

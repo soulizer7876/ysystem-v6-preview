@@ -76,6 +76,65 @@
     return { ok: errs.length === 0, errors: errs };
   }
 
+  /* ────────────────────────────── 문항 은행 지연 로드 (v5bank · factbank) ────────────────────────────── */
+  /* 로비는 문항 은행을 쓰지 않는다 → 첫 테마 입장 시에만 두 파일을 병렬 <script>로 주입한다(로비 첫 로드 380KB gz 절감).
+     · 파일 경로 · ?v= 쿼리 · 전역 이름(window.V5_BANK · window.FACT_BANK)은 정적 태그 시절과 동일하게 유지한다.
+     · Promise 캐시로 중복 요청을 막고, 실패하면 캐시를 비워 다시 시도할 수 있게 한다. */
+  var BANK_VERSION = '20261231.4';
+  var BANKS = [
+    { key: 'V5_BANK', src: 'data/v5bank.js?v=' + BANK_VERSION },
+    { key: 'FACT_BANK', src: 'data/factbank.js?v=' + BANK_VERSION }
+  ];
+  var BANK_ERR_MSG = '문제 은행을 불러오지 못했어요 · 다시 시도';
+  var bankLoading = {};
+  var bankPromise = null;
+  function banksReady() { return !!(window.V5_BANK && window.FACT_BANK); }
+  function bankError() {
+    var err = new Error(BANK_ERR_MSG);
+    err.angaeBankLoad = true;
+    return err;
+  }
+  function loadBank(b) {
+    if (window[b.key]) return Promise.resolve();
+    if (bankLoading[b.key]) return bankLoading[b.key];
+    bankLoading[b.key] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = b.src; s.async = true; s.setAttribute('data-angae-bank', b.key);
+      s.onload = function () {
+        bankLoading[b.key] = null;
+        if (window[b.key]) { resolve(); return; }
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(bankError());
+      };
+      s.onerror = function () {
+        bankLoading[b.key] = null;
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(bankError());
+      };
+      document.head.appendChild(s);
+    });
+    return bankLoading[b.key];
+  }
+  function ensureBanks() {
+    if (banksReady()) return Promise.resolve();
+    if (bankPromise) return bankPromise;
+    var jobs = BANKS.filter(function (b) { return !window[b.key]; }).map(loadBank);
+    bankPromise = Promise.all(jobs).then(function () {
+      bankPromise = null;
+      if (!banksReady()) throw bankError();
+      return true;
+    }, function (err) {
+      bankPromise = null;
+      throw (err && err.angaeBankLoad) ? err : bankError();
+    });
+    return bankPromise;
+  }
+  function notifyBankError(slot, err) {
+    try {
+      window.dispatchEvent(new CustomEvent('angae:bank-error', { detail: { slot: String(slot), message: (err && err.message) || BANK_ERR_MSG } }));
+    } catch (e) { }
+  }
+
   /* ────────────────────────────── Lazy-Load (<script> 1회 주입 · 중복 Promise 방지) ────────────────────────────── */
   var loading = {};
   function load(slot) {
@@ -83,25 +142,31 @@
     if (window.ANGAE_THEMES[slot]) {
       var v0 = validate(window.ANGAE_THEMES[slot]);
       if (!v0.ok) return Promise.reject(new Error('테마팩 검증 실패 (' + slot + '): ' + v0.errors.join(', ')));
-      return Promise.resolve(window.ANGAE_THEMES[slot]);
+      return ensureBanks().then(function () { return window.ANGAE_THEMES[slot]; }, function (err) { notifyBankError(slot, err); throw err; });
     }
     if (loading[slot]) return loading[slot];
     var e = entry(slot);
     if (!e) return Promise.reject(new Error('알 수 없는 테마 슬롯: ' + slot));
     if (e.enabled === false) return Promise.reject(new Error('아직 준비 중인 테마예요'));
-    loading[slot] = new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = e.file + (window.ANGAE_ASSET_V ? '?v=' + encodeURIComponent(window.ANGAE_ASSET_V) : ''); s.async = true; s.setAttribute('data-angae-theme', slot);
-      s.onload = function () {
-        var pack = window.ANGAE_THEMES[slot];
-        if (!pack) { delete loading[slot]; reject(new Error('테마팩이 등록되지 않았어요: ' + e.file)); return; }
-        var v = validate(pack);
-        if (!v.ok) { delete loading[slot]; reject(new Error('테마팩 검증 실패 (' + slot + '): ' + v.errors.join(', '))); return; }
-        if (String(pack.meta.slot) !== slot) { delete loading[slot]; reject(new Error('슬롯 불일치: ' + slot + ' ≠ ' + pack.meta.slot)); return; }
-        resolve(pack);
-      };
-      s.onerror = function () { delete loading[slot]; reject(new Error('테마팩 파일을 불러오지 못했어요: ' + e.file)); };
-      document.head.appendChild(s);
+    loading[slot] = ensureBanks().then(function () {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = e.file + (window.ANGAE_ASSET_V ? '?v=' + encodeURIComponent(window.ANGAE_ASSET_V) : ''); s.async = true; s.setAttribute('data-angae-theme', slot);
+        s.onload = function () {
+          var pack = window.ANGAE_THEMES[slot];
+          if (!pack) { reject(new Error('테마팩이 등록되지 않았어요: ' + e.file)); return; }
+          var v = validate(pack);
+          if (!v.ok) { reject(new Error('테마팩 검증 실패 (' + slot + '): ' + v.errors.join(', '))); return; }
+          if (String(pack.meta.slot) !== slot) { reject(new Error('슬롯 불일치: ' + slot + ' ≠ ' + pack.meta.slot)); return; }
+          resolve(pack);
+        };
+        s.onerror = function () { reject(new Error('테마팩 파일을 불러오지 못했어요: ' + e.file)); };
+        document.head.appendChild(s);
+      });
+    }).catch(function (err) {
+      delete loading[slot];
+      if (err && err.angaeBankLoad) notifyBankError(slot, err);
+      throw err;
     });
     return loading[slot];
   }
@@ -129,6 +194,7 @@
   ANGAE.entry = entry;
   ANGAE.isEnabled = isEnabled;
   ANGAE.load = load;
+  ANGAE.ensureBanks = ensureBanks;
   ANGAE.isLoaded = isLoaded;
   ANGAE.validate = validate;
   ANGAE.mount = mount;
