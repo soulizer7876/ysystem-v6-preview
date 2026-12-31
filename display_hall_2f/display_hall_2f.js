@@ -979,7 +979,6 @@
       } else {
         var msg = (res && res.message) || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
         if (!res || res.reason !== 'readonly_mode') st.floor.error = msg;
-        st.dirty = true;
         renderDock();
         toast(msg, (res && res.reason === 'readonly_mode') ? 'lock' : 'err', 4200);
       }
