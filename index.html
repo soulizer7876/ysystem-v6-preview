@@ -1136,6 +1136,7 @@ function bootRoom(){
   doc.body.appendChild(roomFrame)
  }
  let was=roomFrame.hidden;roomFrame.hidden=!visible;
+ if(!visible&&root.YSYS_DH2F)root.YSYS_DH2F.hide();
  if(visible&&was&&roomReady)roomFrame.contentWindow.enterRoom(root.RoomHost.tab);
  if(visible){$('stage').hidden=true;mountRoomEmbed()}
  if(roomReady)roomFrame.contentWindow.styleRoom?.();applyPicture()
@@ -4532,3 +4533,57 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
+<script id="ysysV611Dh2f">
+/* =====================================================================
+   Y-SYSTEM V6.11 — 2층 진열실(display_hall_2f v2.0.0) 본체 통합
+   · 1층 아바타룸(assets/embedded/room.html)의 「2층 진열실 ›」 버튼 → window.YSYS_DH2F.open()
+   · 모듈 CSS·JS·샘플 데이터는 2층을 처음 열 때 한 번만 불러온다(첫 화면 전송량 유지)
+   · 2층 데이터: 0073 아케이드 트로피 계약 + 0074 student_room_2f_layout 어댑터(미리보기는 샘플 폴백)
+   ===================================================================== */
+(function(root){
+ 'use strict';
+ if(root.YSYS_DH2F)return;
+ var doc=root.document;
+ var FILES=['display_hall_2f/sample_data.js','display_hall_2f/room2f_layout_adapter.js','display_hall_2f/display_hall_2f.js'];
+ var S={host:null,hall:null,loading:null,loaded:false};
+ function loadScript(src){return new Promise(function(res,rej){var s=doc.createElement('script');s.src=src;s.async=false;s.onload=function(){res()};s.onerror=function(){rej(new Error('load '+src))};doc.head.appendChild(s)})}
+ function ensureLoaded(){
+  if(S.loaded)return Promise.resolve();
+  if(S.loading)return S.loading;
+  if(!doc.getElementById('dh2fCss')){var l=doc.createElement('link');l.id='dh2fCss';l.rel='stylesheet';l.href='display_hall_2f/display_hall_2f.css';doc.head.appendChild(l)}
+  S.loading=FILES.reduce(function(p,src){return p.then(function(){return loadScript(src)})},Promise.resolve()).then(function(){S.loaded=true}).catch(function(err){S.loading=null;throw err});
+  return S.loading;
+ }
+ function hostMeta(){
+  try{var c=root.YSYS_CORE&&root.YSYS_CORE.conf?root.YSYS_CORE.conf():null;if(!c||!c.student)return {};
+   return {studentName:c.student.name||'',className:c.student.className||'',studentId:c.student.id||'demo-01'}}catch(_){return {}}
+ }
+ function buildPayload(){
+  var base=root.DISPLAY_HALL_2F_SAMPLE||root.DISPLAY_HALL_2F_EMPTY||{};
+  var m=hostMeta(),a=root.YSYS_ROOM2F_LAYOUT;
+  return a?a.buildPayload(base,m):base;
+ }
+ function ensureHost(){
+  if(S.host)return S.host;
+  var h=doc.createElement('div');h.id='dh2fHost';h.setAttribute('role','region');h.setAttribute('aria-label','2층 진열실');
+  h.style.cssText='position:fixed;inset:0;z-index:20001;display:none';
+  doc.body.appendChild(h);S.host=h;return h;
+ }
+ function hide(){if(S.hall)S.hall.hide();if(S.host)S.host.style.display='none';}
+ function open(zone){
+  ensureLoaded().then(function(){
+   var host=ensureHost();
+   if(!S.hall){S.hall=root.DISPLAY_HALL_2F.mount(host,{data:buildPayload(),hidden:true,label:'2층 진열실',onBack:hide,onZone:function(){},onClose:function(){}})}
+   else S.hall.setData(buildPayload());
+   host.style.display='block';S.hall.open(typeof zone==='string'?zone:undefined);
+  }).catch(function(){try{root.YSYS_CORE&&root.YSYS_CORE.toast&&root.YSYS_CORE.toast('2층 진열실을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')}catch(_){}});
+ }
+ root.addEventListener('message',function(e){
+  var d=e&&e.data;if(!d||d.type!=='ysys:dh2f-open')return;
+  var rf=doc.getElementById('roomModule');
+  if(rf&&e.source&&e.source!==rf.contentWindow)return;
+  open(typeof d.zone==='string'?d.zone:undefined);
+ });
+ root.YSYS_DH2F={open:open,hide:hide,isOpen:function(){return !!(S.hall&&S.hall.isOpen())},buildPayload:buildPayload,get hall(){return S.hall}};
+})(window);
+</script>

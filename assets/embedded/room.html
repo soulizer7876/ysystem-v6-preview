@@ -192,12 +192,26 @@ body.fromOur46 #leave46{margin-left:6px}
  .g64-leave{padding:0 8px;font-size:12.5px}
  body:not(.guest46) #title span{max-width:72px}
 }
-</style></head>
+</style><style id="y611Dh2fCss">
+/* V6.11 — 1층 아바타룸의 2층 진열실 입구 버튼 (본체 남색·금 체계) */
+#dh2fEntry{position:absolute;right:10px;top:56px;z-index:8;min-height:44px;padding:0 14px 0 12px;border-radius:12px;
+ border:1px solid rgba(255,236,190,.85);background:linear-gradient(180deg,#ffda85,#edc37a);color:#263239;
+ font:850 14px/1 Pre,Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.02em;
+ box-shadow:0 2px 0 #b2925b,0 4px 10px rgba(0,0,0,.28);
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+#dh2fEntry:hover:not(:disabled){background:linear-gradient(180deg,#ffe2a0,#f0cb88)}
+#dh2fEntry:active:not(:disabled){transform:translateY(1px)}
+#dh2fEntry:focus-visible{outline:3px solid #ec9934;outline-offset:2px}
+@media(min-width:760px){#dh2fEntry{top:14px;right:18px;font-size:14.5px}}
+@media(max-width:370px){#dh2fEntry{top:54px;font-size:13px;padding:0 10px}}
+body.guest46 #dh2fEntry{display:none!important}
+</style>
+</head>
 <body>
 <header><button id="logo" data-do="about"><b>Y</b><span>Y-SYSTEM</span></button><i></i><button id="title" data-do="rename"></button><div class="fill"></div><button id="wallet" data-do="wallet"></button><button id="user" data-do="tab:look"></button></header>
 <main><nav id="nav"></nav>
 <section id="garden" aria-label="내 방"><div id="trees"></div><div id="ambient"></div>
-<div id="tools"></div><div id="space"><canvas id="scene" tabindex="0" aria-label="빈 바닥을 누르거나 화살표 키로 걸어 보세요. 물건을 누르면 꾸밀 수 있어요."></canvas></div>
+<div id="tools"></div><button id="dh2fEntry" type="button" aria-label="2층 진열실로 올라가기">2층 진열실 ›</button><div id="space"><canvas id="scene" tabindex="0" aria-label="빈 바닥을 누르거나 화살표 키로 걸어 보세요. 물건을 누르면 꾸밀 수 있어요."></canvas></div>
 <div id="tip"></div><div id="toast" role="status" hidden></div></section>
 <aside id="panel"></aside></main>
 <dialog id="modal" aria-labelledby="mt"></dialog>
@@ -1730,3 +1744,4 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 --></body></html>
+<script id="y611Dh2fEntry">(function(){var b=document.getElementById('dh2fEntry');if(!b)return;b.addEventListener('click',function(){try{window.parent.postMessage({type:'ysys:dh2f-open'},'*')}catch(_){}});})();</script>
