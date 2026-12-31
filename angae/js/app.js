@@ -322,7 +322,7 @@
   function bandPoolCount(band) {
     if (!FACT || !FACT.q) return 0;
     if (band === 'all') return FACT.q.length;
-    return FACT.q.filter(function (q) { return q.vb === band; }).length;
+    return FACT.q.filter(function (q) { return ((q && (q.vb || q.gb)) || null) === band; }).length;
   }
   function bindBandCtrl(el, after) {
     $$('[data-band]', el).forEach(function (b) {
@@ -2524,8 +2524,8 @@
       var sameV = V5.q.filter(function (q) { return bandOfV(q) === band; });
       if (sameV.length >= 40) v5pool = sameV;
     }
-    var pool = V5.q.filter(function (q) { return q.tg.some(function (t) { return tags.indexOf(t) >= 0; }); });
-    if (!pool.length) pool = V5.q.slice();
+    var pool = v5pool.filter(function (q) { return q.tg.some(function (t) { return tags.indexOf(t) >= 0; }); });
+    if (!pool.length) pool = v5pool.slice();
     var fresh = pool.filter(function (q) { return S.asked.indexOf('v5:' + q.i) < 0; });
     if (fresh.length === 0) { fresh = pool; }
     var scored = fresh.map(function (q) { return { q: q, s: v5Score(q, g) }; }).sort(function (a, b) { return b.s - a.s; });

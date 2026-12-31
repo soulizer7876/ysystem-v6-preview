@@ -416,7 +416,7 @@ body[data-screen="story"] #scr-story{width:100%;max-width:1180px;height:100dvh;m
    호스트 상단 슬림바·하단 탭바 안의 iframe은 390×844 기기에서도 높이 ≈649px.
    독립 실행(standalone) 뷰포트는 건드리지 않고, html.is-embed + 짧은 높이에서만
    로비 1화면(성좌 8카드) 스크롤 0 · 보상 리빌 '확인 →' 첫 화면 노출을 맞춘다. */
-@media (max-height:720px){
+@media (max-height:780px){
   html.is-embed .v4l-hero{min-height:198px;}
   html.is-embed .v4l-hero-in{padding:14px 12px 10px;}
   html.is-embed .v4-lobby{gap:10px;}
