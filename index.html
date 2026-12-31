@@ -4561,14 +4561,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* =====================================================================
    Y-SYSTEM V6.11 — 2층 진열실(display_hall_2f v2.0.0) 본체 통합
    · 1층 아바타룸(assets/embedded/room.html)의 「2층 진열실 ›」 버튼 → window.YSYS_DH2F.open()
-   · 모듈 CSS·JS·샘플 데이터는 2층을 처음 열 때 한 번만 불러온다(첫 화면 전송량 유지)
-   · 2층 데이터: 0073 아케이드 트로피 계약 + 0074 student_room_2f_layout 어댑터(미리보기는 샘플 폴백)
+   · 모듈 CSS·JS·데이터 어댑터는 2층을 처음 열 때 한 번만 불러온다(첫 화면 전송량 유지)
+   · 2층 데이터: ?demo=1 일 때만 샘플(DISPLAY_HALL_2F_SAMPLE), 그 외에는 room2f_data_adapter.js 실데이터
+     (배움=무한의 탑 · 모험=별빛 항해록 · 우리=우리 탭 · Y 아케이드=0073 빈 응답) + 0074 배치 어댑터
    ===================================================================== */
 (function(root){
  'use strict';
  if(root.YSYS_DH2F)return;
  var doc=root.document;
- var FILES=['display_hall_2f/sample_data.js','display_hall_2f/room2f_layout_adapter.js','display_hall_2f/display_hall_2f.js'];
+ var FILES=['display_hall_2f/sample_data.js','display_hall_2f/room2f_data_adapter.js','display_hall_2f/room2f_layout_adapter.js','display_hall_2f/display_hall_2f.js'];
  var S={host:null,hall:null,loading:null,loaded:false};
  function loadScript(src){return new Promise(function(res,rej){var s=doc.createElement('script');s.src=src;s.async=false;s.onload=function(){res()};s.onerror=function(){rej(new Error('load '+src))};doc.head.appendChild(s)})}
  function ensureLoaded(){
@@ -4578,13 +4579,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   S.loading=FILES.reduce(function(p,src){return p.then(function(){return loadScript(src)})},Promise.resolve()).then(function(){S.loaded=true}).catch(function(err){S.loading=null;throw err});
   return S.loading;
  }
+ function isDemo(){try{return /[?&]demo=1(?:&|$)/.test(root.location.search||'')}catch(_){return false}}
  function hostMeta(){
-  try{var c=root.YSYS_CORE&&root.YSYS_CORE.conf?root.YSYS_CORE.conf():null;if(!c||!c.student)return {};
-   return {studentName:c.student.name||'',className:c.student.className||'',studentId:c.student.id||'demo-01'}}catch(_){return {}}
+  var s={},c=null;
+  try{s=(root.YSYS_CORE&&root.YSYS_CORE.sessionInfo)?root.YSYS_CORE.sessionInfo():{}}catch(_){}
+  try{c=(root.YSYS_CORE&&root.YSYS_CORE.conf)?root.YSYS_CORE.conf():null}catch(_){}
+  var npc=!!s.npc,chan=String(s.channel||'demo');
+  if(!c||!c.student)return {studentId:'demo-01',studentName:'',className:'',grade:null,classNo:null,viewerRole:'student',preview:false,npc:npc,channel:chan,demo:isDemo()};
+  var st=c.student||{};
+  var cls=String(st.className||'');
+  var gm=cls.match(/([3-6])\s*학년/), cm=cls.match(/(?:^|\s)(\d{1,2})\s*반/);
+  var preview=false;
+  try{if(root.YSYS_V67&&typeof root.YSYS_V67.isTeacherPreview==='function'&&root.YSYS_V67.isTeacherPreview())preview=true}catch(_){}
+  try{if(root.ROLE_STATE&&root.ROLE_STATE.role==='teacher')preview=true}catch(_){}
+  try{if(/[?&](as_teacher=1|preview=1)(?:&|$)/.test(root.location.search||''))preview=true}catch(_){}
+  return {studentId:String(st.id||'demo-01'),studentName:String(st.name||''),className:cls,grade:gm?+gm[1]:null,classNo:cm?+cm[1]:null,viewerRole:preview?'teacher':'student',preview:preview,npc:npc,channel:chan,demo:isDemo()};
  }
  function buildPayload(){
-  var base=root.DISPLAY_HALL_2F_SAMPLE||root.DISPLAY_HALL_2F_EMPTY||{};
-  var m=hostMeta(),a=root.YSYS_ROOM2F_LAYOUT;
+  var m=hostMeta(),a=root.YSYS_ROOM2F_LAYOUT,d=root.YSYS_ROOM2F_DATA,base;
+  if(m.demo&&root.DISPLAY_HALL_2F_SAMPLE){base=root.DISPLAY_HALL_2F_SAMPLE;}
+  else{base=d?d.buildData(m):(root.DISPLAY_HALL_2F_EMPTY||{});}
   return a?a.buildPayload(base,m):base;
  }
  function ensureHost(){
@@ -4608,6 +4622,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   if(rf&&e.source&&e.source!==rf.contentWindow)return;
   open(typeof d.zone==='string'?d.zone:undefined);
  });
- root.YSYS_DH2F={open:open,hide:hide,isOpen:function(){return !!(S.hall&&S.hall.isOpen())},buildPayload:buildPayload,get hall(){return S.hall}};
+ root.YSYS_DH2F={open:open,hide:hide,isOpen:function(){return !!(S.hall&&S.hall.isOpen())},buildPayload:buildPayload,hostMeta:hostMeta,get hall(){return S.hall}};
 })(window);
 </script>

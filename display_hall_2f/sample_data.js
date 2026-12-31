@@ -1,6 +1,8 @@
 /* ============================================================================
- * 2층 진열실 — 샘플 / 빈 상태 페이로드 (demo.html 전용 · 본체 통합 시에는 서버 데이터로 교체)
- *  · window.DISPLAY_HALL_2F_SAMPLE  — 4구역 샘플 데이터
+ * 2층 진열실 — 샘플 / 빈 상태 페이로드
+ *  · ⚠ index.html 은 주소에 ?demo=1 이 있을 때만 이 샘플(DISPLAY_HALL_2F_SAMPLE)을 쓴다.
+ *    일반 실행은 room2f_data_adapter.js 가 학생 기기의 실제 기록(빈 상태 포함)으로 만든다.
+ *  · window.DISPLAY_HALL_2F_SAMPLE  — 4구역 샘플 데이터 (?demo=1 전용)
  *  · window.DISPLAY_HALL_2F_EMPTY   — 아직 모은 증표가 없을 때
  *  · Y 아케이드 블록은 알파 `arcade_trophy_case(p_student_id, p_limit)` 응답 스키마
  *    (schema_version "0073") 그대로다. 단일 trophy 객체도 계약 필드를 모두 갖는다.
