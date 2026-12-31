@@ -52,6 +52,12 @@
  *   · 문항별 도전 횟수·attemptToken 도 sessionStorage 에 둔다(새로고침해도 재도전 상태 유지).
  *   · 실패해도 throw 하지 않고 { ok:false, code, message } 를 돌려준다 — 게임은 내장 문항으로 폴백하면 된다.
  *
+ * 공용화(v1.2 통합) — games/slime · crypto · fishing · survivor 가 모두 같은 파일을 읽는다.
+ *   · 게임별 차이는 configure({ baseUrl, fetch, sessionId, storage, recentKey, prefetch }) 옵션으로만 둔다.
+ *     예) recentKey: 'ysys.arcade.recentQids.fishing' / prefetch: { initial: 40, refillBelow: 12, maxUsed: 200, maxExclude: 300 }
+ *     (기본값은 v1.2: initial 40 · refillBelow 12 · maxUsed 200 · maxExclude 300 · recentMax 200 · maxBatch 50)
+ *   · sha256-v1 즉시 채점 · formatMathHTML() 세로 분수 · 오프라인(서버 실패) 폴백을 그대로 유지한다.
+ *
  * v1.1 — 0ms 프리페치 큐 (과목·학년·단원·유형별)
  *   · prefetchWarm(options)   최초 40문항 선로드(이미 12문항 초과로 차 있으면 즉시 반환). 응답의 units 도 보관.
  *   · takeQuestion(options)   큐에서 **동기로 즉시 pop** → { ok:true, question, cached:true, queueLeft } | { ok:false, code:'empty' }.
@@ -654,6 +660,13 @@
       if (options.recentKey !== undefined) {
         recentKey = options.recentKey ? String(options.recentKey) : null;
         loadRecentPersist();
+      }
+      if (options.prefetch && typeof options.prefetch === 'object') {
+        var pfKeys = ['initial', 'refillBelow', 'maxUsed', 'maxExclude', 'recentMax', 'maxBatch', 'maxStores', 'failCooldownMs'];
+        for (var pi = 0; pi < pfKeys.length; pi++) {
+          var pk = pfKeys[pi], pv = options.prefetch[pk];
+          if (typeof pv === 'number' && isFinite(pv) && pv >= 0) PREFETCH[pk] = pv;
+        }
       }
       return api;
     },
