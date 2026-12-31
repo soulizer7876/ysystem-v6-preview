@@ -1,4 +1,4 @@
-/* 「안개바람」 01 대항해시대 독립판 — 무대(밤바다 게임북 · 별빛 우편선 v2.3 계승) */
+/* 「별빛 항해록」 01 대항해시대 독립판 — 무대(밤바다 게임북 · 별빛 우편선 v2.3 계승) */
 
 .stage{position:relative;border-radius:var(--r-xl);overflow:hidden;border:1px solid var(--stage-line-2);background:var(--stage-bg);box-shadow:var(--shadow-3);
   min-height:calc(100dvh - 56px - 96px);display:flex;flex-direction:column;}

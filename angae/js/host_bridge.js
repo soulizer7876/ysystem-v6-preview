@@ -1,4 +1,4 @@
-/* 「안개바람」 ↔ Y 시스템 호스트 브리지 (Phase 2 · ANGAE_PORTING_SPEC_V1 v1.1 §2.4 · §3.3)
+/* 「별빛 항해록」 ↔ Y 시스템 호스트 브리지 (Phase 2 · ANGAE_PORTING_SPEC_V1 v1.1 §2.4 · §3.3)
    · registry.js 뒤, renewal.js/app.js 앞에서 로드한다.
    · 같은 출처 iframe 안에서 window.parent.YSYS_ANGAE_HOST 를 직접 읽는다(「우리」 Y6_OUR_HOST 패턴).
    · ANGAE.adapter 4함수(profile · themeNN)만 교체 → 저장은 학생 레코드 record().angae (전역 angae_* 키 쓰기 0)
@@ -34,7 +34,7 @@
   function checkOpen(slot) {
     var s = String(slot == null ? '' : slot); if (s.length === 1) s = '0' + s;
     var cfg = null; try { cfg = host.config ? host.config() : null; } catch (e) { cfg = null; }
-    if (cfg && cfg.enabled === false) return { ok: false, msg: '안개바람은 선생님이 잠시 쉬게 해 두었어요.' };
+    if (cfg && cfg.enabled === false) return { ok: false, msg: '별빛 항해록은 선생님이 잠시 쉬게 해 두었어요.' };
     var o = null; try { o = host.open ? host.open() : null; } catch (e) { o = null; }
     if (!o) return { ok: true };
     if (o.beforeStart) return { ok: false, msg: '모험은 ' + (o.startDate || '기준일') + '부터 시작해요.' };

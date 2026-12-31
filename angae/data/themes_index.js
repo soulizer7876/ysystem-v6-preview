@@ -1,4 +1,4 @@
-/* 안개바람 테마 목차 — 성좌 N개 자동 대응 (slot = 표시 순서, no = 테마 번호)
+/* 별빛 항해록 테마 목차 — 성좌 N개 자동 대응 (slot = 표시 순서, no = 테마 번호)
    · 테마 추가 = themes/themeNN.js + themes/NN/img/ + 이 목록에 한 줄
    · 성좌 추가 = THEME_CONSTELLATIONS에 한 줄 + THEME_INDEX에 그 성좌의 테마 줄들 (로비 탭·성좌 미니맵 자동 생성)
    · enabled:false / state:'coming-soon' 슬롯은 표지에서 '준비 중' 실루엣으로만 보이고, 파일을 요청하지 않는다.

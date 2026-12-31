@@ -1,4 +1,4 @@
-/* 「안개바람」 고정 엔진 — 테마 레지스트리 · Lazy-Loader · 성좌 공용 PROFILE · StateAdapter 훅
+/* 「별빛 항해록」 고정 엔진 — 테마 레지스트리 · Lazy-Loader · 성좌 공용 PROFILE · StateAdapter 훅
    · 이 파일은 테마 01을 전혀 모른다. 테마는 window.ANGAE_THEMES[slot]에 자기 자신을 등록하고,
      엔진은 ANGAE.load(slot) → ANGAE.mount(pack)으로 G / IT / GR / IMG를 바인딩한다.
    · 저장은 두 겹이다.
