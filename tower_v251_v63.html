@@ -4324,7 +4324,7 @@ window.addEventListener('resize', () => {
 
 /* ================= BOOT ================= */
 (async function boot(){
-  await load();
+  const hadSaved = await load();   /* V2.5.2: 저장된 학습 상태가 있으면 그 학년이 곧 '고른 학년'이다 */
   /* V2.5.1: 학생 QR(pupil)·hideTeacherSettings — 상단 「교사 설정」 버튼을 DOM에서 제거하고 모달 진입을 막는다 */
   if (TEACHER_SETTINGS_HIDDEN){
     document.body.classList.add('teacher-hidden');
@@ -4338,7 +4338,8 @@ window.addEventListener('resize', () => {
   applyTeacherSettings(S.teacher);
   if (S.teacher.lockGrade) S.grade = clampInt(S.teacher.grade, 3, 6);
   if (S.teacher.lockSubject) S.subjectMode = ['all','math','eng','sci','soc'].includes(S.teacher.subjectMode) ? S.teacher.subjectMode : 'all';
-  prefetchPool(S.grade);   /* V2.5.2: 오프닝이 도는 동안 기본 학년 문제 파일을 미리 받아 둔다(실패해도 입장 때 재시도) */
+  /* V2.5.2: 처음 온 학생은 학년 칩을 고를 때 해당 파일만 받는다 — 저장된 학년이 있거나 교사가 학년을 잠근 경우에만 오프닝 동안 미리 받는다(실패해도 입장 때 재시도) */
+  if (hadSaved || S.teacher.lockGrade) prefetchPool(S.grade);
   CURRENCY_ADAPTER.syncLedger();
   await INSPECTOR.authorize();     /* V2.5 검수 모드 권한 가드 — 로컬 데모 자동 허용 · 실서비스는 host authorizer */
   CURRENCY_ADAPTER.syncLedger();
