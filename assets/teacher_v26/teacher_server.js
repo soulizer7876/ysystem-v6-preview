@@ -174,29 +174,47 @@
   }
 
   /* ---------------- 동기화(로그인 직후 1회 + 수동 새로고침) ---------------- */
-  function syncAll() {
-    var p = (bootPromise || Promise.resolve()).then(function () {
-      return rpc('teacher_my_classes', {}).then(function (res) {
-        if (!res || res.ok === false) { S.lastError = res ? res.code : 'error'; return res; }
-        S.classes = Array.isArray(res.classes) ? res.classes : [];
-        rebuildClassMap();
-        var uuids = Object.keys(S.classMap).map(function (k) { return S.classMap[k]; });
-        /* 매핑된 반만 상세 동기화(호출 최소화) */
-        var tasks = uuids.map(function (uuid) {
-          return rpc('teacher_class_access', { p_class_id: uuid }).then(function (ar) { S.access[uuid] = ar; return ar; });
-        });
-        return Promise.all(tasks).then(function () {
-          rebuildStudentMap();
-          if (!uuids.length) return res;
-          var u0 = uuids[0];
-          return Promise.all([
-            rpc('get_class_control', { p_class_id: u0 }).then(function (cr) { S.control[u0] = cr; }),
-            rpc('get_unit_catalog', { p_grade: null, p_semester: null, p_subject: null }).then(function (ur) { if (ur && ur.ok !== false) S.catalog = ur; })
-          ]).then(function () { return res; });
-        });
+  /* 실제 동기화 — bootPromise 를 기다리지 않는다.
+     start() 의 부팅 체인(bootPromise) 안에서 불려도 순환 대기(데드락)가 없도록 부팅과 분리한다. */
+  function syncAllInternal() {
+    return rpc('teacher_my_classes', {}).then(function (res) {
+      if (!res || res.ok === false) { S.lastError = res ? res.code : 'error'; return res; }
+      S.classes = Array.isArray(res.classes) ? res.classes : [];
+      rebuildClassMap();
+      var uuids = Object.keys(S.classMap).map(function (k) { return S.classMap[k]; });
+      /* 매핑된 반만 상세 동기화(호출 최소화) */
+      var tasks = uuids.map(function (uuid) {
+        return rpc('teacher_class_access', { p_class_id: uuid }).then(function (ar) { S.access[uuid] = ar; return ar; });
       });
+      return Promise.all(tasks).then(function () {
+        rebuildStudentMap();
+        if (!uuids.length) return res;
+        var u0 = uuids[0];
+        return Promise.all([
+          rpc('get_class_control', { p_class_id: u0 }).then(function (cr) { S.control[u0] = cr; }),
+          rpc('get_unit_catalog', { p_grade: null, p_semester: null, p_subject: null }).then(function (ur) { if (ur && ur.ok !== false) S.catalog = ur; })
+        ]).then(function () { return res; });
+      });
+    }).then(function (res) {
+      if (res && res.ok !== false) S.lastError = null;
+      return res;
+    }, function (e) {
+      S.lastError = 'sync_failed';
+      return { ok: false, code: 'sync_failed', message: String((e && e.message) || '') };
     });
-    bootPromise = p.catch(function () { return null; });
+  }
+
+  /* 외부 호출(수동 새로고침) — 부팅(start)이 끝난 뒤에 동기화한다. 부팅 중에 불려도 부팅 완료를 기다렸다가 한 번만 실행. */
+  var syncInFlight = null;
+  function syncAll() {
+    if (syncInFlight) return syncInFlight;
+    var base = bootPromise || Promise.resolve(null);
+    var p = base.then(function () {
+      if (!S.signedIn) return { ok: false, code: 'not_signed_in', message: '' };
+      return syncAllInternal();
+    });
+    syncInFlight = p;
+    p.then(function () { if (syncInFlight === p) syncInFlight = null; }, function () { if (syncInFlight === p) syncInFlight = null; });
     return p;
   }
 
@@ -232,8 +250,8 @@
           else if (S.email) mock.teacher.name = S.email.split('@')[0];
           mock.teacher.role = (prof && prof.role === 'admin') ? '관리자' : '교사';
         }
-        return syncAll();
-      }, function () { return syncAll(); });
+        return syncAllInternal();
+      }, function () { return syncAllInternal(); });
     }, function () { S.signedIn = false; return null; });
     return bootPromise;
   }
@@ -303,7 +321,8 @@
 
   /* ---------------- 앱(teacher app.js)에서 쓰는 연결 지점 ---------------- */
   var URLS = {
-    student: function (token) { try { return new URL('index.html?p=' + encodeURIComponent(token || ''), location.href).href; } catch (e) { return 'index.html?p=' + encodeURIComponent(token || ''); } },
+    /* P0-3: 학생 QR 입장 URL 에 pupil=1 — QR 로 들어온 학생에게 교사 설정(우리 마을 교사 설정 칩 등)이 보이지 않게 한다 */
+    student: function (token) { try { return new URL('index.html?p=' + encodeURIComponent(token || '') + '&pupil=1', location.href).href; } catch (e) { return 'index.html?p=' + encodeURIComponent(token || '') + '&pupil=1'; } },
     parent: function (token) { try { return new URL('parent.html?invite=' + encodeURIComponent(token || ''), location.href).href; } catch (e) { return 'parent.html?invite=' + encodeURIComponent(token || ''); } },
     arcade: function (gameId, grade, subject) { try { return new URL('games/' + gameId + '/?grade=' + encodeURIComponent(grade) + '&subject=' + encodeURIComponent(subject), location.href).href; } catch (e) { return 'games/' + gameId + '/?grade=' + grade + '&subject=' + subject; } }
   };

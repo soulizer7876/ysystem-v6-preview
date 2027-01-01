@@ -11,6 +11,8 @@
   'use strict';
 
   var M = window.TOSS_MOCK;
+  /* ?debug=1 — 개발자 블록(DB 저장 JSON)을 볼 때만. 인증 게이트가 주소를 정리하기 전에 미리 읽어 둔다. */
+  var DEBUG_ON = (function () { try { return new URLSearchParams(location.search || '').get('debug') === '1'; } catch (e) { return false; } })();
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function esc(s) {
@@ -3529,8 +3531,9 @@
     var masterBannerHTML = (mb && mb.clsId === clsId)
       ? '<div class="applied master-applied" data-master-banner><span class="ap-ico">' + ICONS.check + '</span><span class="grow"><b>5과목에 적용됨 · ' + esc(curClassName()) + '</b> · 바뀐 모듈 ' + mb.changedMods + '개<small>' + mb.bits.filter(function (b) { return !b.off; }).map(function (b) { return esc(b.text); }).join(' / ') + '</small></span><button type="button" data-action="master-undo">되돌리기</button></div>'
       : '';
-    var devHTML = summaryNote + '<div class="dev"><button type="button" class="dev-toggle" data-action="toggle-dev">개발자 · DB 저장 JSON</button>' +
-      (state.settings.devOpen ? '<pre class="dev-pre">' + esc(JSON.stringify(contractJSON(clsId, subj), null, 2)) + '</pre>' : '') + '</div>';
+    /* 보너스: '개발자 · DB 저장 JSON' 은 일반 교사 화면에서 숨기고 ?debug=1 일 때만 보여 준다 */
+    var devHTML = summaryNote + (DEBUG_ON ? '<div class="dev"><button type="button" class="dev-toggle" data-action="toggle-dev">개발자 · DB 저장 JSON</button>' +
+      (state.settings.devOpen ? '<pre class="dev-pre">' + esc(JSON.stringify(contractJSON(clsId, subj), null, 2)) + '</pre>' : '') + '</div>' : '');
 
     return '<section class="page page-settings">' +
       '<div class="page-head"><div class="ph-left"><h1>수업 설정</h1><span class="page-date">' + esc(curClassName()) + ' · 지금 과목 <b>' + esc(subjectName(subj)) + '</b></span></div>' +
@@ -3733,18 +3736,60 @@
     if (!state.drafts[sid]) state.drafts[sid] = { vis: 'student', text: '' };
     return state.drafts[sid];
   }
-  /* 링크 규약 — 학생 QR 은 0077 student_qr_redeem 진입(index.html?p=<토큰>), 학부모 초대는 parent.html?invite=<토큰>, 아케이드·교사실은 같은 저장소 상대 경로 */
+  /* 링크 규약 — 학생 QR 은 0077 student_qr_redeem 진입(index.html?p=<토큰>&pupil=1), 학부모 초대는 parent.html?invite=<토큰>, 아케이드·교사실은 같은 저장소 상대 경로 */
   function srv() { return window.YsysTeacherServer || null; }
-  function studentUrl(s) {
+  /* 실계정(서버) 모드 — 교사 인증 게이트를 통과해 teacher_server.js 가 로그인 세션으로 연동된 상태.
+     목/오프라인 데모(게이트 우회)에서는 false 라 데모 QR(4자 예시 토큰·demo-…)을 그대로 보여 준다. */
+  function liveServer() {
+    if (window.__YSYS_TEACHER_LIVE__ === true) return true;
+    var S = srv();
+    return !!(S && typeof S.isSignedIn === 'function' && S.isSignedIn());
+  }
+  var SRV_MSG = {
+    unmapped: '아직 서버와 반·학생 연결을 준비 중이에요. 잠시 뒤 다시 시도해 주세요.',
+    not_signed_in: '교사 로그인이 필요해요.',
+    not_ready: '서버 연결을 준비하지 못했어요.',
+    network_error: '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.',
+    forbidden: '담당 반에서만 할 수 있어요.',
+    class_archived: '보관된 반이에요.',
+    student_not_found: '이 반에서 학생을 찾지 못했어요.',
+    invalid_response: '서버 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+  };
+  function srvErrMsg(res, fallback) {
+    var code = res && res.code ? String(res.code) : '';
+    if (SRV_MSG[code]) return SRV_MSG[code];
+    if (res && res.message && /[가-힣]/.test(String(res.message))) return String(res.message);
+    return fallback || '서버가 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  }
+  /* 학생 QR 토큰 — 실계정 모드에서는 teacher_qr_issue 로 실제 발급된 64자 hex 토큰만 쓴다(없으면 null → 데모 토큰 폴백 금지) */
+  function studentToken(s) {
     var S = srv();
     var live = (S && S.qrTokenOf) ? S.qrTokenOf(s) : null;
-    if (S && S.urls && S.urls.student) return S.urls.student(live || s.qrToken || '');
-    return 'index.html?p=' + encodeURIComponent(live || s.qrToken || '');
+    if (live) return live;
+    return liveServer() ? null : (s.qrToken || null);
   }
-  function parentInviteUrl(s) {
+  function studentUrl(s) {
+    var tok = studentToken(s);
+    if (!tok) return '';
+    var S = srv();
+    if (S && S.urls && S.urls.student) return S.urls.student(tok);
+    return 'index.html?p=' + encodeURIComponent(tok) + '&pupil=1';
+  }
+  function studentIssued(s) {
+    if (liveServer()) return !!studentToken(s);
+    return !!s.qrIssued;
+  }
+  /* 보호자 초대 토큰 — 실계정 모드에서는 teacher_parent_invite_issue 로 발급된 실토큰만(demo-… 폴백 금지) */
+  function parentInviteToken(s) {
     var S = srv();
     var live = (S && S.inviteTokenOf) ? S.inviteTokenOf(s) : null;
-    var token = live || ('demo-' + s.id);
+    if (live) return live;
+    return liveServer() ? null : ('demo-' + s.id);
+  }
+  function parentInviteUrl(s) {
+    var token = parentInviteToken(s);
+    if (!token) return '';
+    var S = srv();
     if (S && S.urls && S.urls.parent) return S.urls.parent(token);
     return 'parent.html?invite=' + encodeURIComponent(token);
   }
@@ -4029,17 +4074,58 @@
     if (!s) return;
     var dr = draftFor(sid);
     var text = dr.text.trim();
-    if (!text) return;
-    s.feedback.unshift({ id: 'fb-' + Date.now(), vis: dr.vis, text: text, at: '방금' });
+    if (!text || dr.sending) return;
+    var S = srv();
+    var vis = dr.vis;
+    if (liveServer() && S && S.sendFeedback) {
+      /* 실계정 모드 — teacher_feedback_upsert 가 성공했을 때만 '보냈어요'를 알리고 초안을 비운다(실패 시 거짓 성공 토스트 금지) */
+      dr.sending = true;
+      S.sendFeedback(s.classId, s, { body: text, vis: vis }).then(function (res) {
+        dr.sending = false;
+        if (res && res.ok !== false) {
+          s.feedback.unshift({ id: 'fb-' + Date.now(), vis: vis, text: text, at: '방금' });
+          if (state.drafts[sid] === dr) dr.text = '';
+          render();
+          toast('피드백을 보냈어요');
+        } else {
+          render();
+          toast('피드백을 보내지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+        }
+      }, function () {
+        dr.sending = false; render();
+        toast('피드백을 보내지 못했어요 · ' + SRV_MSG.network_error);
+      });
+      return;
+    }
+    s.feedback.unshift({ id: 'fb-' + Date.now(), vis: vis, text: text, at: '방금' });
     dr.text = '';
     render();
     toast('피드백을 보냈어요');
+    if (S && S.sendFeedback) S.sendFeedback(s.classId, s, { body: text, vis: vis });
+  }
+  /* 실계정 모드 — teacher_qr_issue(64자 hex 실토큰) 발급 결과를 보고 나서만 성공/실패를 알린다 */
+  function issueStudentQrNow(s, reissue) {
     var S = srv();
-    if (S && S.sendFeedback) S.sendFeedback(s.classId, s, { body: text, vis: dr.vis });
+    if (!S || !S.issueStudentQr) { toast('서버 연결을 준비하지 못했어요'); return; }
+    S.issueStudentQr(s.classId, s, 'print', 'bind').then(function (res) {
+      var ok = !!(res && res.ok !== false && S.qrTokenOf && S.qrTokenOf(s));
+      render();
+      if (ok) toast(reissue ? 'QR을 다시 발급했어요 · 새 QR만 쓸 수 있어요' : 'QR을 발급했어요 · 이 QR은 한 번만 보여요');
+      else toast('QR을 발급하지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+    }, function () {
+      render();
+      toast('QR을 발급하지 못했어요 · ' + SRV_MSG.network_error);
+    });
   }
   function reissueQR(sid) {
     var s = STUD_BY_ID[sid];
     if (!s) return;
+    if (liveServer()) {
+      if (!studentIssued(s)) { issueStudentQrNow(s, false); return; }
+      askConfirm({ key: 'qr-reissue', data: { sid: sid }, danger: true, okLabel: '재발급', title: s.name + ' 학생 QR을 재발급할까요?',
+        lines: ['지금 QR은 바로 쓸 수 없게 돼요', '새 QR을 인쇄해 다시 나눠 줘야 해요', '4자리 PIN은 그대로예요'] });
+      return;
+    }
     if (!s.qrIssued) {
       s.qrIssued = true; render(); toast('QR을 발급했어요');
       var S0 = srv();
@@ -4052,6 +4138,7 @@
   function doReissueQR(sid) {
     var s = STUD_BY_ID[sid];
     if (!s) return;
+    if (liveServer()) { issueStudentQrNow(s, true); return; }
     var chars = 'abcdefghjkmnpqrstuvwxyz23456789', out = '';
     for (var i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
     s.qrToken = out; s.qrIssued = true;
@@ -4109,6 +4196,7 @@
   }
   function letterCardHTML(s) {
     var cls = CLASS_BY_ID[s.classId] || { name: s.className };
+    var su = studentUrl(s), pu = parentInviteUrl(s);
     return '<article class="letter-card" data-lnum="' + s.num + '">' +
       '<div class="lc-cut"><span>✂</span><span class="lc-cutline"></span></div>' +
       '<div class="lc-hero"><img src="assets/teacher_v26/letter_header.webp" alt="" width="1200" height="437" loading="lazy"></div>' +
@@ -4125,13 +4213,13 @@
       '<div class="lc-grid">' +
         '<div class="lc-block lc-student">' +
           '<div class="lc-bh"><span class="lc-badge stu">학생</span><b>' + s.num + '번 ' + esc(s.name) + '</b></div>' +
-          '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(studentUrl(s)) + '"></div>' +
-          '<div class="lc-txt"><b>학생용 QR · 4자리 PIN</b><p>처음 한 번만 QR을 찍고 내 4자리 PIN을 정해요.<br>같은 기기에서는 다음부터 바로 열려요.</p></div></div>' +
+          '<div class="lc-qr-row"><div class="lc-qr' + (su ? '' : ' lc-qr-missing') + '"' + (su ? ' data-qr data-qr-url="' + esc(su) + '"' : ' role="note"') + '>' + (su ? '' : '<b>토큰<br>발급 필요</b>') + '</div>' +
+          '<div class="lc-txt"><b>학생용 QR · 4자리 PIN</b><p>' + (su ? '처음 한 번만 QR을 찍고 내 4자리 PIN을 정해요.<br>같은 기기에서는 다음부터 바로 열려요.' : '실제 토큰을 발급하기 전에는 QR을 인쇄하지 않아요.<br>편의·관리 › 학생 QR·PIN 에서 발급해 주세요.') + '</p></div></div>' +
         '</div>' +
         '<div class="lc-block lc-parent">' +
           '<div class="lc-bh"><span class="lc-badge par">보호자</span><b>초대 QR</b></div>' +
-          '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(parentInviteUrl(s)) + '"></div>' +
-          '<div class="lc-txt"><b>엄마 · 아빠 · 보호자 선택</b><p>한 번 연결하면 기기 해제 전까지 자동 로그인돼요.<br>홈 화면에 추가하면 원탭으로 열려요.</p></div></div>' +
+          '<div class="lc-qr-row"><div class="lc-qr' + (pu ? '' : ' lc-qr-missing') + '"' + (pu ? ' data-qr data-qr-url="' + esc(pu) + '"' : ' role="note"') + '>' + (pu ? '' : '<b>토큰<br>발급 필요</b>') + '</div>' +
+          '<div class="lc-txt"><b>엄마 · 아빠 · 보호자 선택</b><p>' + (pu ? '한 번 연결하면 기기 해제 전까지 자동 로그인돼요.<br>홈 화면에 추가하면 원탭으로 열려요.' : '보호자 초대 토큰을 발급하기 전에는 QR을 인쇄하지 않아요.<br>교사실 › 보호자 링크 발급에서 발급해 주세요.') + '</p></div></div>' +
         '</div>' +
       '</div>' +
       '<div class="lc-pals"><span class="lc-pals-avs" aria-hidden="true">' + letterPalsHTML(s.classId) + '</span>' +
@@ -4208,10 +4296,11 @@
   function qrConvCardHTML(s, list, quiet) {
     if (!s) return '<section class="card oc-card conv-card" data-table="student_qr"><div class="oc-empty">학생이 없어요</div></section>';
     var open = foldOpen('qr');
-    var head = '<div class="oc-head"><h2>학생 QR·PIN · 보호자 초대</h2><span class="oc-meta">' + s.num + '번 ' + esc(s.name) + ' · ' + (s.qrIssued ? '발급됨' : '미발급') + '</span><span class="oc-head-r">' + foldBtn('qr') + '</span></div>';
+    var issued = studentIssued(s);
+    var head = '<div class="oc-head"><h2>학생 QR·PIN · 보호자 초대</h2><span class="oc-meta">' + s.num + '번 ' + esc(s.name) + ' · ' + (issued ? '발급됨' : '미발급') + '</span><span class="oc-head-r">' + foldBtn('qr') + '</span></div>';
     if (!open) {
       return '<section class="card oc-card conv-card conv-qr-card folded" data-table="student_qr">' + head +
-        '<div class="fold-sum">' + esc(s.name) + ' · QR ' + (s.qrIssued ? '발급됨' : '미발급') + ' · 보호자 ' + approvedG(s.id).length + '명 연결' + (pendingG(s.id).length ? ' · 대기 ' + pendingG(s.id).length : '') + '</div></section>';
+        '<div class="fold-sum">' + esc(s.name) + ' · QR ' + (issued ? '발급됨' : '미발급') + ' · 보호자 ' + approvedG(s.id).length + '명 연결' + (pendingG(s.id).length ? ' · 대기 ' + pendingG(s.id).length : '') + '</div></section>';
     }
     var url = studentUrl(s);
     var opts = list.map(function (x) { return '<option value="' + x.id + '"' + (x.id === s.id ? ' selected' : '') + '>' + x.num + '번 ' + esc(x.name) + '</option>'; }).join('');
@@ -4225,10 +4314,12 @@
       '</div>' +
       '<div class="conv-pane">' +
       '<div class="det-head"><div><div class="det-sub">' + esc(s.className) + ' · ' + s.num + '번</div><h3 class="det-name det-name-sm">' + esc(s.name) + '</h3></div>' +
-      '<span class="qstate ' + (s.qrIssued ? 'ok' : 'no') + '">' + (s.qrIssued ? '발급됨' : '미발급') + '</span></div>' +
-      '<div class="qr-row"><div class="qr-box" data-qr data-qr-url="' + esc(url) + '"></div>' +
-      '<div class="qr-info"><div class="qr-link">' + esc(url.replace(/^https?:\/\//, '')) + '</div>' +
-      '<div class="qr-acts"><button type="button" class="btn soft" data-action="qr-issue" data-sid="' + s.id + '">' + (s.qrIssued ? '재발급' : '발급') + '</button>' +
+      '<span class="qstate ' + (issued ? 'ok' : 'no') + '">' + (issued ? '발급됨' : '미발급') + '</span></div>' +
+      '<div class="qr-row">' + (url
+        ? '<div class="qr-box" data-qr data-qr-url="' + esc(url) + '"></div>'
+        : '<div class="qr-box qr-box-missing" role="note"><b>토큰 발급 필요</b><span>실서버에서는 발급한 QR만 인쇄해요</span></div>') +
+      '<div class="qr-info"><div class="qr-link">' + (url ? esc(url.replace(/^https?:\/\//, '')) : '발급 버튼을 누르면 실제 토큰으로 QR을 만들어요') + '</div>' +
+      '<div class="qr-acts"><button type="button" class="btn soft" data-action="qr-issue" data-sid="' + s.id + '">' + (issued ? '재발급' : '발급') + '</button>' +
       '<button type="button" class="btn soft" data-action="qr-open" data-mode="student">인쇄 미리보기</button></div></div></div>' +
       pinRowHTML(s) +
       '</div>' +
@@ -4625,9 +4716,14 @@
     var body;
     if (tab === 'student') {
       var list = M.students.filter(function (s) { return s.classId === cls.id; });
-      body = '<div class="qr-context">' + esc(cls.name) + ' · ' + list.length + '명</div>' +
+      var missing = list.filter(function (s) { return !studentUrl(s); }).length;
+      body = '<div class="qr-context">' + esc(cls.name) + ' · ' + list.length + '명' + (missing ? ' · 토큰 발급 필요 ' + missing + '명 — 발급 전에는 QR을 인쇄하지 않아요' : '') + '</div>' +
         '<div class="qr-grid">' + list.map(function (s) {
-          return '<div class="qr-card"><div class="qr-mini" data-qr data-qr-url="' + esc(studentUrl(s)) + '"></div><div class="qrc-name">' + s.num + '번 ' + esc(s.name) + '</div><div class="qrc-sub">' + esc(s.className) + '</div></div>';
+          var u = studentUrl(s);
+          return '<div class="qr-card">' + (u
+            ? '<div class="qr-mini" data-qr data-qr-url="' + esc(u) + '"></div>'
+            : '<div class="qr-mini qr-missing" role="note"><b>토큰<br>발급 필요</b></div><button type="button" class="btn soft sm qr-issue-btn" data-action="qr-issue" data-sid="' + s.id + '">토큰 발급</button>') +
+            '<div class="qrc-name">' + s.num + '번 ' + esc(s.name) + '</div><div class="qrc-sub">' + esc(s.className) + '</div></div>';
         }).join('') + '</div>';
     } else {
       var subj = ui.qrSubject || state.subject;
@@ -5183,10 +5279,26 @@
   function doPinReset(sid) {
     var s = STUD_BY_ID[sid];
     if (!s) return;
+    var S = srv();
+    if (liveServer() && S && S.resetPin) {
+      /* 실계정 모드 — teacher_reset_student_pin 이 성공했을 때만 완료 표시·토스트(실패 시 거짓 성공 금지) */
+      S.resetPin(s.classId, s).then(function (res) {
+        if (res && res.ok !== false) {
+          s.pinResetAt = '방금';
+          toast('PIN을 초기화했어요 · 학생이 다음 접속 때 새 4자리 PIN을 정해요');
+        } else {
+          toast('PIN을 초기화하지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+        }
+        render();
+      }, function () {
+        render();
+        toast('PIN을 초기화하지 못했어요 · ' + SRV_MSG.network_error);
+      });
+      return;
+    }
     s.pinResetAt = '방금';
     toast('PIN을 초기화했어요 · 학생이 다음 접속 때 새 4자리 PIN을 정해요');
     render();
-    var S = srv();
     if (S && S.resetPin) S.resetPin(s.classId, s);
   }
   function guardianAsk(action, sid, gid) {
@@ -5216,15 +5328,37 @@
     var gs = M.guardians[sid] || [];
     var g = gs.filter(function (x) { return x.id === gid; })[0];
     if (action === 'g-add-link') {
-      s.extraLinks = (s.extraLinks || 0) + 1;
-      toast('보호자 링크를 추가 발급했어요 · 기존 링크도 유효해요');
       var S1 = srv();
-      if (S1 && S1.issueParentInvite) S1.issueParentInvite(s.classId, s, '보호자', { revoke_previous: false }).then(function () { render(); });
+      if (liveServer() && S1 && S1.issueParentInvite) {
+        /* 실계정 모드 — teacher_parent_invite_issue 성공(실토큰 발급) 시에만 완료 안내 */
+        S1.issueParentInvite(s.classId, s, '보호자', { revoke_previous: false }).then(function (res) {
+          if (res && res.ok !== false && S1.inviteTokenOf && S1.inviteTokenOf(s)) {
+            s.extraLinks = (s.extraLinks || 0) + 1;
+            toast('보호자 링크를 추가 발급했어요 · 기존 링크도 유효해요');
+          } else toast('보호자 링크를 발급하지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+          render();
+        }, function () { toast('보호자 링크를 발급하지 못했어요 · ' + SRV_MSG.network_error); });
+      } else {
+        s.extraLinks = (s.extraLinks || 0) + 1;
+        toast('보호자 링크를 추가 발급했어요 · 기존 링크도 유효해요');
+        if (S1 && S1.issueParentInvite) S1.issueParentInvite(s.classId, s, '보호자', { revoke_previous: false }).then(function () { render(); });
+      }
     } else if (action === 'g-reissue') {
-      s.inviteRevoked = false; s.reissuedAt = '방금';
-      toast('초대 링크를 재발급했어요 · 기존 링크는 바로 무효');
       var S2 = srv();
-      if (S2 && S2.issueParentInvite) S2.issueParentInvite(s.classId, s, (g && g.relation) || '보호자', { revoke_previous: true }).then(function () { render(); });
+      var label2 = (g && g.relation) || '보호자';
+      if (liveServer() && S2 && S2.issueParentInvite) {
+        S2.issueParentInvite(s.classId, s, label2, { revoke_previous: true }).then(function (res) {
+          if (res && res.ok !== false && S2.inviteTokenOf && S2.inviteTokenOf(s)) {
+            s.inviteRevoked = false; s.reissuedAt = '방금';
+            toast('초대 링크를 재발급했어요 · 기존 링크는 바로 무효');
+          } else toast('초대 링크를 재발급하지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+          render();
+        }, function () { toast('초대 링크를 재발급하지 못했어요 · ' + SRV_MSG.network_error); });
+      } else {
+        s.inviteRevoked = false; s.reissuedAt = '방금';
+        toast('초대 링크를 재발급했어요 · 기존 링크는 바로 무효');
+        if (S2 && S2.issueParentInvite) S2.issueParentInvite(s.classId, s, label2, { revoke_previous: true }).then(function () { render(); });
+      }
     } else if (action === 'g-revoke') {
       if (!g) return;
       g.state = 'revoked'; g.revokedAt = '방금';
@@ -5943,6 +6077,8 @@
 
   /* 검증용 훅 (읽기 전용 스냅샷 + 데모 상태 전환) */
   window.__TOSS_TEACHER__ = {
+    /* 서버 첫 동기화가 끝난 뒤 teacher.html 이 부른다 — 매핑·발급 토큰을 화면에 다시 반영 */
+    refresh: function () { render(); },
     getState: function () {
       return clone({
         tab: state.tab, subject: state.subject, classId: state.classId, neisDemo: state.neisDemo,

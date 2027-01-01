@@ -4818,8 +4818,16 @@ dialog.yqr-gate-dlg::backdrop{background:rgba(8,15,21,.72);-webkit-backdrop-filt
     try { if (gate.open && gate.close) gate.close(); } catch (e) {}
     try { if (gate.parentNode) gate.parentNode.removeChild(gate); } catch (e) {}
     try { var st0 = doc.getElementById('yqrGateCss'); if (st0) st0.disabled = true; } catch (e) {}
-    /* 주소창에서 ?p= 제거 — 이후 새로고침해도 일반 데모 홈 그대로 */
-    try { if (root.history && root.history.replaceState) root.history.replaceState(null, '', root.location.pathname + (root.location.hash || '')); } catch (e) {}
+    /* 주소창에서 ?p= 만 제거 — pupil=1 같은 다른 파라미터(학생 QR 진입 표시)는 그대로 남긴다
+       (pupil=1 을 지우면 다시 그려질 때 '우리 마을 교사 설정' 칩이 되살아난다) */
+    try {
+      if (root.history && root.history.replaceState) {
+        qs.delete('p');
+        var rest = '';
+        try { rest = String(qs.toString()); } catch (e2) { rest = ''; }
+        root.history.replaceState(null, '', root.location.pathname + (rest ? '?' + rest : '') + (root.location.hash || ''));
+      }
+    } catch (e) {}
     /* 시트가 떠 있는 동안 미뤄 둔 페이지 모달(공지 팝업 등)을 그대로 다시 띄운다 */
     var q = queuedDialogs.slice(); queuedDialogs = [];
     for (var i = 0; i < q.length; i++) { try { if (q[i] && !q[i].open && origShowModal) origShowModal.call(q[i]); } catch (e) {} }
