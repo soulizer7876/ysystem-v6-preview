@@ -76,6 +76,18 @@
     noise: '<svg ' + ICON_ATTR + '><path d="M4 12h1.6M8 8v8M11.6 4.6v14.8M15.2 7.4v9.2M18.8 10v4"/></svg>'
   };
 
+  ICONS.clock = '<svg ' + ICON_ATTR + '><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.9"/></svg>';
+  ICONS.checklist = '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="16" height="16" rx="3.4"/><path d="M8 9.4l1.5 1.5 2.8-2.9M8 15.2l1.5 1.5 2.8-2.9M14.4 9.8h2.6M14.4 15.6h2.6"/></svg>';
+  ICONS.sound = '<svg ' + ICON_ATTR + '><path d="M4 9.6h3.2l4-3.4v11.6l-4-3.4H4z"/><path d="M14.8 9.2a4 4 0 0 1 0 5.6"/><path d="M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>';
+  ICONS.mute = '<svg ' + ICON_ATTR + '><path d="M4 9.6h3.2l4-3.4v11.6l-4-3.4H4z"/><path d="M15.4 9.4l4.6 5.2M20 9.4l-4.6 5.2"/></svg>';
+  ICONS.lock = '<svg ' + ICON_ATTR + '><rect x="5" y="10.4" width="14" height="9.6" rx="2.6"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/><path d="M12 14.4v2"/></svg>';
+  ICONS.trash = '<svg ' + ICON_ATTR + '><path d="M5 7h14M9.4 7V5.2h5.2V7M7 7l.8 12.2h8.4L17 7"/><path d="M10.4 10.6v5M13.6 10.6v5"/></svg>';
+  ICONS.chevUp = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14.5L12 9l5.5 5.5"/></svg>';
+  ICONS.save = '<svg ' + ICON_ATTR + '><path d="M5 5.6A1.6 1.6 0 0 1 6.6 4h8.2L19 8.2v10.2A1.6 1.6 0 0 1 17.4 20H6.6A1.6 1.6 0 0 1 5 18.4z"/><path d="M8.4 4v5h6.2V4M8.4 20v-5.6h7.2V20"/></svg>';
+  ICONS.copy = '<svg ' + ICON_ATTR + '><rect x="8.4" y="8.4" width="11" height="11" rx="2.4"/><path d="M15.6 8.4V6.8a2.4 2.4 0 0 0-2.4-2.4H6.8a2.4 2.4 0 0 0-2.4 2.4v6.4a2.4 2.4 0 0 0 2.4 2.4h1.6"/></svg>';
+  ICONS.spot = '<svg ' + ICON_ATTR + '><path d="M8.4 3.4h7.2l-1.4 4.4 3 2.6v6.4a3.2 3.2 0 0 1-3.2 3.2H10a3.2 3.2 0 0 1-3.2-3.2v-6.4l3-2.6z"/><path d="M9.4 14h5.2"/></svg>';
+  ICONS.arrowUp = '<svg ' + ICON_ATTR + '><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/></svg>';
+
   /* 7탭 확정 IA (v2.2) — 모바일 라벨은 교수·학습 도구 → 도구 · 하단 탭바는 가로 스와이프 */
   var TABS = [
     { id: 'today', label: '오늘', icon: 'today' },
@@ -107,7 +119,8 @@
       resultStudent: null, nowDismissed: false, explNo: null, itemMsg: {}
     },
     tools: {
-      seg: 'class', tvOpen: false, tvChrome: true, tvNames: false, tvScene: 'timer', openCard: null,
+      seg: 'class', sub: 'timer', tvOpen: false, tvChrome: true, tvNames: false, tvScene: 'timer', openCard: null,
+      sfx: true, seatOptsOpen: false,
       timer: { total: 300, left: 300, running: false, done: false, sound: true, deadline: 0 }
     },
     ourClass: {
@@ -1129,15 +1142,1058 @@
   }
 
   /* =====================================================================
-     ③ 교수·학습 도구 — 타이머 · 카탈로그 · 우리 반 보드 · 전자칠판
-     (v2.2: '우리 반 안내'는 독립 탭으로 분리 → 화면 내 세그는 3개)
+     ③ 교수·학습 도구 — 타이머 · 자리 바꾸기 · 랜덤 뽑기 · 체크리스트 · 우리 반 보드 · 전자칠판
+     v2.3: 1순위 3종 라이브 무대 실구현
+       · 실제 32×32 픽셀 아바타(../assets/our_v2/chars) + 이름표·악세서리·파스텔 바탕으로 22명 모두 개성 있게
+       · 자리 바꾸기: 배열 4종 + 비밀 옵션 + FLIP 곡선 이동 + 반짝이 + 오늘의 미션
+       · 랜덤 뽑기: 어두운 무대 · 스포트라이트 스캔(가속→감속) · 컨페티 · 공정성 기억
+       · 체크리스트: 전자칠판 큰 카드 · 탄성 체크 · 진행률 · 전체 완료 축하
+       · Web Audio 가벼운 효과음 + 머리말 음소거 토글
      ===================================================================== */
   var TOOL_SEGS = [
     { id: 'class', label: '수업 도구' },
     { id: 'board', label: '우리 반 보드' },
     { id: 'tv', label: '전자칠판' }
   ];
+  var TOOL_SUBS = [
+    { id: 'timer', label: '타이머', icon: 'clock' },
+    { id: 'seat', label: '자리 바꾸기', icon: 'seat' },
+    { id: 'pick', label: '랜덤 뽑기', icon: 'pick' },
+    { id: 'check', label: '체크리스트', icon: 'checklist' }
+  ];
   var RING_C = 578.05;
+
+  /* ---------- 아바타: 실제 픽셀 캐릭터 재사용 (ysystem-v6-preview/assets/our_v2/chars) ---------- */
+  var AV_BASES = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'];
+  var AV_ACC = ['', '🎀', '⭐', '🌸', '🎧', '🧢', '🍀', '💎', '❄️', '🌟', '🐱', '🦋', '🍭'];
+  var AV_TINTS = ['#FFE8CC', '#DDEEFF', '#E6E0FF', '#D9F5EA', '#FFE0EC', '#FFF4C2', '#E3F1FF', '#FFE3D6', '#E8F3D6', '#F0E4FF', '#D8F3F7', '#FDE7F3'];
+  function avLook(s) {
+    var i = Math.max(0, (s && s.num ? s.num : 1) - 1);
+    return {
+      base: AV_BASES[i % AV_BASES.length],
+      acc: AV_ACC[(i * 5) % AV_ACC.length],
+      tint: AV_TINTS[(i * 7) % AV_TINTS.length]
+    };
+  }
+  function avatarHTML(s, extraCls, attrs) {
+    var lk = avLook(s);
+    return '<span class="av ' + (extraCls || '') + '"' + (attrs || '') + ' style="--av-tint:' + lk.tint + '">' +
+      '<span class="av-sprite av-' + lk.base + '" aria-hidden="true"></span>' +
+      (lk.acc ? '<span class="av-acc" aria-hidden="true">' + lk.acc + '</span>' : '') +
+      '</span>';
+  }
+  function studentsOfClass(clsId) {
+    return M.students.filter(function (s) { return s.classId === clsId; }).sort(function (a, b) { return a.num - b.num; });
+  }
+  function randInt(n) { return Math.floor(Math.random() * n); }
+  function shuffleArr(arr) {
+    for (var i = arr.length - 1; i > 0; i--) { var j = randInt(i + 1); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+
+  /* ---------- Web Audio 가벼운 효과음 (머리말 음소거 토글) ---------- */
+  var SFX = (function () {
+    var ac = null;
+    function ctx() {
+      if (!state.tools.sfx) return null;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ac) ac = new AC();
+        if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+        return ac;
+      } catch (e) { return null; }
+    }
+    function tone(freq, start, dur, type, vol, endFreq) {
+      var c = ctx(); if (!c) return;
+      try {
+        var t0 = c.currentTime + start;
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t0);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(t0); o.stop(t0 + dur + 0.03);
+      } catch (e) {}
+    }
+    return {
+      tick: function () { tone(760, 0, 0.045, 'square', 0.032); },
+      pop: function () { tone(420, 0, 0.16, 'sine', 0.11, 780); },
+      check: function () { tone(660, 0, 0.1, 'sine', 0.12); tone(990, 0.07, 0.17, 'sine', 0.12); },
+      uncheck: function () { tone(520, 0, 0.1, 'sine', 0.06, 360); },
+      whoosh: function () {
+        var c = ctx(); if (!c) return;
+        try {
+          var len = Math.floor(c.sampleRate * 0.36);
+          var buf = c.createBuffer(1, len, c.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          var src = c.createBufferSource(); src.buffer = buf;
+          var flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.Q.value = 0.9;
+          flt.frequency.setValueAtTime(620, c.currentTime);
+          flt.frequency.exponentialRampToValueAtTime(2400, c.currentTime + 0.3);
+          var g = c.createGain();
+          g.gain.setValueAtTime(0.0001, c.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.11, c.currentTime + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.34);
+          src.connect(flt); flt.connect(g); g.connect(c.destination); src.start();
+        } catch (e) {}
+      },
+      win: function () {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, i * 0.09, 0.34, 'triangle', 0.13); });
+        tone(1568, 0.36, 0.5, 'sine', 0.07);
+      },
+      fanfare: function () {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { tone(f, i * 0.1, 0.42, 'triangle', 0.13); });
+      }
+    };
+  })();
+
+  /* ---------- 반짝이 · 컨페티 (DOM 파티클) ---------- */
+  var FX_COLS = ['#F59E0B', '#EF4444', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#FDE047'];
+  function fxLayer(host) {
+    var layer = document.createElement('div');
+    layer.className = 'fx-layer'; layer.setAttribute('aria-hidden', 'true');
+    host.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3000);
+    return layer;
+  }
+  function burstConfetti(host, n) {
+    if (!host) return;
+    var layer = fxLayer(host);
+    var h = host.clientHeight || 320;
+    for (var i = 0; i < (n || 30); i++) {
+      var p = document.createElement('i');
+      p.className = 'confetti' + (i % 4 === 0 ? ' round' : '');
+      p.style.left = (6 + Math.random() * 88) + '%';
+      p.style.background = FX_COLS[i % FX_COLS.length];
+      p.style.setProperty('--dx', (Math.random() * 2 - 1) * 90 + 'px');
+      p.style.setProperty('--dy', (h + 40) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 720 - 360).toFixed(0) + 'deg');
+      p.style.animationDelay = (Math.random() * 0.28).toFixed(2) + 's';
+      p.style.animationDuration = (1.15 + Math.random() * 0.85).toFixed(2) + 's';
+      layer.appendChild(p);
+    }
+  }
+  function burstSparkles(host, n) {
+    if (!host) return;
+    var layer = fxLayer(host);
+    var w = host.clientWidth || 300, h = host.clientHeight || 200;
+    for (var i = 0; i < (n || 12); i++) {
+      var sp = document.createElement('i');
+      sp.className = 'spark';
+      sp.style.left = (10 + Math.random() * 80) + '%';
+      sp.style.top = (12 + Math.random() * 76) + '%';
+      sp.style.setProperty('--sx', (Math.random() * 60 - 30) + 'px');
+      sp.style.setProperty('--sy', (-14 - Math.random() * 46) + 'px');
+      sp.style.animationDelay = (Math.random() * 0.25).toFixed(2) + 's';
+      sp.style.animationDuration = (0.7 + Math.random() * 0.5).toFixed(2) + 's';
+      sp.style.background = i % 3 === 0 ? '#fff' : '#FDE047';
+      layer.appendChild(sp);
+    }
+  }
+  function spawnSparkAt(el, n, origin) {
+    if (!el) return;
+    var layer = fxLayer(el);
+    var base = origin || el;
+    var er = el.getBoundingClientRect(), br = base.getBoundingClientRect();
+    var cx = br.left - er.left + br.width / 2, cy = br.top - er.top + br.height / 2;
+    for (var i = 0; i < (n || 6); i++) {
+      var sp = document.createElement('i');
+      sp.className = 'spark';
+      sp.style.left = cx + 'px'; sp.style.top = cy + 'px';
+      var ang = (Math.PI * 2 * i) / (n || 6) + Math.random() * 0.5;
+      sp.style.setProperty('--sx', (Math.cos(ang) * (22 + Math.random() * 26)).toFixed(0) + 'px');
+      sp.style.setProperty('--sy', (Math.sin(ang) * (22 + Math.random() * 20) - 8).toFixed(0) + 'px');
+      sp.style.animationDuration = (0.6 + Math.random() * 0.35).toFixed(2) + 's';
+      sp.style.background = i % 2 ? '#fff' : '#FBBF24';
+      layer.appendChild(sp);
+    }
+  }
+
+  /* =====================================================================
+     🪑 살아 움직이는 아바타 짝·자리 바꾸기
+     ===================================================================== */
+  var SEAT_LAYOUTS = [
+    { id: 'pair', name: '짝꿍', sub: '2인 짝' },
+    { id: 'row', name: '분단', sub: '4줄 분단' },
+    { id: 'group', name: '모둠', sub: '4인 모둠' },
+    { id: 'exam', name: '시험', sub: '개인 간격' }
+  ];
+  var GROUP_COLORS = ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6', '#14B8A6', '#EF4444', '#6366F1', '#F97316', '#0EA5E9', '#84CC16', '#D946EF'];
+  var SEAT_MISSIONS = {
+    pair: [
+      '오늘 배운 내용으로 서로 퀴즈 1개씩 내고 맞혀 보기',
+      '짝과 함께 오늘의 목표 한 가지를 정해 보기',
+      '교과서 한 쪽을 번갈아 소리 내어 읽어 보기',
+      '짝의 좋은 점 한 가지를 말해 주고 칭찬해 주기'
+    ],
+    row: [
+      '분단끼리 오늘 배운 낱말 3개를 가장 많이 말해 보기',
+      '분단 대표가 칠판에 답을 쓰고 함께 확인하기',
+      '분단끼리 서로의 공책을 30초 동안 칭찬해 주기'
+    ],
+    group: [
+      '모둠 이름을 멋지게 정하고 리더·기록·발표를 나눠 맡기',
+      '오늘 배운 내용으로 모둠 퀴즈 3개를 만들어 다른 모둠에 내기',
+      '모둠이 함께 칠판에 답을 쓰고 이유를 설명하기',
+      '모둠원 모두가 한 번씩 말하게 해서 발표하기'
+    ],
+    exam: [
+      '책상을 정리하고 연필·지우개만 꺼내 놓기',
+      '이름·번호를 먼저 쓰고 문제를 끝까지 읽기',
+      '다 풀면 조용히 책을 읽으며 기다리기'
+    ]
+  };
+  var SEAT = {};   /* classId → 자리 상태 (메모리 유지 · 추후 DB class_seat_layouts 대비) */
+
+  function seatState(clsId) {
+    if (!SEAT[clsId]) {
+      SEAT[clsId] = {
+        layout: 'pair', assign: null, phase: 'idle', count: 0,
+        opts: { avoid: true, fixed: [], sepA: '', sepB: '' },
+        lastPairs: null, seq: 0, mission: '', saved: null, relaxNote: '', _token: 0
+      };
+    }
+    return SEAT[clsId];
+  }
+  function seatLayoutMeta(id) {
+    return SEAT_LAYOUTS.filter(function (l) { return l.id === id; })[0] || SEAT_LAYOUTS[0];
+  }
+  function seatGeometry(layoutId, n) {
+    n = Math.max(1, n);
+    var seats = [], cols = 4, rows = 1, groupCount = 0, groupRows = 0, cap = n, i, r, c;
+    if (layoutId === 'exam') {
+      cols = (n <= 2) ? n : 5; rows = (n <= 2) ? 1 : Math.ceil(n / 5);
+      cap = (n <= 2) ? n : rows * 5;
+      for (i = 0; i < cap; i++) { r = Math.floor(i / cols); c = i % cols; seats.push({ idx: i, r: r, c: c, partner: null, group: 0, active: i < n }); }
+      return { layout: layoutId, cols: cols, rows: rows, cap: cap, seats: seats, groupCount: 0, groupRows: 0 };
+    }
+    if (layoutId === 'group') {
+      groupCount = Math.max(1, Math.ceil(n / 4));
+      groupRows = Math.ceil(groupCount / 2);
+      cols = (n <= 2) ? n : 4; rows = (n <= 2) ? 1 : groupRows * 2;
+      cap = (n <= 2) ? n : groupCount * 4;
+      var base = Math.floor(n / groupCount), extra = n % groupCount;
+      var idx = 0;
+      for (var k = 0; k < groupCount; k++) {
+        var gy = Math.floor(k / 2) * 2, gx = (k % 2) * 2;
+        var cells = [[gy, gx], [gy, gx + 1], [gy + 1, gx], [gy + 1, gx + 1]];
+        var gsize = base + (k < extra ? 1 : 0);   /* 22명 → 4·4·4·4·3·3 고르게 */
+        for (var q = 0; q < 4; q++) {
+          if (idx >= cap) break;
+          seats.push({ idx: idx, r: cells[q][0], c: cells[q][1], partner: 'G' + (k + 1), group: k + 1, active: q < gsize });
+          idx++;
+        }
+      }
+      return { layout: layoutId, cols: cols, rows: rows, cap: cap, seats: seats, groupCount: groupCount, groupRows: groupRows };
+    }
+    /* pair · row */
+    cols = (n <= 2) ? n : 4; rows = (n <= 2) ? 1 : Math.ceil(n / 4);
+    cap = (n <= 2) ? n : rows * 4;
+    var per = (n <= 2) ? n : 4;
+    for (i = 0; i < cap; i++) {
+      r = Math.floor(i / per); c = i % per;
+      var partner = (layoutId === 'pair' && n > 2) ? ('P' + (r * 2 + (c < 2 ? 0 : 1) + 1)) : null;
+      seats.push({ idx: i, r: r, c: c, partner: partner, group: 0, active: i < n });
+    }
+    return { layout: layoutId, cols: cols, rows: rows, cap: cap, seats: seats, groupCount: 0, groupRows: 0 };
+  }
+  function frontSeatCount(layoutId, n) {
+    var geo = seatGeometry(layoutId, n);
+    return Math.max(1, geo.seats.filter(function (g) { return g.r === 0 && g.active; }).length);
+  }
+  function seatPlan(clsId) {
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var geo = seatGeometry(S.layout, list.length);
+    var order = list.map(function (s) { return s.id; }).join(',');
+    var ok = S.assign && S.assign.layout === S.layout && S.assign.classId === clsId &&
+      S.assign.order === order && S.assign.seats.length === geo.seats.length;
+    if (!ok) {
+      var ids = list.map(function (s) { return s.id; });
+      var k = 0;
+      var seats = geo.seats.map(function (g) { return g.active ? (ids[k++] || null) : null; });
+      S.assign = { layout: S.layout, classId: clsId, order: order, seats: seats };
+    }
+    return { geo: geo, assign: S.assign, list: list };
+  }
+  function pairCombos(geo, seats) {
+    /* 같은 짝(파트너 키) 조합을 "a|b" 문자열 배열로 */
+    var map = {};
+    geo.seats.forEach(function (g) { if (g.partner && seats[g.idx]) (map[g.partner] = map[g.partner] || []).push(seats[g.idx]); });
+    var out = [];
+    Object.keys(map).forEach(function (k) {
+      var arr = map[k];
+      for (var i = 0; i < arr.length; i++) for (var j = i + 1; j < arr.length; j++) out.push([arr[i], arr[j]].sort().join('|'));
+    });
+    return out;
+  }
+  function seatAdjacent(geo, seats, a, b) {
+    var ia = seats.indexOf(a), ib = seats.indexOf(b);
+    if (ia < 0 || ib < 0) return false;
+    var ga = geo.seats[ia], gb = geo.seats[ib];
+    if (!ga || !gb) return false;
+    if (ga.group && ga.group === gb.group) return true;
+    return Math.abs(ga.r - gb.r) <= 1 && Math.abs(ga.c - gb.c) <= 1 && !(ga.r === gb.r && ga.c === gb.c);
+  }
+  function computeSeatShuffle(clsId) {
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var n = list.length;
+    var geo = seatGeometry(S.layout, n);
+    var ids = list.map(function (s) { return s.id; });
+    var prev = S.assign && S.assign.layout === S.layout ? S.assign.seats : null;
+    var prevKey = prev ? prev.join('|') : '';
+
+    var activeIdx = geo.seats.filter(function (g) { return g.active; }).map(function (g) { return g.idx; });
+    var frontActive = activeIdx.filter(function (i) { return geo.seats[i].r === 0; });
+    var hasPair = !!geo.seats[0].partner && n > 2;
+    var fixed = (S.opts.fixed || []).filter(function (id) { return ids.indexOf(id) >= 0; }).slice(0, Math.max(1, frontActive.length));
+    var sepA = S.opts.sepA, sepB = S.opts.sepB;
+    var wantSep = !!(sepA && sepB && sepA !== sepB && ids.indexOf(sepA) >= 0 && ids.indexOf(sepB) >= 0);
+    var lastSet = {};
+    (S.lastPairs || []).forEach(function (k) { lastSet[k] = 1; });
+    var wantAvoid = !!(hasPair && S.opts.avoid && S.lastPairs && S.lastPairs.length);
+
+    function attempt(useAvoid, useSep) {
+      var free = ids.filter(function (id) { return fixed.indexOf(id) < 0; });
+      shuffleArr(free);
+      var seats = new Array(geo.seats.length);
+      for (var z = 0; z < seats.length; z++) seats[z] = null;
+      fixed.forEach(function (id, k) { seats[frontActive[k]] = id; });
+      var fi = 0;
+      for (var a = 0; a < activeIdx.length; a++) {
+        var si = activeIdx[a];
+        if (!seats[si] && fi < free.length) seats[si] = free[fi++];
+      }
+      if (useSep && seatAdjacent(geo, seats, sepA, sepB)) return null;
+      if (useAvoid) {
+        var combos = pairCombos(geo, seats);
+        for (var j = 0; j < combos.length; j++) if (lastSet[combos[j]]) return null;
+      }
+      if (seats.join('|') === prevKey) return null;   /* 자리가 하나도 안 바뀌면 다시 */
+      return seats;
+    }
+    var notes = [];
+    var seats = null;
+    for (var a = 0; a < 450 && !seats; a++) seats = attempt(wantAvoid, wantSep);
+    if (!seats && wantAvoid) {
+      for (var b = 0; b < 260 && !seats; b++) seats = attempt(false, wantSep);
+      if (seats) notes.push('지난번 짝 조건을 풀고 섞었어요');
+    }
+    if (!seats && wantSep) {
+      for (var c = 0; c < 160 && !seats; c++) seats = attempt(wantAvoid, false);
+      if (seats) notes.push('서로 띄우기 조건을 풀고 섞었어요');
+    }
+    if (!seats) {
+      for (var d = 0; d < 200 && !seats; d++) seats = attempt(false, false);
+      if (seats && (wantAvoid || wantSep)) notes.push('조건을 풀고 골고루 섞었어요');
+    }
+    if (!seats) seats = prev ? prev.slice() : (function () { var k2 = 0; return geo.seats.map(function (g) { return g.active ? (ids[k2++] || null) : null; }); })();
+    return {
+      assign: { layout: S.layout, classId: clsId, order: ids.join(','), seats: seats },
+      lastPairs: pairCombos(geo, seats),
+      relaxNote: notes.join(' · ')
+    };
+  }
+  function missionKicker(layout, n) {
+    if (n <= 1) return '오늘의 혼자 미션';
+    return layout === 'group' ? '오늘의 모둠 미션' : layout === 'pair' ? '오늘의 짝 미션' : layout === 'row' ? '오늘의 분단 미션' : '시험 준비 안내';
+  }
+  function missionText(clsId) {
+    var S = seatState(clsId);
+    if (S.mission) return S.mission;
+    return '';
+  }
+  function nextMission(layout, seq, n) {
+    if (n <= 1) return '선생님 도우미로 칠판에 오늘 날짜와 날씨를 써 보자';
+    var arr = SEAT_MISSIONS[layout] || SEAT_MISSIONS.pair;
+    return arr[seq % arr.length];
+  }
+
+  function seatFloorHTML(clsId, mode) {
+    var S = seatState(clsId);
+    var plan = seatPlan(clsId);
+    var geo = plan.geo, seats = plan.assign.seats, list = plan.list;
+    var isTv = mode === 'tv';
+    var showName = !isTv || state.tools.tvNames;
+    var cells = {};
+    geo.seats.forEach(function (g) { cells[g.r + ':' + g.c] = g; });
+
+    function seatHTML(g) {
+      var sid = seats[g.idx];
+      var s = sid ? STUD_BY_ID[sid] : null;
+      var attrs = ' data-r="' + g.r + '" data-c="' + g.c + '"' + (g.group ? ' data-g="' + g.group + '"' : '');
+      if (!s) {
+        return '<div class="seat vacant"' + attrs + '><span class="seat-av vacant-dot" aria-hidden="true"></span><span class="seat-name">빈 자리</span><span class="desk" aria-hidden="true"></span></div>';
+      }
+      var nm = showName ? s.name : (s.num + '번');
+      return '<div class="seat"' + attrs + ' data-seat="' + g.idx + '">' +
+        '<span class="seat-av" data-sid="' + s.id + '">' + avatarHTML(s) + '<span class="seat-name">' + esc(nm) + '</span></span>' +
+        '<span class="desk" aria-hidden="true"></span></div>';
+    }
+
+    var rowsHTML = '';
+    if (geo.layout === 'group' && list.length > 2) {
+      for (var gr = 0; gr < geo.groupRows; gr++) {
+        var blocks = '';
+        for (var gi = 0; gi < 2; gi++) {
+          var k = gr * 2 + gi;
+          if (k >= geo.groupCount) { blocks += '<div class="group-block ghost" aria-hidden="true"></div>'; continue; }
+          var gseats = geo.seats.filter(function (x) { return x.group === k + 1; });
+          blocks += '<div class="group-block" style="--gc:' + GROUP_COLORS[k % GROUP_COLORS.length] + '" data-group="' + (k + 1) + '">' +
+            '<div class="group-head"><b>G' + (k + 1) + '</b><span>' + (k + 1) + '모둠</span></div>' +
+            '<div class="g-seats">' + gseats.map(seatHTML).join('') + '</div></div>';
+        }
+        rowsHTML += '<div class="grow">' + blocks + '</div>';
+      }
+    } else if (geo.layout === 'pair' && list.length > 2) {
+      for (var pr = 0; pr < geo.rows; pr++) {
+        var pb = '';
+        [0, 1].forEach(function (p) {
+          var a = cells[pr + ':' + (p * 2)], b = cells[pr + ':' + (p * 2 + 1)];
+          pb += '<div class="pair-block">' + (a ? seatHTML(a) : '') + (b ? seatHTML(b) : '') + '</div>';
+        });
+        rowsHTML += '<div class="srow">' + pb + '</div>';
+      }
+    } else {
+      for (var rr = 0; rr < geo.rows; rr++) {
+        var rs = '';
+        for (var cc = 0; cc < geo.cols; cc++) { var g2 = cells[rr + ':' + cc]; if (g2) rs += seatHTML(g2); }
+        rowsHTML += '<div class="srow ' + geo.layout + '">' + rs + '</div>';
+      }
+    }
+
+    var solo = list.length <= 1 ? '<div class="seat-solo-note">👋 ' + esc(list[0] ? list[0].name : '친구') + ' 혼자서도 씩씩하게! 오늘도 최고의 자리야 ✨</div>' : '';
+    var countDown = S.phase === 'count' ? '<div class="seat-count" data-count="' + S.count + '"><b>' + S.count + '</b></div>' : '';
+    var moveTag = S.phase === 'move' ? '<div class="seat-move-tag">와글와글 이동 중…</div>' : '';
+    var subCount = list.length <= 1 ? '1명' : (geo.layout === 'group' ? geo.groupCount + '모둠' : geo.rows + '줄');
+
+    return '<div class="seat-floor layout-' + geo.layout + (isTv ? ' tv-floor' : '') + (S.phase === 'count' ? ' counting' : '') + (S.phase === 'move' ? ' moving' : '') + (list.length <= 1 ? ' solo' : '') + '" data-floor data-layout="' + geo.layout + '" data-count="' + subCount + '">' +
+      '<div class="floor-front"><span class="board-tag">칠판</span><span class="teacher-desk">🧑‍🏫 교탁</span></div>' +
+      solo +
+      '<div class="floor-grid">' + rowsHTML + '</div>' +
+      countDown + moveTag +
+      '</div>';
+  }
+
+  function seatOptSummary(S) {
+    var bits = [];
+    if (S.opts.avoid) bits.push('지난번 짝 피하기');
+    if (S.opts.fixed.length) bits.push('앞자리 고정 ' + S.opts.fixed.length + '명');
+    if (S.opts.sepA && S.opts.sepB && S.opts.sepA !== S.opts.sepB) bits.push('서로 띄우기 1쌍');
+    return bits;
+  }
+
+  function seatToolHTML() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var busy = S.phase === 'count' || S.phase === 'move';
+    var nOpts = seatOptSummary(S).length;
+    var layouts = SEAT_LAYOUTS.map(function (l) {
+      var on = S.layout === l.id;
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="seat-layout" data-layout="' + l.id + '"><b>' + l.name + '</b><small>' + l.sub + '</small></button>';
+    }).join('');
+    var mission = missionText(clsId);
+    var kicker = missionKicker(S.layout, list.length);
+    var missionHTML = mission ?
+      '<div class="seat-mission"><span class="sm-kicker">' + esc(kicker) + '</span><p>' + esc(mission) + '</p>' +
+      '<button type="button" class="sm-copy" data-action="seat-mission-copy" aria-label="오늘의 미션 복사">📋 복사</button></div>' : '';
+    var note = S.relaxNote ? '<div class="seat-note">💡 ' + esc(S.relaxNote) + '</div>' : '';
+    var saved = S.saved && S.saved.layout === S.layout ?
+      '<span class="seat-saved">💾 저장됨 · ' + esc(S.saved.at) + '</span>' :
+      '<span class="seat-saved off">아직 저장 전</span>';
+    var btnLabel = S.phase === 'count' ? '자리를 섞는 중… ' + S.count : S.phase === 'move' ? '와글와글 이동 중…' : '🎲 자리 바꾸기!';
+    return '<section class="card seat-card" data-seat-card>' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">🪑 살아 움직이는 짝·자리 바꾸기</h2>' +
+      '<span class="tool-sub">' + esc(curClassName()) + ' · ' + list.length + '명 · 교탁 쪽이 앞이에요</span></div>' +
+      '<button type="button" class="tool-chip" data-action="seat-opt-open" aria-label="자리 바꾸기 비밀 옵션">' + ICONS.lock + '<span>비밀 옵션</span>' + (nOpts ? '<i>' + nOpts + '</i>' : '') + '</button></div>' +
+      '<div class="seat-layouts" role="tablist" aria-label="자리 배열">' + layouts + '</div>' +
+      '<div class="seat-stage-wrap">' + seatFloorHTML(clsId, 'teacher') + '</div>' +
+      note + missionHTML +
+      '<div class="seat-actions">' +
+      '<button type="button" class="big-go seat-go" data-action="seat-shuffle"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + btnLabel + '</button>' +
+      '<button type="button" class="mini2" data-action="seat-save">' + ICONS.save + '<span>자리 저장</span></button>' +
+      '<button type="button" class="mini2" data-action="seat-tv-open">' + ICONS.tv + '<span>TV로 보기</span></button>' +
+      '</div>' +
+      '<div class="seat-saved-row">' + saved + '<span class="seat-count-note">' + esc(seatLayoutMeta(S.layout).name) + ' 배열 · ' + esc(list.length <= 1 ? '혼자' : (seatLayoutMeta(S.layout).id === 'group' ? Math.ceil(list.length / 4) + '모둠' : Math.ceil(list.length / (S.layout === 'exam' ? 5 : 4)) + '줄')) + '</span></div>' +
+      '</section>';
+  }
+
+  function seatOptsSheetHTML() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var geo = seatGeometry(S.layout, list.length);
+    var hasPair = !!geo.seats[0].partner && list.length > 2;
+    var frontMax = frontSeatCount(S.layout, list.length);
+    var fixed = S.opts.fixed || [];
+    var fixedGrid = list.map(function (s) {
+      var on = fixed.indexOf(s.id) >= 0;
+      var dis = !on && fixed.length >= frontMax;
+      return '<button type="button" class="so-fix' + (on ? ' on' : '') + '" data-action="seat-opt-fixed" data-sid="' + s.id + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' +
+        avatarHTML(s, 'so-mini') + '<span>' + esc(s.name) + '</span></button>';
+    }).join('');
+    var optA = '<option value="">친구 A</option>' + list.map(function (s) {
+      return '<option value="' + s.id + '"' + (S.opts.sepA === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+    }).join('');
+    var optB = '<option value="">친구 B</option>' + list.map(function (s) {
+      return '<option value="' + s.id + '"' + (S.opts.sepB === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+    }).join('');
+    var sepOn = S.opts.sepA && S.opts.sepB && S.opts.sepA !== S.opts.sepB;
+    var avoidNote = hasPair ? (S.layout === 'group' ? '직전 모둠원과 다시 같은 모둠이 되지 않아요' : '직전에 짝이었던 친구와 다시 짝이 되지 않아요')
+      : (list.length <= 1 ? '1명이라 짝 옵션은 쓰지 않아요' : '이 배열은 짝이 없어 적용되지 않아요');
+    return '<div class="sheet seat-sheet" data-overlay="seatopt">' +
+      '<div class="backdrop" data-action="seat-opt-close"></div>' +
+      '<aside class="sheet-panel seat-opt-panel" role="dialog" aria-modal="true" aria-label="자리 바꾸기 비밀 옵션">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div><div class="sheet-sub">선생님만 보는 비밀 옵션</div><div class="sheet-name">자리 바꾸기 비밀 옵션</div></div>' +
+      '<button type="button" class="icon-btn" data-action="seat-opt-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<p class="so-secret">🔒 학생 화면(TV·무대)에는 보이지 않아요.</p>' +
+      '<div class="so-row"><div class="so-txt"><b>지난번 짝 피하기</b><span>' + esc(avoidNote) + '</span></div>' +
+      '<button type="button" class="switch" role="switch" aria-checked="' + (!!S.opts.avoid) + '" data-action="seat-opt-avoid" aria-label="지난번 짝 피하기"' + (hasPair ? '' : ' disabled') + '></button></div>' +
+      '<div class="so-sec"><div class="so-sec-head"><b>앞자리 고정</b><span class="tnum">' + fixed.length + '/' + frontMax + '명</span></div>' +
+      '<p class="so-hint">고른 친구는 첫 줄(앞자리)에 그대로 앉아요.</p>' +
+      '<div class="so-fixed-grid">' + fixedGrid + '</div></div>' +
+      '<div class="so-sec"><div class="so-sec-head"><b>서로 띄우기 (분리)</b>' + (sepOn ? '<button type="button" class="so-clear" data-action="seat-opt-sep-clear">해제</button>' : '') + '</div>' +
+      '<p class="so-hint">이 두 친구는 서로 붙어 앉지 않아요.</p>' +
+      '<div class="so-sep"><select class="sel" data-seat-sep="a" aria-label="분리할 첫 번째 친구">' + optA + '</select><span class="so-sep-x">↔</span><select class="sel" data-seat-sep="b" aria-label="분리할 두 번째 친구">' + optB + '</select></div></div>' +
+      '<button type="button" class="btn primary so-done" data-action="seat-opt-close">확인</button>' +
+      '</aside></div>';
+  }
+
+  function captureAvRects() {
+    var out = {};
+    var root = (state.tools.tvOpen && state.tools.tvScene === 'seat') ? '.tv .seat-floor' : '#view .seat-floor';
+    $$(root + ' .seat-av[data-sid]').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      out[el.getAttribute('data-sid')] = { l: r.left, t: r.top };
+    });
+    return out;
+  }
+  function seatSetLayout(id) {
+    var S = seatState(state.classId);
+    if (S.phase === 'count' || S.phase === 'move' || S.layout === id) return;
+    S.layout = id; S.assign = null; S.phase = 'idle'; S.lastPairs = null; S.mission = ''; S.relaxNote = '';
+    S.opts.fixed = (S.opts.fixed || []).slice(0, frontSeatCount(id, studentsOfClass(state.classId).length));
+    render();
+    SFX.pop();
+    toast(seatLayoutMeta(id).name + ' 배열로 바꿨어요');
+  }
+  function seatShuffleStart() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    if (S.phase === 'count' || S.phase === 'move') return;
+    var list = studentsOfClass(clsId);
+    if (list.length <= 1) {
+      S.phase = 'done'; S.seq++; S.relaxNote = '';
+      S.mission = nextMission(S.layout, S.seq, list.length);
+      render();
+      SFX.pop();
+      toast('1명이라 자리는 그대로예요 · 오늘도 최고 자리!');
+      return;
+    }
+    S.phase = 'count'; S.count = 3; S.relaxNote = '';
+    S._token = (S._token || 0) + 1;
+    var token = S._token;
+    render();
+    SFX.tick();
+    var stepTimer = setInterval(function () {
+      if (state.classId !== clsId || S._token !== token || S.phase !== 'count') { clearInterval(stepTimer); return; }
+      S.count--;
+      if (S.count > 0) { render(); SFX.tick(); return; }
+      clearInterval(stepTimer);
+      seatDoMove(clsId, token);
+    }, 380);
+  }
+  function seatDoMove(clsId, token) {
+    var S = seatState(clsId);
+    if (state.classId !== clsId || S._token !== token) return;
+    var oldRects = captureAvRects();
+    var res = computeSeatShuffle(clsId);
+    S.assign = res.assign;
+    S.lastPairs = res.lastPairs;
+    S.phase = 'move';
+    S.seq++;
+    S.relaxNote = res.relaxNote || '';
+    S.mission = nextMission(S.layout, S.seq - 1, studentsOfClass(clsId).length);
+    state.tools._flip = { old: oldRects, dur: 620, clsId: clsId };
+    render();
+    SFX.whoosh();
+    setTimeout(function () { if (state.classId === clsId) SFX.pop(); }, 380);
+    setTimeout(function () {
+      if (state.classId !== clsId || S._token !== token) return;
+      S.phase = 'done';
+      render();
+      var host = (state.tools.tvOpen && state.tools.tvScene === 'seat') ? document.querySelector('.tv .seat-floor') : document.querySelector('#view .seat-floor');
+      var hostWrap = host && host.parentNode ? host.parentNode : host;
+      if (host) burstSparkles(host, 16);
+      burstConfetti(hostWrap || host, 28);
+      SFX.win();
+    }, 1080);
+  }
+  function seatSave() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var plan = seatPlan(clsId);
+    S.saved = { layout: S.layout, seats: plan.assign.seats.slice(), at: nowClock(), groups: groupMapOf(plan.geo, plan.assign.seats) };
+    render();
+    SFX.pop();
+    toast('자리를 저장했어요 · 오늘 자리로 기억할게요');
+  }
+  function groupMapOf(geo, seats) {
+    var out = {};
+    geo.seats.forEach(function (g) { if (g.group && seats[g.idx]) (out['G' + g.group] = out['G' + g.group] || []).push(seats[g.idx]); });
+    return out;
+  }
+  function seatCopyMission() {
+    var clsId = state.classId, S = seatState(clsId);
+    var text = S.mission ? (missionKicker(S.layout, studentsOfClass(clsId).length) + ': ' + S.mission) : '';
+    if (!text) { toast('먼저 자리 바꾸기를 눌러 주세요'); return; }
+    var ok = function () { toast('오늘의 미션을 복사했어요'); };
+    var fail = function () { toast(text); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, fail); return; }
+    } catch (e) {}
+    fail();
+  }
+  function seatOptAvoid() {
+    var S = seatState(state.classId);
+    S.opts.avoid = !S.opts.avoid;
+    render(); SFX.tick();
+  }
+  function seatOptFixed(sid) {
+    var S = seatState(state.classId);
+    var list = studentsOfClass(state.classId);
+    var frontMax = frontSeatCount(S.layout, list.length);
+    var cur = S.opts.fixed || [];
+    var i = cur.indexOf(sid);
+    if (i >= 0) cur.splice(i, 1);
+    else if (cur.length < frontMax) cur.push(sid);
+    S.opts.fixed = cur;
+    render(); SFX.tick();
+  }
+
+  /* =====================================================================
+     🔦 아바타 스포트라이트 랜덤 뽑기
+     ===================================================================== */
+  var PICK = {};
+  function pickState(clsId) {
+    if (!PICK[clsId]) PICK[clsId] = { exclude: true, weight: true, count: 1, picked: [], hist: {}, stage: 'idle', winners: [], seq: 0, at: '', scanIdx: -1, _token: 0 };
+    return PICK[clsId];
+  }
+  function pickInfo(clsId) {
+    var P = pickState(clsId);
+    var list = studentsOfClass(clsId);
+    var pool = P.exclude ? list.filter(function (s) { return P.picked.indexOf(s.id) < 0; }) : list.slice();
+    return { P: P, list: list, pool: pool, total: list.length };
+  }
+  function pickWeight(P, sid) {
+    if (!P.weight) return 1;
+    return Math.pow(0.45, P.hist[sid] || 0);
+  }
+  function pickSample(clsId, k) {
+    var info = pickInfo(clsId);
+    var pool = info.pool.slice();
+    var winners = [];
+    k = Math.min(k, pool.length);
+    for (var n = 0; n < k; n++) {
+      var total = 0; pool.forEach(function (s) { total += pickWeight(info.P, s.id); });
+      var r = Math.random() * total, acc = 0, chosen = 0;
+      for (var i = 0; i < pool.length; i++) { acc += pickWeight(info.P, pool[i].id); chosen = i; if (r <= acc) break; }
+      winners.push(pool[chosen].id);
+      pool.splice(chosen, 1);
+    }
+    return winners;
+  }
+  function pickRootFor() {
+    var inTv = state.tools.tvOpen && state.tools.tvScene === 'pick';
+    return document.querySelector(inTv ? '.tv .pick-stage' : '#view .pick-stage');
+  }
+  function pickMoveSpot(root, cell) {
+    if (!root || !cell) return;
+    var spot = root.querySelector('.pick-beam');
+    if (!spot) return;
+    var rr = root.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+    var x = cr.left - rr.left + cr.width / 2, y = cr.top - rr.top + cr.height / 2;
+    spot.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%)';
+    spot.style.opacity = '1';
+    var prev = root.querySelector('.pick-cell.scan');
+    if (prev && prev !== cell) prev.classList.remove('scan');
+    cell.classList.add('scan');
+  }
+  function pickStart() {
+    var clsId = state.classId;
+    var P = pickState(clsId);
+    if (P.stage === 'scan') return;
+    var info = pickInfo(clsId);
+    if (!info.pool.length) { toast('오늘은 모두 뽑혔어요 · 기록 초기화를 눌러 주세요'); return; }
+    P.winners = pickSample(clsId, Math.min(P.count, info.pool.length));
+    P.stage = 'scan';
+    P.scanIdx = -1;
+    P._token = (P._token || 0) + 1;
+    var token = P._token;
+    render();
+    SFX.tick();
+    setTimeout(function () { pickScanTick(clsId, token, (window.performance && performance.now) ? performance.now() : Date.now()); }, 70);
+  }
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function pickScanTick(clsId, token, t0) {
+    var P = pickState(clsId);
+    if (P._token !== token || P.stage !== 'scan' || state.classId !== clsId) return;
+    if (!(state.tools.tvOpen && state.tools.tvScene === 'pick') && !(state.tab === 'tools' && state.tools.seg === 'class' && state.tools.sub === 'pick')) {
+      P.stage = 'idle'; return;
+    }
+    var root = pickRootFor();
+    if (!root) { P.stage = 'idle'; return; }
+    var cells = Array.prototype.slice.call(root.querySelectorAll('[data-pcell]'));
+    if (!cells.length) { P.stage = 'idle'; return; }
+    var el = nowMs() - t0;
+    var TOTAL = 1500;
+    if (el >= TOTAL) { pickReveal(clsId, token); return; }
+    var p = el / TOTAL;
+    P.scanIdx = (P.scanIdx + 1) % cells.length;
+    pickMoveSpot(root, cells[P.scanIdx]);
+    SFX.tick();
+    var delay = 52 + Math.round(184 * Math.pow(p, 2.3));
+    P._timer = setTimeout(function () { pickScanTick(clsId, token, t0); }, delay);
+  }
+  function pickReveal(clsId, token) {
+    var P = pickState(clsId);
+    if (P._token !== token || state.classId !== clsId) return;
+    P.stage = 'done';
+    P.seq++;
+    P.at = nowClock();
+    P.winners.forEach(function (sid) {
+      if (P.picked.indexOf(sid) < 0) P.picked.push(sid);
+      P.hist[sid] = (P.hist[sid] || 0) + 1;
+    });
+    render();
+    var root = pickRootFor();
+    if (root) {
+      burstConfetti(root, 44);
+      burstSparkles(root, 16);
+      var w = root.querySelector('.pick-cell.win');
+      if (w) pickMoveSpot(root, w);
+    }
+    SFX.win();
+  }
+  function pickReset() {
+    var P = pickState(state.classId);
+    P._token = (P._token || 0) + 1;
+    try { clearTimeout(P._timer); } catch (e) {}
+    P.picked = []; P.hist = {}; P.winners = []; P.stage = 'idle'; P.seq = 0; P.at = '';
+    render();
+    SFX.pop();
+    toast('뽑기 기록을 초기화했어요');
+  }
+  function tvNameOf(s) {
+    if (!s) return '';
+    return state.tools.tvNames ? s.name : (s.num + '번');
+  }
+  function pickStageHTML(clsId, mode) {
+    var info = pickInfo(clsId), P = info.P;
+    var isTv = mode === 'tv';
+    var showName = !isTv || state.tools.tvNames;
+    var cells = info.list.map(function (s) {
+      var winIdx = P.stage === 'done' ? P.winners.indexOf(s.id) : -1;
+      var isWin = winIdx >= 0;
+      var isUsed = P.exclude && P.picked.indexOf(s.id) >= 0 && !isWin;
+      var cls = 'pick-cell' + (isWin ? ' win' : '') + (isUsed ? ' used' : '') + (P.stage === 'done' && !isWin && P.winners.length ? ' lose' : '');
+      return '<div class="' + cls + '" data-pcell="' + s.id + '"' + (isWin ? ' style="--d:' + (winIdx * 0.24).toFixed(2) + 's"' : '') + '>' +
+        avatarHTML(s, 'pick-av') +
+        '<span class="pick-nm">' + esc(showName ? s.name : (s.num + '번')) + '</span>' +
+        (isWin ? '<span class="pick-crown" aria-hidden="true">👑</span>' : '') +
+        '</div>';
+    }).join('');
+    var label = P.stage === 'scan' ? '🔦 두구두구… 뽑는 중' : (P.stage === 'done' && P.winners.length ? '🎉 짜잔! 오늘의 주인공' : '🔦 스포트라이트가 친구를 찾아요');
+    return '<div class="pick-stage' + (P.stage === 'scan' ? ' scanning' : '') + (P.stage === 'done' && P.winners.length ? ' revealed' : '') + (isTv ? ' tv-pick' : '') + '" data-pick-stage>' +
+      '<div class="pick-vignette" aria-hidden="true"></div>' +
+      '<div class="pick-beam" aria-hidden="true"></div>' +
+      '<div class="pick-label' + (P.stage === 'scan' ? ' on' : '') + '">' + label + '</div>' +
+      '<div class="pick-grid">' + cells + '</div>' +
+      '</div>';
+  }
+  function pickResultHTML(clsId) {
+    var info = pickInfo(clsId), P = info.P;
+    if (P.stage === 'scan') return '<div class="pick-result scanning"><span class="pr-kicker">🔦 뽑는 중</span><b>두구두구 두구두구…</b></div>';
+    if (P.stage === 'done' && P.winners.length) {
+      var names = P.winners.map(function (sid) { var s = STUD_BY_ID[sid]; return s ? s.name : sid; });
+      return '<div class="pick-result win"><span class="pr-kicker">🎉 오늘의 주인공</span><b>' + esc(names.join(' · ')) + '</b><span class="pr-meta">' + esc(P.at || nowClock()) + ' · ' + names.length + '명</span></div>';
+    }
+    return '<div class="pick-result empty"><span class="pr-kicker">🔦 아직 뽑지 않았어요</span><b>아래 뽑기 버튼을 눌러 주세요</b></div>';
+  }
+  function pickToolHTML() {
+    var clsId = state.classId;
+    var info = pickInfo(clsId), P = info.P;
+    var scanning = P.stage === 'scan';
+    var counts = [1, 2, 3].map(function (n) {
+      return '<button type="button" class="' + (P.count === n ? 'on' : '') + '" data-action="pick-count" data-n="' + n + '" aria-pressed="' + (P.count === n) + '"' + (scanning ? ' disabled' : '') + '>' + n + '명</button>';
+    }).join('');
+    var empty = !info.pool.length;
+    var btnLabel = scanning ? '🔦 뽑는 중…' : '🔦 뽑기!';
+    return '<section class="card pick-card" data-pick-card>' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">🔦 아바타 스포트라이트 랜덤 뽑기</h2>' +
+      '<span class="tool-sub">' + esc(curClassName()) + ' · ' + info.total + '명 · 조명이 아바타 사이를 휙휙 훑어요</span></div>' +
+      '<span class="pick-remain" aria-label="뽑을 수 있는 친구 ' + info.pool.length + '명 / ' + info.total + '명">남은 <b class="tnum">' + info.pool.length + '/' + info.total + '</b>명</span></div>' +
+      '<div class="pick-opts">' +
+      '<div class="pick-opt-row"><div class="po-txt"><b>오늘 이미 뽑힌 친구 제외</b><span>오늘 한 번 뽑힌 친구는 다시 나오지 않아요</span></div>' +
+      '<button type="button" class="switch" role="switch" aria-checked="' + (!!P.exclude) + '" data-action="pick-exclude" aria-label="오늘 이미 뽑힌 친구 제외"' + (scanning ? ' disabled' : '') + '></button></div>' +
+      '<div class="pick-opt-row"><div class="po-txt"><b>최근 덜 뽑힌 친구 가중치</b><span>자주 안 뽑힌 친구가 조금 더 잘 걸려요</span></div>' +
+      '<button type="button" class="switch" role="switch" aria-checked="' + (!!P.weight) + '" data-action="pick-weight" aria-label="최근 덜 뽑힌 친구 가중치"' + (scanning ? ' disabled' : '') + '></button></div>' +
+      '</div>' +
+      '<div class="pick-count-row"><div class="pick-count-seg" role="group" aria-label="한 번에 뽑을 인원">' + counts + '</div>' +
+      '<button type="button" class="pick-reset" data-action="pick-reset"' + (scanning ? ' disabled' : '') + '>↺ 기록 초기화</button></div>' +
+      (empty ? '<div class="pick-empty-note">오늘 뽑을 수 있는 친구를 모두 뽑았어요! <b>기록 초기화</b>를 누르면 처음부터 다시 뽑을 수 있어요.</div>' : '') +
+      pickStageHTML(clsId, 'teacher') +
+      '<div class="pick-actions">' +
+      '<button type="button" class="big-go pick-go" data-action="pick-go"' + (scanning || empty ? ' disabled aria-busy="' + scanning + '"' : '') + '>' + btnLabel + '</button>' +
+      '<button type="button" class="mini2" data-action="pick-tv-open">' + ICONS.tv + '<span>TV로 보기</span></button>' +
+      '</div>' +
+      pickResultHTML(clsId) +
+      '</section>';
+  }
+
+  /* =====================================================================
+     ✅ 교실 체크리스트 (전자칠판용 큰 카드)
+     ===================================================================== */
+  var CHECK_PRESETS = {
+    morning: { name: '아침 준비', icon: '🌤', items: ['가방 정리하고 필통 꺼내기', '물통·공책 자리에 놓기', '칠판에 오늘 날짜와 날씨 쓰기', '아침 독서 10분', '오늘의 목표 한 줄 쓰기'] },
+    wrap: { name: '수업 마무리', icon: '📚', items: ['오늘 배운 것 한 문장으로 말하기', '배움 노트에 핵심 정리 쓰기', '내 자리 주변 정리하기', '내일 준비물 가방에 넣기'] },
+    gohome: { name: '청소·하교', icon: '🧹', items: ['내 책상·서랍 정리하기', '맡은 청소 구역 청소하기', '의자 위에 올려놓기', '불·창문 끄고 나가기', '선생님께 인사하고 하교하기'] }
+  };
+  var CHECK_ORDER = ['morning', 'wrap', 'gohome'];
+  var CHECK = {};
+  function checkApplyPreset(clsId, key) {
+    var C = CHECK[clsId];
+    var P = CHECK_PRESETS[key] || CHECK_PRESETS.morning;
+    C.preset = key;
+    C.seq = 0;
+    C.items = P.items.map(function (t) { C.seq++; return { id: 'chk-' + clsId + '-' + C.seq, text: t, done: false }; });
+    C.celebrated = false;
+  }
+  function checkState(clsId) {
+    if (!CHECK[clsId]) {
+      CHECK[clsId] = { preset: null, items: [], editing: false, celebrated: false, seq: 0 };
+      checkApplyPreset(clsId, 'morning');
+    }
+    return CHECK[clsId];
+  }
+  function checkDoneCount(clsId) {
+    var C = checkState(clsId);
+    var d = C.items.filter(function (i) { return i.done; }).length;
+    return d + '/' + C.items.length;
+  }
+  function cheerAvatars(clsId) {
+    var list = studentsOfClass(clsId);
+    if (!list.length) return '';
+    var picks = [];
+    var seed = list.length > 3 ? [0, Math.min(1, list.length - 1), Math.min(2, list.length - 1), list.length - 1] : list.map(function (_, i) { return i; });
+    seed.forEach(function (i) { if (list[i] && picks.indexOf(list[i]) < 0) picks.push(list[i]); });
+    return picks.slice(0, 4).map(function (s) { return avatarHTML(s, 'cheer'); }).join('');
+  }
+  function checkListHTML(clsId, mode) {
+    var C = checkState(clsId);
+    var total = C.items.length;
+    var doneN = C.items.filter(function (i) { return i.done; }).length;
+    var pct = total ? Math.round(doneN / total * 100) : 0;
+    var isTv = mode === 'tv';
+    var allDone = total > 0 && doneN === total;
+    var items = C.items.map(function (it, i) {
+      return '<button type="button" class="chk-item' + (it.done ? ' done' : '') + (isTv ? ' tv-chk' : '') + '" data-action="check-toggle" data-id="' + it.id + '" data-chk-id="' + it.id + '" aria-pressed="' + it.done + '">' +
+        '<span class="chk-box" aria-hidden="true">' + ICONS.check + '</span>' +
+        '<span class="chk-text">' + esc(it.text) + '</span>' +
+        '<span class="chk-num tnum" aria-hidden="true">' + (i + 1) + '</span>' +
+        '</button>';
+    }).join('');
+    var banner = allDone ? '<div class="chk-win"><div class="chk-win-avs" aria-hidden="true">' + cheerAvatars(clsId) + '</div>' +
+      '<div class="chk-win-txt"><b>모두 완료! 최고야!</b><span>' + total + '개 할 일을 다 해냈어요 🎉</span></div></div>' : '';
+    return '<div class="check-stage' + (allDone ? ' all-done' : '') + (isTv ? ' tv-check' : '') + '" data-check-stage="' + clsId + '">' +
+      '<div class="chk-top"><div class="chk-title"><span class="chk-emoji" aria-hidden="true">✅</span><b>' + (isTv ? '오늘의 할 일' : '오늘의 할 일') + '</b></div>' +
+      '<div class="chk-prog-txt tnum">' + doneN + '/' + total + ' 완료</div></div>' +
+      '<div class="chk-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="체크리스트 진행률"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="chk-list">' + (items || '<div class="chk-empty">아직 할 일이 없어요 · 준비 프리셋을 고르거나 할 일을 추가해 보세요</div>') + '</div>' +
+      banner +
+      '</div>';
+  }
+  function checkToolHTML() {
+    var clsId = state.classId;
+    var C = checkState(clsId);
+    var presets = CHECK_ORDER.map(function (k) {
+      var p = CHECK_PRESETS[k];
+      return '<button type="button" class="chk-preset' + (C.preset === k ? ' on' : '') + '" data-action="check-preset" data-preset="' + k + '" aria-pressed="' + (C.preset === k) + '">' + p.icon + ' ' + p.name + '</button>';
+    }).join('');
+    var editor = C.editing ? '<div class="chk-edit">' +
+      (C.items.length ? C.items.map(function (it, i) {
+        return '<div class="chk-erow"><span class="chk-etxt">' + esc(it.text) + '</span>' +
+          '<button type="button" class="chk-ebtn" data-action="check-move" data-id="' + it.id + '" data-dir="-1" aria-label="위로"' + (i === 0 ? ' disabled' : '') + '>' + ICONS.chevUp + '</button>' +
+          '<button type="button" class="chk-ebtn" data-action="check-move" data-id="' + it.id + '" data-dir="1" aria-label="아래로"' + (i === C.items.length - 1 ? ' disabled' : '') + '>' + ICONS.chevDown + '</button>' +
+          '<button type="button" class="chk-ebtn danger" data-action="check-del" data-id="' + it.id + '" aria-label="삭제">' + ICONS.trash + '</button></div>';
+      }).join('') : '<div class="chk-empty small">할 일이 없어요 · 아래에서 추가해 보세요</div>') +
+      '<div class="chk-add"><input id="checkInput" class="chk-input" type="text" maxlength="48" placeholder="할 일을 입력하고 추가 (예: 물통 채우기)" aria-label="새 할 일" autocomplete="off"><button type="button" class="btn primary chk-add-btn" data-action="check-add">추가</button></div>' +
+      '<div class="chk-add-hint">Enter를 눌러도 1초 만에 추가 · 순서는 ↑ ↓ 로 바꿔요</div>' +
+      '</div>' : '';
+    return '<section class="card check-card" data-check-card>' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">✅ 교실 체크리스트</h2>' +
+      '<span class="tool-sub">' + esc(curClassName()) + ' · 전자칠판에 띄워 아이들이 직접 눌러요</span></div>' +
+      '<button type="button" class="tool-chip" data-action="check-edit" aria-pressed="' + C.editing + '">✏️ ' + (C.editing ? '편집 닫기' : '할 일 편집') + '</button></div>' +
+      '<div class="chk-presets">' + presets + '<button type="button" class="chk-reset" data-action="check-reset">↺ 체크 지우기</button></div>' +
+      checkListHTML(clsId, 'teacher') +
+      editor +
+      '<div class="seat-actions check-actions">' +
+      '<button type="button" class="big-go check-go" data-action="check-tv-open">📺 TV로 크게 보기</button>' +
+      '</div>' +
+      '</section>';
+  }
+  function checkAdd() {
+    var input = document.querySelector('#checkInput');
+    var text = ((input && input.value) || '').trim();
+    if (!text) { if (input) input.focus(); return; }
+    var C = checkState(state.classId);
+    C.seq++;
+    C.items.push({ id: 'chk-' + state.classId + '-' + C.seq, text: text.slice(0, 48), done: false });
+    C.celebrated = false;
+    state.tools._focusCheck = true;
+    render();
+    SFX.pop();
+    toast('할 일을 추가했어요');
+  }
+  function checkToggle(id) {
+    var clsId = state.classId, C = checkState(clsId);
+    var it = C.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    it.done = !it.done;
+    if (it.done) SFX.check(); else SFX.uncheck();
+    var allDone = C.items.length > 0 && C.items.every(function (x) { return x.done; });
+    if (allDone && !C.celebrated) {
+      C.celebrated = true;
+      state.tools._celebrate = clsId;
+      render();
+      SFX.fanfare();
+      return;
+    }
+    if (!it.done) C.celebrated = false;
+    if (it.done) state.tools._spark = { id: id, cls: clsId };
+    render();
+  }
+  function checkDel(id) {
+    var C = checkState(state.classId);
+    C.items = C.items.filter(function (x) { return x.id !== id; });
+    C.celebrated = false;
+    render(); SFX.uncheck();
+  }
+  function checkMove(id, dir) {
+    var C = checkState(state.classId);
+    var i = C.items.map(function (x) { return x.id; }).indexOf(id);
+    var j = i + (dir < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= C.items.length) return;
+    var tmp = C.items[i]; C.items[i] = C.items[j]; C.items[j] = tmp;
+    render(); SFX.tick();
+  }
+  function checkReset() {
+    var C = checkState(state.classId);
+    C.items.forEach(function (i) { i.done = false; });
+    C.celebrated = false;
+    render(); SFX.pop();
+    toast('체크를 모두 지웠어요');
+  }
+
+  /* ---------- 도구 공통: 학급 전환 · 렌더 후 처리 ---------- */
+  function toolsCancelTransient() {
+    Object.keys(PICK).forEach(function (k) {
+      var P = PICK[k];
+      if (P.stage === 'scan') { P._token = (P._token || 0) + 1; try { clearTimeout(P._timer); } catch (e) {} P.stage = 'idle'; }
+    });
+    Object.keys(SEAT).forEach(function (k) {
+      var S = SEAT[k];
+      if (S.phase === 'count' || S.phase === 'move') { S._token = (S._token || 0) + 1; S.phase = 'idle'; }
+    });
+    state.tools._flip = null;
+    state.tools._spark = null;
+    state.tools._celebrate = null;
+    state.tools._focusCheck = false;
+  }
+  function tvFitScene() {
+    /* TV 16:9 무대 안에 무대(자리표·체크리스트)가 넘치지 않게 비율 맞춤 (zoom = 레이아웃 반영) */
+    if (!state.tools.tvOpen) return;
+    var center = document.querySelector('.tv .tv-fit-center');
+    var fit = center && center.querySelector('.tv-fit');
+    if (!center || !fit) return;
+    fit.style.zoom = '1';
+    var avail = center.clientHeight || 0;
+    var need = fit.scrollHeight || 0;
+    if (avail > 4 && need > avail) {
+      var z = Math.max(0.45, avail / need);
+      fit.style.zoom = z.toFixed(3);
+    }
+  }
+  function toolsAfterRender() {
+    tvFitScene();
+    /* 1) 자리 바꾸기 FLIP — 이전 좌표에서 새 자리로 곡선(탄성) 이동 */
+    var flip = state.tools._flip;
+    if (flip) {
+      state.tools._flip = null;
+      if (flip.clsId === state.classId) {
+        var rootSel = (state.tools.tvOpen && state.tools.tvScene === 'seat') ? '.tv .seat-floor' : '#view .seat-floor';
+        $$(rootSel + ' .seat-av[data-sid]').forEach(function (el) {
+          var o = flip.old[el.getAttribute('data-sid')];
+          if (!o) return;
+          var r = el.getBoundingClientRect();
+          var dx = o.l - r.left, dy = o.t - r.top;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+          el.style.transition = 'none';
+          el.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(.86)';
+          el.classList.add('moving');
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              el.style.transition = 'transform ' + flip.dur + 'ms cubic-bezier(.3,1.28,.5,1)';
+              el.style.transform = 'translate(0,0) scale(1)';
+            });
+          });
+          setTimeout(function () {
+            el.classList.remove('moving');
+            el.style.transition = ''; el.style.transform = '';
+            el.classList.add('landed');
+            setTimeout(function () { el.classList.remove('landed'); }, 640);
+          }, flip.dur + 40);
+        });
+      }
+    }
+    /* 2) 체크리스트 체크 반짝이 */
+    var sp = state.tools._spark;
+    if (sp) {
+      state.tools._spark = null;
+      if (sp.cls === state.classId) {
+        var pre = (state.tools.tvOpen && state.tools.tvScene === 'check') ? '.tv ' : '#view ';
+        var el2 = document.querySelector(pre + '[data-chk-id="' + sp.id + '"]');
+        if (el2) spawnSparkAt(el2, 7, el2.querySelector('.chk-box'));
+      }
+    }
+    /* 3) 체크리스트 전체 완료 축하 */
+    var cel = state.tools._celebrate;
+    if (cel) {
+      state.tools._celebrate = null;
+      if (cel === state.classId) {
+        var host = document.querySelector((state.tools.tvOpen && state.tools.tvScene === 'check') ? '.tv .check-stage' : '#view .check-stage');
+        if (host) { burstConfetti(host, 54); burstSparkles(host, 18); }
+      }
+    }
+    /* 4) 새 할 일 입력 포커스 유지 */
+    if (state.tools._focusCheck) {
+      state.tools._focusCheck = false;
+      var inp = document.getElementById('checkInput');
+      if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  }
+
+  /* =====================================================================
+     타이머 (기존 유지)
+     ===================================================================== */
   function timerRemain() {
     var t = state.tools.timer;
     if (!t.running) return t.left;
@@ -1175,7 +2231,7 @@
     }).join('');
     var presetsExtra = '<button type="button" class="preset' + (t.total === 30 ? ' on' : '') + '" data-action="timer-preset" data-sec="30">30초</button>';
     return '<section class="card timer-card' + (t.done ? ' done' : '') + (t.running ? ' running' : '') + '" data-timer-card>' +
-      '<div class="timer-head"><div><h2 class="timer-title">타이머</h2><span class="timer-tag">기본 타이머 · Phase 1</span></div>' +
+      '<div class="timer-head"><div><h2 class="timer-title">⏱ 타이머</h2><span class="timer-tag">기본 타이머 · Phase 1</span></div>' +
       '<button type="button" class="timer-mute" data-action="timer-mute" aria-pressed="' + (!t.sound) + '">' + (t.sound ? '🔔 소리 켜짐' : '🔕 음소거') + '</button></div>' +
       '<div class="timer-face"><svg viewBox="0 0 220 220" aria-hidden="true">' +
       '<circle class="timer-track" cx="110" cy="110" r="92" fill="none" stroke-width="14"/>' +
@@ -1204,14 +2260,21 @@
   }
   function viewTools() {
     var seg = state.tools.seg;
+    var sub = state.tools.sub;
     var segHTML = '<div class="seg tool-seg" role="tablist" aria-label="교수·학습 도구">' + TOOL_SEGS.map(function (s) {
       return '<button type="button" role="tab" aria-selected="' + (seg === s.id) + '" class="' + (seg === s.id ? 'on' : '') + '" data-action="tool-seg" data-seg="' + s.id + '">' + s.label + '</button>';
     }).join('') + '</div>';
     var body = '';
     if (seg === 'class') {
-      body = timerCardHTML() +
-        '<div class="sec-row tool-sec-row"><h2>수업 도구</h2><span class="sec-count">Phase 2 · 3 준비중 ' + M.toolCatalog.length + '개</span></div>' +
-        '<div class="tool-grid">' + M.toolCatalog.map(toolTileHTML).join('') + '</div>';
+      var subTabs = '<div class="subtabs" role="tablist" aria-label="수업 도구">' + TOOL_SUBS.map(function (s) {
+        var on = sub === s.id;
+        return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="tool-sub" data-sub="' + s.id + '">' + ICONS[s.icon] + '<span>' + s.label + '</span></button>';
+      }).join('') + '</div>';
+      var live = sub === 'seat' ? seatToolHTML() : sub === 'pick' ? pickToolHTML() : sub === 'check' ? checkToolHTML() : timerCardHTML();
+      var rest = M.toolCatalog.filter(function (tl) { return tl.id !== 'seat' && tl.id !== 'pick'; });
+      body = subTabs + live +
+        '<div class="sec-row tool-sec-row"><h2>다른 수업 도구</h2><span class="sec-count">Phase 2 · 3 준비중 ' + rest.length + '개</span></div>' +
+        '<div class="tool-grid">' + rest.map(toolTileHTML).join('') + '</div>';
     } else if (seg === 'board') {
       body = '<div class="card board-preview"><div class="bp-head"><h2 class="card-h">우리 반 보드</h2><span class="tt-phase">Phase 3</span><span class="tt-soon">준비중</span></div>' +
         '<p class="bp-sub">' + esc(curClassName()) + ' · 미술관 액자 감성 — 흰 매트 · 얇은 그림자 · 캡션(작성자 아바타 · 시간)</p>' +
@@ -1220,24 +2283,67 @@
         }).join('') + '</div>' +
         '<p class="bp-note">사진 속 다른 친구 얼굴은 가려서 올려요 · [학부모 공개] 1탭 → 성장 앨범 액자</p></div>';
     } else {
+      var clsId = state.classId;
+      var sList = studentsOfClass(clsId);
       body = '<div class="card tv-launch"><div class="tvl-badge">' + ICONS.tv + '</div>' +
         '<h2 class="tvl-title">전자칠판 · 터치 TV 모드</h2>' +
         '<div class="tv-chips"><span class="tv-chip-static">16:9 전체화면</span><span class="tv-chip-static">64px+ 터치</span><span class="tv-chip-static">8m 고대비</span><span class="tv-chip-static">이름 토글 OFF 기본</span></div>' +
         '<button type="button" class="btn primary tvl-open" data-action="tv-open">' + ICONS.tv + '<span>전자칠판 TV 열기</span></button>' +
-        '<p class="tvl-note">화면 아무 곳 1탭 → 크롬 숨김 · 다시 1탭 → 표시</p></div>' +
-        '<div class="card cc-preview"><div class="card-h">TV에 지금 띄우는 것</div><div class="cc-rows"><div class="cc-row"><b>타이머</b><span>' + fmtTime(timerRemain()) + ' · 남은 시간</span></div><div class="cc-row"><b>이름</b><span>토글 OFF (아바타만)</span></div></div></div>';
+        '<p class="tvl-note">화면 아무 곳 1탭 → 크롬 숨김 · 다시 1탭 → 표시 · 각 도구의 [TV로 보기]로 바로 띄워요</p></div>' +
+        '<div class="card cc-preview"><div class="card-h">TV에 지금 띄우는 것</div><div class="cc-rows">' +
+        '<div class="cc-row"><b>타이머</b><span>' + fmtTime(timerRemain()) + ' · 남은 시간</span></div>' +
+        '<div class="cc-row"><b>자리 바꾸기</b><span>' + esc(seatLayoutMeta(seatState(clsId).layout).name) + ' 배열 · ' + sList.length + '명</span></div>' +
+        '<div class="cc-row"><b>랜덤 뽑기</b><span>남은 ' + pickInfo(clsId).pool.length + '/' + sList.length + '명</span></div>' +
+        '<div class="cc-row"><b>체크리스트</b><span>' + checkDoneCount(clsId) + ' 완료</span></div>' +
+        '<div class="cc-row"><b>이름</b><span>토글 OFF (아바타만)</span></div></div></div>';
     }
     return '<section class="page page-tools">' +
-      '<div class="page-head"><div class="ph-left"><h1>교수·학습 도구</h1><span class="page-date">' + esc(curClassName()) + '</span></div></div>' +
+      '<div class="page-head"><div class="ph-left"><h1>교수·학습 도구</h1><span class="page-date">' + esc(curClassName()) + '</span></div>' +
+      '<button type="button" class="sfx-chip' + (state.tools.sfx ? ' on' : '') + '" data-action="tools-sfx" aria-pressed="' + state.tools.sfx + '">' + ICONS[state.tools.sfx ? 'sound' : 'mute'] + '<span>' + (state.tools.sfx ? '효과음 켜짐' : '효과음 음소거') + '</span></button></div>' +
       segHTML + body +
       '</section>';
+  }
+
+  /* =====================================================================
+     전자칠판 TV 모드 (16:9 전체화면 · 타이머 · 해설 · 자리 · 뽑기 · 체크리스트)
+     ===================================================================== */
+  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트' };
+  function tvSeatSceneHTML() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var mission = missionText(clsId);
+    return '<div class="tv-center tv-seat-center tv-fit-center"><div class="tv-fit tv-seat-fit">' +
+      seatFloorHTML(clsId, 'tv') +
+      (mission ? '<div class="tv-mission"><span class="tv-m-kicker">' + esc(missionKicker(S.layout, list.length)) + '</span><span class="tv-m-text">' + esc(mission) + '</span></div>' : '') +
+      '</div></div>';
+  }
+  function tvPickSceneHTML() {
+    var clsId = state.classId;
+    var info = pickInfo(clsId), P = info.P;
+    var scanning = P.stage === 'scan';
+    var winLine = '';
+    if (P.stage === 'done' && P.winners.length) {
+      winLine = P.winners.map(function (sid) { return tvNameOf(STUD_BY_ID[sid]); }).join(' · ');
+    }
+    return '<div class="tv-center tv-pick-center">' +
+      pickStageHTML(clsId, 'tv') +
+      '<div class="tv-pick-foot">' +
+      (winLine ? '<span class="tv-pick-win">🎉 ' + esc(winLine) + '</span>' :
+        '<span class="tv-pick-hint">남은 친구 <b class="tnum">' + info.pool.length + '</b>/' + info.total + '명' + (info.pool.length ? '' : ' · 오늘 다 뽑았어요!') + '</span>') +
+      '<button type="button" class="tv-pick-go" data-action="pick-go"' + (scanning || !info.pool.length ? ' disabled aria-busy="' + scanning + '"' : '') + '>' + (scanning ? '🔦 뽑는 중…' : '🔦 뽑기!') + '</button>' +
+      '</div></div>';
+  }
+  function tvCheckSceneHTML() {
+    return '<div class="tv-center tv-check-center tv-fit-center"><div class="tv-fit">' + checkListHTML(state.classId, 'tv') + '</div></div>';
   }
   function tvModeHTML() {
     if (!state.tools.tvOpen) return '';
     var t = state.tools.timer;
     var left = timerRemain();
     var scene = state.tools.tvScene;
-    var center;
+    var center = '';
+    var extraActs = '';
     if (scene === 'explain') {
       var a = curAssessment();
       var nos = a ? mostWrongNos(a) : [];
@@ -1246,6 +2352,15 @@
         return '<li class="te-item"><span class="te-no tnum">' + no + '번</span><span class="te-prompt">' + (it ? it.prompt : '') + '</span></li>';
       }).join('');
       center = '<div class="tv-center tv-explain"><div class="tv-label">가장 많이 틀린 3문제 · 1분 해설</div><ol class="te-list">' + (lis || '<li class="te-item">해당 문항이 없어요</li>') + '</ol></div>';
+    } else if (scene === 'seat') {
+      var S = seatState(state.classId);
+      var busy = S.phase === 'count' || S.phase === 'move';
+      center = tvSeatSceneHTML();
+      extraActs = '<button type="button" class="tv-chip amber" data-action="seat-shuffle"' + (busy ? ' disabled' : '') + '>' + (busy ? '섞는 중…' : '🎲 자리 섞기') + '</button>';
+    } else if (scene === 'pick') {
+      center = tvPickSceneHTML();
+    } else if (scene === 'check') {
+      center = tvCheckSceneHTML();
     } else {
       center = '<div class="tv-center">' +
         '<div class="tv-label">' + (t.done ? '시간이 끝났어요!' : '남은 시간') + '</div>' +
@@ -1256,10 +2371,10 @@
         '<button type="button" class="tv-btn ghost" data-action="timer-reset">리셋</button>' +
         '</div></div>';
     }
-    return '<div class="tv' + (state.tools.tvChrome ? '' : ' chrome-hidden') + '" data-tv>' +
+    return '<div class="tv' + (state.tools.tvChrome ? '' : ' chrome-hidden') + '" data-tv data-scene="' + scene + '">' +
       '<div class="tv-stage" data-tv-stage>' +
-      '<div class="tv-chrome tv-top"><span class="tv-brand">전자칠판 · ' + (scene === 'explain' ? '1분 해설' : '타이머') + '</span>' +
-      '<div class="tv-acts"><button type="button" class="tv-chip" data-action="tv-names" aria-pressed="' + state.tools.tvNames + '">이름 토글 ' + (state.tools.tvNames ? 'ON' : 'OFF') + '</button>' +
+      '<div class="tv-chrome tv-top"><span class="tv-brand">전자칠판 · ' + (TV_SCENE_TITLE[scene] || '타이머') + '</span>' +
+      '<div class="tv-acts">' + extraActs + '<button type="button" class="tv-chip" data-action="tv-names" aria-pressed="' + state.tools.tvNames + '">이름 토글 ' + (state.tools.tvNames ? 'ON' : 'OFF') + '</button>' +
       '<button type="button" class="tv-chip" data-action="tv-close">닫기</button></div></div>' +
       center +
       '<div class="tv-chrome tv-foot">1탭 숨김 · 8m 고대비 · ' + (state.tools.tvNames ? '이름 표시' : '이름 토글 OFF') + '</div>' +
@@ -1946,13 +3061,14 @@
   function anyOverlayOpen() {
     return !!(state.sheet || state.ui.classSheet || state.ui.aiOpen || state.ui.qrOpen || state.ui.resetOpen ||
       state.test.resultStudent || state.guardianOpen || state.letterOpen || state.accountOpen ||
-      state.test.createOpen || state.tools.tvOpen);
+      state.test.createOpen || state.tools.tvOpen || state.tools.seatOptsOpen);
   }
   function renderOverlays() {
     var cur = {
       sheet: !!state.sheet, 'class': state.ui.classSheet, ai: state.ui.aiOpen, qr: state.ui.qrOpen, reset: state.ui.resetOpen,
       result: !!state.test.resultStudent, guardian: state.guardianOpen,
-      letter: state.letterOpen, account: state.accountOpen, create: state.test.createOpen
+      letter: state.letterOpen, account: state.accountOpen, create: state.test.createOpen,
+      seatopt: state.tools.seatOptsOpen
     };
     var html = '';
     if (cur.sheet) html += instantize(sheetHTML(), 'sheet', prevOverlays);
@@ -1965,6 +3081,7 @@
     if (cur.letter) html += instantize(letterModalHTML(), 'letter', prevOverlays);
     if (cur.account) html += instantize(accountModalHTML(), 'account', prevOverlays);
     if (cur.create) html += instantize(createModalHTML(), 'create', prevOverlays);
+    if (cur.seatopt) html += instantize(seatOptsSheetHTML(), 'seatopt', prevOverlays);
     html += tvModeHTML();
     prevOverlays = cur;
     $('#overlays').innerHTML = html;
@@ -2046,6 +3163,7 @@
     renderOverlays();
     paintQRs();
     paintTimer();
+    toolsAfterRender();
     if (state.ui.aiOpen) {
       var ai = $('#aiInput');
       if (ai) { try { ai.focus({ preventScroll: true }); } catch (e) { ai.focus(); } }
@@ -2071,9 +3189,11 @@
     state.guardianOpen = false;
     state.letterOpen = false;
     state.accountOpen = false;
+    state.tools.seatOptsOpen = false;
   }
   function setTab(tab) {
     if (!TABS.some(function (t) { return t.id === tab; })) return;
+    if (tab !== 'tools') toolsCancelTransient();
     state.tab = tab;
     closeAllOverlays();
     if (tab === 'settings') syncSettingsScope();
@@ -2114,6 +3234,8 @@
     state.accountOpen = false;
     state.tools.openCard = null;
     state.tools.tvOpen = false;
+    state.tools.seatOptsOpen = false;
+    toolsCancelTransient();
     state.letterClassId = id;
     window.scrollTo(0, 0);
     render();
@@ -2567,7 +3689,36 @@
 
         /* 교수·학습 도구 */
         case 'tool-seg': state.tools.seg = d.seg; state.tools.openCard = null; render(); break;
+        case 'tool-sub': if (state.tools.sub !== d.sub) { toolsCancelTransient(); state.tools.sub = d.sub; } render(); break;
         case 'tool-preview': state.tools.openCard = (state.tools.openCard === d.tool) ? null : d.tool; render(); break;
+        case 'tools-sfx': state.tools.sfx = !state.tools.sfx; render(); if (state.tools.sfx) SFX.pop(); toast(state.tools.sfx ? '효과음 켜짐' : '효과음 음소거'); break;
+        /* 자리 바꾸기 */
+        case 'seat-layout': seatSetLayout(d.layout); break;
+        case 'seat-shuffle': seatShuffleStart(); break;
+        case 'seat-save': seatSave(); break;
+        case 'seat-tv-open': state.tools.tvScene = 'seat'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        case 'seat-mission-copy': seatCopyMission(); break;
+        case 'seat-opt-open': state.tools.seatOptsOpen = true; render(); break;
+        case 'seat-opt-close': state.tools.seatOptsOpen = false; render(); break;
+        case 'seat-opt-avoid': seatOptAvoid(); break;
+        case 'seat-opt-fixed': seatOptFixed(d.sid); break;
+        case 'seat-opt-sep-clear': { var Ssc = seatState(state.classId); Ssc.opts.sepA = ''; Ssc.opts.sepB = ''; render(); break; }
+        /* 랜덤 뽑기 */
+        case 'pick-go': pickStart(); break;
+        case 'pick-count': { var Pc = pickState(state.classId); if (Pc.stage !== 'scan') { Pc.count = Number(d.n) || 1; render(); } break; }
+        case 'pick-exclude': { var Pe = pickState(state.classId); if (Pe.stage !== 'scan') { Pe.exclude = !Pe.exclude; render(); } break; }
+        case 'pick-weight': { var Pw = pickState(state.classId); if (Pw.stage !== 'scan') { Pw.weight = !Pw.weight; render(); } break; }
+        case 'pick-reset': pickReset(); break;
+        case 'pick-tv-open': state.tools.tvScene = 'pick'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        /* 체크리스트 */
+        case 'check-preset': checkApplyPreset(state.classId, d.preset); render(); SFX.pop(); toast(CHECK_PRESETS[d.preset].name + ' 할 일을 불러왔어요'); break;
+        case 'check-add': checkAdd(); break;
+        case 'check-toggle': checkToggle(d.id); break;
+        case 'check-del': checkDel(d.id); break;
+        case 'check-move': checkMove(d.id, Number(d.dir)); break;
+        case 'check-edit': { var Ce = checkState(state.classId); Ce.editing = !Ce.editing; render(); break; }
+        case 'check-reset': checkReset(); break;
+        case 'check-tv-open': state.tools.tvScene = 'check'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
         case 'timer-toggle': timerToggle(); break;
         case 'timer-reset': timerReset(); break;
         case 'timer-plus': timerPlus(); break;
@@ -2605,6 +3756,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.target && e.target.id === 'aiInput' && e.key === 'Enter') { e.preventDefault(); runAi(); return; }
+    if (e.target && e.target.id === 'checkInput' && e.key === 'Enter') { e.preventDefault(); checkAdd(); return; }
     if (e.key === 'Escape') {
       if (anyOverlayOpen()) { closeAllOverlays(); render(); }
     }
@@ -2616,6 +3768,12 @@
 
   document.addEventListener('change', function (e) {
     var el = e.target;
+    if (el.matches && el.matches('[data-seat-sep]')) {
+      var Ssep = seatState(state.classId);
+      var which = el.getAttribute('data-seat-sep');
+      if (which === 'a') Ssep.opts.sepA = el.value; else Ssep.opts.sepB = el.value;
+      render(); return;
+    }
     if (el.matches('[data-bulk]')) {
       var k = el.getAttribute('data-bulk');
       var d = ensureSettingsDraft();
@@ -2802,6 +3960,22 @@
       t.total = sec; t.left = sec; t.running = true; t.done = false; t.deadline = Date.now() + sec * 1000;
       render();
     },
-    getTimer: function () { var t = state.tools.timer; return { total: t.total, left: timerRemain(), running: t.running, done: t.done }; }
+    getTimer: function () { var t = state.tools.timer; return { total: t.total, left: timerRemain(), running: t.running, done: t.done }; },
+    getTools: function () {
+      var clsId = state.classId;
+      var S = seatState(clsId), P = pickState(clsId), C = checkState(clsId);
+      var plan = seatPlan(clsId);
+      return clone({
+        classId: clsId, sub: state.tools.sub, sfx: state.tools.sfx, seg: state.tools.seg,
+        tvOpen: state.tools.tvOpen, tvScene: state.tools.tvScene, tvNames: state.tools.tvNames, seatOptsOpen: state.tools.seatOptsOpen,
+        seat: { layout: S.layout, phase: S.phase, seats: plan.assign.seats, geo: plan.geo.seats, opts: S.opts, lastPairs: S.lastPairs, saved: S.saved, mission: S.mission, seq: S.seq, relaxNote: S.relaxNote },
+        pick: { exclude: P.exclude, weight: P.weight, count: P.count, picked: P.picked, hist: P.hist, stage: P.stage, winners: P.winners, seq: P.seq, at: P.at },
+        check: { preset: C.preset, items: C.items, celebrated: C.celebrated, editing: C.editing }
+      });
+    },
+    getToolsOf: function (clsId) {
+      var S = seatState(clsId), P = pickState(clsId), C = checkState(clsId);
+      return clone({ seatLayout: S.layout, phase: S.phase, pickPicked: P.picked, pickStage: P.stage, checkItems: C.items });
+    }
   };
 })();
