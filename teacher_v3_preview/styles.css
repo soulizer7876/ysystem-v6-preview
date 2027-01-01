@@ -2834,3 +2834,110 @@ button:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
   .det-hint { margin-left: 0; }
   .toast.has-act { bottom: 84px; }
 }
+
+/* =====================================================================
+   ★ v2.4 — 여유 교실 평면(칠판·교탁·통로·뒷벽) · 책상 배치 편집(자유 위치·그리드 스냅·저장 고정)
+             · 15초/30초 장난꾸러기 훼이크 셔플(말풍선·먼지·발자국·하이파이브·게이지·바로 결과)
+   ===================================================================== */
+/* ---------- 여유롭게 숨 쉬는 교실 평면 ---------- */
+.seat-floor { padding: 18px 26px 16px; }
+.floor-front { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; margin-bottom: 14px; }
+.board-tag { flex: 0 1 300px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(255, 255, 255, .88); border: 1px solid #E2C899; color: #5C4424; font-size: 12px; font-weight: 800; letter-spacing: .04em; box-shadow: 0 2px 0 #D9BC88; }
+.teacher-desk { flex: none; height: 30px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px; background: #F6E7CF; border: 1px solid #DFC08D; color: #6C4A1C; font-size: 11.5px; font-weight: 800; box-shadow: 0 2px 0 #D4B27A; }
+.floor-grid { gap: 20px; }
+.srow { gap: 16px; }
+.pair-block { gap: 8px; padding: 2px 8px; }
+.grow { gap: 18px; }
+.seat { min-height: 84px; }
+.floor-back { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding: 7px 12px 0; border-top: 1px dashed rgba(150, 110, 60, .3); }
+.fb-tag { font-size: 10.5px; font-weight: 800; color: rgba(110, 82, 44, .68); letter-spacing: .02em; }
+
+/* ---------- 자리 바꾸기 머리말 칩 · 편집 바 ---------- */
+.seat-head-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tool-chip.on { background: var(--tab); color: #fff; border-color: var(--tab); }
+.desk-template-hint { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
+.desk-edit-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--tab-weak); border: 1px solid var(--tab-line); }
+.deb-title { font-size: 13px; font-weight: 800; color: var(--tab-strong); }
+.deb-title b { font-weight: 800; }
+.deb-hint { flex: 1 1 180px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); line-height: 1.4; }
+.deb-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.deb-btn { height: 40px; padding: 0 12px; border-radius: 11px; font-size: 12.5px; }
+
+/* ---------- 자유 책상 캔버스 (그리드 스냅 12×8) ---------- */
+.desk-canvas { position: relative; width: 100%; height: calc(var(--rows, 8) * 84px); border-radius: 16px; }
+.desk-canvas.editing { background-image: linear-gradient(rgba(120, 90, 50, .10) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 90, 50, .10) 1px, transparent 1px); background-size: calc(100% / var(--cols, 12)) calc(100% / var(--rows, 8)); box-shadow: inset 0 0 0 1px rgba(120, 90, 50, .14); }
+.desk-cell { position: absolute; border: 1px dashed rgba(120, 90, 50, .14); background: transparent; border-radius: 8px; cursor: pointer; padding: 0; z-index: 0; }
+.desk-cell:hover { background: rgba(255, 255, 255, .55); border-color: var(--tab); }
+.desk-pos { position: absolute; z-index: 2; padding: 4px 2px 2px; cursor: grab; touch-action: none; border-radius: 12px; }
+.desk-pos:hover { background: rgba(255, 255, 255, .5); }
+.desk-pos.sel { background: var(--tab-weak); box-shadow: inset 0 0 0 2px var(--tab); }
+.desk-pos.dragging { cursor: grabbing; z-index: 8; opacity: .92; box-shadow: 0 10px 20px rgba(90, 60, 20, .25); }
+.desk-pos .seat-name { font-size: 10.5px; padding: 1px 5px; }
+.desk-pos .desk { height: 9px; margin-top: 3px; }
+.desk-pos .seat-av { pointer-events: none; }
+.desk-del { position: absolute; top: 2px; right: 2px; z-index: 5; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #EF4444; color: #fff; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.desk-del:hover { filter: brightness(1.08); }
+
+/* ---------- 말풍선 · 먼지 · 팝 ---------- */
+.seat-bubble {
+  position: absolute; left: 50%; bottom: calc(100% - 10px); transform: translate(-50%, 4px) scale(.5);
+  z-index: 9; padding: 3px 8px; border-radius: 999px; background: #fff; color: #3B2A12;
+  border: 1.5px solid #F0D9A8; box-shadow: 0 3px 8px rgba(90, 60, 20, .22);
+  font-size: 13px; font-weight: 900; line-height: 1.25; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .12s, transform .16s cubic-bezier(.34, 1.7, .64, 1);
+}
+.seat-bubble.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.seat-bubble.alert { background: #FFF1F2; border-color: #FECDD3; color: #BE123C; font-size: 14px; }
+.seat-bubble.hi { background: #F5F3FF; border-color: #DDD6FE; color: #6D28D9; font-size: 15px; }
+.seat-puff { position: absolute; z-index: 7; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 2px rgba(210, 180, 130, .5); pointer-events: none; animation: seatPuffUp .8s ease-out forwards; }
+.seat-puff.up { background: rgba(255, 236, 200, .95); }
+@keyframes seatPuffUp { 0% { transform: scale(.4); opacity: .9; } 100% { transform: translateY(-16px) scale(1.7); opacity: 0; } }
+.seat-pop { position: absolute; z-index: 7; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; background: #FDE047; pointer-events: none; animation: seatPopStar .62s ease-out forwards; }
+@keyframes seatPopStar { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--sx, 0), var(--sy, -20px)) scale(.3); opacity: 0; } }
+
+/* ---------- 셔플 HUD (남은 시간 게이지 · 단계 배지 · 바로 결과 보기) ---------- */
+.seat-shuffle-hud { position: absolute; top: 10px; right: 12px; z-index: 11; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; max-width: 62%; }
+.ssh-row { display: flex; align-items: center; gap: 6px; }
+.ssh-stage { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .95); color: #8A5200; font-size: 12px; font-weight: 800; box-shadow: 0 3px 10px rgba(90, 60, 20, .18); white-space: nowrap; }
+.ssh-left { display: inline-flex; align-items: baseline; gap: 1px; min-height: 28px; padding: 0 10px; border-radius: 999px; background: var(--tab); color: #fff; font-size: 11px; font-weight: 800; align-items: center; box-shadow: 0 3px 10px rgba(90, 60, 20, .18); white-space: nowrap; }
+.ssh-left b { font-size: 13.5px; font-weight: 900; }
+.ssh-gauge { width: 150px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .8); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(120, 90, 50, .18); }
+.ssh-gauge i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F59E0B, #EF4444); transition: width .12s linear; }
+.seat-skip { height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: #191F28; color: #fff; font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 10px rgba(0, 0, 0, .22); white-space: nowrap; }
+.seat-skip:hover { filter: brightness(1.15); }
+.seat-floor.shuffling .seat-move-tag { right: auto; left: 12px; }
+.seat-banner { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(.7); z-index: 13; padding: 14px 26px; border-radius: 999px; background: rgba(25, 31, 40, .92); color: #fff; font-size: 26px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; box-shadow: 0 14px 34px rgba(0, 0, 0, .28); opacity: 0; transition: opacity .16s, transform .22s cubic-bezier(.34, 1.6, .64, 1); pointer-events: none; }
+.seat-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* ---------- 시간 선택 2종 + 바로 결과 보기 (자리 바꾸기 버튼 옆/아래) ---------- */
+.seat-mode-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.seat-mode-seg { flex: 1; height: 44px; border-radius: 12px; padding: 3px; }
+.seat-mode-seg button { height: 38px; font-size: 13px; border-radius: 9px; }
+.seat-skip-mini { flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #191F28; color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+
+/* ---------- v2.4 모바일 · TV ---------- */
+@media (max-width: 900px) {
+  .seat-floor { padding: 12px 10px 12px; }
+  .floor-front { padding: 0 4px; margin-bottom: 10px; }
+  .board-tag { flex-basis: 150px; height: 26px; font-size: 10.5px; }
+  .teacher-desk { height: 26px; padding: 0 10px; font-size: 10px; }
+  .floor-grid { gap: 12px; }
+  .srow { gap: 8px; }
+  .grow { gap: 10px; }
+  .desk-canvas { height: calc(var(--rows, 8) * 62px); }
+  .desk-del { width: 20px; height: 20px; font-size: 13px; }
+  .seat-shuffle-hud { top: 6px; right: 6px; max-width: 78%; gap: 4px; }
+  .ssh-stage { min-height: 24px; padding: 0 8px; font-size: 10.5px; }
+  .ssh-left { min-height: 24px; padding: 0 8px; font-size: 10px; }
+  .ssh-left b { font-size: 12px; }
+  .ssh-gauge { width: 96px; height: 6px; }
+  .seat-skip { height: 30px; padding: 0 10px; font-size: 11px; }
+  .seat-floor.shuffling .seat-move-tag { left: 6px; }
+  .seat-banner { font-size: 17px; padding: 10px 18px; }
+  .deb-btn { height: 42px; }
+  .seat-mode-row { flex-direction: column; align-items: stretch; }
+  .seat-skip-mini { width: 100%; height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat-bubble, .seat-banner, .seat-puff, .seat-pop { transition-duration: .01s; animation-duration: .01s; }
+}
