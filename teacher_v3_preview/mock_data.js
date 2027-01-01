@@ -89,7 +89,7 @@
     return { gradeBand: Number(grade) <= 4 ? '3-4' : '5-6', openMode: 'manual', constellationMax: 8, startDate: '2027-03-02', dailyEntries: 3 };
   }
   var ANGAE_OPEN = [
-    { id: 'manual', name: '수동 지정' },
+    { id: 'manual', name: '선생님이 열 때마다' },
     { id: 'monthly_constellation', name: '월 1성좌' },
     { id: 'weekly_theme', name: '주 1테마' }
   ];
@@ -236,7 +236,6 @@
 
   /* ---------- 참고 문제지 슬롯 (실제 Drive ID·URL 0건) ---------- */
   var REF_LINKS = {
-    ownerEmail: 'teacher@example.com',   /* 예시 값 — 본체에서는 teacher_ref_links.owner_email 로 교체 */
     items: [
       { id: 'ref-1', label: '수학 2단원 평면도형 참고 문제지', subject: 'math', disabled: true },
       { id: 'ref-2', label: '국어 1단원 참고 문제지', subject: 'kor', disabled: true }
@@ -605,17 +604,17 @@
 
   /* ---------- 교수·학습 도구 카탈로그 ---------- */
   var TOOL_CATALOG = [
-    { id: 'seat', name: '살아 움직이는 짝·자리 바꾸기', phase: 2, sig: true, icon: 'seat', summary: '아바타가 곡선 경로로 350~600ms 이동하고 도착 때 살짝 튀어요. 지난번 짝 피하기·앞자리 고정·분리 옵션.' },
-    { id: 'done', name: '다 했어요! 라이브 현황판', phase: 2, icon: 'done', summary: '누른 아바타가 만세 3프레임, 18/24 카운트업 200ms. TV도 같은 화면.' },
-    { id: 'pick', name: '아바타 스포트라이트 랜덤 뽑기', phase: 2, icon: 'pick', summary: '1.2초 릴 긴장 → 당첨 아바타 확대·바운스. 오늘 뽑힌 친구 제외 옵션.' },
-    { id: 'traffic', name: '이해도 신호등', phase: 2, icon: 'traffic', summary: '초록·노랑·빨강 3색 원탭 → TV 집계 막대. 아직 안 보낸 아바타는 회색.' },
-    { id: 'poll', name: '1초 투표 · 아침 기분 체크인', phase: 2, icon: 'poll', summary: '선택지 2~4개에 1탭 응답, 결과 막대가 즉시 자라요.' },
-    { id: 'board', name: '우리 반 보드', phase: 3, icon: 'board', summary: '미술관 액자 감성 카드. 교사 승인 후 게시, 학부모 공개 1탭.' },
-    { id: 'wordcloud', name: '워드클라우드', phase: 3, icon: 'cloud', summary: '학생 단어 1~3개 → 빈도 클라우드를 TV에 크게.' },
-    { id: 'gallery', name: '갤러리 워크', phase: 3, icon: 'gallery', summary: '보드·그림 카드 전시 → 하트 스티커로 투표.' },
-    { id: 'slido', name: '슬라이도', phase: 3, icon: 'slido', summary: '익명 질문·공감 — 화면엔 익명, 교사 기록엔 student_id 보관.' },
-    { id: 'kwl', name: 'KWL · 마인드맵 · 타임라인', phase: 3, icon: 'kwl', summary: '알 것(K)–알고 싶은 것(W)–배운 것(L) 3칸 카드.' },
-    { id: 'noise', name: '바운시 볼 소음계', phase: 3, icon: 'noise', summary: '기기 안에서만 계산 · 녹음/전송 0. 음량에 따라 아바타가 통통.' }
+    { id: 'seat', name: '살아 움직이는 짝·자리 바꾸기', phase: 2, sig: true, icon: 'seat', summary: '친구들이 곡선으로 스르륵 옮기고 도착하면 살짝 튀어요. 지난번 짝 피하기·앞자리 고정·서로 띄우기 옵션.' },
+    { id: 'done', name: '다 했어요! 라이브 현황판', phase: 2, icon: 'done', summary: '누르면 모두 함께 세어 줘요. 교실 TV에도 똑같이 보여요.' },
+    { id: 'pick', name: '아바타 스포트라이트 랜덤 뽑기', phase: 2, icon: 'pick', summary: '두구두구 긴장 → 당첨 친구가 커지며 통통! 오늘 뽑힌 친구는 빼고 뽑을 수 있어요.' },
+    { id: 'traffic', name: '이해도 신호등', phase: 2, icon: 'traffic', summary: '초록·노랑·빨강을 한 번에 누르면 TV에 막대로 모여요. 아직 안 보낸 친구는 회색.' },
+    { id: 'poll', name: '1초 투표 · 아침 기분 체크인', phase: 2, icon: 'poll', summary: '고르기 2~4개에 한 번 누르면 결과 막대가 바로 자라요.' },
+    { id: 'board', name: '우리 반 보드', phase: 3, icon: 'board', summary: '미술관 액자처럼 걸리는 우리 반 게시판. 선생님 확인 후 걸리고 학부모 공개는 한 번에.' },
+    { id: 'wordcloud', name: '워드클라우드', phase: 3, icon: 'cloud', summary: '친구들이 적은 낱말 1~3개가 큰 글씨 구름으로 TV에 떠요.' },
+    { id: 'gallery', name: '갤러리 워크', phase: 3, icon: 'gallery', summary: '게시판·그림 카드를 전시하고 하트 스티커로 마음에 드는 작품을 골라요.' },
+    { id: 'slido', name: '슬라이도', phase: 3, icon: 'slido', summary: '이름 없이 궁금한 것을 묻고 공감해요. 이름은 선생님만 볼 수 있어요.' },
+    { id: 'kwl', name: 'KWL · 마인드맵 · 타임라인', phase: 3, icon: 'kwl', summary: '아는 것·알고 싶은 것·배운 것, 세 칸에 차례로 적어요.' },
+    { id: 'noise', name: '바운시 볼 소음계', phase: 3, icon: 'noise', summary: '기기 안에서만 소리를 재고 밖으로 보내지 않아요. 소리가 크면 아바타가 통통!' }
   ];
   var BOARD_SAMPLES = [
     { id: 'bp-1', author: '5번 친구', text: '우리 동네 한 바퀴 그리기', time: '1.1' },
