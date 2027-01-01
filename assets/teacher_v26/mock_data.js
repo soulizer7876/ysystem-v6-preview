@@ -105,7 +105,7 @@
   var CLASS_DEFS = [
     { id: 'c31', name: '3학년 2반', grade: 3, type: 'homeroom', curriculum: { semesters: [1], unitLimit: 1 }, names: ['김민수','이서연','박서준','최하은','정우진','강지아','조도윤','윤예린','장시우','임수아','한지호','오채원','서준서','신유나','권건우','황다은','안현우','송소율','류지훈','홍하린','전은찬','고나윤'] },
     { id: 'c42', name: '4학년 2반', grade: 4, type: 'homeroom', curriculum: { semesters: [1], unitLimit: 2 }, names: ['문태윤','손윤서','배재민','백지우','허성민','유아린','남동현','심세아','노민재','하가은','곽승현','성유진','차정훈','주예서','우한결','구로아','민시윤','유하율','표도현','연시연','위주원'] },
-    { id: 'c51', name: '5학년 1반', grade: 5, type: 'homeroom', curriculum: { semesters: [1, 2], unitLimit: 'all' }, names: ['진나은','탁예준','도지민','감가윤','남궁태민','제갈서아','선우준혁','설하은','방윤호','공예은','현승우','원채린','변지환','엄다인','여준영','추소민','간세진','석지안','피현서','두민서'] },
+    { id: 'c51', name: '5학년 1반', grade: 5, type: 'homeroom', curriculum: { semesters: [1, 2], unitLimit: 'all' }, names: ['진나은','탁예준','도지민','감가윤','남궁태민','제갈서아','선우준혁','설하은','방윤호','공예은','현승우','원채린','변지환','엄다인','여준영','추소민','간세진','석지안','피현서','두민서','서윤'] },
     { id: 'c63', name: '6학년 3반', grade: 6, type: 'homeroom', curriculum: { semesters: [1, 2], unitLimit: 'all' }, names: ['기도경','라윤아','마주안','시하람','염도현','옥서진','은태오','강채운','방유림','하도윤','조서아','윤민준','장예원','임태성','한지민','오세린','서지성','신다인','권유준','황보미','안재하'] },
     { id: 'cp1', name: '우리 집 파일럿', fullName: '우리 집 파일럿', grade: 3, type: 'pilot', curriculum: { semesters: [1, 2], unitLimit: 'all' }, names: ['한하늘'] }
   ];
@@ -567,9 +567,6 @@
   var CLASS_LINKS = [
     { id: 'band', table: 'class_links', name: '우리 반 네이버 밴드', href: 'https://band.us/', icon: 'band' },
     { id: 'school', table: 'class_links', name: '학교 홈페이지 · 공지', href: 'https://ayajin.gwe.es.kr/main.do', icon: 'school' },
-    { id: 'trip', table: 'class_links', name: '교외체험학습 신청', href: 'https://www.gwe.go.kr/', icon: 'compass' },
-    { id: 'absent', table: 'class_links', name: '결석신고서 · 안내', href: 'https://www.gwe.go.kr/', icon: 'doc' },
-    { id: 'care', table: 'class_links', name: '방과후 · 돌봄', href: 'https://www.gwe.go.kr/', icon: 'clock' },
     { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', href: 'https://parents.neis.go.kr/', icon: 'people' }
   ];
   /* 학사 일정 — class_calendar_items (교사 개인 일정 TEACHER_SCHEDULE과 분리) */

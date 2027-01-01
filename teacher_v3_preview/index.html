@@ -1,27 +1,47 @@
 <!doctype html>
-<html lang="ko" data-tabcolor="today">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16293a">
 <title>교사실 · Y 시스템</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%233182F6'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23fff'%3EY%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<style>
+  /* P1-2: 옛 무인증 프리뷰(teacher_v3_preview) 주소는 닫았다 — 본선 교사실(teacher.html) 인증 게이트로 보낸다.
+     외부 에셋 0(이 파일 하나로 동작) · noindex · 구 규약 QR/무인증 8탭은 더 이상 이 주소에서 열리지 않는다. */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center; padding: 22px 16px;
+    background: #101b25 radial-gradient(1100px 520px at 85% -10%, #223c4d 0%, #162734 46%, #101b25 100%);
+    color: #f4efe4; font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    text-align: center; word-break: keep-all;
+  }
+  .nt { width: 100%; max-width: 420px; background: #16293a; border: 1px solid #3a566b; border-radius: 22px; padding: 30px 24px 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+  .mk { display: grid; place-items: center; width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 15px; background: #e0a845; color: #1b2a35; font-weight: 900; font-size: 29px; letter-spacing: -.02em; }
+  .eb { margin: 0 0 6px; font-size: 11.5px; font-weight: 850; letter-spacing: .09em; color: #e0a845; }
+  h1 { margin: 0 0 10px; font-size: 22px; font-weight: 850; letter-spacing: -.02em; line-height: 1.32; color: #fff8ea; }
+  p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.68; color: #c6d2da; }
+  p b { color: #fff3cf; font-weight: 820; }
+  a.go { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 0 16px; border-radius: 14px; border: 1px solid #f0c470; background: #e0a845; color: #1b2a35; font-weight: 850; font-size: 15px; text-decoration: none; box-shadow: 0 2px 0 #a97a2a; }
+  a.go:active { transform: translateY(1px); box-shadow: none; }
+  a.go:focus-visible { outline: 2px solid #f3cf8a; outline-offset: 2px; }
+  .foot { margin: 14px 0 0; font-size: 11.5px; line-height: 1.55; color: #7e93a0; }
+</style>
+<script>
+  /* 곧 본선 교사실로 이동 */
+  try { setTimeout(function () { location.replace('../teacher.html' + (location.search || '')); }, 1400); } catch (e) {}
+</script>
 </head>
 <body>
-<div class="tab-indicator" aria-hidden="true"></div>
-<div class="app">
-  <aside class="sidebar" id="sidebar" aria-label="교사실 메뉴"></aside>
-  <div class="main">
-    <header class="topbar" id="topbar"></header>
-    <main class="view" id="view"></main>
-  </div>
-  <nav class="tabbar" id="tabbar" aria-label="하단 메뉴"></nav>
-</div>
-<div id="overlays"></div>
-<div id="toast" class="toast" hidden></div>
-<script src="assets/qrcode.min.js"></script>
-<script src="mock_data.js"></script>
-<script src="app.js"></script>
+  <main class="nt">
+    <div class="mk" aria-hidden="true">Y</div>
+    <p class="eb">교사실 · Y 시스템</p>
+    <h1>교사실이 새 주소로 옮겼어요</h1>
+    <p>옛 미리보기 주소는 닫았어요. 이제 교사실은 <b>Google 교사 로그인</b>으로 확인한 뒤에만 열려요.<br>잠시 뒤 교사실로 자동으로 이동합니다.</p>
+    <a class="go" href="../teacher.html">교사실로 가기</a>
+    <p class="foot">자동으로 넘어가지 않으면 위 버튼을 눌러 주세요.</p>
+  </main>
 </body>
 </html>

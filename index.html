@@ -3870,17 +3870,19 @@ function effective(key,shArg){
 }
 
 function labelFor(key,cf){
+ /* P2-1: 학생 홈 카드에는 운영·설정 용어(기본 운영/개별/수동 지정/ON·OFF) 대신 초등학생 눈높이의 짧은 한 줄만 보여 준다 */
  if(key==='adventure'){
-  var ab=(cf.inherited?'기본 운영 · ':'개별 · ')+cf.gradeBand+' 학년 밴드 · '+(cf.openModeLabel||'수동 지정');
-  return ab+' · '+(cf.openMode==='manual'?('1~'+cf.constellationMax+'성좌'):('상한 제'+cf.constellationMax+'성좌'))+' · 하루 '+cf.dailyEntries+'관문';
+  var band=(String(cf.gradeBand)==='3-4')?'3~4학년':'5~6학년';
+  var open=(cf.openMode==='monthly_constellation')?'매달 새 별':(cf.openMode==='weekly_theme'?'매주 새 테마':('별 '+cf.constellationMax+'개까지'));
+  return band+' 도전 · '+open+' · 하루 '+cf.dailyEntries+'관문';
  }
  if(key==='avatarOur'){
-  var tail=(cf.expandPrice===255?'확장권 255':'확장권 300')+' · '+(cf.visitStamp?'도장 ON':'도장 OFF');
-  return (cf.inherited?'기본 운영 · ':'개별 · ')+tail;
+  var price=(cf.expandPrice===255?255:300);
+  return '확장권 '+price+' · '+(cf.visitStamp?'방문 도장':'도장 없음');
  }
  var subj=SUBJECT_LABEL[cf.subject]||cf.subject;
  var range=(cf.fromIndex===1&&cf.toIndex===cf.unitCount)?'전 단원':(cf.fromIndex===cf.toIndex?cf.fromIndex+'단원':cf.fromIndex+'~'+cf.toIndex+'단원');
- var head=(cf.inherited?'':'개별 · ')+cf.grade+'-'+cf.semester+' · '+subj+' '+range;
+ var head=cf.grade+'-'+cf.semester+' · '+subj+' '+range;
  if(cf.inherited)return head+(cf.scopePolicy==='current_to'?'까지':'');
  if(key==='tower')return head+' · '+(PURPOSE[cf.purpose]||'')+' · '+cf.floorCap+'층';
  if(key==='littleTeacher')return head+' · '+(PURPOSE[cf.purpose]||'')+' · '+({basic:'기초',standard:'표준',advanced:'심화'}[cf.difficulty]||'표준');
@@ -4624,4 +4626,279 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  });
  root.YSYS_DH2F={open:open,hide:hide,isOpen:function(){return !!(S.hall&&S.hall.isOpen())},buildPayload:buildPayload,hostMeta:hostMeta,get hall(){return S.hall}};
 })(window);
+</script>
+
+<!-- 학생 QR 입장 시트 (P0-1 · 0077 student_qr_redeem → student_pin_set) -->
+<style id="yqrGateCss">
+/* ============================================================
+   학생 QR 입장 시트 (0077 student_qr_redeem → student_pin_set)
+   · index.html?p=<64자 hex 토큰> 으로 열렸을 때만 표시된다.
+   · ?p= 가 없는 일반 접속에서는 이 스타일·DOM·스크립트가 아무것도 하지 않는다.
+   ============================================================ */
+/* 시트는 <dialog>.showModal() 로 top layer 에 띄운다 — 학생실의 공지 <dialog> 등 어떤 모달보다도 항상 위에 오도록 */
+dialog.yqr-gate-dlg{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#f4efe4;overflow:hidden;box-shadow:none}
+dialog.yqr-gate-dlg::backdrop{background:rgba(8,15,21,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.yqr-gate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:#f4efe4;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box}
+.yqr-gate *,.yqr-gate *:before,.yqr-gate *:after{box-sizing:border-box}
+.yqr-card{position:relative;width:100%;max-width:400px;margin:auto;background:#16293a;border:1px solid #3a566b;border-radius:22px;padding:26px 22px 22px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:center}
+.yqr-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:15px;background:#e0a845;color:#1b2a35;font-weight:900;font-size:29px;letter-spacing:-.02em}
+.yqr-eyebrow{margin:0 0 6px;font-size:11.5px;font-weight:850;letter-spacing:.09em;color:#e0a845}
+.yqr-title{margin:0 0 8px;font-size:21px;font-weight:850;letter-spacing:-.02em;line-height:1.32;color:#fff8ea;word-break:keep-all}
+.yqr-desc{margin:0 0 14px;font-size:13.5px;line-height:1.68;color:#c6d2da;word-break:keep-all}
+.yqr-desc b{color:#fff3cf;font-weight:820}
+.yqr-who{display:flex;align-items:center;justify-content:center;gap:6px 10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:#0f1b25;border:1px solid #2b4355;font-size:13px;font-weight:700;color:#dbe7ec}
+.yqr-who b{color:#fff3cf;font-size:15px;font-weight:850}
+.yqr-pin-label{display:block;text-align:left;font-size:12px;font-weight:750;color:#a9bac5;margin:10px 2px 5px}
+.yqr-pin{display:block;width:100%;height:56px;border:1.5px solid #3a566b;border-radius:14px;background:#0f1b25;color:#fff;font:inherit;font-size:24px;font-weight:850;letter-spacing:.42em;text-align:center;text-indent:.42em;padding:0;outline:none;-webkit-appearance:none;appearance:none}
+.yqr-pin::placeholder{font-size:15px;font-weight:700;letter-spacing:.02em;text-indent:0;color:#5f7687}
+.yqr-pin:focus{border-color:#e0a845;box-shadow:0 0 0 3px rgba(224,168,69,.22)}
+.yqr-err{margin:9px 0 0;font-size:12.5px;font-weight:750;line-height:1.5;color:#ffb4a8;min-height:19px;word-break:keep-all}
+.yqr-acts{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.yqr-btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:0 16px;border-radius:14px;border:1px solid #3a566b;background:#1d3143;color:#f4efe4;font:inherit;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.yqr-btn--gold{background:#e0a845;border-color:#f0c470;color:#1b2a35;box-shadow:0 2px 0 #a97a2a}
+.yqr-btn--gold:active{transform:translateY(1px);box-shadow:none}
+.yqr-btn--ghost{background:transparent;color:#cfe0ea;font-weight:700;border-color:#2b4355}
+.yqr-btn[disabled]{opacity:.55;cursor:default}
+.yqr-btn:focus-visible{outline:2px solid #f3cf8a;outline-offset:2px}
+.yqr-spin{width:32px;height:32px;margin:6px auto 14px;border-radius:50%;border:3px solid #2b4355;border-top-color:#e0a845;animation:yqrSpin .8s linear infinite}
+@keyframes yqrSpin{to{transform:rotate(360deg)}}
+.yqr-foot{margin:12px 0 0;font-size:11.5px;line-height:1.55;color:#7e93a0;word-break:keep-all}
+@media(prefers-reduced-motion:reduce){.yqr-spin{animation:none}}
+@media(max-width:420px){.yqr-gate{padding:14px}.yqr-card{padding:22px 16px 18px;border-radius:20px}.yqr-title{font-size:19px}}
+</style>
+<script id="ysysQrEntry">
+/* =====================================================================
+   Y 시스템 학생실 — 학생 QR 입장 (?p=<티켓 토큰>) · 0077 계약
+   ---------------------------------------------------------------------
+   · index.html?p=<64자 hex> 로 열리면 학생 입장 시트를 띄운다.
+     ① student_qr_redeem(p_ticket, p_label, p_platform)  — anon RPC(1회용 티켓 → 기기 토큰)
+     ② pin_setup_required=true 이면 4자리 PIN 설정(student_pin_set) → 입장 완료
+        (이미 PIN 이 있으면 ①에서 바로 입장 완료)
+   · ?p= 가 없으면 아무것도 하지 않는다(기존 데모 홈 100% 동일).
+   · 실패(형식 오류·만료·사용됨·폐기·네트워크)는 조용히 넘기지 않고 친절한 안내 + '데모로 계속 보기'.
+   · PIN 원문은 저장하지 않는다. 기기 토큰만 localStorage['ysys.student.device_token.v1'](아케이드 sync 정본 키)에 저장.
+   · 공개 publishable 키만 쓴다(비밀 키 없음 · DB 스키마/데이터 변경 없음 · 0077 계약 그대로 호출).
+   ===================================================================== */
+(function () {
+  'use strict';
+  var root = window, doc = document;
+  var qs = null;
+  try { qs = new URLSearchParams(root.location.search || ''); } catch (e) { return; }
+  if (!qs || !qs.has('p')) return; /* 일반 접속 — 아무것도 하지 않음 */
+  var token = String(qs.get('p') || '').trim();
+
+  /* 운영 Supabase 공개(브라우저용) 설정 — parent.html V6.2 LIVE_CFG · assets/auth/supabase-config.js 와 같은 값 */
+  var SB = { url: 'https://pdfqtkybbpfknyuiahlg.supabase.co', key: 'sb_publishable_gJ33qGMDqOxNTGsWArx7Tw_G9tY8LCO' };
+  var DEVICE_KEY = 'ysys.student.device_token.v1';   /* games/_shared/ysys_arcade_sync.js 가 읽는 정본 키 */
+  var ENTRY_KEY = 'ysys.student.entry.v1';           /* 입장 기록(이름·반·기기 id — PIN 없음) */
+
+  var ERR = {
+    invalid_ticket: 'QR 주소가 올바르지 않아요. 선생님께 새 QR을 받아 주세요.',
+    ticket_expired: 'QR 사용 시간이 지났어요. 선생님께 새 QR을 받아 주세요.',
+    ticket_used: '이미 사용한 QR이에요. 선생님께 새 QR을 받아 주세요.',
+    ticket_revoked: '폐기된 QR이에요. 선생님께 새 QR을 받아 주세요.',
+    student_inactive: '지금은 사용할 수 없는 학생이에요. 선생님께 알려 주세요.',
+    class_archived: '지금은 쉬고 있는 반이에요. 선생님께 알려 주세요.',
+    invalid_device: '기기를 다시 연결해 주세요. 선생님께 새 QR을 받아 주세요.',
+    device_revoked: '이 기기 연결은 해제되었어요. 선생님께 새 QR을 받아 주세요.',
+    device_expired: '기기 연결 기간이 끝났어요. 선생님께 새 QR을 받아 주세요.',
+    invalid_pin_format: 'PIN은 숫자 4자리예요.',
+    network_error: '서버에 연결하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
+    invalid_response: '서버 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+  };
+  var TITLE = {
+    invalid_ticket: '사용할 수 없는 QR이에요',
+    ticket_expired: '사용할 수 없는 QR이에요',
+    ticket_used: '사용할 수 없는 QR이에요',
+    ticket_revoked: '사용할 수 없는 QR이에요',
+    student_inactive: '지금은 입장할 수 없어요',
+    class_archived: '지금은 입장할 수 없어요',
+    malformed: 'QR을 다시 확인해 주세요',
+    network_error: '연결하지 못했어요',
+    invalid_response: '연결하지 못했어요'
+  };
+
+  var state = { step: 'loading', code: '', msg: '', student: null, cls: null, device: '', deviceId: '', deviceExp: '', pinBusy: false, pinMsg: '' };
+
+  /* ---------- DOM 뼈대 (top layer <dialog>) ---------- */
+  var Dlg = root.HTMLDialogElement;
+  var origShowModal = (Dlg && Dlg.prototype && Dlg.prototype.showModal) || null;
+  var gateActive = true;
+  var queuedDialogs = [];
+  var gate = doc.getElementById('yqrGate');
+  if (!gate) { gate = doc.createElement(origShowModal ? 'dialog' : 'div'); gate.id = 'yqrGate'; doc.body.appendChild(gate); }
+  gate.className = origShowModal ? 'yqr-gate-dlg' : 'yqr-gate';
+  gate.setAttribute('aria-label', '학생 입장');
+  gate.innerHTML = '<div class="yqr-gate" id="yqrGateWrap"><div class="yqr-card" id="yqrCard"></div></div>';
+  if (origShowModal) {
+    /* 입장 시트가 떠 있는 동안 학생실의 다른 <dialog>(공지 팝업 등)는 잠시 미뤄 두었다가 시트를 닫으면 그대로 다시 띄운다.
+       (top layer 는 z-index 보다 위라서, 나중에 showModal 된 쪽이 위로 올라오기 때문) */
+    Dlg.prototype.showModal = function () {
+      if (gateActive && this !== gate) { if (queuedDialogs.indexOf(this) < 0) queuedDialogs.push(this); return; }
+      return origShowModal.apply(this, arguments);
+    };
+    try { if (!gate.open) origShowModal.call(gate); } catch (e) {}
+  } else {
+    gate.hidden = false;
+  }
+  gate.addEventListener('cancel', function (e) { try { e.preventDefault(); } catch (_) {} closeGate(); });
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function card() { return doc.getElementById('yqrCard'); }
+  function whoHTML() {
+    var s = state.student || {}, c = state.cls || {};
+    var bits = [];
+    if (s.name) bits.push('<b>' + esc(s.name) + '</b>');
+    if (c.label) bits.push(esc(c.label));
+    if (s.student_no) bits.push(esc(s.student_no) + '번');
+    return bits.length ? '<div class="yqr-who">' + bits.join('<span aria-hidden="true">·</span>') + '</div>' : '';
+  }
+
+  /* ---------- 그리기 ---------- */
+  function render() {
+    var c = card(); if (!c) return;
+    var h = '<div class="yqr-mark" aria-hidden="true">Y</div><p class="yqr-eyebrow">학생 입장</p>';
+    if (state.step === 'loading') {
+      h += '<h2 class="yqr-title" id="yqrTitle">QR을 확인하고 있어요</h2>' +
+        '<div class="yqr-spin" aria-hidden="true"></div>' +
+        '<p class="yqr-desc">선생님이 나눠 준 QR로 입장하는 중이에요. 잠시만 기다려 주세요.</p>';
+    } else if (state.step === 'invalid' || state.step === 'network') {
+      var title = TITLE[state.code] || '입장하지 못했어요';
+      var msg = state.msg || ERR[state.code] || 'QR을 다시 확인해 주세요. 선생님께 새 QR을 받아 주세요.';
+      h += '<h2 class="yqr-title" id="yqrTitle">' + esc(title) + '</h2>' +
+        '<p class="yqr-desc">' + esc(msg) + '</p>' +
+        '<div class="yqr-acts">' +
+        (state.step === 'network' ? '<button type="button" class="yqr-btn yqr-btn--gold" id="yqrRetry">다시 시도</button>' : '') +
+        '<button type="button" class="yqr-btn' + (state.step === 'network' ? ' yqr-btn--ghost' : ' yqr-btn--gold') + '" id="yqrDemo">데모로 계속 보기</button>' +
+        '</div>' +
+        '<p class="yqr-foot">QR을 다시 받으려면 담임 선생님께 말씀드려요.</p>';
+    } else if (state.step === 'pin') {
+      h += '<h2 class="yqr-title" id="yqrTitle">' + esc((state.student && state.student.name) || '학생') + ' 학생, 반가워요!</h2>' +
+        '<p class="yqr-desc">이 기기에서 쓸 <b>4자리 PIN</b>을 정해 주세요. 다음에 다시 들어올 때 이 PIN을 써요.</p>' +
+        whoHTML() +
+        '<label class="yqr-pin-label" for="yqrPin1">PIN 4자리</label>' +
+        '<input class="yqr-pin" id="yqrPin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="숫자 4자리" aria-label="PIN 4자리">' +
+        '<label class="yqr-pin-label" for="yqrPin2">PIN 한 번 더</label>' +
+        '<input class="yqr-pin" id="yqrPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="같은 숫자 4자리" aria-label="PIN 한 번 더">' +
+        '<p class="yqr-err" id="yqrErr" role="alert">' + esc(state.pinMsg || '') + '</p>' +
+        '<div class="yqr-acts">' +
+        '<button type="button" class="yqr-btn yqr-btn--gold" id="yqrPinBtn"' + (state.pinBusy ? ' disabled' : '') + '>' + (state.pinBusy ? 'PIN 정하는 중…' : 'PIN 정하고 시작하기') + '</button>' +
+        '<button type="button" class="yqr-btn yqr-btn--ghost" id="yqrDemo">데모로 계속 보기</button>' +
+        '</div>';
+    } else if (state.step === 'done') {
+      h += '<h2 class="yqr-title" id="yqrTitle">' + esc((state.student && state.student.name) || '학생') + ' 학생으로 입장했어요</h2>' +
+        '<p class="yqr-desc">이 기기를 <b>' + esc((state.student && state.student.name) || '학생') + '</b> 학생으로 연결했어요. 다음부터는 선생님이 나눠 주는 활동이 이 기기에 이어져요.</p>' +
+        whoHTML() +
+        '<div class="yqr-acts"><button type="button" class="yqr-btn yqr-btn--gold" id="yqrGo">좋아요, 시작하기</button></div>' +
+        '<p class="yqr-foot">지금 보이는 화면은 둘러보기용 예시예요.</p>';
+    }
+    c.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    var b;
+    b = doc.getElementById('yqrDemo'); if (b) b.addEventListener('click', closeGate);
+    b = doc.getElementById('yqrGo'); if (b) b.addEventListener('click', closeGate);
+    b = doc.getElementById('yqrRetry'); if (b) b.addEventListener('click', start);
+    b = doc.getElementById('yqrPinBtn'); if (b) b.addEventListener('click', submitPin);
+    ['yqrPin1', 'yqrPin2'].forEach(function (id) {
+      var inp = doc.getElementById(id); if (!inp) return;
+      inp.addEventListener('input', function () {
+        inp.value = String(inp.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+      });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitPin(); } });
+    });
+    var f = doc.getElementById('yqrPin1'); if (f && state.step === 'pin') { try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (_) {} } }
+  }
+
+  function closeGate() {
+    gateActive = false;
+    if (Dlg && origShowModal) { try { Dlg.prototype.showModal = origShowModal; } catch (e) {} }
+    try { if (gate.open && gate.close) gate.close(); } catch (e) {}
+    try { if (gate.parentNode) gate.parentNode.removeChild(gate); } catch (e) {}
+    try { var st0 = doc.getElementById('yqrGateCss'); if (st0) st0.disabled = true; } catch (e) {}
+    /* 주소창에서 ?p= 제거 — 이후 새로고침해도 일반 데모 홈 그대로 */
+    try { if (root.history && root.history.replaceState) root.history.replaceState(null, '', root.location.pathname + (root.location.hash || '')); } catch (e) {}
+    /* 시트가 떠 있는 동안 미뤄 둔 페이지 모달(공지 팝업 등)을 그대로 다시 띄운다 */
+    var q = queuedDialogs.slice(); queuedDialogs = [];
+    for (var i = 0; i < q.length; i++) { try { if (q[i] && !q[i].open && origShowModal) origShowModal.call(q[i]); } catch (e) {} }
+    state.step = 'closed';
+  }
+
+  /* ---------- 0077 anon RPC (Supabase PostgREST, publishable 키 · JWT 없음) ---------- */
+  function rpc(fn, body) {
+    return root.fetch(SB.url + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SB.key, Authorization: 'Bearer ' + SB.key },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        if (j && typeof j === 'object') return j;
+        return { ok: false, code: 'invalid_response' };
+      });
+    }, function () { return { ok: false, code: 'network_error' }; });
+  }
+
+  function saveEntry(pinSetAt) {
+    try { root.localStorage.setItem(DEVICE_KEY, state.device); } catch (e) {}
+    try {
+      var s = state.student || {}, c = state.cls || {};
+      root.localStorage.setItem(ENTRY_KEY, JSON.stringify({
+        via: 'qr', student_id: s.student_id || '', name: s.name || '', student_no: s.student_no == null ? null : s.student_no,
+        class: c.label ? { class_id: c.class_id || '', label: c.label || '', grade: c.grade == null ? null : c.grade, semester: c.semester == null ? null : c.semester, lecture_year: c.lecture_year == null ? null : c.lecture_year } : null,
+        device_id: state.deviceId || '', device_expires_at: state.deviceExp || null,
+        pin_set_at: pinSetAt || null, entered_at: new Date().toISOString()
+      }));
+    } catch (e) {}
+  }
+
+  function fail(res, fallbackStep) {
+    var code = (res && res.code) ? String(res.code) : 'invalid_response';
+    state.code = code;
+    state.msg = (res && res.message && typeof res.message === 'string' && /[가-힣]/.test(res.message)) ? res.message : (ERR[code] || '');
+    state.step = fallbackStep || ((code === 'network_error' || code === 'invalid_response') ? 'network' : 'invalid');
+    render();
+  }
+
+  function start() {
+    state.step = 'loading'; state.msg = ''; state.code = '';
+    render();
+    /* 실제 QR 티켓은 항상 32바이트 난수 64자 hex(0077 계약). 형식이 아니면 서버를 부르지 않고 바로 안내. */
+    if (!/^[0-9a-fA-F]{64}$/.test(token)) { state.code = 'malformed'; state.msg = 'QR 주소가 올바르지 않아요. 선생님께 새 QR을 받아 주세요.'; state.step = 'invalid'; render(); return; }
+    rpc('student_qr_redeem', { p_ticket: token, p_label: '이 기기', p_platform: 'web' }).then(function (res) {
+      if (res && res.ok === true && res.device_token) {
+        state.device = String(res.device_token);
+        state.deviceId = res.device_id || '';
+        state.deviceExp = res.device_expires_at || '';
+        state.student = res.student || {};
+        state.cls = res.class || {};
+        if (res.pin_setup_required) { state.step = 'pin'; state.pinMsg = ''; render(); }
+        else { saveEntry(null); state.step = 'done'; render(); }
+      } else {
+        fail(res);
+      }
+    });
+  }
+
+  function submitPin() {
+    if (state.pinBusy) return;
+    var a = (doc.getElementById('yqrPin1') || {}).value || '', b = (doc.getElementById('yqrPin2') || {}).value || '';
+    a = a.trim(); b = b.trim();
+    if (!/^[0-9]{4}$/.test(a)) { state.pinMsg = 'PIN은 숫자 4자리예요. 숫자 4개를 넣어 주세요.'; var e1 = doc.getElementById('yqrErr'); if (e1) e1.textContent = state.pinMsg; var i1 = doc.getElementById('yqrPin1'); if (i1) i1.focus(); return; }
+    if (a !== b) { state.pinMsg = '두 번 입력한 PIN이 달라요. 같은 숫자를 다시 확인해 주세요.'; var e2 = doc.getElementById('yqrErr'); if (e2) e2.textContent = state.pinMsg; var i2 = doc.getElementById('yqrPin2'); if (i2) { i2.value = ''; i2.focus(); } return; }
+    state.pinMsg = ''; state.pinBusy = true; render();
+    rpc('student_pin_set', { p_device: state.device, p_pin: a }).then(function (res) {
+      state.pinBusy = false;
+      if (res && res.ok === true) { saveEntry(res.pin_set_at || new Date().toISOString()); state.step = 'done'; render(); return; }
+      if (res && res.code === 'pin_already_set') { saveEntry(null); state.step = 'done'; render(); return; }
+      if (res && (res.code === 'invalid_device' || res.code === 'device_revoked' || res.code === 'device_expired')) { fail(res, 'invalid'); return; }
+      state.pinMsg = (res && res.code === 'invalid_pin_format') ? 'PIN은 숫자 4자리예요. 숫자 4개를 넣어 주세요.'
+        : ((res && res.code === 'network_error') ? ERR.network_error : 'PIN을 정하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      render();
+    });
+  }
+
+  start();
+})();
 </script>

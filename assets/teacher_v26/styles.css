@@ -3508,3 +3508,35 @@ button:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
 /* v2.6 카운트다운 숫자 크기 (기존 모바일 68px 규칙을 덮는다) */
 @media (max-width: 900px) { .seat-count b { font-size: 104px; } }
 @media (max-width: 380px) { .seat-count b { font-size: 88px; } }
+
+/* =====================================================================
+   P1-1 (2027-01-01) — 모바일 하단 탭바: 5탭 + '더보기' 시트
+   · 390px에서 6칸(오늘·우리 반·Y 테스트·도구·학생·더보기)이 균등 분할되어 잘림·가로 스와이프 0.
+   · 나머지 3탭(수업 설정·편의·관리·학년도)은 '더보기' 바텀시트에서 1탭으로 연다.
+   ===================================================================== */
+@media (max-width: 900px) {
+  .tabbar {
+    display: flex; align-items: stretch; gap: 2px;
+    overflow-x: hidden; overflow-y: hidden;
+    scroll-snap-type: none;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tab-item {
+    flex: 1 1 0; min-width: 0; width: auto; padding: 0 2px; height: 52px;
+    scroll-snap-align: none;
+  }
+  .tab-item .tab-label { font-size: 10.5px; letter-spacing: -.02em; }
+  .tab-item .ic { width: 21px; height: 21px; }
+  .tab-item.tab-more { color: var(--ink-2); }
+  .tab-item.tab-more .ic { color: inherit; }
+  .tab-item.tab-more.on { color: var(--tab-strong); background: var(--tab-weak); }
+  .tab-item.tab-more.on .ic { color: var(--tab); }
+  .tabmore-sheet { max-width: 520px; }
+  .tabmore-item { height: 58px; gap: 12px; font-size: 16px; }
+  .tabmore-item + .tabmore-item { border-top: 1px solid #F1F3F6; border-radius: 0; }
+  .tabmore-item + .tabmore-item:last-child { border-radius: 0 0 14px 14px; }
+  .tabmore-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--bg); color: var(--ink-2); flex: none; }
+  .tabmore-ico .ic { width: 21px; height: 21px; }
+  .tabmore-item.on .tabmore-ico { background: var(--tab-weak); color: var(--tab-strong); }
+  .tabmore-name { flex: 1; text-align: left; }
+}

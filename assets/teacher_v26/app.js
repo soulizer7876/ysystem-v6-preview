@@ -64,6 +64,7 @@
     settings: '<svg ' + ICON_ATTR + '><path d="M4 7.5h9.5M18.5 7.5H20M4 16.5h1.5M10.5 16.5H20"/><circle cx="16" cy="7.5" r="2.3"/><circle cx="8" cy="16.5" r="2.3"/></svg>',
     students: '<svg ' + ICON_ATTR + '><circle cx="9" cy="8.6" r="3.2"/><path d="M3.4 19.2c.7-3.1 2.8-4.8 5.6-4.8s4.9 1.7 5.6 4.8"/><circle cx="16.9" cy="9.6" r="2.4"/><path d="M15.9 14.7c2.3.1 3.9 1.4 4.5 3.7"/></svg>',
     year: '<svg ' + ICON_ATTR + '><ellipse cx="12" cy="6.6" rx="7.6" ry="3"/><path d="M4.4 6.6v4c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3v-4"/><path d="M4.4 11v4.4c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3V11"/></svg>',
+    more: '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>',
     sparkle: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 3.6l1.7 4.7 4.7 1.7-4.7 1.7-1.7 4.7-1.7-4.7-4.7-1.7 4.7-1.7z"/><path d="M18.4 13.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/></svg>',
     search: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>',
     chevDown: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg>',
@@ -113,6 +114,9 @@
     { id: 'convenience', label: '편의·관리', short: '관리', icon: 'convenience' },
     { id: 'archive', label: '학년도', icon: 'year' }
   ];
+  /* P1-1: 모바일(≤900px) 하단 탭바는 5탭 고정 + '더보기' 시트(수업 설정·편의·관리·학년도) — 8탭 모두 1~2탭 안에 닿는다 */
+  var TAB_BAR_IDS = ['today', 'ourclass', 'test', 'tools', 'students'];
+  var TAB_MORE_IDS = ['settings', 'convenience', 'archive'];
   /* 8탭 고유 포인트 컬러 (parent.html V5와 짝 맞춤 + 편의·관리 바이올렛) — html[data-tabcolor]로 전환 */
   var TAB_COLOR = {
     today: '#2563EB', ourclass: '#4F46E5', test: '#059669', tools: '#D97706',
@@ -154,7 +158,7 @@
     master: { preview: null, confirm: false, pwCond: '', pwReward: 'energy3', presets: {} },
     sheet: null,
     drafts: {},
-    ui: { classSheet: false, aiOpen: false, aiPreview: null, aiError: '', qrOpen: false, qrTab: 'student', qrSubject: 'math', resetOpen: false, confirm: null, ttSheet: false },
+    ui: { classSheet: false, aiOpen: false, aiPreview: null, aiError: '', qrOpen: false, qrTab: 'student', qrSubject: 'math', resetOpen: false, confirm: null, ttSheet: false, tabMore: false },
     archive: { year: M.year, step1: false, step2: false, step2At: null, typed: '' }
   };
 
@@ -601,16 +605,12 @@
     $('#sidebar').innerHTML = '<div class="sidebar-in">' + sb + '</div>';
 
     var tb = $('#tabbar');
-    tb.innerHTML = TABS.map(function (t) {
+    /* P1-1: 모바일 하단 탭바 = 5탭(오늘·우리 반·Y 테스트·도구·학생) + '더보기'(수업 설정·편의·관리·학년도). 8탭 모두 잘림 없이 1~2탭 안에 닿는다. */
+    var extraOn = TABS.some(function (t) { return t.id === state.tab && TAB_MORE_IDS.indexOf(t.id) >= 0; });
+    tb.innerHTML = TABS.filter(function (t) { return TAB_BAR_IDS.indexOf(t.id) >= 0; }).map(function (t) {
       return '<button type="button" class="tab-item' + (state.tab === t.id ? ' on' : '') + '" data-tab="' + t.id + '"' + (state.tab === t.id ? ' aria-current="page"' : '') + '>' + ICONS[t.icon] + '<span class="tab-label">' + (t.short || t.label) + '</span></button>';
-    }).join('');
-    /* 모바일: 활성 탭이 가로 스와이프 레일 안에서 보이도록 가운데 정렬 */
-    try {
-      var act = tb.querySelector('.tab-item.on');
-      if (act && tb.scrollWidth > tb.clientWidth) {
-        tb.scrollLeft = Math.max(0, act.offsetLeft - (tb.clientWidth - act.offsetWidth) / 2);
-      }
-    } catch (e) {}
+    }).join('') +
+      '<button type="button" class="tab-item tab-more' + (extraOn ? ' on' : '') + '" data-action="tab-more" aria-haspopup="dialog" aria-expanded="' + (state.ui.tabMore ? 'true' : 'false') + '" aria-label="더보기 — 수업 설정·편의·관리·학년도">' + ICONS.more + '<span class="tab-label">더보기</span></button>';
 
     var pills = '<div class="class-pills" aria-label="학급">';
     M.classes.forEach(function (c) {
@@ -4565,6 +4565,24 @@
       '</aside></div>';
   }
 
+  /* P1-1: 모바일 '더보기' 시트 — 하단 탭바에 없는 3탭(수업 설정·편의·관리·학년도)을 1탭으로 연다 */
+  function tabMoreSheetHTML() {
+    function item(t) {
+      var on = state.tab === t.id;
+      return '<button type="button" class="menu-item tabmore-item' + (on ? ' on' : '') + '" data-tab="' + t.id + '"' + (on ? ' aria-current="page"' : '') + '>' +
+        '<span class="tabmore-ico" aria-hidden="true">' + ICONS[t.icon] + '</span>' +
+        '<span class="tabmore-name">' + esc(t.label) + '</span>' +
+        '<span class="menu-chk">' + (on ? ICONS.check : '') + '</span></button>';
+    }
+    var extras = TABS.filter(function (t) { return TAB_MORE_IDS.indexOf(t.id) >= 0; });
+    return '<div class="overlay align-end" data-overlay="tabmore">' +
+      '<div class="backdrop" data-action="tab-more-close"></div>' +
+      '<div class="menu-sheet tabmore-sheet" role="dialog" aria-modal="true" aria-label="더보기 메뉴"><div class="sheet-handle"></div>' +
+      '<div class="menu-title">더보기 — 수업 설정 · 편의·관리 · 학년도</div>' +
+      extras.map(item).join('') +
+      '</div></div>';
+  }
+
   function classSheetHTML() {
     function item(c) {
       var on = state.classId === c.id;
@@ -4686,14 +4704,14 @@
     return !!(state.students.drawer || state.ui.classSheet || state.ui.aiOpen || state.ui.qrOpen || state.ui.resetOpen ||
       state.test.resultStudent || state.guardianOpen || state.letterOpen || state.accountOpen ||
       state.test.createOpen || state.tools.tvOpen || state.tools.seatOptsOpen || state.master.preview ||
-      state.ui.confirm || state.ourClass.ttSheet);
+      state.ui.confirm || state.ourClass.ttSheet || state.ui.tabMore);
   }
   function renderOverlays() {
     var cur = {
       stu: !!state.students.drawer, 'class': state.ui.classSheet, ai: state.ui.aiOpen, qr: state.ui.qrOpen, reset: state.ui.resetOpen,
       result: !!state.test.resultStudent, guardian: state.guardianOpen,
       letter: state.letterOpen, account: state.accountOpen, create: state.test.createOpen,
-      seatopt: state.tools.seatOptsOpen, master: !!state.master.preview, confirm: !!state.ui.confirm
+      seatopt: state.tools.seatOptsOpen, master: !!state.master.preview, confirm: !!state.ui.confirm, tabmore: !!state.ui.tabMore
     };
     var html = '';
     if (cur.stu) html += instantize(stuDrawerHTML(), 'stu', prevOverlays);
@@ -4709,6 +4727,7 @@
     if (cur.seatopt) html += instantize(seatOptsSheetHTML(), 'seatopt', prevOverlays);
     if (cur.master) html += instantize(masterPreviewHTML(), 'master', prevOverlays);
     if (cur.confirm) html += confirmModalHTML();
+    if (cur.tabmore) html += tabMoreSheetHTML();
     html += ttSheetHTML();
     html += tvModeHTML();
     prevOverlays = cur;
@@ -4850,6 +4869,7 @@
     state.master.confirm = false;
     state.ui.confirm = null;
     state.ourClass.ttSheet = false;
+    state.ui.tabMore = false;
   }
   function setTab(tab) {
     if (!TABS.some(function (t) { return t.id === tab; })) return;
@@ -5420,6 +5440,8 @@
 
     if (d.action) {
       switch (d.action) {
+        case 'tab-more': state.ui.tabMore = true; render(); break;
+        case 'tab-more-close': state.ui.tabMore = false; render(); break;
         case 'ai-open': state.ui.aiOpen = true; state.ui.aiPreview = null; state.ui.aiError = ''; render(); break;
         case 'ai-close': state.ui.aiOpen = false; state.ui.aiPreview = null; state.ui.aiError = ''; render(); break;
         case 'confirm-ok': confirmOk(); break;
@@ -5895,10 +5917,25 @@
   /* 인증 게이트(teacher-gate.js)를 통과한 뒤에만 부팅한다(fail-closed).
      teacher.html 이 window.YsysTeacherGate.require(cb) 안에서 window.__TOSS_TEACHER_BOOT__() 를 부른다. */
   var __booted = false;
+  /* P2-2: teacher.html?tab=<id> 딥링크 — 허용된 8탭 화이트리스트만, 인증 게이트를 통과한 뒤(__bootTeacher)에만 반영한다 */
+  function queryTab() {
+    try {
+      var q = new URLSearchParams(location.search || '');
+      var t = q.get('tab');
+      if (!t) return null;
+      return TABS.some(function (x) { return x.id === t; }) ? t : null;
+    } catch (e) { return null; }
+  }
   function __bootTeacher() {
     if (__booted) return;
     __booted = true;
     buildConfigs();
+    var qt = queryTab();
+    if (qt) {
+      state.tab = qt;
+      if (qt === 'settings') syncSettingsScope();
+      if (qt === 'students') ensureSelection();
+    }
     render();
     setInterval(timerTick, 250);
   }

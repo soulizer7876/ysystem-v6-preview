@@ -1273,7 +1273,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   .avatar { width: 28px; height: 28px; }
   .account-name { font-size: 13.5px; }
   .role { display: none; }
-  /* V5: 우리 반 탭 상단에는 학급 스위처(김도윤 · 5학년 2반)와 예시 데이터 칩만 남긴다 */
+  /* V5: 우리 반 탭 상단에는 학급 스위처(서윤 · 5학년 1반)와 예시 데이터 칩만 남긴다 */
   html[data-tabview="ourclass"] .account .role { display: inline; font-size: 12px; }
   html[data-tabview="ourclass"] .account .role::before { content: "· "; color: var(--ink-3); }
   .top-actions { margin-left: auto; gap: 6px; }
@@ -1602,6 +1602,9 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 .landing-title { margin: 6px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.3; color: var(--ink); }
 .landing-lead { margin: 10px 0 0; font-size: 15px; font-weight: 500; line-height: 1.6; color: var(--ink-2); }
 .landing-lead b { color: var(--ink); font-weight: 800; }
+.landing-why { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.sg-hint { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-3); text-align: center; word-break: keep-all; }
+.sg-hint b { color: var(--ink-2); font-weight: 800; }
 .landing-kid { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: #F8FAFC; border: 1px solid #E5EAF1; }
 .landing-kid-av { width: 40px; height: 40px; border-radius: 12px; flex: none; background: #EFF6FF url("assets/parent/av_me_idle.png") 0 0 / 200% 100% no-repeat; image-rendering: pixelated; box-shadow: inset 0 0 0 1px #C7DBFB; }
 .landing-kid b { display: block; font-size: 16px; font-weight: 800; color: var(--ink); }
@@ -1896,7 +1899,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         </div>
 
         <!-- 우리 아이 히어로 카드: 숫자보다 아이를 먼저 -->
-        <section class="hero-card" id="heroCard" aria-label="우리 아이 김도윤 5학년 2반">
+        <section class="hero-card" id="heroCard" aria-label="우리 아이 서윤 5학년 1반">
           <div class="hero-scene" aria-hidden="true">
             <span class="hero-av"></span>
             <span class="hero-pet">
@@ -1906,8 +1909,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           <div class="hero-head">
             <span class="hero-eyebrow">우리 아이</span>
             <div class="hero-name-row">
-              <h2 class="hero-name" id="heroName">김도윤</h2>
-              <span class="hero-class" id="heroClass">5학년 2반</span>
+              <h2 class="hero-name" id="heroName">서윤</h2>
+              <span class="hero-class" id="heroClass">5학년 1반</span>
             </div>
             <div class="hero-tags">
               <span class="hero-chip">
@@ -1915,7 +1918,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
                 <span id="heroChip">분수 탐험가</span>
               </span>
             </div>
-            <p class="hero-line" id="heroLine">도윤이가 이번 주 7일 중 5일을 찾아왔어요.</p>
+            <p class="hero-line" id="heroLine">서윤이가 이번 주 7일 중 5일을 찾아왔어요.</p>
           </div>
           <div class="hero-facts">
             <div class="hero-fact">
@@ -1983,13 +1986,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         </div>
         <section class="card room-card" aria-label="아바타룸 미리보기">
           <div class="room-scene">
-            <img class="room-bg" id="roomBgImg" src="assets/parent/room_bg.png" alt="김도윤의 아바타룸 미리보기">
+            <img class="room-bg" id="roomBgImg" src="assets/parent/room_bg.png" alt="서윤의 아바타룸 미리보기">
             <span class="room-flower" aria-hidden="true"></span>
             <span class="room-av" aria-hidden="true"></span>
             <span class="room-pet" aria-hidden="true">
               <svg viewBox="0 0 16 14" aria-hidden="true"><rect x="12" y="7" width="2" height="4" fill="#DDE4EC"/><rect x="13" y="5" width="2" height="3" fill="#FFFFFF"/><rect x="4" y="7" width="8" height="6" fill="#FFFFFF"/><rect x="4" y="11" width="8" height="2" fill="#DDE4EC"/><rect x="4" y="12" width="2" height="2" fill="#C7D3E0"/><rect x="10" y="12" width="2" height="2" fill="#C7D3E0"/><rect x="4" y="2" width="8" height="6" fill="#FFFFFF"/><rect x="3" y="2" width="2" height="4" fill="#C7D3E0"/><rect x="11" y="2" width="2" height="4" fill="#C7D3E0"/><rect x="6" y="4" width="1" height="2" fill="#191F28"/><rect x="9" y="4" width="1" height="2" fill="#191F28"/><rect x="7" y="6" width="2" height="1" fill="#4E5968"/><rect x="4" y="8" width="8" height="1" fill="#3182F6"/></svg>
             </span>
-            <span class="room-tag" id="roomTag">김도윤의 아바타룸 · 겨울</span>
+            <span class="room-tag" id="roomTag">서윤의 아바타룸 · 겨울</span>
             <span class="room-only">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
               구경 전용
@@ -2103,7 +2106,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       <section class="panel" data-view="ourclass" hidden>
         <div class="page-head">
           <h1>우리 반</h1>
-          <span class="page-date" id="classPageDate">5학년 2반 · 2027. 1. 1.(금)</span>
+          <span class="page-date" id="classPageDate">5학년 1반 · 2027. 1. 1.(금)</span>
         </div>
 
         <div class="oc-flow" id="ocFlow">
@@ -2150,7 +2153,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           <section class="card oc-card tt-card" id="ttCard" aria-labelledby="ttTitle">
             <div class="oc-head">
               <h2 id="ttTitle">우리 반 시간표</h2>
-              <span class="oc-head-r" id="ttHeadR">5학년 2반</span>
+              <span class="oc-head-r" id="ttHeadR">5학년 1반</span>
               <button type="button" class="full-btn" data-full="timetable" aria-haspopup="dialog" aria-controls="fullSheet" aria-label="우리 반 시간표 전체 화면으로 크게 보기">전체 화면 <span aria-hidden="true">⤢</span></button>
             </div>
             <div id="ttTableWrap"></div>
@@ -2196,7 +2199,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       <section class="panel" data-view="report" hidden>
         <div class="page-head">
           <h1>학기 결산</h1>
-          <span class="page-date" id="reportDate">2026학년도 2학기 · 김도윤</span>
+          <span class="page-date" id="reportDate">2026학년도 2학기 · 서윤</span>
         </div>
 
         <section class="card report-card" aria-labelledby="reportTitle">
@@ -2232,6 +2235,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           </div>
           <div class="sg-body" id="schoolLinksBody">
             <div class="sg-grid" id="schoolLinkGrid"></div>
+            <p class="sg-hint">체험학습·결석 신청은 <b>나이스 학부모(NEIS+)</b>에서 해요. 학교마다 다른 신청 링크는 담임 선생님께 알려 달라고 해요.</p>
             <div id="schoolTelBox"></div>
           </div>
         </section>
@@ -2449,7 +2453,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         <div class="set-txt"><b>보호자 별칭</b><span id="setGuardian">보호자</span></div>
       </div>
       <div class="set-row">
-        <div class="set-txt"><b>자녀</b><span id="setChild">김도윤 · 5학년 2반</span></div>
+        <div class="set-txt"><b>자녀</b><span id="setChild">서윤 · 5학년 1반</span></div>
       </div>
     </div>
     <div class="set-block">
@@ -2463,12 +2467,12 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 <div class="landing" id="inviteLanding" hidden>
   <div class="landing-card" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
     <div class="landing-brand"><span class="landing-mark" aria-hidden="true">Y</span><span>학부모실</span></div>
-    <div class="landing-eyebrow" id="inviteMeta">아야진초등학교 · 5학년 2반</div>
+    <div class="landing-eyebrow" id="inviteMeta">아야진초등학교 · 5학년 1반</div>
     <h1 class="landing-title" id="inviteTitle">학부모실 초대장이 도착했어요</h1>
     <p class="landing-lead" id="inviteLead">선생님이 보내 주신 초대 링크예요. <b>보호자 별칭을 고르고</b> 아래 버튼을 누르면 바로 입장해요. 따로 가입하거나 로그인하지 않아도 돼요.</p>
     <div class="landing-kid" id="inviteKid">
       <span class="landing-kid-av" aria-hidden="true"></span>
-      <div><b id="inviteChild">김도윤</b><span id="inviteChildClass">5학년 2반 · 아야진초등학교</span></div>
+      <div><b id="inviteChild">서윤</b><span id="inviteChildClass">5학년 1반 · 아야진초등학교</span></div>
     </div>
     <div class="landing-field" id="aliasField">
       <span class="landing-label" id="aliasLabel">어떤 보호자이신가요?</span>
@@ -2549,7 +2553,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
      · student   : allergyCodes · demoChildren · evalRelease
      ===================================================================== */
   var CHILDREN = [
-    { id: 'stu-kim-doyun', name: '김도윤', short: '도윤', className: '5학년 2반', classId: 'cls-ayajin-5-2', minutesFactor: 1 },
+    { id: 'stu-seoyun', name: '서윤', short: '서윤', className: '5학년 1반', classId: 'cls-ayajin-5-1', minutesFactor: 1 },
     { id: 'stu-kim-jisu',  name: '김지수', short: '지수', className: '3학년 1반', classId: 'cls-ayajin-3-1', minutesFactor: 0.82 }
   ];
   var DEFAULT_CONFIG = {
@@ -2557,7 +2561,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       schema: 'parent_room_config', version: 6.2,
       updatedAt: '2027-01-01T15:00:00+09:00',
       now: '2027-01-01T13:00:00+09:00',
-      classId: 'cls-ayajin-5-2'
+      classId: 'cls-ayajin-5-1'
     },
     sections: {
       meal: true, evals: true, tasteQuiz: true, album: true, noticePopup: true,
@@ -2568,15 +2572,14 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     classLinks: [
       { id: 'band', table: 'class_links', name: '우리 반 네이버 밴드', href: 'https://band.us/', icon: 'band', enabled: true, order: 1 },
       { id: 'school', table: 'class_links', name: '학교 홈페이지 · 공지', href: 'https://ayajin.gwe.es.kr/main.do', icon: 'school', enabled: true, order: 2 },
-      { id: 'trip', table: 'class_links', name: '교외체험학습 신청', href: 'https://www.gwe.go.kr/', icon: 'compass', enabled: true, order: 3 },
-      { id: 'absent', table: 'class_links', name: '결석신고서 · 안내', href: 'https://www.gwe.go.kr/', icon: 'doc', enabled: true, order: 4 },
-      { id: 'care', table: 'class_links', name: '방과후 · 돌봄', href: 'https://www.gwe.go.kr/', icon: 'clock', enabled: true, order: 5 },
-      { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', sub: '체험학습·결석 신청', href: 'https://parents.neis.go.kr/', icon: 'people', enabled: true, order: 6 }
+      /* P2-4: 같은 경남교육청 홈(https://www.gwe.go.kr/)으로만 가던 예시 링크 3개(교외체험학습 신청·결석신고서·방과후·돌봄)는
+         실제 학교별 신청 URL이 정해지면 PARENT_ROOM_CONFIG.classLinks 로 넣는다. 지금은 실제로 동작하는 링크만 남긴다. */
+      { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', sub: '체험학습·결석 신청', href: 'https://parents.neis.go.kr/', icon: 'people', enabled: true, order: 3 }
     ],
     content: {
       schoolInfo: {
         table: 'class_settings',
-        schoolName: '아야진초등학교', className: '5학년 2반', studentName: '김도윤',
+        schoolName: '아야진초등학교', className: '5학년 1반', studentName: '서윤',
         phone: '033-633-5856', phoneLabel: '학교 대표전화 걸기'
       },
       weeklyLearning: {
@@ -2604,7 +2607,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         }
       },
       timetable: {
-        className: '5학년 2반',
+        className: '5학년 1반',
         days: ['월', '화', '수', '목', '금'],
         todayIndex: 4,
         rows: [
@@ -2640,9 +2643,9 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       ]
     },
     student: {
-      id: 'stu-kim-doyun',
+      id: 'stu-seoyun',
       allergyCodes: ['13'],   /* 초기 예시: 13 닭고기 (저장 키가 없을 때만 기본값) */
-      demoChildren: 1,        /* 1 = 우리 집 · 1명 / 2 = [도윤 ● │ 지수] 실제 스위처 */
+      demoChildren: 1,        /* 1 = 우리 집 · 1명 / 2 = [서윤 ● │ 지수] 실제 스위처 */
       evalRelease: { hiddenIds: [] }
     }
   };
@@ -2682,7 +2685,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   var CFG = deepMerge(deepClone(DEFAULT_CONFIG), isObj(window.PARENT_ROOM_CONFIG) ? window.PARENT_ROOM_CONFIG : {});
   window.PARENT_ROOM_CONFIG = CFG; /* 단일 진실 원천 — 고친 뒤 YsysParentDataAdapter.config.apply() */
   var NOW_MS = Date.parse(CFG.meta.now) || Date.now();
-  var STUDENT_ID = CFG.student.id || 'stu-kim-doyun';
+  var STUDENT_ID = CFG.student.id || 'stu-seoyun';
   /* 외부 링크·전화는 https: / tel: 스킴만 허용 (javascript:, data: 등 차단) */
   function safeHref(url) {
     if (typeof url !== 'string') return '';
@@ -3120,7 +3123,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   var PERIODS = {
     week: {
       id: 'week', label: '이번 주',
-      hero: { line: '도윤이가 이번 주 7일 중 5일을 찾아왔어요.', sumLabel: '이번 주', sumValue: '배움 지도 2단원 완료', chip: '분수 탐험가' },
+      hero: { line: '서윤이가 이번 주 7일 중 5일을 찾아왔어요.', sumLabel: '이번 주', sumValue: '배움 지도 2단원 완료', chip: '분수 탐험가' },
       kpi: { minutes: 232, minutesSub: '지난주보다 +18분', dailyAvg: 33 },
       chart: {
         title: '일별 학습 시간', range: '이번 주 · 월~일',
@@ -3136,7 +3139,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     },
     month: {
       id: 'month', label: '이번 달',
-      hero: { line: '도윤이가 이번 달 31일 중 24일을 찾아왔어요.', sumLabel: '이번 달', sumValue: '배움 지도 6단원 완료', chip: '분수 탐험가' },
+      hero: { line: '서윤이가 이번 달 31일 중 24일을 찾아왔어요.', sumLabel: '이번 달', sumValue: '배움 지도 6단원 완료', chip: '분수 탐험가' },
       kpi: { minutes: 812, minutesSub: '지난달보다 +54분', dailyAvg: 26 },
       chart: {
         title: '주별 학습 시간', range: '이번 달 · 주별',
@@ -3152,7 +3155,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     },
     term: {
       id: 'term', label: '학기 전체',
-      hero: { line: '도윤이가 이 학기 동안 98일을 찾아왔어요.', sumLabel: '학기 전체', sumValue: '배움 지도 24단원 완료', chip: '분수 탐험가' },
+      hero: { line: '서윤이가 이 학기 동안 98일을 찾아왔어요.', sumLabel: '학기 전체', sumValue: '배움 지도 24단원 완료', chip: '분수 탐험가' },
       kpi: { minutes: 3592, minutesSub: '학기 동안 쌓인 시간', dailyAvg: 29 },
       chart: {
         title: '월별 학습 시간', range: '학기 전체 · 월별',
@@ -3174,48 +3177,48 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
      V5 스키마: revisionNo(현재 개정 번호) · updatedAt(개정 시각) · ackedRevision(Mock 초기 이전 확인 버전)
      nt-01은 revisionNo 2, ackedRevision 1 → ‘수정됨 · 다시 확인’ 배지 시연용 ---------- */
   var NOTICES = [
-    { id: 'nt-01', classId: 'cls-ayajin-5-2', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T09:30:00+09:00', expiresAt: null,
+    { id: 'nt-01', classId: 'cls-ayajin-5-1', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T09:30:00+09:00', expiresAt: null,
       title: '겨울방학 안전 안내', important: true, popup: true, audience: 'parent',
       revisionNo: 2, updatedAt: '2027-01-01T09:30:00+09:00', ackedRevision: 1,
       body: '겨울방학 동안 물놀이·눈길 안전 수칙을 꼭 지켜 주세요.\n방학 중에도 매일 30분씩 배움 지도를 이어 가요.\n겨울방학 기간(1월 11일~1월 31일)에는 급식이 운영되지 않아요.\n개학은 3월 2일(화)입니다.' },
-    { id: 'nt-02', classId: 'cls-ayajin-5-2', hidden: false, date: '12.30(수)', dateKey: '2026-12-30', publishedAt: '2026-12-30T08:30:00+09:00', expiresAt: null,
+    { id: 'nt-02', classId: 'cls-ayajin-5-1', hidden: false, date: '12.30(수)', dateKey: '2026-12-30', publishedAt: '2026-12-30T08:30:00+09:00', expiresAt: null,
       title: '실내화·개인물병 챙겨 주세요', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-30T08:30:00+09:00', ackedRevision: 0,
       body: '겨울방학 전 마지막 주입니다. 실내화와 개인 물병을 꼭 챙겨 보내 주세요.' },
-    { id: 'nt-03', classId: 'cls-ayajin-5-2', hidden: false, date: '12.24(목)', dateKey: '2026-12-24', publishedAt: '2026-12-24T09:00:00+09:00', expiresAt: null,
+    { id: 'nt-03', classId: 'cls-ayajin-5-1', hidden: false, date: '12.24(목)', dateKey: '2026-12-24', publishedAt: '2026-12-24T09:00:00+09:00', expiresAt: null,
       title: '2학기 성장 앨범 공개 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-24T09:00:00+09:00', ackedRevision: 0,
       body: '학기 결산 탭에서 아이의 2학기 성장 앨범을 함께 보실 수 있어요. 가족과 함께 보며 한마디 건네 주세요.' },
-    { id: 'nt-08', classId: 'cls-ayajin-5-2', hidden: false, date: '12.22(화)', dateKey: '2026-12-22', publishedAt: '2026-12-22T09:00:00+09:00', expiresAt: null,
+    { id: 'nt-08', classId: 'cls-ayajin-5-1', hidden: false, date: '12.22(화)', dateKey: '2026-12-22', publishedAt: '2026-12-22T09:00:00+09:00', expiresAt: null,
       title: '겨울방학식 일정 안내', important: true, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-12-22T09:00:00+09:00', ackedRevision: 0,
       body: '1월 8일(금) 겨울방학식을 합니다. 이날은 4교시 후 12시 40분에 하교해요.' },
-    { id: 'nt-04', classId: 'cls-ayajin-5-2', hidden: false, date: '12.18(금)', dateKey: '2026-12-18', publishedAt: '2026-12-18T09:00:00+09:00', expiresAt: '2027-01-31T23:59:59+09:00',
+    { id: 'nt-04', classId: 'cls-ayajin-5-1', hidden: false, date: '12.18(금)', dateKey: '2026-12-18', publishedAt: '2026-12-18T09:00:00+09:00', expiresAt: '2027-01-31T23:59:59+09:00',
       title: '겨울 계절학교 신청 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-18T09:00:00+09:00', ackedRevision: 0,
       body: '겨울 계절학교 참가 신청을 12월 23일(수)까지 받아요. 신청서는 학교 홈페이지 공지에서 내려받을 수 있어요.' },
-    { id: 'nt-06', classId: 'cls-ayajin-5-2', hidden: false, date: '12.14(월)', dateKey: '2026-12-14', publishedAt: '2026-12-14T09:00:00+09:00', expiresAt: null,
+    { id: 'nt-06', classId: 'cls-ayajin-5-1', hidden: false, date: '12.14(월)', dateKey: '2026-12-14', publishedAt: '2026-12-14T09:00:00+09:00', expiresAt: null,
       title: '겨울방학 배움 지도 도전장', important: false, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-12-14T09:00:00+09:00', ackedRevision: 0,
-      body: '도윤이와 함께 방학 동안 배움 지도 1단원을 끝내 보세요. 아이가 직접 오늘의 목표를 고를 수 있어요.' },
-    { id: 'nt-05', classId: 'cls-ayajin-5-2', hidden: false, date: '12.11(금)', dateKey: '2026-12-11', publishedAt: '2026-12-11T09:00:00+09:00', expiresAt: null,
+      body: '서윤이와 함께 방학 동안 배움 지도 1단원을 끝내 보세요. 아이가 직접 오늘의 목표를 고를 수 있어요.' },
+    { id: 'nt-05', classId: 'cls-ayajin-5-1', hidden: false, date: '12.11(금)', dateKey: '2026-12-11', publishedAt: '2026-12-11T09:00:00+09:00', expiresAt: null,
       title: '학부모 상담 주간 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-11T09:00:00+09:00', ackedRevision: 0,
       body: '12월 14일(월)~18일(금) 학부모 상담 주간이에요. 원하시는 날짜를 담임 선생님께 알려 주세요.' },
-    { id: 'nt-07', classId: 'cls-ayajin-5-2', hidden: false, date: '12.7(월)', dateKey: '2026-12-07', publishedAt: '2026-12-07T09:00:00+09:00', expiresAt: null,
+    { id: 'nt-07', classId: 'cls-ayajin-5-1', hidden: false, date: '12.7(월)', dateKey: '2026-12-07', publishedAt: '2026-12-07T09:00:00+09:00', expiresAt: null,
       title: '학급 독서 마라톤 시작', important: false, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-12-07T09:00:00+09:00', ackedRevision: 0,
       body: '12월 한 달 동안 학급 독서 마라톤을 해요. 읽은 책을 3권 이상 기록하면 독서 배지가 쌓여요.' },
-    { id: 'nt-09', classId: 'cls-ayajin-5-2', hidden: false, date: '11.27(금)', dateKey: '2026-11-27', publishedAt: '2026-11-27T09:00:00+09:00', expiresAt: '2027-02-28T23:59:59+09:00',
+    { id: 'nt-09', classId: 'cls-ayajin-5-1', hidden: false, date: '11.27(금)', dateKey: '2026-11-27', publishedAt: '2026-11-27T09:00:00+09:00', expiresAt: '2027-02-28T23:59:59+09:00',
       title: '학부모 공개 수업 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-11-27T09:00:00+09:00', ackedRevision: 0,
       body: '11월 30일(월) 3교시에 학부모 공개 수업이 있어요. 교실 뒷문으로 편하게 들어오세요.' },
-    { id: 'nt-10', classId: 'cls-ayajin-5-2', hidden: false, date: '11.13(금)', dateKey: '2026-11-13', publishedAt: '2026-11-13T09:00:00+09:00', expiresAt: '2027-06-30T23:59:59+09:00',
+    { id: 'nt-10', classId: 'cls-ayajin-5-1', hidden: false, date: '11.13(금)', dateKey: '2026-11-13', publishedAt: '2026-11-13T09:00:00+09:00', expiresAt: '2027-06-30T23:59:59+09:00',
       title: '현장체험학습 안내', important: false, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-11-13T09:00:00+09:00', ackedRevision: 0,
       body: '11월 20일(금) 현장체험학습을 다녀와요. 도시락과 물병, 편한 복장을 준비해 주세요.' },
     /* V6 계약 필터 시연용 — hidden:true 와 classId 불일치는 학부모실에 절대 렌더하지 않는다 (노출 10건 유지) */
-    { id: 'nt-11', classId: 'cls-ayajin-5-2', hidden: true, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T08:00:00+09:00', expiresAt: null,
+    { id: 'nt-11', classId: 'cls-ayajin-5-1', hidden: true, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T08:00:00+09:00', expiresAt: null,
       title: '겨울방학 돌봄 신청 안내 (숨김)', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2027-01-01T08:00:00+09:00', ackedRevision: 0,
       body: '선생님이 숨김 처리한 공지입니다. 학부모실에 보이면 안 돼요.' },
@@ -3223,7 +3226,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       title: '다른 학급 공지 (노출 금지)', important: true, popup: true, audience: 'parent',
       revisionNo: 1, updatedAt: '2027-01-01T08:00:00+09:00', ackedRevision: 0,
       body: '다른 학급(classId 불일치) 공지입니다. 이 학부모실에 보이면 안 돼요.' },
-    /* V6.2 자녀별 학급 공지 분리 — 지수(3학년 1반 · cls-ayajin-3-1) 전용 예시 공지 3건 (도윤 반 5-2 공지는 지수 화면에 노출하지 않는다) */
+    /* V6.2 자녀별 학급 공지 분리 — 지수(3학년 1반 · cls-ayajin-3-1) 전용 예시 공지 3건 (서윤 반 5-1 공지는 지수 화면에 노출하지 않는다) */
     { id: 'nt-31', classId: 'cls-ayajin-3-1', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T09:10:00+09:00', expiresAt: null,
       title: '3학년 1반 겨울방학 안내', important: true, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2027-01-01T09:10:00+09:00', ackedRevision: 0,
@@ -3411,18 +3414,18 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
      · fb-* → feedback_acks · ev-* → assessment_acks (itemId 접두로 구분) ---------- */
   var STORE_KEY = 'ysys_parent_room_v1_ack';
   var POPUP_KEY = 'ysys_parent_room_v1_popup_dismiss';
-  var ALLERGY_KEY = 'ysys_parent_room_v1_allergy';        /* V6.1 이전 단일 키 — 첫 자녀(도윤) 기본값 마이그레이션 전용 */
+  var ALLERGY_KEY = 'ysys_parent_room_v1_allergy';        /* V6.1 이전 단일 키 — 첫 자녀(서윤) 기본값 마이그레이션 전용 */
   var ALLERGY_MAP_KEY = 'ysys_parent_room_v1_allergy_v2'; /* V6.2 자녀별 알레르기 { [studentId]: [codes] } */
   var VIEW_KEY = 'ysys_parent_room_v1_view';              /* V6.2 마지막 탭·기간 (sessionStorage) */
   function allergyDefault() { return (CFG.student.allergyCodes || ['13']).map(String); }
   var state = { tab: 'overview', period: 'week', subject: 'all', hwFilter: 'all', ack: loadAck(), assessId: null,
     noticeFilter: 'all', mealView: 'today', mealKey: null, popupId: null,
     allergy: [], allergyDraft: null,
-    childId: (CFG.student.id || 'stu-kim-doyun'), alias: '보호자', fullKind: null,
+    childId: (CFG.student.id || 'stu-seoyun'), alias: '보호자', fullKind: null,
     inviteToken: null, landingMode: null };
   var taste = { idx: 0, picks: [], picked: null, done: false };
 
-  /* V6 자녀 스위처 — 1명이면 [김도윤]만, 2명 이상이면 [도윤][지수] 실제 전환 */
+  /* V6 자녀 스위처 — 1명이면 [서윤]만, 2명 이상이면 [서윤][지수] 실제 전환 */
   function activeChildren() {
     if (liveModeOn()) {
       if (LIVE.children.length) return LIVE.children;
@@ -3484,13 +3487,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         }
       } catch (e) {}
     }
-    /* V6.1 구버전 단일 배열(ysys_parent_room_v1_allergy) → 첫 자녀(도윤) 값으로 1회 이관 */
+    /* V6.1 구버전 단일 배열(ysys_parent_room_v1_allergy) → 첫 자녀(서윤) 값으로 1회 이관 */
     var legacy = readRaw(ALLERGY_KEY);
     if (legacy !== null) {
       try {
         var arr = JSON.parse(legacy);
         if (Array.isArray(arr)) {
-          out[CFG.student.id || 'stu-kim-doyun'] = sanitizeAllergy(arr);
+          out[CFG.student.id || 'stu-seoyun'] = sanitizeAllergy(arr);
           writeJson(ALLERGY_MAP_KEY, out);
         }
       } catch (e) {}
@@ -3498,13 +3501,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     return out;
   }
   function loadAllergy(studentId) {
-    var id = studentId || CFG.student.id || 'stu-kim-doyun';
+    var id = studentId || CFG.student.id || 'stu-seoyun';
     var map = loadAllergyMap();
     if (Object.prototype.hasOwnProperty.call(map, id)) return map[id].slice();
     return allergyDefault();
   }
   function saveAllergy(arr) {
-    var id = state.childId || CFG.student.id || 'stu-kim-doyun';
+    var id = state.childId || CFG.student.id || 'stu-seoyun';
     var map = loadAllergyMap();
     map[id] = sanitizeAllergy(arr);
     writeJson(ALLERGY_MAP_KEY, map);
@@ -3705,7 +3708,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         '<span class="sc-dday">' + esc(ddayOf(e.date)) + '</span></li>';
     }).join('');
   }
-  /* 자녀 스위처 — 1명: 정직한 라벨(우리 집 · 1명) / 2명+: [도윤 ● │ 지수] 실제 전환 */
+  /* 자녀 스위처 — 1명: 정직한 라벨(우리 집 · 1명) / 2명+: [서윤 ● │ 지수] 실제 전환 */
   function renderChildSwitch() {
     var box = $('#childSwitch');
     if (!box) return;
@@ -3844,8 +3847,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function renderHero() {
     var h = PERIODS[state.period].hero;
     var c = activeChild();
-    var childIga = c.short + josa(c.short, '이', ''); /* 도윤 → 도윤이 / 지수 → 지수 */
-    $('#heroLine').textContent = h.line.replace('도윤이가', childIga + '가').replace('도윤이', c.short);
+    var childIga = c.short + josa(c.short, '이', ''); /* 서윤 → 서윤이 / 지수 → 지수 */
+    $('#heroLine').textContent = h.line.replace('서윤이가', childIga + '가').replace('서윤이', c.short);
     $('#heroChip').textContent = h.chip;
     $('#heroSumLabel').textContent = h.sumLabel;
     $('#heroSumValue').textContent = h.sumValue;
@@ -5177,18 +5180,24 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     el.hidden = false;
     var loggedOut = mode === 'loggedout';
     var expired = mode === 'expired';
-    $('#inviteTitle').textContent = expired ? '다시 연결해 주세요' : (loggedOut ? '로그아웃했어요' : '학부모실 초대장이 도착했어요');
-    $('#inviteLead').innerHTML = expired
-      ? ((msg ? esc(msg) + '<br>' : '') + '이 기기의 연결이 해제되었거나 세션이 만료되었어요. <b>선생님이 보내 주신 새 초대 링크</b>를 열어 주세요.')
-      : (loggedOut
-        ? '이 기기의 로그인을 해제했어요. 다시 들어오시려면 <b>선생님이 보내 주신 초대 링크</b>를 열어 주세요.'
-        : '선생님이 보내 주신 초대 링크예요. <b>보호자 별칭을 고르고</b> 아래 버튼을 누르면 바로 입장해요. 따로 가입하거나 로그인하지 않아도 돼요.');
-    $('#inviteKid').hidden = loggedOut || expired;
-    $('#aliasField').hidden = loggedOut || expired;
-    $('#inviteAccept').hidden = loggedOut || expired;
-    $('#inviteDemoBtn').hidden = !(loggedOut || expired);
-    $('#inviteFoot').hidden = loggedOut || expired;
-    if (!(loggedOut || expired)) renderChildIdentity();
+    var invalid = mode === 'invalid';   /* P2-3: 만료·폐기·사용·형식 오류 — 빈 정상 초대장처럼 보이지 않게 즉시 안내 */
+    var blocked = loggedOut || expired || invalid;
+    $('#inviteTitle').textContent = invalid ? '만료되었거나 찾을 수 없는 초대 링크예요' : (expired ? '다시 연결해 주세요' : (loggedOut ? '로그아웃했어요' : '학부모실 초대장이 도착했어요'));
+    if (invalid) $('#inviteMeta').textContent = '초대 링크 안내';
+    $('#inviteLead').innerHTML = invalid
+      ? ('초대 링크가 만료되었거나 주소가 올바르지 않아요. <b>담임 선생님께 새 초대 링크를 요청해 주세요.</b>' + (msg ? '<br><span class="landing-why">' + esc(msg) + '</span>' : ''))
+      : (expired
+        ? ((msg ? esc(msg) + '<br>' : '') + '이 기기의 연결이 해제되었거나 세션이 만료되었어요. <b>선생님이 보내 주신 새 초대 링크</b>를 열어 주세요.')
+        : (loggedOut
+          ? '이 기기의 로그인을 해제했어요. 다시 들어오시려면 <b>선생님이 보내 주신 초대 링크</b>를 열어 주세요.'
+          : '선생님이 보내 주신 초대 링크예요. <b>보호자 별칭을 고르고</b> 아래 버튼을 누르면 바로 입장해요. 따로 가입하거나 로그인하지 않아도 돼요.'));
+    $('#inviteKid').hidden = blocked;
+    $('#aliasField').hidden = blocked;
+    $('#inviteAccept').hidden = blocked;
+    $('#inviteDemoBtn').hidden = !blocked;
+    $('#inviteFoot').hidden = blocked;
+    var keep = el.querySelector('.landing-keep'); if (keep) keep.hidden = invalid;
+    if (!blocked) renderChildIdentity();
     renderAliasButtons();
   }
   function hideLanding() { var el = $('#inviteLanding'); if (el) el.hidden = true; state.landingMode = null; }
@@ -5210,7 +5219,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     }
     ParentDataAdapter.rpc.parent_invite_redeem(token, '이 기기', 'web').then(function (res) {
       if (!res || res.ok === false) {
-        $('#inviteLead').textContent = inviteErrorText(res);
+        var ec = res && res.code;
+        if (ec === 'invite_revoked' || ec === 'invite_used' || ec === 'invite_expired' || ec === 'invalid_invite' || ec === 'student_inactive' || ec === 'class_archived') {
+          state.inviteToken = null;
+          showLanding('invalid', inviteErrorText(res));
+        } else {
+          $('#inviteLead').textContent = inviteErrorText(res);
+        }
         return;
       }
       state.alias = res.guardian_label || state.alias || '보호자';
@@ -5446,8 +5461,9 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     renderAll();
     setTab(state.tab);
     if (invite && !hasSession) {
-      state.inviteToken = invite;
-      showLanding('invite');
+      /* P2-3: 초대 토큰은 32바이트 난수 64자 hex(0080 계약). 형식이 아니면 서버를 부르지 않고 즉시 '만료되었거나 찾을 수 없는 초대' 안내 */
+      if (!/^[0-9a-fA-F]{64}$/.test(invite)) { state.inviteToken = null; showLanding('invalid'); }
+      else { state.inviteToken = invite; showLanding('invite'); }
     } else if (loggedOut && !hasSession) {
       showLanding('loggedout');
     } else {
