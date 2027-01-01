@@ -134,7 +134,7 @@
       resultStudent: null, nowDismissed: false, explNo: null, itemMsg: {}
     },
     tools: {
-      seg: 'class', sub: 'timer', tvOpen: false, tvChrome: true, tvNames: false, tvScene: 'timer', openCard: null,
+      seg: 'class', sub: 'timer', tvOpen: false, tvChrome: true, tvNames: true, tvScene: 'timer', openCard: null,
       sfx: true, seatOptsOpen: false,
       timer: { total: 300, left: 300, running: false, done: false, sound: true, deadline: 0 }
     },
@@ -3292,7 +3292,7 @@
       '<div class="tv-acts">' + extraActs + '<button type="button" class="tv-chip" data-action="tv-names" aria-pressed="' + state.tools.tvNames + '">이름 토글 ' + (state.tools.tvNames ? 'ON' : 'OFF') + '</button>' +
       '<button type="button" class="tv-chip" data-action="tv-close">닫기</button></div></div>' +
       center +
-      '<div class="tv-chrome tv-foot">1탭 숨김 · 8m 고대비 · ' + (state.tools.tvNames ? '이름 표시' : '이름 토글 OFF') + '</div>' +
+      '<div class="tv-chrome tv-foot">' + (state.tools.tvNames ? '이름 표시' : '번호만 표시') + '</div>' +
       '</div></div>';
   }
 
