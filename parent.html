@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-tabcolor="overview" data-tabview="overview">
+<html lang="ko" data-tabcolor="overview" data-tabview="overview" data-live="0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,7 +8,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%233182F6'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23fff'%3EY%3C/text%3E%3C/svg%3E">
 <!--
   ══════════════════════════════════════════════════════════════════════════════
-   Y 시스템 · 학부모실 parent.html V6.2 — AI / 교사실 연동 Contract 메모
+   Y 시스템 · 학부모실 parent.html V6.3 — AI / 교사실 연동 Contract 메모
+     (V6.3: 라이브/예시 데이터 분리 · 연결 불안정 안내+재시도 · acked_by_label · 글씨 12px+ · 조사/라벨/팝업/2자녀 데이터)
   ══════════════════════════════════════════════════════════════════════════════
    1) 단일 원격 제어 설정: window.PARENT_ROOM_CONFIG (아래 <script> 상단에 정의)
         · sections  : meal · evals · tasteQuiz · album · noticePopup · schoolLinks · weeklyGuide · timetable · calendar · shortcutsTab
@@ -1824,6 +1825,104 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 .sheet.full .full-body .sc-note { font-size: 15px; }
 .sheet.full .full-body .sc-big .sc-dday { font-size: 15px; height: 32px; padding: 0 11px; }
 .sheet.full .full-body .full-note { font-size: 15px; }
+
+/* =====================================================================
+   V6.3 — 라이브 데이터 분리 · 연결 안내 배너 · acked_by_label · 글씨 12px+
+   · 모바일 최소 12px(이전 10.5~11.5px) · PC 보조 13px
+   · 과목/과제 칩 가로 레일: 오른쪽 페이드 + 여유 패딩으로 스크롤 힌트
+   ===================================================================== */
+.ack-by {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  font-size: 12px; font-weight: 800; color: #047857; letter-spacing: -.01em; white-space: nowrap;
+}
+.nt-item .ack-by { margin-left: auto; }
+.nta-foot { gap: 8px; }
+.nta-foot .ack-by { margin-right: auto; }
+.nta-foot .btn { margin-left: auto; }
+
+.live-banner {
+  display: flex; align-items: center; gap: 12px; margin: 0 32px 10px; padding: 12px 14px;
+  border: 1px solid #FCD34D; background: #FFFBEB; border-radius: 16px; color: #78350F;
+}
+.live-banner .lb-ico {
+  width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
+  background: #FEF3C7; color: #92400E; flex: none;
+}
+.live-banner .lb-ico .ic { width: 20px; height: 20px; }
+.live-banner .lb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.live-banner .lb-txt b { font-size: 14.5px; font-weight: 800; color: #78350F; letter-spacing: -.01em; }
+.live-banner .lb-txt span { font-size: 13px; font-weight: 600; color: #92400E; line-height: 1.45; letter-spacing: -.01em; }
+.live-banner .btn { flex: none; }
+@media (max-width: 900px) {
+  .live-banner { margin: 0 16px 10px; padding: 10px 12px; gap: 8px; flex-wrap: wrap; }
+  .live-banner .lb-txt { flex-basis: calc(100% - 48px); }
+  .live-banner .btn { width: 100%; }
+}
+
+.live-empty {
+  display: block; padding: 22px 12px; text-align: center; font-size: 14px; font-weight: 600;
+  color: var(--ink-3); line-height: 1.5; letter-spacing: -.01em; word-break: keep-all;
+}
+.stats > .live-empty, .fb-grid > .live-empty, .foot-grid > .live-empty, .rep-subjects > .live-empty,
+.album-rail > .live-empty, .ev-list > .live-empty {
+  grid-column: 1 / -1; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-card);
+}
+.stats > .live-empty { padding: 28px 14px; }
+.recent-list > .live-empty, .v-grid > .live-empty { grid-column: 1 / -1; }
+.sc-list > .live-empty, li.sc-live-empty { list-style: none; }
+li.sc-live-empty > .live-empty { padding: 8px 2px; text-align: left; }
+.live-empty-card {
+  padding: 24px 18px; border-radius: var(--r-card); background: #fff;
+  border: 1px solid var(--line); box-shadow: var(--shadow-card);
+}
+.live-empty-card .le-title { display: block; font-size: 16px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.live-empty-card .le-sub { display: block; margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink-3); line-height: 1.55; letter-spacing: -.01em; word-break: keep-all; }
+#liveRoomEmpty { margin-top: 16px; }
+
+/* 과목·과제 칩 가로 레일 (모바일) — 오른쪽 페이드 + 끝 여백 */
+.chips-rail { position: relative; }
+.chips-rail::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 36px; pointer-events: none;
+  border-radius: 0 14px 14px 0; opacity: 0; transition: opacity .15s;
+  background: linear-gradient(to right, rgba(243, 244, 246, 0), rgba(243, 244, 246, .88) 58%, #F3F4F6 100%);
+}
+.chips-rail.can-scroll::after { opacity: 1; }
+@media (max-width: 900px) {
+  .chips-rail { margin: 0 2px 14px; }
+  .chips-rail .chips { margin: 0; }
+  #subjectChips, #hwChips { padding-right: 46px; }
+}
+html[data-live="1"] .child-switch { margin-left: 0; }
+html[data-live="1"] .hero-facts .hero-go { display: none; }
+
+/* V6.3 가독성: 모바일 최소 12px (10.5~11.5px 전량 끌어올림) */
+@media (max-width: 900px) {
+  .mc-badge, .mc-badge.hol, .mc-badge.vac, .mc-pre b, .mc-dow, .mc-num, .mw-day small, .mw-meta,
+  .mw-alert, .mw-off-badge, .mw-today, .aler-pill, .meal-list li .aler-pill, .meal-month-note, .meal-month-foot,
+  .tt-table thead th small, .tt-table tbody th, .wl-table thead th, .wl-table tbody th small, .wl-table .subj,
+  .drive-chip, .drive-chip em, .hall-item em, .nt-imp, .nt-rev, .nta-badge, .oc-tag, .me-tag, .ev-badge,
+  .room-tag, .room-only, .sg-tag, .subj, .ag-item, .ag-num, .demo-badge, .tab-item, .sg-sub, .home-news,
+  .v-sub, .ntf .cnt, .ack-by, .sg-hint, .landing-foot, .set-note, .ag-note, .ev-hint, .ag-num,
+  .sc-dday, .nta-badge.rev { font-size: 12px; }
+  .mc-badge { height: 18px; padding: 0 2px; letter-spacing: -.05em; }
+  .tab-item { letter-spacing: -.03em; padding-left: 2px; padding-right: 2px; }
+  .tab-item span { white-space: nowrap; }
+  .ag-num { width: 20px; }
+  .mc-pre b { letter-spacing: -.04em; }
+  .hall-item em { padding: 1px 4px; letter-spacing: -.03em; }
+  .home-news { padding: 0 5px; margin-left: 2px; }
+}
+/* PC(≥901px) 보조 라벨 최소 13px */
+@media (min-width: 901px) {
+  .mc-badge, .mc-badge.hol, .mc-badge.vac, .mc-pre b, .mc-dow, .mc-num, .mw-day small, .mw-meta,
+  .mw-alert, .mw-off-badge, .mw-today, .aler-pill, .meal-list li .aler-pill, .meal-month-note, .meal-month-foot,
+  .tt-table thead th small, .tt-table tbody th, .wl-table thead th, .wl-table tbody th small, .wl-table .subj,
+  .drive-chip, .drive-chip em, .hall-item em, .nt-imp, .nt-rev, .nta-badge, .oc-tag, .me-tag, .ev-badge,
+  .room-tag, .room-only, .sg-tag, .subj, .ag-item, .ag-num, .demo-badge, .sg-sub, .home-news, .v-sub,
+  .ntf .cnt, .ack-by, .sg-hint, .landing-foot, .set-note, .ag-note, .ev-hint { font-size: 13px; }
+  .live-empty { font-size: 14px; }
+  .live-banner .lb-txt span { font-size: 13.5px; }
+}
 </style>
 </head>
 <body>
@@ -1890,12 +1989,18 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       </div>
     </header>
 
+    <div class="live-banner" id="liveBanner" role="alert" hidden>
+      <span class="lb-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".8" fill="currentColor" stroke="none"/></svg></span>
+      <div class="lb-txt"><b>연결이 잠시 불안정해요</b><span id="liveBannerMsg">서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.</span></div>
+      <button type="button" class="btn primary sm" id="liveRetry">다시 시도</button>
+    </div>
+
     <main class="view" id="view">
       <!-- ① 홈 -->
       <section class="panel" data-view="overview">
         <div class="page-head">
           <h1 id="homeTitle">홈</h1>
-          <span class="page-date">2027. 1. 1. 금요일 기준</span>
+          <span class="page-date" id="homeDate">2027. 1. 1. 금요일 기준</span>
         </div>
 
         <!-- 우리 아이 히어로 카드: 숫자보다 아이를 먼저 -->
@@ -1913,7 +2018,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
               <span class="hero-class" id="heroClass">5학년 1반</span>
             </div>
             <div class="hero-tags">
-              <span class="hero-chip">
+              <span class="hero-chip" id="heroChipWrap">
                 <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8Z"/></svg>
                 <span id="heroChip">분수 탐험가</span>
               </span>
@@ -1924,19 +2029,19 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
             <div class="hero-fact">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
               <span class="hf-label">최근 접속</span>
-              <span class="hf-val">어제 오후 4:12</span>
+              <span class="hf-val" id="heroSeenVal">어제 오후 4:12</span>
             </div>
-            <div class="hero-fact">
+            <div class="hero-fact" id="heroPetFact">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.5A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7 2.9C19 15.6 12 20 12 20Z"/></svg>
               <span class="hf-label">함께하는 펫</span>
               <span class="hf-val">구름이</span>
             </div>
-            <div class="hero-fact">
+            <div class="hero-fact" id="heroSumFact">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/></svg>
               <span class="hf-label" id="heroSumLabel">이번 주</span>
               <span class="hf-val" id="heroSumValue">배움 지도 2단원 완료</span>
             </div>
-            <button type="button" class="hero-go" data-goto="room">방 구경하기
+            <button type="button" class="hero-go" id="heroGo" data-goto="room">방 구경하기
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </button>
           </div>
@@ -1984,7 +2089,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           <span class="page-date">아이가 직접 꾸민 공간</span>
           <div class="ph-acts"><span class="st doing">구경 전용</span></div>
         </div>
-        <section class="card room-card" aria-label="아바타룸 미리보기">
+        <section class="card room-card" id="roomCard" aria-label="아바타룸 미리보기">
           <div class="room-scene">
             <img class="room-bg" id="roomBgImg" src="assets/parent/room_bg.png" alt="서윤의 아바타룸 미리보기">
             <span class="room-flower" aria-hidden="true"></span>
@@ -2001,8 +2106,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           <p class="room-cap">아이가 직접 꾸민 공간이에요. 편집 없이 보기만 해요.</p>
         </section>
 
-        <div class="sec-row" style="margin-top:18px"><h2>최근 얻은 것</h2><span class="sec-count">4개</span></div>
-        <div class="room-items">
+        <div class="sec-row" id="roomItemsHead" style="margin-top:18px"><h2>최근 얻은 것</h2><span class="sec-count">4개</span></div>
+        <div class="room-items" id="roomItems">
           <article class="room-item">
             <div class="ri-vis"><img class="ri-img medal" src="assets/parent/souv_05_01.webp" alt="분수 탐험가 칭호 메달"></div>
             <span class="subj">칭호</span>
@@ -2031,7 +2136,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           </article>
         </div>
 
-        <section class="card hall-card" aria-label="2층 진열실 미리보기">
+        <section class="card hall-card" id="hallCard" aria-label="2층 진열실 미리보기">
           <div class="t-head" style="margin-bottom:10px"><h2>2층 진열실</h2><span class="t-period">트로피 2개 · 소장품 1개</span></div>
           <div class="hall-scene">
             <img class="hall-bg" src="assets/parent/room_pc_hall2f.png" alt="2층 진열실 미리보기">
@@ -2045,6 +2150,10 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           </div>
           <p class="room-cap">아이가 직접 진열한 공간이에요. 편집 없이 보기만 해요.</p>
         </section>
+        <section class="card live-empty-card" id="liveRoomEmpty" hidden>
+          <span class="le-title">아이 방 정보가 아직 연동되지 않았어요</span>
+          <span class="le-sub">아이가 꾸민 방과 최근 받은 칭호는 선생님이 공개하면 여기에서 보여 드려요.</span>
+        </section>
       </section>
 
       <!-- ③ 배움 · 과제 -->
@@ -2056,8 +2165,14 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 
         <div class="learn-sec">
           <div class="sec-row"><h2>과목별 강점과 약점</h2></div>
-          <div class="chips" id="subjectChips" role="group" aria-label="과목 선택"></div>
-          <div class="an-grid">
+          <div class="chips-rail" id="subjectRail">
+            <div class="chips" id="subjectChips" role="group" aria-label="과목 선택"></div>
+          </div>
+          <div class="card live-empty-card" id="liveLearningEmpty" hidden>
+            <span class="le-title">과목별 학습 분석이 아직 없어요</span>
+            <span class="le-sub">선생님이 공개한 학습 기록이 쌓이면 강점과 연습할 곳을 여기에서 보여 드려요.</span>
+          </div>
+          <div class="an-grid" id="anGrid">
             <div class="an-side">
               <div class="insight" id="insightLine"></div>
               <section class="card bars-card" aria-labelledby="barsTitle">
@@ -2079,7 +2194,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           </span>
           <div class="taste-main">
             <h2 class="taste-title" id="tasteCardTitle">아이가 요즘 푸는 문제, 직접 맛보기</h2>
-            <p class="taste-desc">요즘 5학년 아이들은 어떤 문제를 풀고 있을까요? 기록은 남지 않으니 가볍게 풀어 보세요.</p>
+            <p class="taste-desc" id="tasteDesc">요즘 5학년 아이들은 어떤 문제를 풀고 있을까요? 기록은 남지 않으니 가볍게 풀어 보세요.</p>
           </div>
           <button type="button" class="btn primary sm pill taste-btn" data-taste-open>3문제 맛보기</button>
         </section>
@@ -2092,7 +2207,9 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 
         <div class="learn-sec">
           <div class="sec-row"><h2>선생님 과제</h2><span class="sec-count" id="hwCount"></span></div>
-          <div class="chips" id="hwChips" role="group" aria-label="과제 상태 필터"></div>
+          <div class="chips-rail" id="hwRail">
+            <div class="chips" id="hwChips" role="group" aria-label="과제 상태 필터"></div>
+          </div>
           <div class="hw-list" id="hwList"></div>
         </div>
 
@@ -2558,7 +2675,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   ];
   var DEFAULT_CONFIG = {
     meta: {
-      schema: 'parent_room_config', version: 6.2,
+      schema: 'parent_room_config', version: 6.3,
       updatedAt: '2027-01-01T15:00:00+09:00',
       now: '2027-01-01T13:00:00+09:00',
       classId: 'cls-ayajin-5-1'
@@ -2793,16 +2910,22 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     call: function (fn, params) {
       if (this.transport.mode === 'live' && this.transport.endpoint) {
         var key = this.transport.anonKey || '';
-        return fetch(this.transport.endpoint + '/rest/v1/rpc/' + fn, {
+        var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000) : null;
+        var opts = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
           body: JSON.stringify(params || {})
-        }).then(function (r) {
+        };
+        if (ctrl) opts.signal = ctrl.signal;
+        return fetch(this.transport.endpoint + '/rest/v1/rpc/' + fn, opts).then(function (r) {
           return r.json().catch(function () { return null; }).then(function (j) {
+            if (timer) clearTimeout(timer);
             if (j && typeof j === 'object') return j;
             return { ok: false, code: (r && r.ok ? 'invalid_response' : ('http_' + (r ? r.status : 0))), message: '서버 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
           });
         }).catch(function () {
+          if (timer) clearTimeout(timer);
           return { ok: false, code: 'network_error', message: '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
         });
       }
@@ -2865,8 +2988,10 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     return liveModeOn();
   }
   function disableLive() { ParentDataAdapter.transport.mode = 'mock'; }
-  var LIVE = { overview: null, children: [], notices: [], feedback: [], tasks: [], weekly: null, guardianLabel: '', ackBy: {}, lastError: null };
-  function resetLive() { LIVE.overview = null; LIVE.children = []; LIVE.notices = []; LIVE.feedback = []; LIVE.tasks = []; LIVE.weekly = null; LIVE.guardianLabel = ''; LIVE.ackBy = {}; LIVE.lastError = null; }
+  var LIVE = { overview: null, summary: null, children: [], notices: [], feedback: [], tasks: [], weekly: null,
+    guardianLabel: '', ackBy: {}, lastError: null, lastMessage: '', loading: false };
+  function resetLive() { LIVE.overview = null; LIVE.summary = null; LIVE.children = []; LIVE.notices = []; LIVE.feedback = []; LIVE.tasks = [];
+    LIVE.weekly = null; LIVE.guardianLabel = ''; LIVE.ackBy = {}; LIVE.lastError = null; LIVE.lastMessage = ''; LIVE.loading = false; }
   function liveClassLabel(cls) {
     if (!cls) return '';
     var label = String(cls.label == null ? '' : cls.label).trim();
@@ -2880,8 +3005,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function liveChildMap(c) {
     if (!c) return null;
     var cls = c.class || {};
-    var name = String(c.name || '우리 아이');
-    return { id: String(c.student_id || ''), name: name, short: name, className: liveClassLabel(cls) || '우리 반',
+    var name = String(c.name || '').trim();
+    return { id: String(c.student_id || ''), name: name, short: name, className: liveClassLabel(cls),
       classId: String(cls.class_id || ''), minutesFactor: 1, studentNo: c.student_no || 0, available: c.available !== false };
   }
   function liveNoticeDate(iso) {
@@ -2920,7 +3045,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var nm = subjName(subj);
     return { id: String(t && t.task_id), scope: 'term', subj: subj, subjLabel: nm || ((t && t.kind === 'activity') ? '자율 활동' : '오늘 할 일'),
       title: (t && t.title) || '', detail: (t && t.detail) || '', kind: (t && t.kind) || 'task',
-      due: dueLabel ? dueLabel + ' 마감' : '기한 없음', status: 'doing', task_date: (t && t.task_date) || '' };
+      due: dueLabel || '기한 없음', status: 'doing', task_date: (t && t.task_date) || '' };
   }
   function liveWeeklyMap(g) {
     if (!g) return null;
@@ -2940,18 +3065,24 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     ParentDataAdapter.session.clear();
     resetLive();
     state.alias = '보호자';
+    state.ackBy = {};
     try { if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     renderAll();
     showLanding('expired', msg || '');
   }
   function applyLiveOverview(res) {
+    LIVE.loading = false;
     if (!res || res.ok === false) {
       LIVE.lastError = res ? (res.code || 'error') : 'error';
-      if (res && (res.code === 'invalid_session' || res.code === 'session_revoked')) handleSessionLost(res.message || '');
+      LIVE.lastMessage = (res && res.message) || '';
+      if (res && (res.code === 'invalid_session' || res.code === 'session_revoked')) { handleSessionLost(res.message || ''); return false; }
+      renderAll();
       return false;
     }
     LIVE.lastError = null;
+    LIVE.lastMessage = '';
     LIVE.overview = res;
+    LIVE.summary = (res.summary && typeof res.summary === 'object') ? res.summary : null;
     try { window.__parentLastOverview = res; } catch (e) {}
     var gl = (res.guardian && res.guardian.label) || '';
     if (gl) { state.alias = String(gl); saveSessionMeta({ guardianLabel: state.alias }); }
@@ -2965,8 +3096,9 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     LIVE.tasks = (Array.isArray(res.tasks) ? res.tasks : []).map(liveTaskMap);
     LIVE.weekly = liveWeeklyMap(res.weekly_guide);
     LIVE.ackBy = {};
+    state.ackBy = {};
     LIVE.notices.forEach(function (n) {
-      if (n.ackedByLabel) LIVE.ackBy[n.id] = n.ackedByLabel;
+      if (n.ackedByLabel) { LIVE.ackBy[n.id] = n.ackedByLabel; state.ackBy[n.id] = n.ackedByLabel; }
       if (n.ackedRevision > 0) {
         var key = noticeAckKey(n);
         if (!state.ack[key]) state.ack[key] = makeAckEntry(n.id, 1, n.ackAtServer || new Date().toISOString());
@@ -2980,12 +3112,88 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function loadLiveOverview(studentId) {
     var sess = currentSession();
-    if (!sess) return Promise.resolve(null);
-    return ParentDataAdapter.rpc.parent_get_overview(sess, studentId).then(function (res) { applyLiveOverview(res); return res; });
+    if (!sess) {
+      LIVE.loading = false;
+      LIVE.lastError = 'no_session';
+      LIVE.lastMessage = '연결 정보를 찾지 못했어요. 초대 링크나 로그인으로 다시 들어와 주세요.';
+      renderAll();
+      return Promise.resolve(null);
+    }
+    LIVE.loading = true;
+    LIVE.lastError = null;
+    LIVE.lastMessage = '';
+    renderAll();
+    return ParentDataAdapter.rpc.parent_get_overview(sess, studentId).then(function (res) {
+      applyLiveOverview(res);
+      return res;
+    }, function () {
+      LIVE.loading = false;
+      LIVE.lastError = 'network_error';
+      LIVE.lastMessage = '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+      renderAll();
+      return null;
+    });
+  }
+
+  /* ---------- V6.3: 라이브 데이터 분리 도우미 (예시 데이터 폴백 금지 · 빈 상태 문구) ---------- */
+  function liveState() { if (!liveModeOn()) return 'mock'; if (LIVE.lastError) return 'error'; if (LIVE.overview) return 'ok'; return 'loading'; }
+  function liveEmptyHtml(msg) { return '<div class="live-empty">' + esc(msg) + '</div>'; }
+  function liveWaitMsg() { return LIVE.lastError ? '연결되면 다시 불러와 보여 드려요.' : '불러오는 중이에요…'; }
+  function liveStatusMsg() {
+    var code = String(LIVE.lastError || '');
+    if (LIVE.lastMessage) return LIVE.lastMessage;
+    if (code === 'network_error' || code === 'invalid_response' || /^http_/.test(code)) return '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+    if (code === 'no_session') return '연결 정보를 찾지 못했어요. 초대 링크나 로그인으로 다시 들어와 주세요.';
+    return '서버 응답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+  }
+  function liveTodayLabel() {
+    var iso = (LIVE.overview && LIVE.overview.server_time) || '';
+    var d = new Date(iso || Date.now());
+    if (isNaN(d.getTime())) return '';
+    try { return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric' }).format(d); } catch (e) { return ''; }
+  }
+  function renderLiveStatus() {
+    var on = liveModeOn();
+    document.documentElement.setAttribute('data-live', on ? '1' : '0');
+    var b = $('#liveBanner');
+    if (!b) return;
+    var show = on && !!LIVE.lastError;
+    b.hidden = !show;
+    if (show) {
+      var t = $('#liveBannerMsg'); if (t) t.textContent = liveStatusMsg();
+      var btn = $('#liveRetry'); if (btn) { btn.disabled = false; btn.textContent = '다시 시도'; }
+    }
+  }
+  /* 라이브에서는 예시 전용 블록(.demo-badge·기간 필터·예시 방/분석 등)을 숨기고, mock에서는 그대로 보인다 */
+  function renderLiveChrome() {
+    var on = liveModeOn();
+    document.documentElement.setAttribute('data-live', on ? '1' : '0');
+    function setH(sel, hide) { var el = $(sel); if (el) el.hidden = hide; }
+    setH('.demo-badge', on);
+    setH('#periodPills', on);
+    setH('#periodBtn', on);
+    setH('#lastWeekBtn', on);
+    setH('.drive-chip', on);
+    setH('.sg-tag', on);
+    setH('.sg-hint', on);
+    setH('#heroChipWrap', on);
+    setH('#heroPetFact', on);
+    setH('#heroGo', on);
+    setH('#roomCard', on);
+    setH('#roomItemsHead', on);
+    setH('#roomItems', on);
+    setH('#hallCard', on);
+    setH('#liveRoomEmpty', !on);
+    setH('#subjectRail', on);
+    setH('#anGrid', on);
+    setH('#liveLearningEmpty', !on);
+    setH('#hwRail', on);
+    setH('#tasteCard', on || ((CFG.sections || {}).tasteQuiz === false));
+    $$('[data-full]').forEach(function (b) { b.hidden = on && b.getAttribute('data-full') !== 'weekly'; });
   }
 
   window.YSYS_PARENT_ADAPTER = {
-    version: 6.2,
+    version: 6.3,
     STUDENT_ID: STUDENT_ID,
     teacher_ref_links: [], /* 교사 개인 참고 링크 — 학부모실 미노출 (class_links와 분리) */
     safeHref: safeHref,
@@ -2999,6 +3207,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   /* 데모·검증 훅 (실사용 UI 아님) */
   window.YSYS_PARENT_DEMO = {
     setChildren: function (n) { CFG.student.demoChildren = (n >= 2) ? 2 : 1; state.childId = activeChildren()[0].id; refreshFromConfig(); return activeChildren().map(function (c) { return c.name; }); },
+    setChildName: function (name) { var c = CHILDREN[0]; if (!c || !name) return ''; c.name = String(name); c.short = String(name); refreshFromConfig(); return c.name; },
     setConfig: function (patch) { return ParentDataAdapter.config.set(patch); },
     applyConfig: function () { return ParentDataAdapter.config.apply(); },
     resetConfig: function () { return ParentDataAdapter.config.reset(); },
@@ -3173,6 +3382,183 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   var P_IDX = { week: 0, month: 1, term: 2 };
   var TABS = ['overview', 'room', 'learning', 'ourclass', 'report', 'shortcuts'];
 
+  /* ---------- V6.3 2자녀 전환 데이터 구분 — 지수(3학년 1반)는 학년·단원 맥락에 맞는 별도 세트 ---------- */
+  var CHILD_PROFILES = {
+    'stu-kim-jisu': {
+      dataset: 'jisu', grade: 3, tasteStrong: '곱셈의 뜻',
+      heroChip: '곱셈 구구 달인',
+      heroLine: {
+        week: '지수가 이번 주 7일 중 4일을 찾아왔어요.',
+        month: '지수가 이번 달 31일 중 21일을 찾아왔어요.',
+        term: '지수가 이 학기 동안 86일을 찾아왔어요.'
+      },
+      sumValue: { week: '배움 지도 1단원 완료', month: '배움 지도 4단원 완료', term: '배움 지도 18단원 완료' },
+      recent: {
+        week: ['곱셈 3단원 10문제 완료', '받아쓰기 연습 2회 완료', '동화 「토끼의 재판」 읽음'],
+        month: ['배움 지도 4단원 완료', '곱셈 구구 2~5단 100점', '독서 기록 3권 완료'],
+        term: ['배움 지도 18단원 완료', '칭호 “곱셈 구구 달인” 받음', '받아쓰기 100점 5번', '독서 기록 14권 완료']
+      },
+      virtue: {
+        week: { steady: { value: '4', unit: '일', label: '꾸준히 들른 날', sub: '이번 주 7일 중 4일' },
+                grit: { value: '9', unit: '번', label: '틀린 문제 다시 풀어 맞힌 횟수', sub: '지난주 6번보다 +3번' } },
+        month: { steady: { value: '21', unit: '일', label: '꾸준히 들른 날', sub: '이번 달 31일 중 21일' },
+                 grit: { value: '34', unit: '번', label: '틀린 문제 다시 풀어 맞힌 횟수', sub: '지난달 26번보다 +8번' } },
+        term: { steady: { value: '86', unit: '일', label: '꾸준히 들른 날', sub: '학기 동안 86일' },
+                grit: { value: '112', unit: '번', label: '틀린 문제 다시 풀어 맞힌 횟수', sub: '학기 내내 쌓은 기록' } }
+      },
+      trend: {
+        week: { title: '최근 4주 정답률', note: '주별', labels: ['4주 전', '3주 전', '2주 전', '이번 주'], values: [68, 70, 72, 74] },
+        month: { title: '최근 4개월 정답률', note: '월별', labels: ['3개월 전', '2개월 전', '지난달', '이번 달'], values: [72, 74, 75, 78] },
+        term: { title: '학기 월별 정답률', note: '월별', labels: ['9월', '10월', '11월', '12월', '이번 달'], values: [74, 76, 78, 79, 81] }
+      }
+    }
+  };
+  var UNITS_JISU = {
+    kor: ['재미있는 낱말', '중심 생각을 찾아요'],
+    math: ['덧셈과 뺄셈', '곱셈'],
+    soc: ['우리 고장의 모습', '교통과 통신'],
+    sci: ['물질의 성질', '동물의 한살이'],
+    eng: ['Unit 1 · Hello', 'Unit 2 · My family']
+  };
+  var CONCEPTS_JISU = [
+    { id: 'j01', subj: 'kor', unit: 0, name: '낱말의 뜻 파악', acc: [90, 91, 92],
+      wrong: ['문맥을 보지 않고 사전 뜻만 골라 고름', '여러 뜻 중 글에 맞는 뜻을 고르지 못함'],
+      tip: '모르는 낱말이 나오면 앞뒤 문장을 먼저 읽고 뜻을 짐작해 보게 해 주세요.' },
+    { id: 'j02', subj: 'kor', unit: 0, name: '비슷한 낱말 구별', acc: [74, 78, 82],
+      wrong: ['비슷한 낱말의 차이를 확인하지 않고 고름', '낱말의 쓰임을 문장과 연결하지 못함'],
+      tip: '“보다”와 “바라보다”처럼 비슷한 낱말로 짧은 문장을 하나씩 말해 보게 해 주세요.' },
+    { id: 'j03', subj: 'kor', unit: 1, name: '문단의 중심 생각', acc: [86, 88, 90],
+      wrong: ['문단의 첫 문장과 끝 문장을 바꿔 고름', '중심 생각을 뒷받침하는 문장을 중심 생각으로 고름'],
+      tip: '짧은 글을 읽고 “이 문단이 하고 싶은 말은 한 문장으로 뭐야?”라고 물어봐 주세요.' },
+    { id: 'j04', subj: 'kor', unit: 1, name: '중심 생각을 문장으로 쓰기', acc: [69, 74, 79],
+      wrong: ['중심 생각을 너무 길게 써서 요점이 흐려짐', '문단에 없는 내용을 덧붙여 씀'],
+      tip: '읽은 책의 한 쪽을 두고 “한 문장으로만 말해 보면?” 놀이를 해 보세요.' },
+
+    { id: 'j05', subj: 'math', unit: 0, name: '세 자리 수의 덧셈', acc: [93, 94, 95],
+      wrong: ['십의 자리에서 받아올림한 1을 더하지 않음', '자리 값을 맞추지 않고 일의 자리부터 어긋나게 씀'],
+      tip: '계산할 때 자리 값을 하나씩 짚으며 “올림한 수는 있니?”를 물어봐 주세요.' },
+    { id: 'j06', subj: 'math', unit: 0, name: '받아내림이 있는 뺄셈', acc: [78, 82, 85],
+      wrong: ['받아내림 후 윗자리 수를 그대로 둠', '받아내림 표시를 하고도 빌려온 수를 더함'],
+      tip: '용돈을 내는 상황처럼 간단한 예로 “하나를 빌려오면 어떻게 되는지” 함께 말해 보세요.' },
+    { id: 'j07', subj: 'math', unit: 1, name: '곱셈의 뜻', acc: [91, 92, 93],
+      wrong: ['같은 수를 몇 번 더한 것인지 보지 않고 고름', '묶음의 수와 한 묶음의 크기를 바꿔 씀'],
+      tip: '계란판이나 과자 묶음을 보며 “몇씩 몇 묶음일까?”를 함께 세어 보세요.' },
+    { id: 'j08', subj: 'math', unit: 1, name: '두 자리 수 × 한 자리 수', acc: [66, 72, 77],
+      wrong: ['곱셈에서 받아올림을 빠뜨림', '십의 자리 곱셈에 일의 자리 수를 잘못 곱함'],
+      tip: '계산을 두 줄로 나누어 십의 자리와 일의 자리를 따로 확인해 보게 해 주세요.' },
+
+    { id: 'j09', subj: 'soc', unit: 0, name: '우리 고장의 지형', acc: [88, 90, 91],
+      wrong: ['바다와 강의 위치를 바꿔 기억함', '우리 고장의 특징을 다른 고장과 섞어 기억함'],
+      tip: '지도를 펴고 우리 동네에서 보이는 산과 강이 어디인지 함께 찾아보세요.' },
+    { id: 'j10', subj: 'soc', unit: 0, name: '고장 사람들이 하는 일', acc: [76, 79, 83],
+      wrong: ['일의 종류와 필요한 장소를 연결하지 못함', '농사·어업·공업의 특징을 바꿔 말함'],
+      tip: '시장에 갔을 때 파는 물건이 어디서 오는지 아이와 이야기해 보세요.' },
+    { id: 'j11', subj: 'soc', unit: 1, name: '교통수단의 종류와 특징', acc: [84, 86, 88],
+      wrong: ['교통수단의 빠르기와 편리함을 잘못 비교함', '사람과 물건을 나르는 교통수단을 구분하지 못함'],
+      tip: '여행 갈 때 기차·버스·비행기 중 무엇을 탈지 이유와 함께 골라 보게 해 주세요.' },
+    { id: 'j12', subj: 'soc', unit: 1, name: '통신수단의 변화', acc: [71, 76, 80],
+      wrong: ['옛날 통신수단과 오늘날 통신수단을 바꿔 기억함', '통신수단이 달라진 좋은 점을 설명하지 못함'],
+      tip: '편지·전화·스마트폰이 어떻게 달라졌는지 가족이 하나씩 말해 보세요.' },
+
+    { id: 'j13', subj: 'sci', unit: 0, name: '물체와 물질 구분', acc: [89, 91, 92],
+      wrong: ['물체를 이루는 재료를 물체로 고름', '같은 물질로 만든 여러 물체를 구분하지 못함'],
+      tip: '집 안 물건을 보며 “이건 무엇으로 만들었을까?”를 함께 맞혀 보세요.' },
+    { id: 'j14', subj: 'sci', unit: 0, name: '물질의 성질 관찰', acc: [73, 77, 81],
+      wrong: ['눈으로 본 모습만으로 성질을 단정함', '단단함·무르게 휘는 성질을 관찰하지 않고 고름'],
+      tip: '종이·고무·플라스틱을 손으로 눌러 보며 성질을 말로 표현하게 해 주세요.' },
+    { id: 'j15', subj: 'sci', unit: 1, name: '동물의 성장 과정', acc: [85, 87, 89],
+      wrong: ['알에서 나는 동물과 새끼로 나는 동물을 바꿔 듦', '성장 과정의 순서를 뒤섞어 기억함'],
+      tip: '개구리·배추흰나비의 한살이 그림을 순서대로 놓아 보게 해 주세요.' },
+    { id: 'j16', subj: 'sci', unit: 1, name: '동물의 한살이 관찰 기록', acc: [64, 71, 76],
+      wrong: ['관찰한 날짜와 모습을 기록하지 않음', '관찰한 내용과 짐작한 내용을 섞어 씀'],
+      tip: '매일 같은 시간에 한 줄씩 관찰 일지를 쓰게 해 보세요.' },
+
+    { id: 'j17', subj: 'eng', unit: 0, name: '인사 표현 익히기', acc: [92, 93, 94],
+      wrong: ['아침과 저녁 인사 표현을 바꿔 말함', 'Hello와 Hi의 쓰임을 구분하지 못함'],
+      tip: '아침에 만나면 “Good morning!”을 가족이 먼저 말해 보게 해 주세요.' },
+    { id: 'j18', subj: 'eng', unit: 0, name: '이름 묻고 답하기', acc: [79, 82, 85],
+      wrong: ['What’s your name? 대신 How를 씀', 'My name is 뒤에 이름을 쓰지 않음'],
+      tip: '인형을 보며 “What’s your name?”을 주고받는 놀이를 해 보세요.' },
+    { id: 'j19', subj: 'eng', unit: 1, name: '가족 호칭 말하기', acc: [83, 85, 87],
+      wrong: ['brother와 sister를 바꿔 말함', 'mother와 father의 발음을 섞음'],
+      tip: '가족사진을 보며 “This is my mother.”처럼 한 명씩 영어로 소개해 보세요.' },
+    { id: 'j20', subj: 'eng', unit: 1, name: 'This is 표현으로 소개하기', acc: [68, 74, 79],
+      wrong: ['소개할 때 This is 대신 These are를 씀', '가족을 소개한 뒤 마무리 인사를 빠뜨림'],
+      tip: '좋아하는 장난감을 보며 “This is my toy.”로 시작하는 소개 놀이를 해 보세요.' }
+  ];
+  var HOMEWORK_JISU = [
+    { id: 'jh1', scope: 'week', subj: 'math', title: '곱셈 3단원 10문제 풀기', due: '1월 2일(토)', status: 'due' },
+    { id: 'jh2', scope: 'week', subj: 'kor', title: '읽은 책 중심 생각 한 문장으로 쓰기', due: '1월 4일(월)', status: 'doing' },
+    { id: 'jh3', scope: 'week', subj: 'eng', title: '가족 호칭 단어 5개 쓰기', due: '12월 31일(목)', status: 'done' },
+    { id: 'jh4', scope: 'week', subj: 'sci', title: '동물의 한살이 관찰 일지 1장', due: '12월 29일(화)', status: 'done' },
+    { id: 'jh5', scope: 'month', subj: 'soc', title: '우리 고장의 자랑거리 조사', due: '12월 22일(화)', status: 'done' },
+    { id: 'jh6', scope: 'term', subj: 'math', title: '세 자리 수 덧셈과 뺄셈 복습', due: '11월 20일(금)', status: 'done' }
+  ];
+  var FEEDBACK_JISU = [
+    { id: 'fb-j1', vis: 'parent', subj: '수학', date: '2027-01-01T08:20:00+09:00', dateLabel: '1월 1일',
+      text: '겨울방학 첫날인데 곱셈 문제를 차분히 풀었어요. 두 자리 수 × 한 자리 수에서 받아올림을 확인하는 습관을 이어 가요.' },
+    { id: 'fb-j2', vis: 'parent', subj: '국어', date: '2026-12-31T16:40:00+09:00', dateLabel: '12월 31일',
+      text: '읽은 책에서 중심 생각을 찾아 말로 잘 설명했어요. 한 문장으로 짧게 정리하는 연습을 해 보면 좋겠어요.' },
+    { id: 'fb-j3', vis: 'parent', subj: '과학', date: '2026-12-30T15:30:00+09:00', dateLabel: '12월 30일',
+      text: '동물의 한살이 관찰 일지를 꼼꼼하게 기록했어요. 다음에는 관찰한 내용을 표로 정리해 보게 해 주세요.' }
+  ];
+  var ASSESSMENTS_JISU = [
+    { id: 'ev-j1', vis: 'parent', released: true, recalled: false, revisionNo: 1, retried: false, retryCorrect: 0,
+      subj: 'math', title: '3단원 곱셈 단원 평가', kind: '수학 · 단원 평가', dateLabel: '12월 30일', score: 17, total: 20, pct: 85,
+      wrong: ['4번 · 두 자리 수 곱셈에서 받아올림을 빠뜨림', '11번 · 곱셈의 뜻을 덧셈식으로 바꾸지 못함'],
+      feedback: '곱셈 구구는 아주 잘해요. 받아올림이 있는 곱셈을 꾸준히 연습해 보세요.' },
+    { id: 'ev-j2', vis: 'parent', released: true, recalled: false, revisionNo: 1, retried: true, retryCorrect: 1,
+      subj: 'kor', title: '2단원 중심 생각 평가', kind: '국어 · 단원 평가', dateLabel: '12월 23일', score: 16, total: 20, pct: 80,
+      wrong: ['6번 · 중심 생각을 뒷받침하는 문장을 고르지 못함', '13번 · 문단의 첫 문장과 끝 문장을 바꿔 고름'],
+      feedback: '중심 생각을 찾는 힘이 좋아요. 근거가 되는 문장을 함께 찾아보는 연습을 해 보세요.' }
+  ];
+  var TASTE_JISU = [
+    { subj: '국어', tag: '중심 생각 찾기',
+      passage: '아침마다 우리 집 창문을 열면 시원한 바람이 들어온다. 나는 창문을 활짝 열고 바깥 공기를 마시는 시간이 제일 좋다.',
+      q: '윗글의 중심 생각으로 알맞은 것은?',
+      options: ['창문을 열면 방이 어두워진다.', '나는 아침에 창문을 열고 바람을 마시는 시간이 좋다.', '아침에는 바람이 차갑다.', '우리 집 창문은 크다.'],
+      answer: 1,
+      why: '글쓴이가 가장 하고 싶은 말(아침 창문을 열고 바람을 마시는 시간이 좋다)이 중심 생각이에요.' },
+    { subj: '수학', tag: '곱셈',
+      q: '한 상자에 사과가 24개씩 3상자에 들어 있습니다. 사과는 모두 몇 개일까요?',
+      options: ['27개', '62개', '72개', '82개'],
+      answer: 2,
+      why: '24 × 3을 계산해요. 20×3=60, 4×3=12, 60+12=72개예요.' },
+    { subj: '과학', tag: '동물의 한살이',
+      q: '배추흰나비의 한살이 순서로 알맞은 것은?',
+      options: ['알 → 애벌레 → 번데기 → 어른벌레', '알 → 번데기 → 애벌레 → 어른벌레', '애벌레 → 알 → 번데기 → 어른벌레', '번데기 → 알 → 애벌레 → 어른벌레'],
+      answer: 0,
+      why: '배추흰나비는 알에서 깨어난 애벌레가 번데기를 거쳐 어른벌레가 돼요.' }
+  ];
+  var TERM_REPORT_JISU = {
+    reviews: {
+      kor: { good: '재미있는 낱말을 찾고 중심 생각을 말하는 힘이 컸어요.', next: '중심 생각을 뒷받침하는 문장을 함께 찾아보세요.' },
+      math: { good: '곱셈 구구와 세 자리 수 덧셈을 정확하게 해내요.', next: '받아올림이 있는 곱셈을 한 단계씩 확인해 보세요.' },
+      soc: { good: '우리 고장의 지형과 사람들이 하는 일을 잘 기억해요.', next: '교통과 통신수단이 달라진 모습을 비교해 보세요.' },
+      sci: { good: '물질의 성질을 관찰해 바르게 기록해요.', next: '동물의 한살이 과정을 표로 정리해 보세요.' },
+      eng: { good: '인사 표현과 가족 호칭을 자연스럽게 말해요.', next: 'This is 표현으로 가족을 소개하는 연습을 해 보세요.' }
+    },
+    footprints: [
+      { label: '가장 좋아한 활동', value: '독서 기록 · 동화 읽기', sub: '14권을 읽었어요' },
+      { label: '끝까지 다시 풀어 맞힌 단원', value: '곱셈', sub: '18문제를 다시 풀어 맞혔어요' },
+      { label: '꾸준히 온 주', value: '15주', sub: '학기 18주 중 15주 접속' },
+      { label: '다시 풀어 맞힌 횟수', value: '112번', sub: '틀려도 멈추지 않았어요' }
+    ],
+    album: [
+      { id: 'al-j1', date: '2026. 9. 11.', title: '3학년 첫 아바타룸', virtue: '호기심', vis: 'room',
+        caption: '새 학년을 맞아 방을 처음 꾸몄어요. 책상 옆에 작은 화분을 두었대요.' },
+      { id: 'al-j2', date: '2026. 10. 2.', title: '받아쓰기 100점', virtue: '성실', vis: 'hall',
+        caption: '매일 아침 받아쓰기를 연습해 처음으로 100점을 받았어요.' },
+      { id: 'al-j3', date: '2026. 11. 6.', title: '동물의 한살이 관찰 일지', virtue: '성실', vis: 'forest',
+        caption: '배추흰나비의 한살이를 4주 동안 꼼꼼히 기록했어요.' },
+      { id: 'al-j4', date: '2026. 12. 4.', title: '곱셈 구구 2~5단 100점', virtue: '근성', vis: 'medal',
+        caption: '틀린 문제를 다시 풀어 곱셈 구구를 모두 맞혔어요.' },
+      { id: 'al-j5', date: '2026. 12. 22.', title: '독서 기록 14권 완주', virtue: '호기심', vis: 'room',
+        caption: '겨울방학 전까지 책 14권을 읽어 독서 배지를 받았어요.' }
+    ]
+  };
+
+
   /* ---------- 선생님 공지 (교사실 작성 · 학부모 공개) · popup: 중요 팝업 옵션 · audience: parent | both
      V5 스키마: revisionNo(현재 개정 번호) · updatedAt(개정 시각) · ackedRevision(Mock 초기 이전 확인 버전)
      nt-01은 revisionNo 2, ackedRevision 1 → ‘수정됨 · 다시 확인’ 배지 시연용 ---------- */
@@ -3222,7 +3608,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       title: '겨울방학 돌봄 신청 안내 (숨김)', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2027-01-01T08:00:00+09:00', ackedRevision: 0,
       body: '선생님이 숨김 처리한 공지입니다. 학부모실에 보이면 안 돼요.' },
-    { id: 'nt-12', classId: 'cls-ayajin-5-1', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T08:00:00+09:00', expiresAt: null,
+    { id: 'nt-12', classId: 'cls-ayajin-5-2', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T08:00:00+09:00', expiresAt: null,
       title: '다른 학급 공지 (노출 금지)', important: true, popup: true, audience: 'parent',
       revisionNo: 1, updatedAt: '2027-01-01T08:00:00+09:00', ackedRevision: 0,
       body: '다른 학급(classId 불일치) 공지입니다. 이 학부모실에 보이면 안 돼요.' },
@@ -3417,31 +3803,37 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   var ALLERGY_KEY = 'ysys_parent_room_v1_allergy';        /* V6.1 이전 단일 키 — 첫 자녀(서윤) 기본값 마이그레이션 전용 */
   var ALLERGY_MAP_KEY = 'ysys_parent_room_v1_allergy_v2'; /* V6.2 자녀별 알레르기 { [studentId]: [codes] } */
   var VIEW_KEY = 'ysys_parent_room_v1_view';              /* V6.2 마지막 탭·기간 (sessionStorage) */
-  function allergyDefault() { return (CFG.student.allergyCodes || ['13']).map(String); }
+  function allergyDefault() { return liveModeOn() ? [] : (CFG.student.allergyCodes || ['13']).map(String); }
   var state = { tab: 'overview', period: 'week', subject: 'all', hwFilter: 'all', ack: loadAck(), assessId: null,
     noticeFilter: 'all', mealView: 'today', mealKey: null, popupId: null,
     allergy: [], allergyDraft: null,
-    childId: (CFG.student.id || 'stu-seoyun'), alias: '보호자', fullKind: null,
+    childId: (CFG.student.id || 'stu-seoyun'), alias: '보호자', fullKind: null, ackBy: {},
     inviteToken: null, landingMode: null };
   var taste = { idx: 0, picks: [], picked: null, done: false };
 
   /* V6 자녀 스위처 — 1명이면 [서윤]만, 2명 이상이면 [서윤][지수] 실제 전환 */
   function activeChildren() {
-    if (liveModeOn()) {
-      if (LIVE.children.length) return LIVE.children;
-      /* 실서버 응답 전 잠기 프레임 — 예시 이름 대신 중립 자리표시 */
-      return [{ id: 'live-child', name: '우리 아이', short: '아이', className: '우리 반', classId: '', minutesFactor: 1 }];
-    }
+    if (liveModeOn()) return LIVE.children || [];   /* V6.3: 라이브에는 서버가 준 자녀만 — '우리 아이' 자리표시 폴백 없음 */
     return (CFG.student.demoChildren >= 2) ? [CHILDREN[0], CHILDREN[1]] : [CHILDREN[0]];
   }
   function activeChild() {
     var list = activeChildren();
+    if (!list.length) return null;
     for (var i = 0; i < list.length; i++) if (list[i].id === state.childId) return list[i];
     state.childId = list[0].id;
     return list[0];
   }
-  function activeClassId() { return activeChild().classId || CFG.meta.classId; }
-  function childMinutesFactor() { return activeChild().minutesFactor || 1; }
+  function activeClassId() {
+    var c = activeChild();
+    return (c && c.classId) || (liveModeOn() ? '' : CFG.meta.classId);
+  }
+  function childMinutesFactor() { var c = activeChild(); return (c && c.minutesFactor) || 1; }
+  function childProfile(c) { if (!c || !c.id) return null; return CHILD_PROFILES[c.id] || null; }
+  function conceptsDataset() { var p = childProfile(activeChild()); return (p && p.dataset === 'jisu') ? CONCEPTS_JISU : CONCEPTS; }
+  function unitsDataset() { var p = childProfile(activeChild()); return (p && p.dataset === 'jisu') ? UNITS_JISU : UNITS; }
+  function termReport() { var p = childProfile(activeChild()); return (p && p.dataset === 'jisu') ? TERM_REPORT_JISU : TERM_REPORT; }
+  function periodTrend(periodId) { var p = childProfile(activeChild()); return (p && p.trend && p.trend[periodId]) || PERIODS[periodId].trend; }
+  function tasteSet() { var p = childProfile(activeChild()); return (p && p.dataset === 'jisu') ? TASTE_JISU : TASTE; }
   function scaledNum(v) { return Math.round(v * childMinutesFactor()); }
 
   function normalizeAckEntry(id, v) {
@@ -3542,8 +3934,9 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function accOf(c) { return c.acc[P_IDX[state.period]]; }
   function conceptsFor(subject) {
     var out = [];
-    for (var i = 0; i < CONCEPTS.length; i++) {
-      var c = CONCEPTS[i];
+    var set = conceptsDataset();
+    for (var i = 0; i < set.length; i++) {
+      var c = set[i];
       if (subject === 'all' || c.subj === subject) {
         out.push({ id: c.id, subj: c.subj, unit: c.unit, name: c.name, acc: accOf(c), wrong: c.wrong, tip: c.tip });
       }
@@ -3567,11 +3960,15 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function homeworkFor(period) {
     if (liveModeOn()) return (LIVE.tasks || []).slice();
-    return HOMEWORK.filter(function (h) { return SCOPE_RANK[h.scope] >= SCOPE_RANK[period]; });
+    var p = childProfile(activeChild());
+    var src = (p && p.dataset === 'jisu') ? HOMEWORK_JISU : HOMEWORK;
+    return src.filter(function (h) { return SCOPE_RANK[h.scope] >= SCOPE_RANK[period]; });
   }
   function visibleFeedback() {
     if (liveModeOn()) return (LIVE.feedback || []).slice();
-    return FEEDBACK.filter(function (f) { return f.vis === 'parent'; })
+    var p = childProfile(activeChild());
+    var src = (p && p.dataset === 'jisu') ? FEEDBACK_JISU : FEEDBACK;
+    return src.filter(function (f) { return f.vis === 'parent'; })
       .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
   }
   function fmtAck(iso) {
@@ -3604,6 +4001,11 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function renderClassLinks() {
     var grid = $('#schoolLinkGrid');
+    if (liveModeOn()) {
+      if (grid) grid.innerHTML = liveEmptyHtml(LIVE.overview ? '등록된 바로가기가 아직 없어요.' : liveWaitMsg());
+      var telBox0 = $('#schoolTelBox'); if (telBox0) telBox0.innerHTML = '';
+      return;
+    }
     if (grid) {
       var items = activeClassLinks().filter(function (l) { return !!safeHref(l.href); });
       grid.innerHTML = items.length ? items.map(function (l) {
@@ -3680,8 +4082,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function renderTimetable() {
     var wrap = $('#ttTableWrap');
-    if (wrap) wrap.innerHTML = ttTableHtml(false);
     var headR = $('#ttHeadR');
+    if (liveModeOn()) {
+      if (wrap) wrap.innerHTML = liveEmptyHtml(LIVE.overview ? '시간표가 아직 등록되지 않았어요.' : liveWaitMsg());
+      if (headR) headR.textContent = (activeChild() || {}).className || '';
+      return;
+    }
+    if (wrap) wrap.innerHTML = ttTableHtml(false);
     if (headR) headR.textContent = activeChild().className;
   }
   /* 다가오는 학사 일정 — content.academicCalendar에서 렌더 (D-day는 meta.now 기준) */
@@ -3698,9 +4105,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
   }
   function renderCalendar() {
-    var list = calendarItems();
     var el = $('#schedList');
     if (!el) return;
+    if (liveModeOn()) {
+      el.innerHTML = '<li class="sc-live-empty">' + liveEmptyHtml(LIVE.overview ? '등록된 학사 일정이 아직 없어요.' : liveWaitMsg()) + '</li>';
+      return;
+    }
+    var list = calendarItems();
     el.innerHTML = list.map(function (e, i) {
       return '<li class="sc-item' + (i === 0 ? ' next' : '') + '">' +
         '<span class="sc-date">' + esc(e.dateLabel || e.date) + '</span>' +
@@ -3713,6 +4124,10 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var box = $('#childSwitch');
     if (!box) return;
     var list = activeChildren();
+    if (!list.length) {
+      box.innerHTML = '<span class="cs-solo">' + esc(liveModeOn() ? (LIVE.lastError ? '연결 대기 중' : '불러오는 중…') : '우리 집 · 1명') + '</span>';
+      return;
+    }
     if (list.length <= 1) {
       box.innerHTML = '<span class="cs-solo" aria-label="우리 집 · 자녀 1명">우리 집 · 1명</span>';
       return;
@@ -3727,19 +4142,22 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function renderChildIdentity() {
     var c = activeChild();
+    var live = liveModeOn();
     var setText = function (sel, txt) { var el = $(sel); if (el) el.textContent = txt; };
-    setText('#heroName', c.name);
-    setText('#heroClass', c.className);
-    var hero = $('#heroCard'); if (hero) hero.setAttribute('aria-label', '우리 아이 ' + c.name + ' ' + c.className);
-    var roomImg = $('#roomBgImg'); if (roomImg) roomImg.setAttribute('alt', c.name + '의 아바타룸 미리보기');
-    setText('#roomTag', c.name + '의 아바타룸 · 겨울');
-    setText('#reportDate', '2026학년도 2학기 · ' + c.name);
-    setText('#classPageDate', c.className + ' · 2027. 1. 1.(금)');
-    setText('#setChild', c.name + ' · ' + c.className);
-    setText('#inviteChild', c.name);
+    var nm = c ? c.name : (live ? (LIVE.lastError ? '연결 대기 중' : '불러오는 중…') : '');
+    var cls = c ? c.className : '';
+    setText('#heroName', nm);
+    setText('#heroClass', cls);
+    var hero = $('#heroCard'); if (hero) hero.setAttribute('aria-label', c ? ('우리 아이 ' + c.name + ' ' + c.className) : '우리 아이 정보');
+    var roomImg = $('#roomBgImg'); if (roomImg) roomImg.setAttribute('alt', (c ? c.name : '아이') + '의 아바타룸 미리보기');
+    setText('#roomTag', c ? (c.name + '의 아바타룸 · 겨울') : '아바타룸');
+    setText('#reportDate', live ? (c ? ('학기 결산 · ' + c.name) : '학기 결산') : ('2026학년도 2학기 · ' + (c ? c.name : '')));
+    setText('#classPageDate', cls ? (cls + (live ? '' : ' · 2027. 1. 1.(금)')) : '');
+    setText('#setChild', c ? (c.name + ' · ' + c.className) : (live ? (LIVE.lastError ? '연결 대기 중' : '불러오는 중…') : ''));
+    setText('#inviteChild', c ? c.name : '');
     var schoolName = (CFG.content.schoolInfo || {}).schoolName || '';
-    setText('#inviteChildClass', c.className + ' · ' + schoolName);
-    setText('#inviteMeta', schoolName + ' · ' + c.className);
+    setText('#inviteChildClass', c ? (c.className + ' · ' + schoolName) : '');
+    setText('#inviteMeta', c ? (schoolName + ' · ' + c.className) : (live ? '학부모실 초대' : ''));
   }
   /* sections 스위치 10종 → 실제 DOM 표시/숨김 (noticePopup는 maybeShowNoticePopup · shortcutsTab은 [바로가기] 탭 표시/숨김) */
   var SECTION_MAP = {
@@ -3790,7 +4208,136 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var f = childMinutesFactor();
     return p.chart.values.map(function (v) { return Math.round(v * f); });
   }
+  /* ---------- V6.3 라이브 홈 — 서버 overview(summary.rollups_7d·days_active_7d·progress)만 표시, 예시 값 폴백 0 ---------- */
+  function liveHeroLine(c) {
+    if (!c) return liveWaitMsg();
+    if (!LIVE.overview) return liveWaitMsg();
+    var s = LIVE.summary || {};
+    var days = s.days_active_7d;
+    var iga = c.short + josa(c.short, '이', '') + '가';
+    if (typeof days !== 'number') return '이번 주 학습 기록이 아직 없어요.';
+    if (days <= 0) return iga + ' 이번 주에는 아직 학습 기록을 남기지 않았어요.';
+    return iga + ' 이번 주 7일 중 ' + days + '일을 찾아왔어요.';
+  }
+  function liveHeroSummary() {
+    var s = LIVE.summary || {};
+    var prog = Array.isArray(s.progress) ? s.progress : [];
+    if (!prog.length) return { label: '최근 7일', value: '학습 기록 없음' };
+    var done = prog.filter(function (p) {
+      return p && (p.status === 'completed' || (Number(p.progress_total) > 0 && Number(p.progress_cur) >= Number(p.progress_total)));
+    }).length;
+    return { label: '최근 7일', value: done ? ('완료한 단원 ' + done + '개') : ('학습 중인 단원 ' + prog.length + '개') };
+  }
+  function liveDayLabel(day) {
+    var p = String(day || '').split('-');
+    if (p.length !== 3) return String(day || '');
+    return (+p[1]) + '/' + (+p[2]);
+  }
+  function drawLiveDailyChart(roll) {
+    var el = $('#dailyChart');
+    if (!el) return;
+    var items = (roll || []).filter(function (r) { return r && r.day; })
+      .slice().sort(function (a, b) { return String(a.day).localeCompare(String(b.day)); });
+    var values = items.map(function (r) { return Math.round((Number(r.duration_sec) || 0) / 60); });
+    var max = values.length ? Math.max.apply(null, values) : 0;
+    if (!items.length || !max) { el.innerHTML = liveEmptyHtml('최근 7일 학습 시간 기록이 아직 없어요.'); return; }
+    var W = Math.floor(el.clientWidth);
+    if (W < 60) { el.innerHTML = ''; return; }
+    var labels = items.map(function (r) { return liveDayLabel(r.day); });
+    var n = values.length, H = 150, padT = 22, padB = 22, padL = 4, padR = 4;
+    var top = niceTop(max);
+    if (top < max * 1.08) top = niceTop(max * 1.15);
+    var base = H - padB, plotH = base - padT;
+    var slot = (W - padL - padR) / n;
+    var bw = Math.min(32, Math.round(slot * 0.48));
+    var acc = tabColor('--tab', '#2563EB'), accS = tabColor('--tab-strong', '#1D4ED8');
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img" aria-label="최근 7일 학습 시간 막대 그래프">';
+    s += '<line x1="' + padL + '" y1="' + base + '" x2="' + (W - padR) + '" y2="' + base + '" stroke="#DCE3EC" stroke-width="1"/>';
+    for (var i = 0; i < n; i++) {
+      var v = values[i], cx = padL + slot * (i + 0.5);
+      var h = Math.max(6, (v / top) * plotH);
+      var x = cx - bw / 2, y = base - h, r = Math.min(7, bw / 3);
+      var last = i === n - 1;
+      s += '<path d="M' + f1(x) + ',' + f1(base) + ' L' + f1(x) + ',' + f1(y + r) + ' Q' + f1(x) + ',' + f1(y) + ' ' + f1(x + r) + ',' + f1(y) +
+        ' L' + f1(x + bw - r) + ',' + f1(y) + ' Q' + f1(x + bw) + ',' + f1(y) + ' ' + f1(x + bw) + ',' + f1(y + r) +
+        ' L' + f1(x + bw) + ',' + f1(base) + ' Z" fill="' + acc + '"' + (last ? '' : ' fill-opacity="0.32"') + '/>';
+      s += '<text x="' + f1(cx) + '" y="' + f1(y - 6) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 12) + '" font-weight="700" fill="' + (last ? accS : '#334155') + '">' + v + '</text>';
+      s += '<text x="' + f1(cx) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 12) + '" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#475569') + '">' + esc(labels[i]) + '</text>';
+    }
+    s += '</svg>';
+    el.innerHTML = s;
+  }
+  function renderOverviewLive() {
+    renderHero();
+    var st = liveState();
+    var s = LIVE.summary || {};
+    var roll = (s && Array.isArray(s.rollups_7d)) ? s.rollups_7d : [];
+    var mins = 0; roll.forEach(function (r) { mins += (Number(r.duration_sec) || 0); }); mins = Math.round(mins / 60);
+    var activeDays = (typeof s.days_active_7d === 'number') ? s.days_active_7d : null;
+    var tasks = LIVE.tasks || [];
+    var homeDate = $('#homeDate');
+    if (homeDate) homeDate.textContent = LIVE.overview ? ((liveTodayLabel() ? liveTodayLabel() + ' ' : '') + '기준') : '';
+    $('#dailyTitle').textContent = '최근 7일 학습 시간';
+    if (st !== 'ok') {
+      $('#stats').innerHTML = liveEmptyHtml(liveWaitMsg());
+      $('#recentList').innerHTML = liveEmptyHtml(liveWaitMsg());
+      $('#virtueGrid').innerHTML = liveEmptyHtml(liveWaitMsg());
+      $('#dailyChart').innerHTML = liveEmptyHtml(liveWaitMsg());
+      $('#dailyNote').textContent = '';
+      $('#dailyRange').textContent = '';
+      $('#recentPeriod').textContent = '';
+      $('#virtuePeriod').textContent = '';
+      renderTeacherCard();
+      return;
+    }
+    var stats = [
+      { wide: true, label: '학습 시간', value: roll.length ? mins : '—', unit: roll.length ? '분' : '', sub: roll.length ? '최근 7일 합계' : '최근 7일 기록이 없어요' },
+      { wide: false, label: '매일 보낸 시간', value: (roll.length && activeDays) ? Math.round(mins / activeDays) : '—', unit: (roll.length && activeDays) ? '분' : '', sub: activeDays ? '참여한 날 ' + activeDays + '일 기준' : '하루 평균' },
+      { wide: false, label: '공개 과제', value: tasks.length, unit: '건', sub: tasks.length ? '선생님이 공개한 과제' : '공개된 과제가 없어요' }
+    ];
+    $('#stats').innerHTML = stats.map(function (x) {
+      return '<article class="stat' + (x.wide ? ' wide' : '') + '">' +
+        '<div class="stat-label">' + x.label + '</div>' +
+        '<div class="stat-value tnum">' + x.value + (x.unit ? '<small>' + x.unit + '</small>' : '') + '</div>' +
+        '<div class="stat-sub">' + x.sub + '</div></article>';
+    }).join('');
+    var rec = roll.slice().sort(function (a, b) { return String(b.day).localeCompare(String(a.day)); }).slice(0, 4).map(function (r) {
+      var p = String(r.day || '').split('-');
+      var lbl = p.length === 3 ? ((+p[1]) + '월 ' + (+p[2]) + '일') : String(r.day || '');
+      var att = Number(r.attempts) || 0, cor = Number(r.correct) || 0;
+      var mm = Math.round((Number(r.duration_sec) || 0) / 60);
+      return lbl + ' · ' + (att ? (att + '문제 중 ' + cor + '개 맞힘') : '학습 기록') + (mm ? (' · ' + mm + '분') : '');
+    });
+    $('#recentPeriod').textContent = '최근 7일';
+    $('#recentList').innerHTML = rec.length ? rec.map(function (t, i) {
+      var icon = i === 0 ? IC.checkCircle : (i === 1 ? IC.sparkle : (i === 2 ? IC.star : IC.pen));
+      var cls = i === 0 ? ' green' : '';
+      return '<div class="recent-item' + cls + '">' + icon + '<span>' + esc(t) + '</span></div>';
+    }).join('') : liveEmptyHtml('최근 7일 학습 기록이 아직 없어요.');
+    $('#virtuePeriod').textContent = '최근 7일';
+    $('#virtueGrid').innerHTML =
+      '<div class="v-tile green">' +
+        '<div class="v-top"><span class="v-ico">' + IC.steady + '</span><span class="v-name">성실</span></div>' +
+        '<div class="v-val tnum">' + (activeDays == null ? '—' : activeDays) + (activeDays == null ? '' : '<small>일</small>') + '</div>' +
+        '<div class="v-label">꾸준히 들른 날</div>' +
+        '<div class="v-sub">' + (activeDays == null ? '기록이 없어요' : ('최근 7일 중 ' + activeDays + '일')) + '</div>' +
+      '</div>' +
+      '<div class="v-tile blue">' +
+        '<div class="v-top"><span class="v-ico">' + IC.flame + '</span><span class="v-name">근성</span></div>' +
+        '<div class="v-val tnum">—</div>' +
+        '<div class="v-label">다시 풀어 맞힌 횟수</div>' +
+        '<div class="v-sub">앱 활동 기록이 쌓이면 보여 드려요</div>' +
+      '</div>';
+    $('#dailyRange').textContent = '최근 7일';
+    drawLiveDailyChart(roll);
+    var maxV = 0, maxDay = '';
+    roll.forEach(function (r) { var mm = Math.round((Number(r.duration_sec) || 0) / 60); if (mm > maxV) { maxV = mm; maxDay = r.day; } });
+    $('#dailyNote').textContent = maxV ? ('가장 오래 머문 날은 ' + liveDayLabel(maxDay) + '(' + maxV + '분)') : '';
+    renderTeacherCard();
+  }
+
   function renderOverview() {
+    if (liveModeOn()) { renderOverviewLive(); return; }
     var p = PERIODS[state.period];
     var hw = homeworkFor(state.period);
     var done = hw.filter(function (h) { return h.status === 'done'; }).length;
@@ -3813,15 +4360,17 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         '</article>';
     }).join('');
 
+    var prof = childProfile(activeChild());
+    var recentArr = (prof && prof.recent && prof.recent[state.period]) || p.recent;
     $('#recentPeriod').textContent = p.label;
-    $('#recentList').innerHTML = p.recent.map(function (t, i) {
+    $('#recentList').innerHTML = recentArr.map(function (t, i) {
       var icon = i === 0 ? IC.checkCircle : (i === 1 ? IC.sparkle : (i === 2 ? IC.star : IC.pen));
       var cls = i === 0 ? ' green' : '';
       return '<div class="recent-item' + cls + '">' + icon + '<span>' + t + '</span></div>';
     }).join('');
 
     $('#virtuePeriod').textContent = p.label;
-    var v = p.virtue;
+    var v = (prof && prof.virtue && prof.virtue[state.period]) || p.virtue;
     $('#virtueGrid').innerHTML =
       '<div class="v-tile green">' +
         '<div class="v-top"><span class="v-ico">' + IC.steady + '</span><span class="v-name">성실</span></div>' +
@@ -3843,15 +4392,43 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     renderTeacherCard();
   }
 
-  /* 홈 히어로 카드: 기간·자녀에 맞춰 문구·요약·칭호가 바뀐다 */
+  /* 홈 히어로 카드: 기간·자녀에 맞춰 문구·요약·칭호가 바뀐다.
+     V6.3: 이중 replace 제거 — 받침 있는 이름은 '도윤이가·서윤이가', 받침 없는 이름은 '지수가' (규칙 하나로 조사 계산) */
+  function heroLineOf(c, periodId) {
+    var h = PERIODS[periodId].hero;
+    var prof = childProfile(c);
+    var tpl = (prof && prof.heroLine && prof.heroLine[periodId]) || h.line;
+    var iga = c.short + josa(c.short, '이', '');
+    return tpl.replace(/^\S+?(?:이가|가)\s/, iga + '가 ');
+  }
   function renderHero() {
-    var h = PERIODS[state.period].hero;
+    var period = state.period;
+    var h = PERIODS[period].hero;
     var c = activeChild();
-    var childIga = c.short + josa(c.short, '이', ''); /* 서윤 → 서윤이 / 지수 → 지수 */
-    $('#heroLine').textContent = h.line.replace('서윤이가', childIga + '가').replace('서윤이', c.short);
-    $('#heroChip').textContent = h.chip;
+    var seen = $('#heroSeenVal');
+    if (liveModeOn()) {
+      if (!c) {
+        $('#heroLine').textContent = liveWaitMsg();
+        $('#heroSumLabel').textContent = ''; $('#heroSumValue').textContent = '';
+        var sf0 = $('#heroSumFact'); if (sf0) sf0.hidden = true;
+        if (seen) seen.textContent = '—';
+        return;
+      }
+      var sf1 = $('#heroSumFact'); if (sf1) sf1.hidden = false;
+      $('#heroLine').textContent = liveHeroLine(c);
+      var sum = liveHeroSummary();
+      $('#heroSumLabel').textContent = sum.label;
+      $('#heroSumValue').textContent = sum.value;
+      if (seen) seen.textContent = (LIVE.summary && LIVE.summary.last_activity_at) ? fmtAck(LIVE.summary.last_activity_at) : (LIVE.overview ? '기록 없음' : '—');
+      return;
+    }
+    var prof = childProfile(c);
+    var sf2 = $('#heroSumFact'); if (sf2) sf2.hidden = false;
+    $('#heroLine').textContent = heroLineOf(c, period);
+    $('#heroChip').textContent = (prof && prof.heroChip) || h.chip;
     $('#heroSumLabel').textContent = h.sumLabel;
-    $('#heroSumValue').textContent = h.sumValue;
+    $('#heroSumValue').textContent = (prof && prof.sumValue && prof.sumValue[period]) || h.sumValue;
+    if (seen) seen.textContent = '어제 오후 4:12';
   }
 
   /* 일별 차트 설명: 하드코딩 대신 실제 data 배열에서 최댓값 라벨·값을 계산 */
@@ -3866,7 +4443,10 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 
   function renderTeacherCard() {
     var fb = visibleFeedback()[0];
-    if (!fb) { $('#teacherCard').innerHTML = ''; return; }
+    if (!fb) {
+      $('#teacherCard').innerHTML = liveModeOn() ? liveEmptyHtml(LIVE.overview ? '선생님 한마디가 아직 없어요.' : liveWaitMsg()) : '';
+      return;
+    }
     var acked = !!state.ack[fb.id];
     $('#teacherCard').innerHTML =
       '<p class="t-fb-text">' + esc(fb.text) + '</p>' +
@@ -3928,7 +4508,17 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     return rev > acked && acked > 0;
   }
   function ackAtOf(n) { var e = state.ack[noticeAckKey(n)]; return (e && e.ackAt) || ''; }
-  function ackByOf(n) { return (liveModeOn() && n && LIVE.ackBy && LIVE.ackBy[n.id]) || (n && n.ackedByLabel) || state.alias || '보호자'; }
+  function ackByOf(n) {
+    var label = (state.ackBy && n && state.ackBy[n.id]) || (liveModeOn() && n && LIVE.ackBy && LIVE.ackBy[n.id]) || (n && n.ackedByLabel) || '';
+    if (!label && !liveModeOn()) label = state.alias || '보호자';
+    return String(label || '').trim();
+  }
+  /* V6.3: 확인 완료 상태에 acked_by_label(엄마/아빠/보호자 …) 노출 */
+  function ackByHtml(n) {
+    if (!n || !isNoticeAcked(n)) return '';
+    var lb = ackByOf(n);
+    return lb ? '<span class="ack-by">' + esc(lb) + ' 확인 완료</span>' : '';
+  }
   function revBadge(n) {
     return isNoticeRevised(n) ? '<span class="nt-rev">수정됨 · 다시 확인</span>' : '';
   }
@@ -3959,7 +4549,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           '<div class="nt-top">' + (n.important ? '<span class="st due nt-imp">중요</span>' : '') + revBadge(n) +
             '<span class="nt-title">' + esc(n.title) + '</span></div>' +
           '<span class="nt-date">' + esc(n.date) + '</span>' +
-        '</div>' + noticeAckBtn(n) + '</div>';
+        '</div>' + ackByHtml(n) + noticeAckBtn(n) + '</div>';
     }).join('') : '<div class="nt-empty">아직 올라온 공지가 없어요</div>';
     $('#noticeHeadR').textContent = all.length ? ('최근 ' + latest.length + '건 · 전체 ' + all.length + '건') : '아직 공지가 없어요';
     $('#noticeTotal').textContent = all.length;
@@ -4002,7 +4592,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         '</div>' +
         '<h3 class="nta-title">' + esc(n.title) + '</h3>' +
         '<p class="nta-body">' + esc(n.body || '') + '</p>' +
-        '<div class="nta-foot">' + noticeAckBtn(n) + '</div>' +
+        '<div class="nta-foot">' + ackByHtml(n) + noticeAckBtn(n) + '</div>' +
       '</article>';
     }).join('') : '<div class="nta-empty">' + (total ? '해당하는 공지가 없어요.' : '아직 올라온 공지가 없어요') + '</div>';
   }
@@ -4021,10 +4611,21 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     } catch (e) { return {}; }
   }
   function savePopupMap(m) { try { localStorage.setItem(POPUP_KEY, JSON.stringify(m)); } catch (e) {} }
-  function isPopupDismissed(n) { return loadPopupMap()[popupKeyOf(n)] === todayStr(); }
+  var POPUP_DAY_KEY = '__day__';
+  /* V6.3: 닫기는 '그날 하루' — 하나를 닫으면 같은 날 다른 공지도 연속으로 팝업되지 않는다 */
+  function isPopupDismissed(n) {
+    var m = loadPopupMap();
+    return m[POPUP_DAY_KEY] === todayStr() || m[popupKeyOf(n)] === todayStr();
+  }
+  function markPopupDismissed(n) {
+    var m = loadPopupMap();
+    m[POPUP_DAY_KEY] = todayStr();
+    if (n) m[popupKeyOf(n)] = todayStr();
+    savePopupMap(m);
+  }
   function dismissNoticePopup() {
     var n = noticeById(state.popupId || '');
-    if (n) { var m = loadPopupMap(); m[popupKeyOf(n)] = todayStr(); savePopupMap(m); }
+    markPopupDismissed(n);
     state.popupId = null;
     closeSheet('#noticePopup');
   }
@@ -4033,9 +4634,19 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     if (!n || isNoticeAcked(n)) return;
     var key = noticeAckKey(n);
     ParentDataAdapter.rpc.parent_ack_notice(currentSession() || 'demo-session', n.id).then(function (res) {
-      if (!res || res.ok === false) return;
+      if (!res || res.ok === false) {
+        var ec = res && res.code;
+        if (liveModeOn() && res && (ec === 'network_error' || ec === 'invalid_response' || /^http_/.test(String(ec || '')))) {
+          LIVE.lastError = ec; LIVE.lastMessage = res.message || ''; renderLiveStatus();
+        }
+        return;
+      }
       state.ack[key] = makeAckEntry(n.id, n.revisionNo || 1, res.acked_at);
-      if (liveModeOn() && res.acked_by_label) { LIVE.ackBy = LIVE.ackBy || {}; LIVE.ackBy[n.id] = res.acked_by_label; }
+      if (res.acked_by_label) {
+        state.ackBy = state.ackBy || {};
+        state.ackBy[n.id] = res.acked_by_label;
+        if (liveModeOn()) { LIVE.ackBy = LIVE.ackBy || {}; LIVE.ackBy[n.id] = res.acked_by_label; }
+      }
       saveAck();
       renderNotices();
       if (!$('#noticeSheet').hidden) renderNoticeArchive();
@@ -4043,6 +4654,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function ackNoticePopup() {
     var n = noticeById(state.popupId || '');
+    markPopupDismissed(n);   /* V6.3: 확인했어요를 눌러도 그날은 다른 공지 팝업 없음(하루 1건) */
     state.popupId = null;
     closeSheet('#noticePopup');
     if (n) ackNotice(n);
@@ -4052,7 +4664,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var list = visibleNotices(), n = null;
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
-      if (!(c.popup || c.important)) continue; /* V6 계약 매핑: popup || important */
+      if (c.popup !== true) continue; /* V6.3: popup:true 공지만 팝업 — important만 있는 공지는 홈 '새 공지 N' 배지·카드에만 */
       if (isNoticeAcked(c)) continue;
       if (isPopupDismissed(c)) continue;
       n = c; break;
@@ -4204,6 +4816,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function renderHomeMeal() {
     var el = $('#homeMealMenu');
     if (!el) return;
+    if (liveModeOn()) { el.textContent = LIVE.overview ? '급식 정보 없음' : '불러오는 중…'; return; }
     el.textContent = getMealChipText(MEAL_TODAY_KEY);
   }
 
@@ -4237,6 +4850,19 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
 
   function renderMeal() {
+    var seg0 = $('.meal-seg'), ab0 = $('.allergy-bar');
+    if (liveModeOn()) {
+      if (seg0) seg0.hidden = true;
+      if (ab0) ab0.hidden = true;
+      $('#mealTitle').textContent = '오늘의 급식';
+      $('#mealHeadR').textContent = LIVE.overview ? '연동 준비 중' : '';
+      $('#mealToday').hidden = false; $('#mealWeek').hidden = true; $('#mealMonth').hidden = true;
+      $('#mealToday').innerHTML = liveEmptyHtml(LIVE.overview ? '급식 정보가 아직 연동되지 않았어요.' : liveWaitMsg());
+      $('#mealWeek').innerHTML = ''; $('#mealMonth').innerHTML = '';
+      return;
+    }
+    if (seg0) seg0.hidden = false;
+    if (ab0) ab0.hidden = false;
     var view = state.mealView;
     $$('.meal-seg-btn').forEach(function (b) {
       var on = b.dataset.mealView === view;
@@ -4410,8 +5036,20 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   /* ---------- 배움 · 과제 ---------- */
   var SUBJ_FILTERS = [{ id: 'all', name: '전체' }].concat(SUBJECTS);
   function renderLearning() {
+    if (liveModeOn()) {
+      $('#learnDate').textContent = LIVE.overview ? '최근 7일 기준' : '';
+      $('#subjectChips').innerHTML = '';
+      renderHomework();
+      renderFeedback();
+      renderAssessments();
+      return;
+    }
     var p = PERIODS[state.period];
+    var prof = childProfile(activeChild());
+    var grade = (prof && prof.grade) || 5;
     $('#learnDate').textContent = p.label + ' 기준 · 2027. 1. 1.';
+    var tasteDesc = $('#tasteDesc');
+    if (tasteDesc) tasteDesc.textContent = '요즘 ' + grade + '학년 아이들은 어떤 문제를 풀고 있을까요? 기록은 남지 않으니 가볍게 풀어 보세요.';
 
     $('#subjectChips').innerHTML = SUBJ_FILTERS.map(function (s) {
       var on = state.subject === s.id;
@@ -4423,7 +5061,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     renderBars();
     renderConceptGroups();
 
-    var tr = p.trend;
+    var tr = periodTrend(state.period);
     $('#trendTitle').textContent = tr.title;
     $('#trendNote').textContent = tr.note;
     drawAccTrend();
@@ -4431,12 +5069,16 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     renderHomework();
     renderFeedback();
     renderAssessments();
+    requestAnimationFrame(updateChipRails);
   }
 
   /* ---------- 평가 결과 (학부모 공개만) ---------- */
   function visibleAssessments() {
+    if (liveModeOn()) return [];   /* V6.3: 라이브 overview 에는 Y 테스트 결과가 없다 — 예시 결과 미노출 */
+    var p = childProfile(activeChild());
+    var src = (p && p.dataset === 'jisu') ? ASSESSMENTS_JISU : ASSESSMENTS;
     var hidden = ((CFG.student || {}).evalRelease || {}).hiddenIds || [];
-    return ASSESSMENTS.filter(function (a) {
+    return src.filter(function (a) {
       return a.vis === 'parent' && a.released !== false && hidden.indexOf(a.id) < 0;
     });
   }
@@ -4452,6 +5094,11 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     return '<span class="ev-retry-line">틀린 문제 다시 풀어 ' + n + '개 맞힘</span>';
   }
   function renderAssessments() {
+    if (liveModeOn()) {
+      $('#evCount').textContent = '';
+      $('#evList').innerHTML = liveEmptyHtml(LIVE.overview ? '공개된 Y 테스트 결과가 아직 없어요.' : liveWaitMsg());
+      return;
+    }
     var list = visibleAssessments();
     $('#evCount').textContent = '선생님 공개 ' + list.length + '건';
     $('#evList').innerHTML = list.map(function (a) {
@@ -4512,13 +5159,15 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 
   /* ---------- 잠깐 맛보기 체험 (저장 0 · 3문제) ---------- */
   function tasteCorrectCount() {
-    var n = 0;
-    for (var i = 0; i < TASTE.length; i++) if (taste.picks[i] === TASTE[i].answer) n++;
+    var set = tasteSet(), n = 0;
+    for (var i = 0; i < set.length; i++) if (taste.picks[i] === set[i].answer) n++;
     return n;
   }
-  function tongbunAcc() {
-    var c = CONCEPTS.filter(function (x) { return x.name === '통분'; })[0];
-    return c ? accOf(c) : 92;
+  function tasteStrongInfo() {
+    var p = childProfile(activeChild());
+    var nm = (p && p.tasteStrong) || '통분';
+    var c = conceptsDataset().filter(function (x) { return x.name === nm; })[0];
+    return { name: nm, acc: c ? accOf(c) : 92 };
   }
   function resetTaste() { taste = { idx: 0, picks: [], picked: null, done: false }; }
   function openTaste() {
@@ -4528,13 +5177,14 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function chooseTaste(i) {
     if (taste.done || taste.picked !== null) return;
-    if (i < 0 || i >= TASTE[taste.idx].options.length) return;
+    var set = tasteSet();
+    if (i < 0 || i >= set[taste.idx].options.length) return;
     taste.picked = i; taste.picks[taste.idx] = i;
     renderTaste();
   }
   function nextTaste() {
     if (taste.picked === null) return;
-    if (taste.idx >= TASTE.length - 1) taste.done = true;
+    if (taste.idx >= tasteSet().length - 1) taste.done = true;
     else { taste.idx += 1; taste.picked = null; }
     renderTaste();
     var panel = document.querySelector('#tasteSheet .sheet-panel');
@@ -4544,23 +5194,25 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var el = $('#tasteBody');
     if (!el) return;
     var NUM = ['①', '②', '③', '④'];
+    var set = tasteSet();
     if (taste.done) {
       var n = tasteCorrectCount();
+      var info = tasteStrongInfo();
       el.innerHTML =
         '<div class="tq-res">' +
-          '<div class="tq-score tnum">' + n + '<small>/ 3</small></div>' +
-          '<h3 class="tq-res-title">' + (n === 3 ? '3문제를 모두 맞히셨어요!' : '3문제 중 ' + n + '개 맞히셨어요!') + '</h3>' +
-          '<p class="tq-res-line">어른도 꽤 헷갈리죠? ' + esc(activeChild().short + josa(activeChild().short, '이는', '는')) + ' ‘통분’에서 ' + tongbunAcc() + '% 맞혔어요.</p>' +
+          '<div class="tq-score tnum">' + n + '<small>/ ' + set.length + '</small></div>' +
+          '<h3 class="tq-res-title">' + (n === set.length ? set.length + '문제를 모두 맞히셨어요!' : set.length + '문제 중 ' + n + '개 맞히셨어요!') + '</h3>' +
+          '<p class="tq-res-line">어른도 꽤 헷갈리죠? ' + esc(activeChild().short + josa(activeChild().short, '이는', '는')) + ' ‘' + esc(info.name) + '’에서 ' + info.acc + '% 맞혔어요.</p>' +
           '<p class="tq-res-note">이 체험은 어디에도 저장되지 않아요.</p>' +
           '<div class="tq-foot"><button type="button" class="btn primary" data-taste-retry>다시 해보기</button><button type="button" class="btn soft" data-close="taste">닫기</button></div>' +
         '</div>';
       return;
     }
-    var q = TASTE[taste.idx];
-    var dots = TASTE.map(function (_, i) {
+    var q = set[taste.idx];
+    var dots = set.map(function (_, i) {
       var cls = '';
       if (i < taste.idx || (i === taste.idx && taste.picked !== null)) {
-        cls = (taste.picks[i] === TASTE[i].answer) ? 'ok' : 'no';
+        cls = (taste.picks[i] === set[i].answer) ? 'ok' : 'no';
       } else if (i === taste.idx) cls = 'on';
       return '<i class="' + cls + '"></i>';
     }).join('');
@@ -4578,12 +5230,12 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     if (taste.picked !== null) {
       var ok = taste.picked === q.answer;
       fb = '<div class="tq-fb ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? '맞혔어요!' : '조금 아깝네요! 정답은 ' + NUM[q.answer] + '예요.') + '</b> ' + esc(q.why) + '</div>' +
-        '<div class="tq-foot"><button type="button" class="btn primary" data-taste-next>' + (taste.idx === TASTE.length - 1 ? '결과 보기' : '다음 문제') + '</button></div>';
+        '<div class="tq-foot"><button type="button" class="btn primary" data-taste-next>' + (taste.idx === set.length - 1 ? '결과 보기' : '다음 문제') + '</button></div>';
     } else {
       fb = '<p class="tq-hint">보기를 고르면 바로 알려 드려요. 기록은 저장하지 않아요.</p>';
     }
     el.innerHTML =
-      '<div class="tq-top"><span class="subj">' + esc(q.subj) + '</span><span class="tq-tag">' + esc(q.tag) + '</span><span class="tq-step tnum">' + (taste.idx + 1) + ' / ' + TASTE.length + '</span></div>' +
+      '<div class="tq-top"><span class="subj">' + esc(q.subj) + '</span><span class="tq-tag">' + esc(q.tag) + '</span><span class="tq-step tnum">' + (taste.idx + 1) + ' / ' + set.length + '</span></div>' +
       '<div class="tq-dots" aria-hidden="true">' + dots + '</div>' +
       (q.passage ? '<div class="tq-passage">' + esc(q.passage) + '</div>' : '') +
       '<p class="tq-q">' + esc(q.q) + '</p>' +
@@ -4593,19 +5245,20 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function renderBars() {
     var titleEl = $('#barsTitle'), noteEl = $('#barsNote'), barsEl = $('#unitBars');
     var rows = [];
+    var cds = conceptsDataset(), uds = unitsDataset();
     if (state.subject === 'all') {
       titleEl.textContent = '과목별 정답률';
       noteEl.textContent = PERIODS[state.period].label + ' 기준';
       rows = SUBJECTS.map(function (s) {
-        var list = CONCEPTS.filter(function (c) { return c.subj === s.id; });
+        var list = cds.filter(function (c) { return c.subj === s.id; });
         return { name: s.name, val: avg(list.map(accOf)) };
       });
     } else {
       var s = SUBJECTS.filter(function (x) { return x.id === state.subject; })[0];
       titleEl.textContent = '단원별 정답률';
-      noteEl.textContent = s.name + ' · ' + UNITS[s.id].length + '개 단원';
-      rows = UNITS[s.id].map(function (u, ui) {
-        var list = CONCEPTS.filter(function (c) { return c.subj === s.id && c.unit === ui; });
+      noteEl.textContent = s.name + ' · ' + uds[s.id].length + '개 단원';
+      rows = uds[s.id].map(function (u, ui) {
+        var list = cds.filter(function (c) { return c.subj === s.id && c.unit === ui; });
         return { name: u, val: avg(list.map(accOf)) };
       });
     }
@@ -4621,7 +5274,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var lv = levelOf(c.acc);
     var b = badgeOf(c.acc);
     var s = SUBJECTS.filter(function (x) { return x.id === c.subj; })[0];
-    var unit = UNITS[c.subj][c.unit];
+    var unit = unitsDataset()[c.subj][c.unit];
     return '<button type="button" class="concept-card" data-concept="' + esc(c.id) + '" aria-haspopup="dialog">' +
       '<span class="cc-body">' +
         '<span class="cc-top"><span class="cc-name">' + esc(c.name) + '</span><span class="st ' + b[0] + '">' + b[1] + '</span></span>' +
@@ -4655,6 +5308,23 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 
   function renderHomework() {
     var hw = homeworkFor(state.period);
+    var label = { done: '완료', doing: '진행 중', due: '마감 임박' };
+    if (liveModeOn()) {
+      $('#hwChips').innerHTML = '';
+      $('#hwCount').textContent = '공개 과제 ' + hw.length + '건';
+      if (!hw.length) { $('#hwList').innerHTML = liveEmptyHtml(LIVE.overview ? '공개된 과제가 아직 없어요.' : liveWaitMsg()); return; }
+      $('#hwList').innerHTML = hw.map(function (h) {
+        var dueTxt = h.due ? (h.due === '기한 없음' ? h.due : h.due + ' 마감') : '기한 없음';
+        return '<article class="hw-card" data-status="' + h.status + '">' +
+          '<div class="hw-main">' +
+            '<div class="hw-top"><span class="subj">' + esc(subjName(h.subj) || h.subjLabel || '전체') + '</span><h3 class="hw-title">' + esc(h.title) + '</h3></div>' +
+            '<p class="hw-meta">' + esc(dueTxt) + '</p>' +
+          '</div>' +
+          '<span class="st ' + h.status + '">' + label[h.status] + '</span>' +
+        '</article>';
+      }).join('');
+      return;
+    }
     var done = hw.filter(function (h) { return h.status === 'done'; }).length;
     var filters = [
       { id: 'all', name: '전체', cnt: hw.length },
@@ -4671,7 +5341,6 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     if (state.hwFilter === 'todo') list = hw.filter(function (h) { return h.status !== 'done'; });
     if (state.hwFilter === 'done') list = hw.filter(function (h) { return h.status === 'done'; });
 
-    var label = { done: '완료', doing: '진행 중', due: '마감 임박' };
     if (!list.length) {
       $('#hwList').innerHTML = '<div class="hw-empty">해당하는 과제가 없어요.</div>';
       return;
@@ -4693,6 +5362,10 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var prog = $('#fbProgress');
     prog.className = 'st ' + (list.length && ackCount === list.length ? 'done' : 'none');
     prog.textContent = list.length + '건 중 ' + ackCount + '건 확인';
+    if (!list.length && liveModeOn()) {
+      $('#fbList').innerHTML = liveEmptyHtml(LIVE.overview ? '선생님 피드백이 아직 없어요.' : liveWaitMsg());
+      return;
+    }
     $('#fbList').innerHTML = list.map(function (f) {
       var acked = !!state.ack[f.id];
       return '<article class="fb-card">' +
@@ -4704,27 +5377,38 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
 
   /* ---------- 학기 결산 ---------- */  function termAvgOfSubject(subjId) {
-    var list = CONCEPTS.filter(function (c) { return c.subj === subjId; });
+    var list = conceptsDataset().filter(function (c) { return c.subj === subjId; });
     return avg(list.map(function (c) { return c.acc[2]; }));
   }
   function renderReport() {
+    if (liveModeOn()) {
+      var radarL = $('#radar'); if (radarL) { radarL.hidden = true; radarL.innerHTML = ''; }
+      $('#repAvg').textContent = '—';
+      $('#repSubjects').innerHTML = liveEmptyHtml(LIVE.overview ? '학기 결산 자료가 아직 공개되지 않았어요.' : liveWaitMsg());
+      $('#footGrid').innerHTML = liveEmptyHtml(LIVE.overview ? '아직 기록이 없어요.' : liveWaitMsg());
+      $('#albumCount').textContent = '';
+      $('#albumRail').innerHTML = liveEmptyHtml(LIVE.overview ? '이번 학기 성장 앨범이 아직 없어요.' : liveWaitMsg());
+      return;
+    }
+    var radarE = $('#radar'); if (radarE) radarE.hidden = false;
+    var rpt = termReport();
     var vals = SUBJECTS.map(function (s) { return termAvgOfSubject(s.id); });
     var overall = avg(vals);
     $('#repAvg').textContent = overall + '%';
 
     $('#repSubjects').innerHTML = SUBJECTS.map(function (s, i) {
-      var rv = TERM_REPORT.reviews[s.id];
+      var rv = rpt.reviews[s.id];
       return '<div class="rep-subj">' +
         '<div class="rs-top"><span class="rs-name">' + esc(s.name) + '</span><span class="rs-acc tnum">' + vals[i] + '%</span></div>' +
         '<div class="rs-bar"><i class="' + levelOf(vals[i]) + '" style="width:' + vals[i] + '%"></i></div>' +
         '<div class="rs-lines">' +
-          '<p class="rs-line good"><b>잘한 부분</b>' + esc(rv.good) + '</p>' +
-          '<p class="rs-line next"><b>다음 학기</b>' + esc(rv.next) + '</p>' +
+          '<p class="rs-line good"><b>잘한 부분</b> ' + esc(rv.good) + '</p>' +
+          '<p class="rs-line next"><b>다음 학기</b> ' + esc(rv.next) + '</p>' +
         '</div>' +
       '</div>';
     }).join('');
 
-    $('#footGrid').innerHTML = TERM_REPORT.footprints.map(function (f) {
+    $('#footGrid').innerHTML = rpt.footprints.map(function (f) {
       return '<article class="foot">' +
         '<div class="foot-label">' + esc(f.label) + '</div>' +
         '<div class="foot-val">' + esc(f.value) + '</div>' +
@@ -4732,8 +5416,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       '</article>';
     }).join('');
 
-    $('#albumCount').textContent = TERM_REPORT.album.length + '장';
-    $('#albumRail').innerHTML = TERM_REPORT.album.map(function (a) {
+    $('#albumCount').textContent = rpt.album.length + '장';
+    $('#albumRail').innerHTML = rpt.album.map(function (a) {
       return '<button type="button" class="album-card" data-album="' + esc(a.id) + '" aria-haspopup="dialog">' +
         '<span class="album-vis">' + albumVisual(a.vis) + '</span>' +
         '<span class="album-body">' +
@@ -4852,7 +5536,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         ' L' + f1(x + bw - r) + ',' + f1(y) + ' Q' + f1(x + bw) + ',' + f1(y) + ' ' + f1(x + bw) + ',' + f1(y + r) +
         ' L' + f1(x + bw) + ',' + f1(base) + ' Z" ' + fillAttr + '/>';
       s += '<text x="' + f1(cx) + '" y="' + f1(y - 6) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 12) + '" font-weight="700" fill="' + (last ? accS : '#334155') + '">' + v + '</text>';
-      s += '<text x="' + f1(cx) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 11.5) + '" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#475569') + '">' + labels[i] + '</text>';
+      s += '<text x="' + f1(cx) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 12) + '" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#475569') + '">' + labels[i] + '</text>';
     }
     s += '</svg>';
     el.innerHTML = s;
@@ -4864,7 +5548,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var W = Math.floor(el.clientWidth);
     if (W < 60) return;
     var acc = tabColor('--tab', '#059669'), accS = tabColor('--tab-strong', '#047857');
-    var d = PERIODS[state.period].trend;
+    var d = periodTrend(state.period);
     var values = d.values, labels = d.labels, n = values.length;
     var H = 168, padT = 28, padB = 24, padL = 4, padR = 4;
     var mn = Math.min.apply(null, values), mx = Math.max.apply(null, values);
@@ -4889,7 +5573,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       var p = pts[i], last = i === n - 1;
       s += '<circle cx="' + f1(p.x) + '" cy="' + f1(p.y) + '" r="' + (last ? 5 : 4) + '" fill="' + (last ? acc : '#FFFFFF') + '" stroke="' + acc + '" stroke-width="2.2"/>';
       s += '<text x="' + f1(p.x) + '" y="' + f1(p.y - 12) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13.5 : 12.5) + '" font-weight="700" fill="' + (last ? accS : '#111827') + '">' + p.v + '%</text>';
-      s += '<text x="' + f1(p.x) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 11.5) + '" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#475569') + '">' + labels[i] + '</text>';
+      s += '<text x="' + f1(p.x) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 12) + '" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#475569') + '">' + labels[i] + '</text>';
     }
     s += '</svg>';
     el.innerHTML = s;
@@ -4951,13 +5635,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   });
 
   function openConcept(id) {
-    var c = CONCEPTS.filter(function (x) { return x.id === id; })[0];
+    var c = conceptsDataset().filter(function (x) { return x.id === id; })[0];
     if (!c) return;
     var acc = accOf(c);
     var lv = levelOf(acc);
     var b = badgeOf(acc);
     var sName = subjName(c.subj);
-    var unit = UNITS[c.subj][c.unit];
+    var unit = unitsDataset()[c.subj][c.unit];
     var fullBadge = acc >= 85 ? '아주 잘해요' : (acc >= 70 ? '잘하고 있어요' : '조금 더 연습하면 좋겠어요');
     $('#sheetMeta').textContent = sName + ' · ' + unit;
     $('#sheetTitle').textContent = c.name;
@@ -4972,7 +5656,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
 
   function openAlbum(id) {
-    var a = TERM_REPORT.album.filter(function (x) { return x.id === id; })[0];
+    var a = termReport().album.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
     $('#albumSheetMeta').textContent = '성장 앨범 · ' + a.date;
     $('#albumSheetTitle').textContent = a.title;
@@ -4983,6 +5667,27 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       '<p class="as-foot">앨범을 함께 보며 아이에게 한마디 건네 보세요.</p>';
     openSheet('#albumSheet');
   }
+
+  /* ---------- V6.3: 과목·과제 칩 가로 레일 스크롤 힌트(오른쪽 페이드) ---------- */
+  function updateChipRail(rail) {
+    if (!rail) return;
+    var box = rail.querySelector('.chips');
+    if (!box) return;
+    var can = box.scrollWidth > box.clientWidth + 4;
+    var atEnd = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4;
+    rail.classList.toggle('can-scroll', can && !atEnd);
+  }
+  function updateChipRails() {
+    var a = $('#subjectRail'), b = $('#hwRail');
+    updateChipRail(a); updateChipRail(b);
+  }
+  (function initChipRailScroll() {
+    ['#subjectChips', '#hwChips'].forEach(function (sel) {
+      var box = $(sel);
+      if (!box) return;
+      box.addEventListener('scroll', function () { updateChipRail(box.closest('.chips-rail')); }, { passive: true });
+    });
+  })();
 
   /* ---------- 탭 ---------- */
   /* V6.2: 마지막으로 보던 탭·기간을 sessionStorage에 가볍게 기억 (새로고침 후에도 같은 화면) */
@@ -5042,7 +5747,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     if (!studentId || studentId === state.childId) return;
     if (liveModeOn()) {
       ParentDataAdapter.rpc.parent_switch_child(currentSession() || '', studentId).then(function (res) {
-        if (!res || res.ok === false) return;
+        if (!res || res.ok === false) {
+          var ec = res && res.code;
+          if (!res || ec === 'network_error' || ec === 'invalid_response' || /^http_/.test(String(ec || ''))) {
+            LIVE.lastError = ec || 'error'; LIVE.lastMessage = (res && res.message) || ''; renderLiveStatus();
+          }
+          return;
+        }
         state.childId = res.active_student_id || studentId;
         state.allergy = loadAllergy(state.childId);
         renderAll();
@@ -5068,6 +5779,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     calendar: { sub: '다가오는 학사 일정 · 큰 글씨로 보기', title: '학사 일정' }
   };
   function fullWeeklyHtml() {
+    if (liveModeOn()) {
+      var lw = LIVE.weekly;
+      if (!lw) return liveEmptyHtml(LIVE.overview ? '이번 주 학습 안내가 아직 없어요.' : liveWaitMsg());
+      var head = '<p class="full-sub-note">' + esc((lw.title || '주간 학습 안내') + (lw.week_start ? ' · ' + lw.week_start + '~' : '')) + '</p>' + liveWeeklyTableHtml(lw);
+      head += '<div class="full-prep-row"><span class="wl-prep">' + LINK_IC.prep + '준비물 · ' + esc(lw.note || '없음') + '</span></div>';
+      return head;
+    }
     var wl = CFG.content.weeklyLearning || {};
     var g = wl.current || { rows: [], range: '', prep: '' }, pg = wl.previous || { rows: [], range: '' };
     var h = '<p class="full-sub-note">' + esc(g.range || '') + '</p>' + wlTableHtml(g.rows || [], '이번 주 요일별 학습 안내');
@@ -5130,7 +5848,9 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     $('#fullSub').textContent = FULL_SUBS[kind].sub;
     $('#fullTitle').textContent = FULL_SUBS[kind].title;
     var body = '';
-    if (kind === 'weekly') body = fullWeeklyHtml();
+    if (liveModeOn()) {
+      body = (kind === 'weekly') ? fullWeeklyHtml() : liveEmptyHtml(LIVE.overview ? '아직 연동된 자료가 없어요.' : liveWaitMsg());
+    } else if (kind === 'weekly') body = fullWeeklyHtml();
     else if (kind === 'timetable') body = ttTableHtml(true);
     else if (kind === 'mealmonth') body = fullMealMonthHtml();
     else if (kind === 'calendar') body = fullCalendarHtml();
@@ -5138,6 +5858,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function openFull(kind) {
     if (!FULL_SUBS[kind]) return;
+    if (liveModeOn() && kind !== 'weekly') return;   /* V6.3: 라이브에는 주간 학습만 서버 자료가 있다 */
     state.fullKind = kind;
     renderFull();
     openSheet('#fullSheet');
@@ -5154,6 +5875,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       ParentDataAdapter.session.clear(); /* 세션 토큰 삭제 + logged_out 표시 */
       disableLive(); resetLive();
       state.alias = '보호자';
+      state.ackBy = {};
       closeSheet('#settingsSheet');
       renderAll();
       showLanding('loggedout');
@@ -5198,6 +5920,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     $('#inviteFoot').hidden = blocked;
     var keep = el.querySelector('.landing-keep'); if (keep) keep.hidden = invalid;
     if (!blocked) renderChildIdentity();
+    if (liveModeOn() && !activeChild()) $('#inviteKid').hidden = true;
     renderAliasButtons();
   }
   function hideLanding() { var el = $('#inviteLanding'); if (el) el.hidden = true; state.landingMode = null; }
@@ -5259,7 +5982,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var list = activeChildren();
     var okChild = false;
     for (var i = 0; i < list.length; i++) if (list[i].id === state.childId) okChild = true;
-    if (!okChild) state.childId = list[0].id;
+    if (!okChild && list.length) state.childId = list[0].id;
     state.allergy = loadAllergy(state.childId); /* V6.2: 활성 자녀의 저장값(없으면 allergyCodes 기본값) */
     renderAll();
   }
@@ -5267,6 +5990,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function renderAll() {
     renderTopbar();
     applySections();
+    renderLiveChrome();
     renderChildIdentity();
     renderChildSwitch();
     renderClassLinks();
@@ -5281,6 +6005,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     renderReport();
     renderSettings();
     if (!$('#fullSheet').hidden) renderFull();
+    renderLiveStatus();
+    requestAnimationFrame(updateChipRails);
   }
 
   /* ---------- 이벤트 ---------- */
@@ -5301,13 +6027,14 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       return;
     }
     if ((el = t.closest('[data-child]'))) { switchChild(el.getAttribute('data-child')); return; }
+    if ((el = t.closest('#liveRetry'))) { loadLiveOverview(); return; }
     if ((el = t.closest('#settingsBtn'))) { openSettings(); return; }
     if ((el = t.closest('[data-full]'))) { openFull(el.getAttribute('data-full')); return; }
     if ((el = t.closest('#summaryAlarm'))) { setSummaryAlarm(!summaryAlarmOn()); return; }
     if ((el = t.closest('#logoutBtn'))) { doLogout(); return; }
     if ((el = t.closest('[data-alias]'))) { state.alias = el.getAttribute('data-alias'); renderAliasButtons(); return; }
     if ((el = t.closest('#inviteAccept'))) { acceptInvite(); return; }
-    if ((el = t.closest('#inviteDemoBtn'))) { writeRaw(LOGGED_OUT_KEY, null); disableLive(); resetLive(); hideLanding(); renderAll(); return; }
+    if ((el = t.closest('#inviteDemoBtn'))) { writeRaw(LOGGED_OUT_KEY, null); disableLive(); resetLive(); state.ackBy = {}; hideLanding(); renderAll(); return; }
     if ((el = t.closest('#allergyBtn'))) { openAllergy(); return; }
     if ((el = t.closest('[data-allergy]'))) { toggleAllergyDraft(el.getAttribute('data-allergy')); return; }
     if ((el = t.closest('#allergyClear'))) { clearAllergyDraft(); return; }
@@ -5383,7 +6110,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   var roTimer = null;
   function onResize() {
     if (roTimer) cancelAnimationFrame(roTimer);
-    roTimer = requestAnimationFrame(function () { PC_WIDE = window.innerWidth >= 901; drawCharts(); });
+    roTimer = requestAnimationFrame(function () { PC_WIDE = window.innerWidth >= 901; drawCharts(); updateChipRails(); });
   }
   window.addEventListener('resize', onResize);
   if (typeof ResizeObserver !== 'undefined') {
@@ -5453,8 +6180,12 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     loadAlias(); /* 세션 meta의 guardianLabel (없으면 보호자) */
     var hasSession = !!currentSession();
     var loggedOut = readRaw(LOGGED_OUT_KEY) === '1';
-    /* 진입에 초대 토큰이나 저장된 세션이 있으면 실서버(0080) 모드 — 없으면 기존 데모(mock) */
-    if (hasSession || (invite && !hasSession)) enableLive();
+    var liveParam = qs.get('live');
+    /* 진입에 초대 토큰·저장된 세션·?live=1 이 있으면 실서버(0080) 모드 — 없으면 기존 데모(mock) */
+    if (hasSession || (invite && !hasSession) || liveParam === '1') {
+      enableLive();
+      state.allergy = loadAllergy(state.childId);
+    }
     /* V6.2: 마지막으로 보던 탭·기간 복원 (새로고침에도 같은 화면) */
     loadViewState();
     if ((CFG.sections || {}).shortcutsTab === false && state.tab === 'shortcuts') state.tab = 'ourclass';
