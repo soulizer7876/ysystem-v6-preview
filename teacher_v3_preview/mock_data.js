@@ -1,5 +1,5 @@
 /* =====================================================================
-   Y 시스템 교사실 v2.1 · 토스풍 독립 시안 — 목 데이터
+   Y 시스템 교사실 v2.2 · 목 데이터 (parent.html V5 계약 1:1 정렬)
    · 외부 의존 없음, 시드 고정(재현 가능)
    · 85명 / 5개 학급(1인 파일럿 포함) / 5과목(kor·math·soc·sci·eng) / 출판사 3종
    · 실제 Google Drive ID·URL, 실제 Supabase 키, 개인 이메일 0건
@@ -463,18 +463,50 @@
   ];
   /* a1: 응시 중 배너용 open · 내부에 수동 채점 4명(manualPending)을 함께 가진다 */
 
-  /* ---------- NEIS(목) ---------- */
-  var NEIS = {
-    today: { meal: '잡곡밥·미역국·닭갈비볶음·배추김치·요구르트', kcal: 612, schedule: '1.11(월) 겨울방학 시작', tag: 'NEIS 나이스 자동 연동' },
-    vacation: { meal: '', kcal: 0, schedule: '', tag: 'NEIS 나이스 자동 연동' }
+  /* ---------- 급식 (NEIS 목) — parent.html V5와 1:1 단일 소스 ----------
+     · 2027-01-01 신정(휴일) · 2027-01-11~31 겨울방학은 메뉴 없이 빈 상태
+     · 2026-12-28~31, 2027-01-04~08 정상 예시 메뉴(체험용) ---------- */
+  var MEAL_TODAY_KEY = '2027-01-01';
+  var MEAL_HOLIDAYS = { '2027-01-01': '신정' };
+  var MEAL_VACATIONS = [{ from: '2027-01-11', to: '2027-01-31', label: '겨울방학' }];
+  function mealRec(key, kcal, dishes) {
+    return { key: key, kcal: kcal, dishes: dishes.map(function (d) { return { n: d[0], a: d[1], role: d[2] || '' }; }) };
+  }
+  var MEALS_BY_DATE = {};
+  [
+    mealRec('2026-12-28', 648, [['현미밥', '5'], ['미소국', '5·6', 'soup'], ['불고기', '5·6', 'main'], ['콩나물무침', '5'], ['배추김치', '9'], ['사과', '12']]),
+    mealRec('2026-12-29', 601, [['잡곡밥', '5'], ['계란국', '1', 'soup'], ['돈가스', '1·5·6', 'main'], ['오이무침', '6'], ['배추김치', '9'], ['요구르트', '2']]),
+    mealRec('2026-12-30', 655, [['잡곡밥', '5'], ['무국', '5·6', 'soup'], ['닭강정', '5·6·13', 'main'], ['감자채볶음', '5'], ['배추김치', '9'], ['귤', '12']]),
+    mealRec('2026-12-31', 590, [['잡곡밥', '5'], ['떡국', '1·6', 'soup'], ['새우전', '1·5·6·9·12', 'main'], ['양배추샐러드', '1'], ['배추김치', '9'], ['우유', '2']]),
+    mealRec('2027-01-04', 622, [['잡곡밥', '5'], ['미소국', '5·6', 'soup'], ['불고기', '5·6', 'main'], ['숙주나물', '5'], ['배추김치', '9'], ['귤', '12']]),
+    mealRec('2027-01-05', 598, [['흰쌀밥', '5'], ['계란국', '1', 'soup'], ['돈가스', '1·5·6', 'main'], ['오이무침', '6'], ['배추김치', '9'], ['요구르트', '2']]),
+    mealRec('2027-01-06', 670, [['잡곡밥', '5'], ['북어국', '5·6', 'soup'], ['닭강정', '5·6·13', 'main'], ['감자채볶음', '5'], ['배추김치', '9'], ['사과', '12']]),
+    mealRec('2027-01-07', 634, [['잡곡밥', '5'], ['떡국', '1·6', 'soup'], ['장조림', '5·6', 'main'], ['시금치나물', '5'], ['배추김치', '9'], ['우유', '2']]),
+    mealRec('2027-01-08', 618, [['잡곡밥', '5'], ['김치국', '5·6', 'soup'], ['떡갈비', '5·6', 'main'], ['콩나물무침', '5'], ['배추김치', '9'], ['귤', '12']])
+  ].forEach(function (m) { MEALS_BY_DATE[m.key] = m; });
+  var MEAL_WEEK_KEYS = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'];
+  var MEAL_NEXT_WEEK_KEYS = ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'];
+  var MEALS = {
+    table: 'neis_meals', todayKey: MEAL_TODAY_KEY, byDate: MEALS_BY_DATE,
+    holidays: MEAL_HOLIDAYS, vacations: MEAL_VACATIONS,
+    weekKeys: MEAL_WEEK_KEYS, nextWeekKeys: MEAL_NEXT_WEEK_KEYS,
+    tag: 'NEIS 나이스 자동 연동'
   };
 
-  /* ---------- 우리 반 안내(목) ---------- */
+  /* ---------- 우리 반 (목) — parent.html V5 계약 1:1 정렬 ----------
+     · NOTICES: {id, classId, title, body, audience('parent'|'both'), important(=중요 팝업), revisionNo, updatedAt(ISO), hidden}
+     · nt-01 제목·본문·개정은 parent.html V5와 같은 값으로 통일 ---------- */
   var NOTICES = [
-    { id: 'nt-01', classId: 'c31', title: '겨울방학 안전 수칙 안내', body: '방학 중 물놀이·눈길 안전 수칙을 함께 읽어 주세요. 매일 10분 배움 지도도 이어 가요.', audience: 'both', important: true, revisionNo: 2, updatedAt: '1.1 08:40', hidden: false },
-    { id: 'nt-02', classId: 'c31', title: '주간 학습 안내 올렸어요', body: '이번 주 학습 카드를 우리 반 안내에서 확인할 수 있어요.', audience: 'parent', important: false, revisionNo: 1, updatedAt: '12.31 16:10', hidden: false },
-    { id: 'nt-p1', classId: 'cp1', title: '우리 집 파일럿 1주차 안내', body: '3학년 1·2학기 전체를 우리 속도로 천천히 돌아요. 오늘 1회전부터 시작!', audience: 'both', important: false, revisionNo: 1, updatedAt: '1.1 10:00', hidden: false },
-    { id: 'nt-42', classId: 'c42', title: '4학년 2반 체험학습 안내', body: '다음 주 체험학습 준비물을 확인해 주세요.', audience: 'parent', important: false, revisionNo: 1, updatedAt: '12.30 09:00', hidden: false }
+    { id: 'nt-01', classId: 'c31', title: '겨울방학 안전 안내', audience: 'parent', important: true, revisionNo: 2, updatedAt: '2027-01-01T09:30:00+09:00', hidden: false,
+      body: '겨울방학 동안 물놀이·눈길 안전 수칙을 꼭 지켜 주세요.\n방학 중에도 매일 30분씩 배움 지도를 이어 가요.\n겨울방학 기간(1월 11일~1월 31일)에는 급식이 운영되지 않아요.\n개학은 3월 2일(화)입니다.' },
+    { id: 'nt-02', classId: 'c31', title: '실내화·개인물병 챙겨 주세요', audience: 'parent', important: false, revisionNo: 1, updatedAt: '2026-12-30T08:30:00+09:00', hidden: false,
+      body: '겨울방학 전 마지막 주입니다. 실내화와 개인 물병을 꼭 챙겨 보내 주세요.' },
+    { id: 'nt-06', classId: 'c31', title: '겨울방학 배움 지도 도전장', audience: 'both', important: false, revisionNo: 1, updatedAt: '2026-12-14T09:00:00+09:00', hidden: false,
+      body: '방학 동안 배움 지도 1단원을 끝내 보세요. 아이가 직접 오늘의 목표를 고를 수 있어요.' },
+    { id: 'nt-p1', classId: 'cp1', title: '우리 집 파일럿 1주차 안내', audience: 'both', important: false, revisionNo: 1, updatedAt: '2027-01-01T10:00:00+09:00', hidden: false,
+      body: '3학년 1·2학기 전체를 우리 속도로 천천히 돌아요. 오늘 1회전부터 시작!' },
+    { id: 'nt-42', classId: 'c42', title: '4학년 2반 체험학습 안내', audience: 'parent', important: false, revisionNo: 1, updatedAt: '2026-12-30T09:00:00+09:00', hidden: false,
+      body: '다음 주 체험학습 준비물을 확인해 주세요.' }
   ];
   var TT_SUBJECTS = [
     { id: 'kor', label: '국' }, { id: 'math', label: '수' }, { id: 'soc', label: '사' }, { id: 'sci', label: '과' },
@@ -482,6 +514,7 @@
     { id: 'chang', label: '창체' }, { id: 'etc', label: '기타' }
   ];
   var TIMETABLE = {
+    table: 'class_timetable',
     days: ['월', '화', '수', '목', '금'], periods: 7,
     cells: [
       ['국어', '수학', '사회', '과학', '영어', '체육', '창체'],
@@ -491,36 +524,66 @@
       ['국어', '영어', '수학', '과학', '사회', '', '']
     ]
   };
+  /* 주간 학습 안내 — weekly_learning_guides 구조(range·prep·rows[{day,date,subj,cont}]).
+     driveFiles(원본 파일명)는 교사 화면 전용 — 학부모 응답에는 rows만 내려간다 */
   var WEEKLY_LEARNING = {
-    week: '12.29 ~ 1.4',
-    cards: [
-      { day: '월', subject: '수학', line: '2단원 평면도형 복습' },
-      { day: '화', subject: '국어', line: '1단원 감동을 나타내요 낱말 익히기' },
-      { day: '수', subject: '과학', line: '동물의 생활 관찰하기' },
-      { day: '목', subject: '영어', line: 'Unit 3 · Colors 단어 10개' },
-      { day: '금', subject: '사회', line: '우리 고장의 옛이야기 읽기' }
-    ],
+    table: 'weekly_learning_guides',
+    current: {
+      id: 'wg-2026-12-28', range: '12월 28일 ~ 1월 3일', prep: '각도기, 삼각자', publicSummaryPdfUrl: null,
+      rows: [
+        { day: '월', date: '12.28', subj: '국어', cont: '글에서 근거 찾기 · 읽기 기록 정리' },
+        { day: '화', date: '12.29', subj: '수학', cont: '약분과 통분 연습 문제 10개' },
+        { day: '수', date: '12.30', subj: '영어', cont: 'Unit 2 일과 문장 5개 쓰기' },
+        { day: '목', date: '12.31', subj: '과학', cont: '태양계 행성 순서 정리' },
+        { day: '금', date: '1.1', subj: '사회', cont: '인권 침해 사례와 해결 방법 조사' }
+      ]
+    },
+    previous: {
+      id: 'wg-2026-12-21', range: '12월 21일 ~ 12월 27일', prep: '없음',
+      rows: [
+        { day: '월', date: '12.21', subj: '국어', cont: '주장과 이유로 짧은 글 쓰기' },
+        { day: '화', date: '12.22', subj: '수학', cont: '이분모 분수 뺄셈 오답 다시 풀기' },
+        { day: '수', date: '12.23', subj: '영어', cont: 'Unit 1 자기소개 표현 익히기' },
+        { day: '목', date: '12.24', subj: '과학', cont: '용해와 용액 실험 보고서' },
+        { day: '금', date: '12.25', subj: '사회', cont: '옛사람들의 삶과 문화 조사' }
+      ]
+    },
     driveFolder: '2027 겨울 학습',
     driveFiles: [
       { id: 'df-1', name: '이번 주 학습 안내.hwpx', meta: 'HWPX · 82KB' },
       { id: 'df-2', name: '겨울방학 주간 학습.pdf', meta: 'PDF · 210KB' }
     ],
     converted: [
-      { day: '월', subject: '수학', line: '2단원 평면도형 복습' },
-      { day: '화', subject: '국어', line: '1단원 낱말 익히기' },
-      { day: '수', subject: '과학', line: '동물의 생활 관찰하기' },
-      { day: '목', subject: '영어', line: 'Unit 3 단어 10개' },
-      { day: '금', subject: '사회', line: '옛이야기 읽기' }
+      { day: '월', date: '12.28', subj: '국어', cont: '글에서 근거 찾기 · 읽기 기록 정리' },
+      { day: '화', date: '12.29', subj: '수학', cont: '약분과 통분 연습 문제 10개' },
+      { day: '수', date: '12.30', subj: '영어', cont: 'Unit 2 일과 문장 5개 쓰기' },
+      { day: '목', date: '12.31', subj: '과학', cont: '태양계 행성 순서 정리' },
+      { day: '금', date: '1.1', subj: '사회', cont: '인권 침해 사례와 해결 방법 조사' }
     ]
   };
+  /* class_links · class_settings — parent.html V5와 1:1 (name/href/icon + 대표전화) */
+  var CLASS_SETTINGS = {
+    table: 'class_settings', schoolName: '아야진초등학교', phone: '033-633-5856', phoneLabel: '학교 대표전화 걸기'
+  };
   var CLASS_LINKS = [
-    { id: 'l1', label: '학교 홈페이지', url: 'https://example.com/school' },
-    { id: 'l2', label: '학급 밴드', url: 'https://example.com/band' },
-    { id: 'l3', label: '가정통신문', url: 'https://example.com/letter' },
-    { id: 'l4', label: '급식 안내', url: 'https://example.com/meal' },
-    { id: 'l5', label: '도서관', url: 'https://example.com/library' },
-    { id: 'l6', label: '상담 신청', url: 'https://example.com/counsel' }
+    { id: 'band', table: 'class_links', name: '우리 반 네이버 밴드', href: 'https://band.us/', icon: 'band' },
+    { id: 'school', table: 'class_links', name: '학교 홈페이지 · 공지', href: 'https://ayajin.gwe.es.kr/main.do', icon: 'school' },
+    { id: 'trip', table: 'class_links', name: '교외체험학습 신청', href: 'https://www.gwe.go.kr/', icon: 'compass' },
+    { id: 'absent', table: 'class_links', name: '결석신고서 · 안내', href: 'https://www.gwe.go.kr/', icon: 'doc' },
+    { id: 'care', table: 'class_links', name: '방과후 · 돌봄', href: 'https://www.gwe.go.kr/', icon: 'clock' },
+    { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', href: 'https://parents.neis.go.kr/', icon: 'people' }
   ];
+  /* 학사 일정 — class_calendar_items (교사 개인 일정 TEACHER_SCHEDULE과 분리) */
+  var CLASS_CALENDAR = {
+    table: 'class_calendar_items',
+    items: [
+      { id: 'cal-1', date: '2027-01-08', dateLabel: '1월 8일(금)', title: '겨울방학식', dday: 'D-7' },
+      { id: 'cal-2', date: '2027-01-11', dateLabel: '1월 11일(월)', title: '겨울방학 시작', dday: 'D-10' },
+      { id: 'cal-3', date: '2027-02-10', dateLabel: '2월 10일(수)', title: '졸업식', dday: 'D-40' },
+      { id: 'cal-4', date: '2027-03-02', dateLabel: '3월 2일(화)', title: '새 학기 개학식', dday: 'D-60' }
+    ]
+  };
+  /* 교사 개인 일정 — 학사 일정과 별개(개인 스케줄) */
   var TEACHER_SCHEDULE = [
     { date: '1.5', title: '겨울방학 학급 운영 회의' },
     { date: '1.12', title: '생활기록부 마감' }
@@ -592,8 +655,10 @@
     feedbackChips: FEEDBACK_CHIPS,
     fracSamples: FRAC_SAMPLES,
     assessments: ASSESSMENTS,
-    neis: NEIS,
+    meals: MEALS,
     notices: NOTICES,
+    classSettings: CLASS_SETTINGS,
+    classCalendar: CLASS_CALENDAR,
     ttSubjects: TT_SUBJECTS,
     timetable: TIMETABLE,
     weeklyLearning: WEEKLY_LEARNING,
