@@ -23,7 +23,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   /* ---------- 접기 / 펼치기 아코디언 (v2.6) ---------- */
-  var FOLD_DEFAULT = { weekly: true, cal: true, reward: true, letter: true, qr: true, master: true };
+  var FOLD_DEFAULT = { weekly: true, cal: true, reward: true, letter: true, qr: true, master: true, parentsec: true };
   function foldOpen(id) { return state.fold[id] !== undefined ? !!state.fold[id] : !FOLD_DEFAULT[id]; }
   function foldBtn(id) {
     var open = foldOpen(id);
@@ -856,7 +856,7 @@
     }).join('') + '<button type="button" class="pal-btn" data-tt-subj="">지우기</button></div>';
     return '<section class="card oc-card tt-card" data-table="class_timetable">' + ocHead('우리 반 시간표', '월~금 · 7교시') + grid +
       (oc.ttPick ? '<div class="tt-pal-label">' + tt.days[oc.ttPick.d] + '요일 ' + (oc.ttPick.p + 1) + '교시 → 과목 선택</div>' + pal : '<div class="tt-pal-label muted">칸을 누르면 과목을 고칠 수 있어요</div>') +
-      '<div class="oc-foot-row"><button type="button" class="btn soft" data-action="oc-tt-copy">지난 시간표 복사</button><button type="button" class="btn primary" data-action="oc-tt-save">저장</button></div></section>';
+      '<div class="oc-foot-row"><button type="button" class="btn soft" data-action="oc-tt-copy">지난 시간표 복사</button><button type="button" class="btn primary" data-action="oc-tt-save">저장</button></div>' + localOnlyNote() + '</section>';
   }
   function ttSheetHTML() {
     if (!state.ourClass.ttSheet || !state.ourClass.ttPick) return '';
@@ -919,7 +919,7 @@
     var ts = hub.teacherSchedule.map(function (s) { return '<div class="oc-sched"><b>' + esc(s.date) + '</b><span>' + esc(s.title) + '</span></div>'; }).join('');
     return '<section class="card oc-card cal-card" data-table="class_calendar_items">' + ocHead('학사 일정', '학교 학사일정', '<button type="button" class="btn soft sm oc-head-btn" data-action="oc-cal-add">+ 일정 추가</button>') +
       '<ul class="cal-list">' + items + '</ul>' +
-      '<div class="oc-sec-h"><span>교사 개인 일정 — 학사 일정과 분리</span></div><div class="oc-scheds">' + ts + '</div></section>';
+      '<div class="oc-sec-h"><span>교사 개인 일정 — 학사 일정과 분리</span></div><div class="oc-scheds">' + ts + '</div>' + localOnlyNote() + '</section>';
   }
 
   function linksCardHTML() {
@@ -949,7 +949,7 @@
     var telHref = safeHref('tel:' + hub.settings.phone);
     var tel = telHref ? '<a class="sg-tel" href="' + esc(telHref) + '" aria-label="' + esc(hub.settings.phoneLabel) + ' ' + esc(hub.settings.phone) + '">' + LINK_IC.phone + esc(hub.settings.phoneLabel) + ' · <b>' + esc(hub.settings.phone) + '</b></a>' : '';
     return '<section class="card oc-card links-card" data-table="class_links">' + ocHead('학교·업무 바로가기', items.length + '개') +
-      '<div class="sg-grid">' + tiles + '</div>' + tel + '</section>';
+      '<div class="sg-grid">' + tiles + '</div>' + tel + localOnlyNote() + '</section>';
   }
   function viewOurClass() {
     /* v2.3: 공지 최상단 → 주간 학습 안내 → 급식표 → 시간표 → 학사 일정 (학교 바로가기·외부 업무는 편의·관리로 이동) */
@@ -3745,6 +3745,63 @@
     var S = srv();
     return !!(S && typeof S.isSignedIn === 'function' && S.isSignedIn());
   }
+  /* 2027-01-02 — 0075~0080 계약에 RPC 가 없는 항목(시간표·바로가기·학사일정·학부모실 sections)은
+     기기에만 임시 저장한다. 서버 저장 성공 토스트를 내지 않고 '임시 저장됨(서버 연동 준비 중)'을 함께 알린다. */
+  function localOnlyNote() { return liveServer() ? '<p class="oc-note-line local-only-note">이 기기에만 임시 저장돼요 · 서버 연동 준비 중</p>' : ''; }
+  /* 학부모실 노출 섹션 — parent.html PARENT_ROOM_CONFIG.sections 와 1:1 (10개) */
+  var PARENT_SECTION_KEYS = [
+    { id: 'meal', label: '오늘의 급식', desc: '홈 급식 칩 · 우리 반 급식표' },
+    { id: 'evals', label: 'Y 테스트', desc: '배움 탭의 공개 결과' },
+    { id: 'tasteQuiz', label: '문제 맛보기', desc: '요즘 푸는 문제 맛보기 카드' },
+    { id: 'album', label: '성장 앨범', desc: '학기 결산의 성장 앨범' },
+    { id: 'noticePopup', label: '공지 팝업', desc: '새 공지 팝업' },
+    { id: 'schoolLinks', label: '학교 바로가기', desc: '바로가기 탭의 학교 타일' },
+    { id: 'weeklyGuide', label: '주간 학습 안내', desc: '우리 반 주간 학습 표' },
+    { id: 'timetable', label: '우리 반 시간표', desc: '시간표 카드' },
+    { id: 'calendar', label: '학사 일정', desc: '다가오는 학사 일정 카드' },
+    { id: 'shortcutsTab', label: '바로가기 탭', desc: '학부모실 6번째 탭' }
+  ];
+  function parentSectionsOf(clsId) {
+    var out = {};
+    PARENT_SECTION_KEYS.forEach(function (k) { out[k.id] = true; });
+    var S = srv();
+    if (S && typeof S.localContractOf === 'function') {
+      var r = S.localContractOf(clsId, 'parentSections');
+      if (r && r.ok && r.value && typeof r.value === 'object') {
+        PARENT_SECTION_KEYS.forEach(function (k) { if (r.value[k.id] === false) out[k.id] = false; });
+      }
+    }
+    return out;
+  }
+  function parentSectionsCardHTML() {
+    var sec = parentSectionsOf(state.classId);
+    var on = PARENT_SECTION_KEYS.filter(function (k) { return sec[k.id]; }).length;
+    var open = foldOpen('parentsec');
+    var head = '<div class="oc-head"><h2>학부모실 노출 섹션</h2><span class="oc-meta">' + on + ' / ' + PARENT_SECTION_KEYS.length + '개 보임</span><span class="oc-head-r">' + foldBtn('parentsec') + '</span></div>';
+    if (!open) {
+      return '<section class="card oc-card conv-card parsec-card folded" data-table="class_control.sections">' + head +
+        '<div class="fold-sum">급식·테스트·앨범·공지 팝업·바로가기 등 학부모실에 보일 섹션을 켜고 꺼요 — 지금 ' + on + '개 보임</div></section>';
+    }
+    var rows = PARENT_SECTION_KEYS.map(function (k) {
+      var c = sec[k.id] !== false;
+      return '<div class="pw-row parsec-row' + (c ? '' : ' off') + '" data-parsec="' + k.id + '">' +
+        '<button type="button" class="switch" role="switch" aria-checked="' + c + '" aria-label="' + esc(k.label) + ' 학부모실에 보이기" data-action="parent-sec-toggle" data-sec="' + k.id + '"></button>' +
+        '<span class="pw-text"><b>' + esc(k.label) + '</b><em>' + esc(k.desc) + ' · ' + k.id + '</em></span></div>';
+    }).join('');
+    return '<section class="card oc-card conv-card parsec-card" data-table="class_control.sections">' + head +
+      '<p class="oc-note-line">학부모실(parent.html)의 PARENT_ROOM_CONFIG.sections 와 같은 키를 켜고 꺼요' + (liveServer() ? ' · 이 기기에만 임시 저장돼요(서버 연동 준비 중)' : '') + '</p>' +
+      '<div class="pw-list parsec-list">' + rows + '</div></section>';
+  }
+  function parentSecToggle(sec) {
+    var metaPs = PARENT_SECTION_KEYS.filter(function (x) { return x.id === sec; })[0];
+    if (!metaPs) return;
+    var secNow = parentSectionsOf(state.classId);
+    secNow[sec] = !(secNow[sec] !== false);
+    var Sps = srv();
+    if (Sps && Sps.saveParentSections) Sps.saveParentSections(state.classId, secNow);
+    render();
+    toast('학부모실 「' + metaPs.label + '」 ' + (secNow[sec] ? '보임' : '숨김') + (liveServer() ? ' · 이 기기에만 임시 저장됨' : ''));
+  }
   var SRV_MSG = {
     unmapped: '아직 서버와 반·학생 연결을 준비 중이에요. 잠시 뒤 다시 시도해 주세요.',
     not_signed_in: '교사 로그인이 필요해요.',
@@ -4433,6 +4490,7 @@
       letterConvCardHTML(list) +
       qrConvCardHTML(s, list, quiet) +
       linksCardHTML() +
+      parentSectionsCardHTML() +
       masterCardHTML() +
       '</section>';
   }
@@ -5436,7 +5494,10 @@
       hubOf(state.classId).timetable = inc;
       toast('지난 시간표를 복사했어요');
     } else if (action === 'oc-tt-save') {
-      oc.ttPick = null; toast('시간표를 저장했어요');
+      oc.ttPick = null;
+      var Stt = srv();
+      if (Stt && Stt.saveTimetable) Stt.saveTimetable(state.classId, hubOf(state.classId).timetable);
+      toast(liveServer() ? '시간표를 이 기기에만 임시로 저장했어요 · 서버 연동 준비 중' : '시간표를 저장했어요');
     } else if (action === 'oc-wl-copy') {
       var hw1 = hubOf(state.classId).weekly;
       hw1.current.rows = clone(hw1.previous.rows);
@@ -5453,10 +5514,15 @@
       var Sw2 = srv();
       if (Sw2 && Sw2.saveWeeklyGuide) Sw2.saveWeeklyGuide(state.classId, hw2.current.rows, weekStartStr(), hw2.current.prep || null);
     } else if (action === 'oc-cal-add') {
-      hubOf(state.classId).calendar.push({ id: 'cal-new-' + Date.now(), date: '2027-01-20', dateLabel: '1월 20일(수)', title: '겨울방학 마무리 안내', dday: 'D-19' });
-      toast('학사 일정에 추가했어요');
+      var newCal = { id: 'cal-new-' + Date.now(), date: '2027-01-20', dateLabel: '1월 20일(수)', title: '겨울방학 마무리 안내', dday: 'D-19' };
+      hubOf(state.classId).calendar.push(newCal);
+      var Scal = srv();
+      if (Scal && Scal.addCalendarItem) Scal.addCalendarItem(state.classId, newCal);
+      toast(liveServer() ? '학사 일정을 이 기기에만 임시로 추가했어요 · 서버 연동 준비 중' : '학사 일정에 추가했어요');
     } else if (action === 'oc-links-save') {
-      toast('학교 바로가기를 저장했어요');
+      var Slk = srv();
+      if (Slk && Slk.saveClassLinks) Slk.saveClassLinks(state.classId, hubOf(state.classId).links);
+      toast(liveServer() ? '학교 바로가기를 이 기기에만 임시로 저장했어요 · 서버 연동 준비 중' : '학교 바로가기를 저장했어요');
     }
   }
 
@@ -5775,6 +5841,9 @@
         case 'oc-tt-copy': case 'oc-tt-save': case 'oc-wl-copy': case 'oc-wl-save': case 'oc-drive-apply': case 'oc-cal-add': case 'oc-links-save':
           ourClassAct(d.action, el); render(); break;
 
+        /* 편의·관리 — 학부모실 노출 섹션 토글 */
+        case 'parent-sec-toggle': parentSecToggle(d.sec); break;
+
         /* 보호자 · PIN */
         case 'guardian-open': state.guardianOpen = true; render(); break;
         case 'guardian-close': state.guardianOpen = false; render(); break;
@@ -6054,9 +6123,11 @@
   /* P2-2: teacher.html?tab=<id> 딥링크 — 허용된 8탭 화이트리스트만, 인증 게이트를 통과한 뒤(__bootTeacher)에만 반영한다 */
   function queryTab() {
     try {
-      var q = new URLSearchParams(location.search || '');
-      var t = q.get('tab');
+      var t = new URLSearchParams(location.search || '').get('tab');
+      /* 게이트가 ?tab= 을 sessionStorage('ysys_teacher_tab') 로 넘기고 cleanUrl() 로 주소를 지우므로 그 값도 읽는다 */
+      if (!t) { try { t = sessionStorage.getItem('ysys_teacher_tab'); } catch (e2) { t = null; } }
       if (!t) return null;
+      try { sessionStorage.removeItem('ysys_teacher_tab'); } catch (e3) {}
       return TABS.some(function (x) { return x.id === t; }) ? t : null;
     } catch (e) { return null; }
   }

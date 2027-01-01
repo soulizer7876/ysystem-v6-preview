@@ -3561,3 +3561,12 @@ button:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
   .letter-card .lc-qr-missing b { font-size: 8.5pt !important; }
   .qr-missing, .qr-box-missing { background: #fff !important; }
 }
+
+/* =====================================================================
+   2027-01-02 — 편의·관리: 학부모실 노출 섹션 카드 · 로컬 임시 저장 안내
+   ===================================================================== */
+.parsec-list { gap: 7px; }
+.parsec-row { padding: 9px 12px; flex-wrap: nowrap; }
+.parsec-row .switch { flex: none; }
+.parsec-row .pw-text em { font-size: 11.5px; }
+.local-only-note { margin-top: 10px; }

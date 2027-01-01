@@ -458,8 +458,51 @@
     return resetStudentPin(suuid);
   }
 
+  /* =====================================================================
+     로컬 전용 계약 어댑터 — 아직 0075~0080 DB 계약에 RPC 가 없는 학급 운영 항목
+     ---------------------------------------------------------------------
+     계약 확인(2027-01-02):
+       · 0076 class_control 쓰기 명령은 set_term_unit · patch_global · patch_module · set_content · set_adventure 5종뿐.
+         저장 스키마(global/modules/economy/modes)에 시간표·바로가기·학사일정·학부모실 sections 키가 없다
+         (unknown key → control_bad_key 로 거절된다).
+       · 0077(QR·PIN·기기) · 0078(피드백·공지·과제·주간 학습) · 0080(보호자 초대·기기) RPC 에도
+         시간표(class_timetable) · 학교 바로가기(class_links) · 학사일정(class_calendar_items) 저장 RPC 가 없다.
+     → 서버 저장에 성공한 척하지 않는다. 기기에만 임시 저장(localStorage)하고
+       { ok:false, code:'not_ready', localOnly:true, message } 로 돌려준다(토스트도 '이 기기에만 임시 저장됨' 안내).
+     → 알파가 계약을 추가하면 CONTRACT_RPC[kind] 에 rpc(...) 호출을 꽂기만 하면 화면 코드는 그대로다.
+       (권장 계약: ① class_control.modes.parentRoom.sections — 키는 parent.html PARENT_ROOM_CONFIG.sections 와 1:1
+          meal · evals · tasteQuiz · album · noticePopup · schoolLinks · weeklyGuide · timetable · calendar · shortcutsTab
+        + 명령 type 'set_parent_room' 또는 set_content 확장,
+        ② 시간표·바로가기·학사일정은 class_timetable·class_links·class_calendar_items 표 + teacher_*_upsert RPC)
+     ===================================================================== */
+  var LOCAL_CONTRACT_KEY = 'ysys.teacher.localContract.v1';
+  var CONTRACT_RPC = { timetable: null, classLinks: null, calendar: null, parentSections: null };
+  var CONTRACT_MSG = '이 기기에만 임시 저장됨(서버 연동 준비 중)';
+  function localContractAll() {
+    try { var o = JSON.parse(window.localStorage.getItem(LOCAL_CONTRACT_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function localContractWrite(kind, mockClassId, value) {
+    var all = localContractAll(), key = String(mockClassId || '_') + ':' + String(kind);
+    all[key] = { kind: kind, classId: mockClassId || null, value: value, savedAt: new Date().toISOString() };
+    try { window.localStorage.setItem(LOCAL_CONTRACT_KEY, JSON.stringify(all)); } catch (e) {}
+  }
+  function localContractOf(mockClassId, kind) {
+    var all = localContractAll(), rec = all[String(mockClassId || '_') + ':' + String(kind)];
+    return (rec && typeof rec === 'object' && rec.value !== undefined) ? { ok: true, localOnly: true, value: rec.value, savedAt: rec.savedAt || null } : { ok: false, code: 'empty', value: null };
+  }
+  function saveLocalContract(kind, mockClassId, value) {
+    localContractWrite(kind, mockClassId, value);
+    var fn = CONTRACT_RPC[kind];
+    if (typeof fn !== 'function') return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: CONTRACT_MSG });
+    try { return Promise.resolve(fn(mockClassId, value)); } catch (e) { return Promise.resolve(normError(e)); }
+  }
+  function saveTimetable(mockClassId, timetable) { return saveLocalContract('timetable', mockClassId, timetable); }
+  function saveClassLinks(mockClassId, links) { return saveLocalContract('classLinks', mockClassId, links); }
+  function addCalendarItem(mockClassId, item) { return saveLocalContract('calendar', mockClassId, item); }
+  function saveParentSections(mockClassId, sections) { return saveLocalContract('parentSections', mockClassId, sections); }
+
   window.YsysTeacherServer = {
-    version: '1.0.0',
+    version: '1.1.0',
     start: start,
     syncAll: syncAll,
     refreshClass: refreshClass,
@@ -482,6 +525,11 @@
     saveWeeklyGuide: saveWeeklyGuide,
     saveTask: saveTask,
     resetPin: resetPin,
+    saveTimetable: saveTimetable,
+    saveClassLinks: saveClassLinks,
+    addCalendarItem: addCalendarItem,
+    saveParentSections: saveParentSections,
+    localContractOf: localContractOf,
     rpc: rpc,
     selectRows: selectRows,
     api: {
