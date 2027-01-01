@@ -3,7 +3,7 @@
    탭 8개: 오늘 / 우리 반 / Y 테스트 / 교수·학습 도구 / 학생·피드백 / 수업 설정 / 편의·관리 / 학년도
    · parent.html V5 토큰·탭 고유 포인트 컬러·우리 반 계약 1:1
    · 인원·점수·건수는 인라인 비율(18/22명) — 세로 분수(.frac)는 수학 분수 전용
-   · 교사실 모든 기능 = 피클 직결 일원화 (같은 길 · 같은 권한 · 같은 실행 로그 master_audit_log + 되돌리기)
+   · v2.5: 생성형 교실(classroom_bg·desk_wood) · 밝은 뽑기 무대(picker_stage_bg) · 모둠 만들기(group_rug) · 잡설명 제거 · 가정통신문(letter_header)
    · 목 데이터 전용 (외부 요청 0 · localStorage 0)
    ===================================================================== */
 (function () {
@@ -587,8 +587,6 @@
       return '<button type="button" class="nav-item' + (state.tab === t.id ? ' on' : '') + '" data-tab="' + t.id + '"' + (state.tab === t.id ? ' aria-current="page"' : '') + '>' + ICONS[t.icon] + '<span>' + t.label + '</span></button>';
     }).join('');
     sb += '</nav>';
-    /* v2.3: 외부 업무 바로가기는 편의·관리 탭으로 이동 (사이드바 하단 런처 제거) */
-    sb += '<div class="side-tip"><b>편의·관리</b><span>가정통신문 · QR·PIN · 학교 바로가기 · 마스터 권한</span></div>';
     $('#sidebar').innerHTML = '<div class="sidebar-in">' + sb + '</div>';
 
     var tb = $('#tabbar');
@@ -780,7 +778,7 @@
         : '<span class="mn-none">' + esc(t.text) + '</span>') + '</div></div>';
     return '<section class="card oc-card meal-card" data-table="neis_meals">' + ocHead('급식표', 'NEIS · ' + mealDateLabel(today)) + todayHTML +
       '<div class="meal-week" aria-label="이번 주 급식표">' + week + '</div>' +
-      '<p class="oc-note-line">1.11(월)부터 겨울방학 · 급식 없음 — 방학·공휴일은 빈 상태(‘신정 · 급식 없음’)로 보여요</p></section>';
+      '<p class="oc-note-line">1.11(월)부터 겨울방학 · 급식 없음</p></section>';
   }
   function noticesCardHTML() {
     var oc = state.ourClass;
@@ -808,7 +806,7 @@
         '<span class="ocn-acts"><button type="button" data-action="oc-notice-edit" data-id="' + n.id + '">수정</button><button type="button" data-action="oc-notice-hide" data-id="' + n.id + '">숨김</button></span></div></article>';
     }).join('') : '<div class="oc-empty">아직 올라온 공지가 없어요</div>';
     return '<section class="card oc-card notice-card" data-table="class_notices">' + ocHead('선생님 공지', visible.length + '건', '<button type="button" class="btn soft sm oc-head-btn" data-action="oc-notice-new">' + ICONS.plus + '새 공지</button>') +
-      '<p class="oc-note-line">중요 팝업 ON → 학부모 첫 진입 1회 · 수정하면 r+1 (확인 새로 시작) · 숨김은 학부모에게 안 보여요</p>' +
+
       form + '<div class="oc-list">' + listHTML + '</div>' +
       (hiddenN ? '<div class="oc-hidden-line">숨긴 공지 ' + hiddenN + '건 — 학부모 화면에 보이지 않아요</div>' : '') + '</section>';
   }
@@ -855,8 +853,7 @@
           wl.converted.map(function (c) { return '<tr><td>' + esc(c.day) + '</td><td>' + esc(c.subj) + '</td><td>' + esc(c.cont) + '</td></tr>'; }).join('') +
           '</tbody></table><button type="button" class="btn primary sm" data-action="oc-drive-apply">이 표로 반영</button></div>';
       }
-      body = '<div class="drive-box"><div class="drive-folder">📁 지정 폴더 · ' + esc(wl.driveFolder) + ' <em class="drive-only">교사 전용</em></div>' + files + conv +
-        '<p class="drive-note">HWPX 파서는 추후 본체에서 연결 · 지금은 PDF 텍스트 추출 먼저. 원본 파일명은 학부모 응답에 내려가지 않아요.</p></div>';
+      body = '<div class="drive-box"><div class="drive-folder">📁 지정 폴더 · ' + esc(wl.driveFolder) + ' <em class="drive-only">교사 전용</em></div>' + files + conv + '</div>';
     } else {
       var editRows = cur.rows.map(function (r, i) {
         return '<div class="wl-row"><span class="wl-day">' + esc(r.day) + '</span><span class="wl-date">' + esc(r.date) + '</span>' +
@@ -868,7 +865,7 @@
     return '<section class="card oc-card weekly-card" data-table="weekly_learning_guides">' + ocHead('주간 학습 안내', '이번 주 · ' + esc(cur.range)) +
       pub +
       '<div class="wl-edit-head">교사 편집</div>' + modeSeg + body +
-      '<p class="oc-note-line">학부모 화면에는 이 표(range·prep·rows)만 보여요 · 원본 파일명은 내려가지 않아요</p></section>';
+      '</section>';
   }
   function calendarCardHTML() {
     var hub = hubOf(state.classId);
@@ -889,15 +886,14 @@
     }).join('');
     var telHref = safeHref('tel:' + hub.settings.phone);
     var tel = telHref ? '<a class="sg-tel" href="' + esc(telHref) + '" aria-label="' + esc(hub.settings.phoneLabel) + ' ' + esc(hub.settings.phone) + '">' + LINK_IC.phone + esc(hub.settings.phoneLabel) + ' · <b>' + esc(hub.settings.phone) + '</b></a>' : '';
-    return '<section class="card oc-card links-card" data-table="class_links">' + ocHead('③ 학교 바로가기 + 외부 업무', '6개 · 대표전화') +
+    return '<section class="card oc-card links-card" data-table="class_links">' + ocHead('학교 바로가기 · 외부 업무', hub.links.length + '개') +
       '<div class="sg-grid">' + tiles + '</div>' + tel +
       '<div class="oc-sec-h"><span>외부 업무 바로가기</span></div><div class="launcher-bar">' + launcherLinksHTML('launch-chip') + '</div></section>';
   }
   function viewOurClass() {
     /* v2.3: 공지 최상단 → 주간 학습 안내 → 급식표 → 시간표 → 학사 일정 (학교 바로가기·외부 업무는 편의·관리로 이동) */
     return '<section class="page page-ourclass">' +
-      '<div class="page-head"><div class="ph-left"><h1>우리 반</h1><span class="page-date">' + esc(curClassName()) + ' · ' + esc(scopeLabel(state.classId)) + '</span></div>' +
-      '<span class="scope-chip">학부모실 우리 반과 같은 내용</span></div>' +
+      '<div class="page-head"><div class="ph-left"><h1>우리 반</h1><span class="page-date">' + esc(curClassName()) + '</span></div></div>' +
       noticesCardHTML() + weeklyCardHTML() + mealCardHTML() + timetableCardHTML() + calendarCardHTML() +
       '</section>';
   }
@@ -1044,7 +1040,7 @@
       '<span class="ref-inline-note">이 자료는 ' + esc(M.refLinks.ownerEmail) + ' 계정에서 열려요</span></div>' +
       '<label class="cr-field cr-title-field"><span>제목</span><input class="cr-title-in" type="text" data-cr="title" maxlength="60" value="' + esc(d.title) + '" aria-label="제목"></label>' +
       '<div class="cr-seg-label">출제</div><div class="seg cr-pick-seg">' + pickSeg + '</div>' +
-      '<div class="cr-hint">풀에서 자동 ' + d.qcount + '문항 뽑기 · 과목별 기본값 기억</div>' +
+      '<div class="cr-hint">풀에서 자동 ' + d.qcount + '문항</div>' +
       '</div>' +
       '<div class="cr-step"><div class="cr-step-title"><span class="cr-num">3</span>응시</div>' +
       '<div class="cr-row"><span class="cr-lab">시간</span><div class="stepper cr-time"><button type="button" data-action="create-min-dn" aria-label="시간 줄이기">−</button><b class="tnum">' + d.minutes + '분</b><button type="button" data-action="create-min-up" aria-label="시간 늘리기">+</button></div></div>' +
@@ -1876,10 +1872,8 @@
       (editing ? ' editing' : '') + (list.length <= 1 ? ' solo' : '');
 
     return '<div class="' + cls + '" data-floor data-layout="' + geo.layout + '" data-count="' + subCount + '"' + (editing ? ' data-editing="1"' : '') + '>' +
-      '<div class="floor-front"><span class="board-tag">칠판</span><span class="teacher-desk">🧑‍🏫 교탁</span></div>' +
       solo +
       '<div class="floor-grid">' + rowsHTML + '</div>' +
-      '<div class="floor-back" aria-hidden="true"><span class="fb-tag">뒷벽 · 사물함</span><span class="fb-tag">통로 여유</span></div>' +
       countDown + moveTag + hud +
       '</div>';
   }
@@ -1922,7 +1916,6 @@
     var editBar = editing ?
       '<div class="desk-edit-bar" data-desk-edit>' +
       '<span class="deb-title">✏️ 책상 배치 편집 <b class="tnum">' + S.editLayout.desks.length + '</b>개</span>' +
-      '<span class="deb-hint">책상을 끌거나 책상 선택 → 빈 칸 탭 (그리드 스냅) · − 로 삭제</span>' +
       '<div class="deb-acts">' +
       '<button type="button" class="btn soft sm deb-btn" data-action="desk-add">＋ 책상 추가</button>' +
       '<button type="button" class="btn primary sm deb-btn" data-action="seat-edit-save">💾 배치 저장(고정)</button>' +
@@ -1938,13 +1931,12 @@
       '</div>';
     return '<section class="card seat-card" data-seat-card>' +
       '<div class="tool-card-head"><div><h2 class="tool-title">🪑 살아 움직이는 짝·자리 바꾸기</h2>' +
-      '<span class="tool-sub">' + esc(curClassName()) + ' · ' + list.length + '명 · 교탁 쪽이 앞이에요</span></div>' +
+      '<span class="tool-sub">' + list.length + '명</span></div>' +
       '<div class="seat-head-chips">' +
       '<button type="button" class="tool-chip' + (editing ? ' on' : '') + '" data-action="seat-edit-toggle" aria-pressed="' + editing + '">✏️ 책상 배치</button>' +
       '<button type="button" class="tool-chip" data-action="seat-opt-open" aria-label="자리 바꾸기 비밀 옵션">' + ICONS.lock + '<span>비밀 옵션</span>' + (nOpts ? '<i>' + nOpts + '</i>' : '') + '</button>' +
       '</div></div>' +
       '<div class="seat-layouts" role="tablist" aria-label="자리 배열">' + layouts + '</div>' +
-      (editing ? '<p class="desk-template-hint">빠른 시작 템플릿을 누르면 그 배열로 책상을 다시 놓아요.</p>' : '') +
       editBar +
       '<div class="seat-stage-wrap">' + seatFloorHTML(clsId, 'teacher') + '</div>' +
       note + missionHTML +
@@ -1991,10 +1983,8 @@
       '<div class="so-row"><div class="so-txt"><b>지난번 짝 피하기</b><span>' + esc(avoidNote) + '</span></div>' +
       '<button type="button" class="switch" role="switch" aria-checked="' + (!!S.opts.avoid) + '" data-action="seat-opt-avoid" aria-label="지난번 짝 피하기"' + (hasPair ? '' : ' disabled') + '></button></div>' +
       '<div class="so-sec"><div class="so-sec-head"><b>앞자리 고정</b><span class="tnum">' + fixed.length + '/' + frontMax + '명</span></div>' +
-      '<p class="so-hint">고른 친구는 첫 줄(앞자리)에 그대로 앉아요.</p>' +
       '<div class="so-fixed-grid">' + fixedGrid + '</div></div>' +
       '<div class="so-sec"><div class="so-sec-head"><b>서로 띄우기 (분리)</b>' + (sepOn ? '<button type="button" class="so-clear" data-action="seat-opt-sep-clear">해제</button>' : '') + '</div>' +
-      '<p class="so-hint">이 두 친구는 서로 붙어 앉지 않아요.</p>' +
       '<div class="so-sep"><select class="sel" data-seat-sep="a" aria-label="분리할 첫 번째 친구">' + optA + '</select><span class="so-sep-x">↔</span><select class="sel" data-seat-sep="b" aria-label="분리할 두 번째 친구">' + optB + '</select></div></div>' +
       '<button type="button" class="btn primary so-done" data-action="seat-opt-close">확인</button>' +
       '</aside></div>';
@@ -2471,7 +2461,7 @@
      ===================================================================== */
   var PICK = {};
   function pickState(clsId) {
-    if (!PICK[clsId]) PICK[clsId] = { exclude: true, weight: true, count: 1, picked: [], hist: {}, stage: 'idle', winners: [], seq: 0, at: '', scanIdx: -1, _token: 0 };
+    if (!PICK[clsId]) PICK[clsId] = { exclude: true, weight: true, count: 1, picked: [], hist: {}, stage: 'idle', winners: [], seq: 0, at: '', scanIdx: -1, _token: 0, mode: 'pick', groupSize: 4, groups: [] };
     return PICK[clsId];
   }
   function pickInfo(clsId) {
@@ -2504,12 +2494,10 @@
   }
   function pickMoveSpot(root, cell) {
     if (!root || !cell) return;
-    var spot = root.querySelector('.pick-beam');
-    if (!spot) return;
     var rr = root.getBoundingClientRect(), cr = cell.getBoundingClientRect();
     var x = cr.left - rr.left + cr.width / 2, y = cr.top - rr.top + cr.height / 2;
-    spot.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%)';
-    spot.style.opacity = '1';
+    root.style.setProperty('--bx', x.toFixed(1) + 'px');
+    root.style.setProperty('--by', y.toFixed(1) + 'px');
     var prev = root.querySelector('.pick-cell.scan');
     if (prev && prev !== cell) prev.classList.remove('scan');
     cell.classList.add('scan');
@@ -2518,6 +2506,7 @@
     var clsId = state.classId;
     var P = pickState(clsId);
     if (P.stage === 'scan') return;
+    if (P.mode === 'group') { pickGroupMake(); return; }
     var info = pickInfo(clsId);
     if (!info.pool.length) { toast('오늘은 모두 뽑혔어요 · 기록 초기화를 눌러 주세요'); return; }
     P.winners = pickSample(clsId, Math.min(P.count, info.pool.length));
@@ -2574,10 +2563,99 @@
     var P = pickState(state.classId);
     P._token = (P._token || 0) + 1;
     try { clearTimeout(P._timer); } catch (e) {}
-    P.picked = []; P.hist = {}; P.winners = []; P.stage = 'idle'; P.seq = 0; P.at = '';
+    P.picked = []; P.hist = {}; P.winners = []; P.groups = []; P.stage = 'idle'; P.seq = 0; P.at = '';
     render();
     SFX.pop();
     toast('뽑기 기록을 초기화했어요');
+  }
+
+  /* ---------- 🧩 모둠 만들기 (3·4·5·6명) — 남은 인원 자동 균등 분배 ---------- */
+  var GROUP_SIZES = [3, 4, 5, 6];
+  var G_POS = {
+    1: [[50, 52]],
+    2: [[33, 54], [67, 54]],
+    3: [[50, 36], [31, 67], [69, 67]],
+    4: [[33, 40], [67, 40], [33, 69], [67, 69]],
+    5: [[50, 31], [27, 52], [73, 52], [37, 74], [63, 74]],
+    6: [[30, 35], [50, 30], [70, 35], [31, 70], [50, 74], [69, 70]]
+  };
+  var RUG_HUES = [0, 148, 205, 276, 34, 318, 88, 236, 176, 52, 348, 120];
+  function pickGroupSizes(n, size) {
+    var g = Math.max(1, Math.ceil(n / size));
+    var base = Math.floor(n / g), extra = n % g;
+    var out = [];
+    for (var i = 0; i < g; i++) out.push(base + (i < extra ? 1 : 0));
+    return out;
+  }
+  function pickGroupPlan(clsId) {
+    var P = pickState(clsId);
+    var info = pickInfo(clsId);
+    var n = info.pool.length;
+    var sizes = pickGroupSizes(n, P.groupSize);
+    var order = pickSample(clsId, n);
+    var groups = [], k = 0;
+    sizes.forEach(function (cnt) { groups.push(order.slice(k, k + cnt)); k += cnt; });
+    return groups;
+  }
+  function pickGroupMake() {
+    var clsId = state.classId, P = pickState(clsId);
+    if (P.stage === 'scan') return;
+    var info = pickInfo(clsId);
+    if (!info.pool.length) { toast('오늘은 모두 뽑혔어요 · 기록 초기화를 눌러 주세요'); return; }
+    if (info.pool.length < 2) { toast('모둠을 만들려면 친구가 2명 이상 필요해요'); return; }
+    P.mode = 'group';
+    P.groups = pickGroupPlan(clsId);
+    P.winners = [];
+    P.groups.forEach(function (g) { g.forEach(function (id) { P.winners.push(id); }); });
+    P.stage = 'scan'; P.scanIdx = -1;
+    P._token = (P._token || 0) + 1;
+    var token = P._token;
+    render(); SFX.tick();
+    setTimeout(function () {
+      var P2 = pickState(clsId);
+      if (state.classId !== clsId || P2._token !== token || P2.stage !== 'scan') return;
+      pickGroupReveal(clsId, token);
+    }, 1500);
+  }
+  function pickGroupReveal(clsId, token) {
+    var P = pickState(clsId);
+    if (P._token !== token || state.classId !== clsId) return;
+    P.stage = 'done'; P.seq++; P.at = nowClock();
+    P.winners.forEach(function (sid) {
+      if (P.picked.indexOf(sid) < 0) P.picked.push(sid);
+      P.hist[sid] = (P.hist[sid] || 0) + 1;
+    });
+    render();
+    var root = pickRootFor();
+    if (root) { burstConfetti(root, 54); burstSparkles(root, 20); }
+    SFX.fanfare();
+  }
+  function groupBoardHTML(clsId, mode) {
+    var info = pickInfo(clsId), P = info.P;
+    var isTv = mode === 'tv';
+    var showName = !isTv || state.tools.tvNames;
+    var gn = P.groups.length;
+    var mobile = window.matchMedia('(max-width: 900px)').matches;
+    var cols = isTv ? (gn <= 4 ? gn : (gn <= 6 ? 3 : 4)) : (mobile ? (gn <= 6 ? 2 : 3) : (gn <= 3 ? gn : (gn <= 4 ? 2 : (gn <= 6 ? 3 : 4))));
+    var rugs = P.groups.map(function (ids, gi) {
+      var members = ids.map(function (sid) { return STUD_BY_ID[sid]; }).filter(Boolean);
+      var pos = G_POS[members.length] || G_POS[6];
+      var avs = members.map(function (s, i) {
+        var p = pos[i % pos.length];
+        return '<span class="g-av" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--i:' + i + '">' +
+          avatarHTML(s, 'g-avatar') +
+          '<span class="g-nm">' + esc(showName ? s.name : (s.num + '번')) + '</span></span>';
+      }).join('');
+      return '<div class="g-rug" data-group="' + (gi + 1) + '" style="--d:' + (gi * 0.12).toFixed(2) + 's;--hue:' + RUG_HUES[gi % RUG_HUES.length] + 'deg">' +
+        '<span class="g-rug-img" aria-hidden="true"></span>' +
+        '<span class="g-rug-badge"><b>' + (gi + 1) + '모둠</b> <small>' + members.length + '명</small></span>' +
+        '<span class="g-rug-avs">' + avs + '</span>' +
+        '</div>';
+    }).join('');
+    return '<div class="pick-stage group-stage revealed mode-group' + (isTv ? ' tv-pick tv-group' : '') + '" data-pick-stage data-group-stage>' +
+      '<div class="pick-label on">🎉 짜잔! 우리 모둠 완성</div>' +
+      '<div class="group-board" style="--gcols:' + cols + '">' + rugs + '</div>' +
+      '</div>';
   }
   function tvNameOf(s) {
     if (!s) return '';
@@ -2587,56 +2665,79 @@
     var info = pickInfo(clsId), P = info.P;
     var isTv = mode === 'tv';
     var showName = !isTv || state.tools.tvNames;
+    var group = P.mode === 'group';
+    if (group && P.stage === 'done' && P.groups.length) return groupBoardHTML(clsId, mode);
     var cells = info.list.map(function (s) {
-      var winIdx = P.stage === 'done' ? P.winners.indexOf(s.id) : -1;
+      var winIdx = !group && P.stage === 'done' ? P.winners.indexOf(s.id) : -1;
       var isWin = winIdx >= 0;
       var isUsed = P.exclude && P.picked.indexOf(s.id) >= 0 && !isWin;
-      var cls = 'pick-cell' + (isWin ? ' win' : '') + (isUsed ? ' used' : '') + (P.stage === 'done' && !isWin && P.winners.length ? ' lose' : '');
+      var cls = 'pick-cell' + (isWin ? ' win' : '') + (isUsed ? ' used' : '') + (!group && P.stage === 'done' && !isWin && P.winners.length ? ' lose' : '');
       return '<div class="' + cls + '" data-pcell="' + s.id + '"' + (isWin ? ' style="--d:' + (winIdx * 0.24).toFixed(2) + 's"' : '') + '>' +
         avatarHTML(s, 'pick-av') +
         '<span class="pick-nm">' + esc(showName ? s.name : (s.num + '번')) + '</span>' +
         (isWin ? '<span class="pick-crown" aria-hidden="true">👑</span>' : '') +
         '</div>';
     }).join('');
-    var label = P.stage === 'scan' ? '🔦 두구두구… 뽑는 중' : (P.stage === 'done' && P.winners.length ? '🎉 짜잔! 오늘의 주인공' : '🔦 스포트라이트가 친구를 찾아요');
-    return '<div class="pick-stage' + (P.stage === 'scan' ? ' scanning' : '') + (P.stage === 'done' && P.winners.length ? ' revealed' : '') + (isTv ? ' tv-pick' : '') + '" data-pick-stage>' +
-      '<div class="pick-vignette" aria-hidden="true"></div>' +
+    var scanning = P.stage === 'scan';
+    var label = scanning ? (group ? '✨ 두구두구… 모둠 짜는 중' : '✨ 두구두구… 뽑는 중')
+      : (P.stage === 'done' && P.winners.length ? '🎉 짜잔! 오늘의 주인공' : (group ? '✨ 모둠 만들 준비 완료' : '✨ 무대에 오를 친구를 골라요'));
+    return '<div class="pick-stage' + (scanning ? ' scanning' : '') + (P.stage === 'done' && P.winners.length ? ' revealed' : '') + (isTv ? ' tv-pick' : '') + (group ? ' mode-group' : '') + '" data-pick-stage' + (group ? ' data-group-stage' : '') + '>' +
       '<div class="pick-beam" aria-hidden="true"></div>' +
-      '<div class="pick-label' + (P.stage === 'scan' ? ' on' : '') + '">' + label + '</div>' +
+      '<div class="pick-curtain" aria-hidden="true"></div>' +
+      '<div class="pick-label' + (scanning ? ' on' : '') + '">' + label + '</div>' +
       '<div class="pick-grid">' + cells + '</div>' +
       '</div>';
   }
   function pickResultHTML(clsId) {
     var info = pickInfo(clsId), P = info.P;
-    if (P.stage === 'scan') return '<div class="pick-result scanning"><span class="pr-kicker">🔦 뽑는 중</span><b>두구두구 두구두구…</b></div>';
-    if (P.stage === 'done' && P.winners.length) {
+    var group = P.mode === 'group';
+    if (P.stage === 'scan') return '<div class="pick-result scanning"><span class="pr-kicker">✨ ' + (group ? '모둠 짜는 중' : '뽑는 중') + '</span><b>두구두구 두구두구…</b></div>';
+    if (group && P.stage === 'done' && P.groups.length) {
+      var sizes = P.groups.map(function (g) { return g.length + '명'; });
+      return '<div class="pick-result win group"><span class="pr-kicker">🎉 ' + P.groups.length + '모둠 완성</span><b>' + esc(sizes.join(' · ')) + '</b><span class="pr-meta">' + esc(P.at || nowClock()) + ' · ' + P.winners.length + '명</span></div>';
+    }
+    if (!group && P.stage === 'done' && P.winners.length) {
       var names = P.winners.map(function (sid) { var s = STUD_BY_ID[sid]; return s ? s.name : sid; });
       return '<div class="pick-result win"><span class="pr-kicker">🎉 오늘의 주인공</span><b>' + esc(names.join(' · ')) + '</b><span class="pr-meta">' + esc(P.at || nowClock()) + ' · ' + names.length + '명</span></div>';
     }
-    return '<div class="pick-result empty"><span class="pr-kicker">🔦 아직 뽑지 않았어요</span><b>아래 뽑기 버튼을 눌러 주세요</b></div>';
+    return '<div class="pick-result empty"><span class="pr-kicker">' + (group ? '🧩 아직 모둠 전' : '✨ 아직 뽑지 않았어요') + '</span><b>' + (group ? '모둠 나누기! 를 눌러 주세요' : '아래 뽑기 버튼을 눌러 주세요') + '</b></div>';
   }
   function pickToolHTML() {
     var clsId = state.classId;
     var info = pickInfo(clsId), P = info.P;
     var scanning = P.stage === 'scan';
-    var counts = [1, 2, 3].map(function (n) {
-      return '<button type="button" class="' + (P.count === n ? 'on' : '') + '" data-action="pick-count" data-n="' + n + '" aria-pressed="' + (P.count === n) + '"' + (scanning ? ' disabled' : '') + '>' + n + '명</button>';
+    var group = P.mode === 'group';
+    var modes = [
+      { id: 'pick', n: 1, label: '1명 뽑기' }, { id: 'pick', n: 2, label: '2명 뽑기' },
+      { id: 'pick', n: 3, label: '3명 뽑기' }, { id: 'group', n: 0, label: '모둠 만들기' }
+    ].map(function (m) {
+      var on = m.id === 'group' ? group : (!group && P.count === m.n);
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="pick-mode" data-mode="' + m.id + '" data-n="' + m.n + '"' + (scanning ? ' disabled' : '') + '>' + m.label + '</button>';
     }).join('');
+    var sizes = GROUP_SIZES.map(function (n) {
+      return '<button type="button" role="radio" aria-checked="' + (P.groupSize === n) + '" class="' + (P.groupSize === n ? 'on' : '') + '" data-action="pick-size" data-n="' + n + '"' + (scanning ? ' disabled' : '') + '>' + n + '명</button>';
+    }).join('');
+    var planSizes = pickGroupSizes(info.pool.length, P.groupSize);
+    var planTxt = info.pool.length ? (info.pool.length + '명 → ' + planSizes.length + '모둠') : '0모둠';
+    var groupRow = group ? '<div class="pick-group-row"><div class="pick-size-seg" role="radiogroup" aria-label="모둠 인원">' + sizes + '</div>' +
+      '<span class="pick-plan">' + esc(planTxt) + '</span></div>' : '';
     var empty = !info.pool.length;
-    var btnLabel = scanning ? '🔦 뽑는 중…' : '🔦 뽑기!';
+    var btnLabel = scanning ? (group ? '✨ 모둠 짜는 중…' : '✨ 뽑는 중…') : (group ? '🧩 모둠 나누기!' : '✨ 뽑기!');
     return '<section class="card pick-card" data-pick-card>' +
-      '<div class="tool-card-head"><div><h2 class="tool-title">🔦 아바타 스포트라이트 랜덤 뽑기</h2>' +
-      '<span class="tool-sub">' + esc(curClassName()) + ' · ' + info.total + '명 · 조명이 아바타 사이를 휙휙 훑어요</span></div>' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">✨ 아바타 랜덤 뽑기</h2>' +
+      '<span class="tool-sub">' + info.total + '명</span></div>' +
       '<span class="pick-remain" aria-label="뽑을 수 있는 친구 ' + info.pool.length + '명 / ' + info.total + '명">남은 <b class="tnum">' + info.pool.length + '/' + info.total + '</b>명</span></div>' +
+      '<div class="pick-mode-seg" role="tablist" aria-label="뽑기 방식">' + modes + '</div>' +
+      groupRow +
       '<div class="pick-opts">' +
-      '<div class="pick-opt-row"><div class="po-txt"><b>오늘 이미 뽑힌 친구 제외</b><span>오늘 한 번 뽑힌 친구는 다시 나오지 않아요</span></div>' +
+      '<div class="pick-opt-row"><div class="po-txt"><b>이미 뽑힌 친구 제외</b></div>' +
       '<button type="button" class="switch" role="switch" aria-checked="' + (!!P.exclude) + '" data-action="pick-exclude" aria-label="오늘 이미 뽑힌 친구 제외"' + (scanning ? ' disabled' : '') + '></button></div>' +
-      '<div class="pick-opt-row"><div class="po-txt"><b>최근 덜 뽑힌 친구 가중치</b><span>자주 안 뽑힌 친구가 조금 더 잘 걸려요</span></div>' +
+      '<div class="pick-opt-row"><div class="po-txt"><b>덜 뽑힌 친구 가중치</b></div>' +
       '<button type="button" class="switch" role="switch" aria-checked="' + (!!P.weight) + '" data-action="pick-weight" aria-label="최근 덜 뽑힌 친구 가중치"' + (scanning ? ' disabled' : '') + '></button></div>' +
       '</div>' +
-      '<div class="pick-count-row"><div class="pick-count-seg" role="group" aria-label="한 번에 뽑을 인원">' + counts + '</div>' +
+      '<div class="pick-count-row">' +
       '<button type="button" class="pick-reset" data-action="pick-reset"' + (scanning ? ' disabled' : '') + '>↺ 기록 초기화</button></div>' +
-      (empty ? '<div class="pick-empty-note">오늘 뽑을 수 있는 친구를 모두 뽑았어요! <b>기록 초기화</b>를 누르면 처음부터 다시 뽑을 수 있어요.</div>' : '') +
+      (empty ? '<div class="pick-empty-note">모두 뽑았어요 · <b>기록 초기화</b>로 처음부터</div>' : '') +
       pickStageHTML(clsId, 'teacher') +
       '<div class="pick-actions">' +
       '<button type="button" class="big-go pick-go" data-action="pick-go"' + (scanning || empty ? ' disabled aria-busy="' + scanning + '"' : '') + '>' + btnLabel + '</button>' +
@@ -2723,11 +2824,10 @@
           '<button type="button" class="chk-ebtn danger" data-action="check-del" data-id="' + it.id + '" aria-label="삭제">' + ICONS.trash + '</button></div>';
       }).join('') : '<div class="chk-empty small">할 일이 없어요 · 아래에서 추가해 보세요</div>') +
       '<div class="chk-add"><input id="checkInput" class="chk-input" type="text" maxlength="48" placeholder="할 일을 입력하고 추가 (예: 물통 채우기)" aria-label="새 할 일" autocomplete="off"><button type="button" class="btn primary chk-add-btn" data-action="check-add">추가</button></div>' +
-      '<div class="chk-add-hint">Enter를 눌러도 1초 만에 추가 · 순서는 ↑ ↓ 로 바꿔요</div>' +
       '</div>' : '';
     return '<section class="card check-card" data-check-card>' +
       '<div class="tool-card-head"><div><h2 class="tool-title">✅ 교실 체크리스트</h2>' +
-      '<span class="tool-sub">' + esc(curClassName()) + ' · 전자칠판에 띄워 아이들이 직접 눌러요</span></div>' +
+      '<span class="tool-sub">' + studentsOfClass(clsId).length + '명</span></div>' +
       '<button type="button" class="tool-chip" data-action="check-edit" aria-pressed="' + C.editing + '">✏️ ' + (C.editing ? '편집 닫기' : '할 일 편집') + '</button></div>' +
       '<div class="chk-presets">' + presets + '<button type="button" class="chk-reset" data-action="check-reset">↺ 체크 지우기</button></div>' +
       checkListHTML(clsId, 'teacher') +
@@ -3011,19 +3111,16 @@
         '<div class="tool-grid">' + rest.map(toolTileHTML).join('') + '</div>';
     } else if (seg === 'board') {
       body = '<div class="card board-preview"><div class="bp-head"><h2 class="card-h">우리 반 보드</h2><span class="tt-phase">Phase 3</span><span class="tt-soon">준비중</span></div>' +
-        '<p class="bp-sub">' + esc(curClassName()) + ' · 미술관 액자 감성 — 흰 매트 · 얇은 그림자 · 캡션(작성자 아바타 · 시간)</p>' +
         '<div class="board-frames">' + M.boardSamples.map(function (b) {
           return '<div class="board-frame"><div class="bf-mat">' + esc(b.text) + '</div><div class="bf-cap"><span class="bf-dot"></span><span>' + esc(b.author) + '</span><span class="bf-time">' + esc(b.time) + '</span></div></div>';
-        }).join('') + '</div>' +
-        '<p class="bp-note">사진 속 다른 친구 얼굴은 가려서 올려요 · [학부모 공개] 1탭 → 성장 앨범 액자</p></div>';
+        }).join('') + '</div></div>';
     } else {
       var clsId = state.classId;
       var sList = studentsOfClass(clsId);
       body = '<div class="card tv-launch"><div class="tvl-badge">' + ICONS.tv + '</div>' +
         '<h2 class="tvl-title">전자칠판 · 터치 TV 모드</h2>' +
         '<div class="tv-chips"><span class="tv-chip-static">16:9 전체화면</span><span class="tv-chip-static">64px+ 터치</span><span class="tv-chip-static">8m 고대비</span><span class="tv-chip-static">이름 토글 OFF 기본</span></div>' +
-        '<button type="button" class="btn primary tvl-open" data-action="tv-open">' + ICONS.tv + '<span>전자칠판 TV 열기</span></button>' +
-        '<p class="tvl-note">화면 아무 곳 1탭 → 크롬 숨김 · 다시 1탭 → 표시 · 각 도구의 [TV로 보기]로 바로 띄워요</p></div>' +
+        '<button type="button" class="btn primary tvl-open" data-action="tv-open">' + ICONS.tv + '<span>전자칠판 TV 열기</span></button></div>' +
         '<div class="card cc-preview"><div class="card-h">TV에 지금 띄우는 것</div><div class="cc-rows">' +
         '<div class="cc-row"><b>타이머</b><span>' + fmtTime(timerRemain()) + ' · 남은 시간</span></div>' +
         '<div class="cc-row"><b>자리 바꾸기</b><span>' + esc(seatLayoutMeta(seatState(clsId).layout).name) + ' 배열 · ' + sList.length + '명</span></div>' +
@@ -3056,8 +3153,11 @@
     var clsId = state.classId;
     var info = pickInfo(clsId), P = info.P;
     var scanning = P.stage === 'scan';
+    var group = P.mode === 'group';
     var winLine = '';
-    if (P.stage === 'done' && P.winners.length) {
+    if (group && P.stage === 'done' && P.groups.length) {
+      winLine = P.groups.length + '모둠 · ' + P.groups.map(function (g) { return g.length + '명'; }).join(' / ');
+    } else if (!group && P.stage === 'done' && P.winners.length) {
       winLine = P.winners.map(function (sid) { return tvNameOf(STUD_BY_ID[sid]); }).join(' · ');
     }
     return '<div class="tv-center tv-pick-center">' +
@@ -3065,7 +3165,7 @@
       '<div class="tv-pick-foot">' +
       (winLine ? '<span class="tv-pick-win">🎉 ' + esc(winLine) + '</span>' :
         '<span class="tv-pick-hint">남은 친구 <b class="tnum">' + info.pool.length + '</b>/' + info.total + '명' + (info.pool.length ? '' : ' · 오늘 다 뽑았어요!') + '</span>') +
-      '<button type="button" class="tv-pick-go" data-action="pick-go"' + (scanning || !info.pool.length ? ' disabled aria-busy="' + scanning + '"' : '') + '>' + (scanning ? '🔦 뽑는 중…' : '🔦 뽑기!') + '</button>' +
+      '<button type="button" class="tv-pick-go" data-action="pick-go"' + (scanning || !info.pool.length ? ' disabled aria-busy="' + scanning + '"' : '') + '>' + (scanning ? '✨ ' + (group ? '모둠 짜는 중…' : '뽑는 중…') : (group ? '🧩 모둠 나누기!' : '✨ 뽑기!')) + '</button>' +
       '</div></div>';
   }
   function tvCheckSceneHTML() {
@@ -3186,7 +3286,7 @@
       '</div>' +
       '<div class="mb-range-row"><span class="mb-label">범위</span><div class="mb-range" role="group" aria-label="전과목 범위">' + rangeBtns + '</div></div>' +
       '<button type="button" class="btn primary mb-apply" data-action="master-apply">5과목 모두 적용</button>' +
-      '<p class="oc-note-line">한 번에 바꾸고 잠긐 1초 안에 [되돌리기]로 되돌릴 수 있어요 · 과목별 미세 조정은 아래 개별 카드에서 · 전부 열기 = 콘텐츠 모두 ON + 마지막 단원까지 · 잠그기 = 콘텐츠 4종 OFF (별빛 항해록 제외)</p></section>';
+      '</section>';
   }
   function masterApply() {
     var clsId = settingsClassId();
@@ -3508,7 +3608,6 @@
       '<button type="button" class="btn soft sm" data-action="g-add-link" data-sid="' + s.id + '">보호자 링크 추가 발급</button>' +
       '<button type="button" class="btn soft sm" data-action="g-reissue" data-sid="' + s.id + '">재발급</button>' +
       '<button type="button" class="btn soft sm slot-disabled" disabled title="미리보기에서는 실제 토큰을 만들지 않아요">초대 링크</button>' +
-      '<span class="gc-max">초대 링크 1개 · 기기별 토큰 · 승인제</span>' +
       '</div>';
   }
   function viewStudents() {
@@ -3516,8 +3615,7 @@
     var sel = STUD_BY_ID[state.students.selected];
     /* v2.3 다이어트: 가정통신문·QR/PIN·보호자 초대는 편의·관리 탭으로 이동 — 학습·피드백만 남긴다 */
     return '<section class="page page-students">' +
-      '<div class="page-head"><div class="ph-left"><h1>학생·피드백</h1><span class="page-date">' + esc(curClassName()) + ' · ' + esc(subjectName(state.subject)) + ' 배움 현황</span></div>' +
-      '<span class="scope-chip">QR·PIN·가정통신문은 편의·관리 탭</span></div>' +
+      '<div class="page-head"><div class="ph-left"><h1>학생·피드백</h1><span class="page-date">' + esc(curClassName()) + ' · ' + esc(subjectName(state.subject)) + '</span></div></div>' +
       '<div class="stu-layout">' + rosterHTML() +
       '<div class="stu-detail">' + (sel ? detailHTML(sel) : '') + '</div>' +
       '</div>' +
@@ -3564,7 +3662,7 @@
   }
   function pinRowHTML(s) {
     return '<div class="pin-row"><button type="button" class="btn soft sm" data-action="pin-reset" data-sid="' + s.id + '">PIN 초기화</button>' +
-      '<span class="pin-note">' + (s.pinResetAt ? ('초기화됨 · ' + esc(s.pinResetAt) + ' · 다음 접속 때 새 4자리 PIN 설정') : 'PIN 3단 방패 · 장기 잠금 없음') + '</span></div>';
+      (s.pinResetAt ? '<span class="pin-note">초기화됨 · ' + esc(s.pinResetAt) + '</span>' : '') + '</div>';
   }
   function learningRowsHTML(s) {
     var cfg = configs[s.classId][state.subject];
@@ -3585,13 +3683,13 @@
     }).join('') + '</div>';
   }
   function detailHTML(s) {
-    /* v2.3 다이어트: 학습 현황 + 피드백만 — QR·PIN·보호자 관리는 편의·관리 탭으로 이동 */
+    /* v2.5: 학습 현황 + 피드백만 — QR·PIN·보호자는 편의·관리 탭 */
     var cfg = configs[s.classId][state.subject];
     var st = studentStat(s, state.subject, cfg);
     return '<div class="card learn-card">' +
       '<div class="det-head"><div><div class="det-sub">' + esc(s.className) + ' · ' + s.num + '번 · ' + SUBJ_BY_ID[state.subject].name + '</div><h2 class="det-name">' + esc(s.name) + '</h2></div>' +
       '<span class="qstate ' + st.cat + '">' + studentPillHTML(st) + '</span></div>' +
-      '<div class="det-sum-row"><span class="det-sum">오늘 ' + countRatio(st.doneCount, st.totalEnabled, '개') + ' 완료</span><span class="det-hint">QR·PIN·보호자 관리는 편의·관리 탭</span></div>' +
+      '<div class="det-sum-row"><span class="det-sum">오늘 ' + countRatio(st.doneCount, st.totalEnabled, '개') + ' 완료</span></div>' +
       learningRowsHTML(s) +
       '</div>' +
       '<div class="card fb-card"><div class="card-head"><h3 class="card-h">피드백</h3></div>' + fbListHTML(s) + composerHTML(s) + '</div>';
@@ -3623,7 +3721,6 @@
       '<input class="rw-reason" type="text" maxlength="40" data-reward-reason placeholder="사유 한 줄 (예: 수학 1단원 완주 칭찬)" value="' + esc(state.reward.reason) + '" aria-label="보상 사유">' +
       '<button type="button" class="btn primary rw-go" data-action="reward-grant"' + (selN ? '' : ' disabled') + '>선택한 ' + selN + '명에게 ' + meta.short + ' 지급</button>' +
       '</div>' +
-      '<p class="oc-note-line">지급하면 감사 로그(master_audit_log)에 자동 적재 · 편의·관리 탭 실행 로그에서 1탭으로 되돌릴 수 있어요</p>' +
       '</section>';
   }
   function grantReward() {
@@ -3707,30 +3804,47 @@
       '<div class="sheet-handle"></div>' +
       '<div class="sheet-top"><div><div class="sheet-sub">' + esc(gcls.fullName || gcls.name) + ' · ' + list.length + '명</div><h2 class="sheet-name">보호자 · QR 관리</h2></div>' +
       '<button type="button" class="icon-btn" data-action="guardian-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
-      '<div class="auto-login-note">학부모: 처음 한 번만 초대 링크로 연결하면 로그아웃·기기 해제 전까지 자동 로그인돼요. 홈 화면에 추가하면 원탭으로 열려요.</div>' +
       '<div class="gs-sum"><span class="gs-pill">가정 기준 확인 완료 ' + doneN + '</span><span class="gs-pill">승인 대기 ' + pend + '</span><span class="gs-pill">PIN 실패 ' + pins.length + '</span><span class="gs-pill">보호자 최대 4명</span></div>' +
       '<div class="gs-list">' + rows + '</div>' +
       '</aside></div>';
   }
 
   /* ---------- 가정통신문 (A4 취절형 · 학생 1번~끝번) ---------- */
+  function letterPalsHTML(clsId) {
+    var list = studentsOfClass(clsId || state.classId);
+    var out = [];
+    for (var i = 0; i < 6 && list.length; i++) out.push(list[Math.floor(i * list.length / 6)]);
+    return out.map(function (x) { return avatarHTML(x, 'lc-pal'); }).join('');
+  }
   function letterCardHTML(s) {
     var cls = CLASS_BY_ID[s.classId] || { name: s.className };
     return '<article class="letter-card" data-lnum="' + s.num + '">' +
       '<div class="lc-cut"><span>✂</span><span class="lc-cutline"></span></div>' +
-      '<div class="lc-head"><span class="lc-brand">Y 시스템</span><span class="lc-to">' + esc(cls.name) + ' · ' + s.num + '번 ' + esc(s.name) + '</span></div>' +
-      '<div class="lc-sec lc-intro"><h3>① Y 시스템, 이렇게 써요</h3>' +
-      '<p>학교 공부를 가볍게 돕는 우리 반 학습 시스템이에요. 집에서도 하루 10분이면 충분해요.</p></div>' +
-      '<div class="lc-sec lc-student"><h3>② 학생용 QR · 본인 4자리 PIN</h3>' +
-      '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(studentUrl(s)) + '"></div>' +
-      '<div class="lc-txt"><b>처음 한 번만 QR을 찍고 내 4자리 PIN을 정해요</b>' +
-      '<p>같은 기기에서는 다음부터 바로 열려요.</p></div></div></div>' +
-      '<div class="lc-sec lc-parent"><h3>③ 부모님 초대 QR · 링크</h3>' +
-      '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(parentInviteUrl(s)) + '"></div>' +
-      '<div class="lc-txt"><b>엄마 / 아빠 / 보호자 중 고르고 연결하기</b>' +
-      '<p>한 번 연결하면 로그아웃하거나 선생님이 기기를 해제하기 전까지 자동 로그인돼요.</p>' +
-      '<p>홈 화면에 추가하면 원탭으로 열려요.</p></div></div></div>' +
-      '<p class="lc-foot">재스캔은 필요 없어요 · 분실·재발급 때만 선생님께 새 QR을 받아요.</p>' +
+      '<div class="lc-hero"><img src="assets/letter_header.webp" alt="" width="1200" height="437" loading="lazy"></div>' +
+      '<div class="lc-head">' +
+        '<div class="lc-head-txt"><span class="lc-brand">Y 시스템 · 우리 반 가정통신문</span>' +
+        '<div class="lc-title">' + esc(cls.name) + ' ' + s.num + '번 <b>' + esc(s.name) + '</b><small> 학생 · 보호자님께</small></div></div>' +
+        avatarHTML(s, 'lc-me') +
+      '</div>' +
+      '<div class="lc-soul">' +
+        '<p>점수와 등수, 친구와의 비교 대신 <b>성실함과 꾸준함</b>을 응원하는 우리 반 성장 공간이에요.</p>' +
+        '<p>아이가 매일 작은 성공을 하나씩 쌓고, 가정은 <b>가볍고 따뜻하게</b> 지켜보며 함께 소통해요.</p>' +
+        '<p>우리 반만 들어오는 <b>비공개 공간</b> — 다른 반과 비교하거나 석차를 매기지 않고, 아이 보호를 먼저 생각해요.</p>' +
+      '</div>' +
+      '<div class="lc-grid">' +
+        '<div class="lc-block lc-student">' +
+          '<div class="lc-bh"><span class="lc-badge stu">학생</span><b>' + s.num + '번 ' + esc(s.name) + '</b></div>' +
+          '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(studentUrl(s)) + '"></div>' +
+          '<div class="lc-txt"><b>학생용 QR · 4자리 PIN</b><p>처음 한 번만 QR을 찍고 내 4자리 PIN을 정해요.<br>같은 기기에서는 다음부터 바로 열려요.</p></div></div>' +
+        '</div>' +
+        '<div class="lc-block lc-parent">' +
+          '<div class="lc-bh"><span class="lc-badge par">보호자</span><b>초대 QR</b></div>' +
+          '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(parentInviteUrl(s)) + '"></div>' +
+          '<div class="lc-txt"><b>엄마 · 아빠 · 보호자 선택</b><p>한 번 연결하면 기기 해제 전까지 자동 로그인돼요.<br>홈 화면에 추가하면 원탭으로 열려요.</p></div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lc-pals"><span class="lc-pals-avs" aria-hidden="true">' + letterPalsHTML(s.classId) + '</span>' +
+      '<span class="lc-foot">재스캔은 필요 없어요 · 분실·재발급 때만 선생님께 새 QR을 받아요.</span></div>' +
       '</article>';
   }
   function letterModalHTML() {
@@ -3742,14 +3856,13 @@
     var clsOpts = M.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === clsId ? ' selected' : '') + '>' + esc(c.name) + ' · ' + classCount(c.id) + '명</option>'; }).join('');
     return '<div class="overlay letter-overlay" data-overlay="letter"><div class="backdrop" data-action="letter-close"></div>' +
       '<div class="modal letter-modal" role="dialog" aria-modal="true" aria-label="가정통신문 미리보기">' +
-      '<div class="modal-head letter-no-print"><div><h2 class="modal-title">가정통신문 만들기</h2><span class="letter-sub">' + esc(cls.fullName || cls.name) + ' · ' + list.length + '명 · 1번~' + list.length + '번 · A4 취절형 미리보기(목)</span></div>' +
+      '<div class="modal-head letter-no-print"><div><h2 class="modal-title">가정통신문 만들기</h2><span class="letter-sub">' + esc(cls.fullName || cls.name) + ' · ' + list.length + '명</span></div>' +
       '<button type="button" class="icon-btn" data-action="letter-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
       '<div class="letter-tools letter-no-print">' +
       '<span class="sel-wrap letter-cls-wrap"><select class="sel letter-class-sel" data-letter-class aria-label="학급">' + clsOpts + '</select></span>' +
       '<button type="button" class="btn primary letter-print-btn" data-action="letter-print">🖨 A4 일괄 인쇄 / PDF 저장</button>' +
       '<button type="button" class="btn soft letter-drive-btn" data-action="letter-drive" disabled title="HWPX 양식 연동 예정 · 미리보기에서는 비활성">Google Drive 저장</button>' +
       '</div>' +
-      '<p class="letter-note letter-no-print">Google Drive 저장은 추후 HWPX 양식으로 연동 예정 · 지금은 A4 일괄 인쇄 / PDF 저장만 동작해요.</p>' +
       '<div class="letter-print" id="letterPrint">' + list.map(letterCardHTML).join('') + '</div>' +
       '<div class="modal-foot letter-no-print"><button type="button" class="btn soft" data-action="letter-close">닫기</button><button type="button" class="btn primary" data-action="letter-print">A4 일괄 인쇄 / PDF 저장</button></div>' +
       '</div></div>';
@@ -3780,19 +3893,16 @@
     return state.convenience.sid ? STUD_BY_ID[state.convenience.sid] : null;
   }
   function letterConvCardHTML(list) {
-    var cls = curClass();
     return '<section class="card oc-card conv-card letter-conv-card" data-table="letter_templates">' +
-      ocHead('① 개별 가정통신문', 'A4 취절선 · ' + esc(cls.fullName || cls.name) + ' · ' + list.length + '명') +
-      '<p class="conv-desc">1번~' + list.length + '번 전원의 가정통신문을 한 번에 만들어 A4로 인쇄하거나 PDF로 저장해요. 학생 QR·보호자 초대 QR·절취선 포함.</p>' +
-      '<div class="conv-acts"><button type="button" class="btn primary conv-letter-btn" data-action="letter-open">가정통신문 만들기 · 미리보기</button>' +
-      '<span class="conv-meta">인쇄 ' + list.length + '장 · QR 2종/장</span></div></section>';
+      ocHead('개별 가정통신문', 'A4 · ' + list.length + '장') +
+      '<div class="conv-acts"><button type="button" class="btn primary conv-letter-btn" data-action="letter-open">가정통신문 만들기 · 미리보기</button></div></section>';
   }
   function qrConvCardHTML(s, list, quiet) {
     if (!s) return '<section class="card oc-card conv-card" data-table="student_qr"><div class="oc-empty">학생이 없어요</div></section>';
     var url = studentUrl(s);
     var opts = list.map(function (x) { return '<option value="' + x.id + '"' + (x.id === s.id ? ' selected' : '') + '>' + x.num + '번 ' + esc(x.name) + '</option>'; }).join('');
     return '<section class="card oc-card conv-card conv-qr-card" data-table="student_qr">' +
-      ocHead('② 학생 QR·PIN · 보호자 초대·기기 관리', esc(s.className) + ' · ' + list.length + '명') +
+      ocHead('학생 QR·PIN · 보호자 초대', '') +
       quiet +
       '<div class="cq-top">' +
       '<span class="sel-wrap cq-pick"><select class="sel" data-conv-student aria-label="학생 선택">' + opts + '</select></span>' +
@@ -3832,7 +3942,7 @@
     var promiseRows = list.length ? list.map(function (p) {
       return '<div class="pw-row' + (p.on ? '' : ' off') + '" data-pw-id="' + p.id + '">' +
         '<button type="button" class="switch" role="switch" aria-checked="' + p.on + '" aria-label="' + esc(p.cond) + ' 약속 선물 켜기" data-action="promise-toggle" data-id="' + p.id + '"></button>' +
-        '<span class="pw-text"><b>' + esc(promiseText(p)) + '</b><em>아이들 화면 표시명 · 선생님의 약속 선물</em></span>' +
+        '<span class="pw-text"><b>' + esc(promiseText(p)) + '</b></span>' +
         '<button type="button" class="mini-btn pw-del" data-action="promise-del" data-id="' + p.id + '" aria-label="약속 선물 삭제">삭제</button></div>';
     }).join('') : '<div class="oc-empty">등록한 약속 선물이 없어요</div>';
     var pwSel = '<span class="sel-wrap pw-reward-wrap"><select class="sel pw-reward-sel" data-pw-reward aria-label="약속 선물 보상">' + Object.keys(PROMISE_REWARDS).map(function (k) {
@@ -3845,24 +3955,22 @@
         '<span class="ms-chip">1회 실행</span>';
       return '<div class="ma-row" data-master-act="' + id + '">' +
         '<span class="ma-ico" aria-hidden="true">' + ICONS[meta.icon] + '</span>' +
-        '<span class="ma-text"><b>' + esc(meta.title) + '</b><em>' + esc(meta.desc) + '</em></span>' + stateChip +
+        '<span class="ma-text"><b>' + esc(meta.title) + '</b></span>' + stateChip +
         '<button type="button" class="btn soft sm ma-go" data-action="master-preview" data-act="' + id + '">미리보기</button></div>';
     }).join('');
     var auditHTML = audit.length ? audit.map(auditRowHTML).join('') : '<div class="oc-empty">아직 실행 기록이 없어요</div>';
     var preset = state.master.presets[clsId];
     return '<section class="card oc-card master-card" data-table="master_audit_log">' +
-      ocHead('④ ⚡ 마스터 권한 & 피클 직결 연동', '교사실 모든 기능 = 피클 직결 일원화') +
-      '<p class="oc-note-line master-lead">교사실에서 버튼으로 하는 모든 실행은 — Y님이 말로 지시하시면 피클도 <b>같은 길·같은 권한·같은 기록</b>으로 실행해요. 아래 실행 로그는 <code>master_audit_log</code> 하나에 모여요.</p>' +
-      '<div class="master-sec"><div class="oc-sec-h"><span>예약·조건 보상 — 아이들 화면 표시명: 「선생님의 약속 선물」</span><span class="sec-count tnum">' + list.length + '개</span></div>' +
+      ocHead('⚡ 마스터 권한', '실행 로그 ' + audit.length + '건') +
+      '<div class="master-sec"><div class="oc-sec-h"><span>약속 선물</span><span class="sec-count tnum">' + list.length + '개</span></div>' +
       '<div class="pw-list">' + promiseRows + '</div>' +
       '<div class="pw-add"><input class="pw-cond-in" type="text" maxlength="40" data-pw-cond placeholder="조건 · 예: 수학 1단원 완료 / 월요일 08:30 전원" value="' + esc(state.master.pwCond) + '" aria-label="약속 선물 조건">' + pwSel +
       '<button type="button" class="btn primary sm pw-add-btn" data-action="promise-add">등록</button></div></div>' +
-      '<div class="master-sec"><div class="oc-sec-h"><span>큰 마스터 권한 — 2단계 확인 (미리보기 → 확인 체크 → 실행)</span></div>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>큰 마스터 권한</span></div>' +
       '<div class="ma-list">' + acts + '</div></div>' +
-      '<div class="master-sec"><div class="oc-sec-h"><span>공통 실행 로그 · master_audit_log</span><button type="button" class="btn soft sm preset-btn" data-action="master-preset-save">지금 이 반 설정 그대로 저장</button></div>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>실행 로그</span><button type="button" class="btn soft sm preset-btn" data-action="master-preset-save">지금 이 반 설정 그대로 저장</button></div>' +
       (preset ? '<div class="preset-line">간편 프리셋 저장됨 · ' + esc(preset.at) + ' · 5과목 · 이 반 설정 그대로</div>' : '') +
       '<div class="audit-list">' + auditHTML + '</div></div>' +
-      '<p class="oc-note-line sheets-note">구글 시트 연동 자리 안내 — 학사 일정 시트·학급 명단 시트는 추후 비공개 DB로만 동기화해요.</p>' +
       '</section>';
   }
   function masterPreviewHTML() {
@@ -3884,12 +3992,12 @@
     }
     return '<div class="overlay" data-overlay="master"><div class="backdrop" data-action="master-close"></div>' +
       '<div class="modal sm master-modal" role="dialog" aria-modal="true" aria-label="실행 미리보기 · 드라이런">' +
-      '<div class="modal-head"><h2 class="modal-title">실행 미리보기 · 드라이런</h2><button type="button" class="icon-btn" data-action="master-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="modal-head"><h2 class="modal-title">실행 미리보기</h2><button type="button" class="icon-btn" data-action="master-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
       '<div class="dry-title">' + esc(meta.title) + '</div>' +
       '<ul class="dry-list">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' +
-      '<label class="dry-confirm"><input type="checkbox" data-master-confirm' + (state.master.confirm ? ' checked' : '') + '><span>② 위 내용을 확인했어요 — 실행하면 master_audit_log에 남고 1탭 되돌리기 가능</span></label>' +
+      '<label class="dry-confirm"><input type="checkbox" data-master-confirm' + (state.master.confirm ? ' checked' : '') + '><span>위 내용을 확인했어요</span></label>' +
       '<div class="modal-acts"><button type="button" class="btn soft" data-action="master-close">취소</button>' +
-      '<button type="button" class="btn primary" data-action="master-execute" data-act="' + act + '"' + (state.master.confirm ? '' : ' disabled') + '>2단계 확인 · 실행</button></div>' +
+      '<button type="button" class="btn primary" data-action="master-execute" data-act="' + act + '"' + (state.master.confirm ? '' : ' disabled') + '>실행하기</button></div>' +
       '</div></div>';
   }
   function viewConvenience() {
@@ -3905,8 +4013,7 @@
         '</div>';
     }
     return '<section class="page page-convenience">' +
-      '<div class="page-head"><div class="ph-left"><h1>편의·관리</h1><span class="page-date">' + esc(curClassName()) + ' · 가정통신문 · QR/PIN · 바로가기 · 마스터 권한</span></div>' +
-      '<span class="scope-chip">교사실 모든 기능 = 피클 직결</span></div>' +
+      '<div class="page-head"><div class="ph-left"><h1>편의·관리</h1><span class="page-date">' + esc(curClassName()) + ' · ' + list.length + '명</span></div></div>' +
       letterConvCardHTML(list) +
       qrConvCardHTML(s, list, quiet) +
       linksCardHTML() +
@@ -4911,7 +5018,9 @@
         case 'seat-opt-sep-clear': { var Ssc = seatState(state.classId); Ssc.opts.sepA = ''; Ssc.opts.sepB = ''; render(); break; }
         /* 랜덤 뽑기 */
         case 'pick-go': pickStart(); break;
-        case 'pick-count': { var Pc = pickState(state.classId); if (Pc.stage !== 'scan') { Pc.count = Number(d.n) || 1; render(); } break; }
+        case 'pick-mode': { var Pmo = pickState(state.classId); if (Pmo.stage !== 'scan') { Pmo.mode = d.mode === 'group' ? 'group' : 'pick'; if (Pmo.mode === 'pick') Pmo.count = Number(d.n) || 1; Pmo.stage = 'idle'; Pmo.winners = []; Pmo.groups = []; render(); SFX.tick(); } break; }
+        case 'pick-size': { var Psz = pickState(state.classId); if (Psz.stage !== 'scan') { Psz.groupSize = GROUP_SIZES.indexOf(Number(d.n)) >= 0 ? Number(d.n) : 4; render(); SFX.tick(); } break; }
+        case 'pick-count': { var Pc = pickState(state.classId); if (Pc.stage !== 'scan') { Pc.mode = 'pick'; Pc.count = Number(d.n) || 1; render(); } break; }
         case 'pick-exclude': { var Pe = pickState(state.classId); if (Pe.stage !== 'scan') { Pe.exclude = !Pe.exclude; render(); } break; }
         case 'pick-weight': { var Pw = pickState(state.classId); if (Pw.stage !== 'scan') { Pw.weight = !Pw.weight; render(); } break; }
         case 'pick-reset': pickReset(); break;
@@ -5196,13 +5305,13 @@
           custom: S.custom ? { cols: S.custom.cols, rows: S.custom.rows, desks: S.custom.desks.length, list: S.custom.desks } : null,
           editDesks: S.editLayout ? S.editLayout.desks.map(function (d) { return { id: d.id, gx: d.gx, gy: d.gy }; }) : null,
           anim: S.anim ? { mode: S.anim.mode, totalMs: S.anim.totalMs, stage: S.anim.stage, stageLabel: S.anim.stageLabel, pairs: S.anim.pairs, meetPlan: S.anim.meetPlan, plan: S.anim.plan, remainingMs: Math.max(0, S.anim.totalMs - (Date.now() - S.anim.t0)), finalSeats: S.anim.final.assign.seats } : null },
-        pick: { exclude: P.exclude, weight: P.weight, count: P.count, picked: P.picked, hist: P.hist, stage: P.stage, winners: P.winners, seq: P.seq, at: P.at },
+        pick: { exclude: P.exclude, weight: P.weight, count: P.count, picked: P.picked, hist: P.hist, stage: P.stage, winners: P.winners, seq: P.seq, at: P.at, mode: P.mode, groupSize: P.groupSize, groups: P.groups },
         check: { preset: C.preset, items: C.items, celebrated: C.celebrated, editing: C.editing }
       });
     },
     getToolsOf: function (clsId) {
       var S = seatState(clsId), P = pickState(clsId), C = checkState(clsId);
-      return clone({ seatLayout: S.layout, phase: S.phase, pickPicked: P.picked, pickStage: P.stage, checkItems: C.items });
+      return clone({ seatLayout: S.layout, phase: S.phase, pickPicked: P.picked, pickStage: P.stage, checkItems: C.items, pickMode: P.mode });
     },
     getMaster: function (clsId) {
       var id = clsId || state.classId;
