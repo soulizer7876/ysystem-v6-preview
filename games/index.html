@@ -572,8 +572,6 @@ window.YSYS_HUB_GAMES = [
       summary = (summary && typeof summary === 'object') ? summary : {};
       var gid = gameId || summary.gameId || 'survivor';
       if (summary.gameId && summary.gameId !== gid && GAMES.some(function (g) { return g.id === summary.gameId; })) gid = summary.gameId;
-      /* ysys_sync Phase 2 — 판 종료 1회 배치 훅(게임이 직접 못 보낸 경우 허브가 대신 큐 적재·전송) */
-      try { if (window.YSYSArcadeSync && window.YSYSArcadeSync.handleFinish) window.YSYSArcadeSync.handleFinish({ module: gid, summary: summary, context: syncBridgeContext() }); } catch (e) { }
       if (gid === 'survivor') {
         var rec = saveRecord('survivor', summary);
         renderRecord();
@@ -591,8 +589,9 @@ window.YSYS_HUB_GAMES = [
     toast: toast
   };
   window.YSYS_ARCADE_ADAPTERS = adapters;
-  function syncBridgeContext() { var sp = qs(); return { subject: sp ? (sp.get('subject') || '') : '', class_id: sp ? (sp.get('class') || sp.get('classId') || '') : '', student_token: sp ? (sp.get('token') || sp.get('student') || '') : '' }; }
-  if (window.YSYSArcadeSync && window.YSYSArcadeSync.attach) { try { window.YSYSArcadeSync.attach(window, { context: syncBridgeContext() }); } catch (e) { } }
+  /* ysys_sync — 판 종료 기록은 각 게임 페이지가 직접 1회 보낸다(허브 중복 적재 0).
+     허브에서는 이전 판의 실패 대기열만 조용히 재시도한다 — device_token 없으면 내부에서 건너뜀(전송 0). */
+  try { if (window.YSYSArcadeSync && window.YSYSArcadeSync.flush) window.YSYSArcadeSync.flush(); } catch (e) { }
 
   // 결과 수신 (게임 iframe 또는 팝업/직접 호출)
   window.addEventListener('message', function (e) {
