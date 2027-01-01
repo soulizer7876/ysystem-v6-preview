@@ -391,13 +391,19 @@ h1,h2,h3,p{margin:0}
       <div class="pick-col">
         <div class="sec-head"><h2>과목</h2></div>
         <div class="seg" id="subjectSeg" role="radiogroup" aria-label="과목 선택">
-          <button data-v="수학" class="on">수학</button><button data-v="영어">영어</button><button data-v="과학">과학</button><button data-v="사회">사회</button>
+          <button data-v="수학" class="on">수학</button><button data-v="영어">영어</button><button data-v="과학">과학</button><button data-v="사회">사회</button><button data-v="국어">📖 국어</button>
         </div>
       </div>
       <div class="pick-col">
         <div class="sec-head"><h2>학년</h2></div>
         <div class="seg" id="gradeSeg" role="radiogroup" aria-label="학년 선택">
           <button data-v="3">3학년</button><button data-v="4">4학년</button><button data-v="5" class="on">5학년</button><button data-v="6">6학년</button>
+        </div>
+      </div>
+      <div class="pick-col" style="grid-column:1/-1">
+        <div class="sec-head"><h2>출판사</h2><span class="sec-sub">아이스크림 · 천재 · 공통 (여러 개 켜기)</span></div>
+        <div class="seg" id="publisherSeg" role="group" aria-label="출판사 선택">
+          <button type="button" data-v="iscream" class="on">아이스크림</button><button type="button" data-v="chunjae" class="on">천재</button><button type="button" data-v="common" class="on">공통</button>
         </div>
       </div>
     </section>
@@ -499,6 +505,7 @@ h1,h2,h3,p{margin:0}
 
 <script src="../_shared/sfx/arcade_sound.js"></script>
 <script src="../_shared/arcade_client.js"></script>
+<script src="../_shared/ysys_arcade_sync.js"></script>
 <script>
 
 /* ================= 02_questions.js ================= */
@@ -1322,7 +1329,7 @@ function phaseIndex(t) { let i = 0; for (let k = 0; k < PHASES.length; k++) if (
 /* ---------- 게임 상태 ---------- */
 const G = {
   mode: 'title', time: 0, level: 1, xp: 0, xpNeed: 8, kills: 0, coins: 0, bossKills: 0,
-  classId: 'archer', subject: '수학', grade: 5, unit: '', unitName: '', lastCheckMs: 0, victory: false,
+  classId: 'archer', subject: '수학', grade: 5, unit: '', unitName: '', publisher: 'iscream,chunjae,common', lastCheckMs: 0, victory: false,
   pendingQuiz: false, slowmo: 0, quizKind: 'level', quizNext: null,
   activeBoss: null, spawned: {}, swarmDone: {}, warnDone: {},
   quiz: { asked: 0, firstTryCorrect: 0, gritTries: 0, gritSuccess: 0, wrongTwice: 0 },
@@ -2952,8 +2959,15 @@ const BANK = {
   lastQStatus: 'idle', lastCStatus: 'idle', lastMode: 'idle', lastOkQ: 'idle', lastError: null, calls: 0, inflight: 0, lastMs: null,
   lastOpenMs: null, lastOpenCached: false, lastHit: null, lastQueueLeft: 0, lastRefilling: false
 };
-const SUBJ_KO = { math: '수학', science: '과학', social: '사회', english: '영어' };
+const SUBJ_KO = { kor: '국어', math: '수학', science: '과학', social: '사회', english: '영어', soc: '사회', sci: '과학', eng: '영어' };
 const BANK_TYPES = ['객관식', 'OX'];   /* answerCheck(sha256-v1) 해시로 즉시 채점되는 유형만 */
+/* ysys_sync Phase 2 — 판 종료 1회 배치 훅(문항별 POST 없음 · 로컬 카운트만) */
+const ARCADE_SYNC = (window.YSYSArcadeSync && typeof window.YSYSArcadeSync.createAdapter === 'function') ? window.YSYSArcadeSync.createAdapter('survivor', {
+  getContext: () => {
+    let pf = {}; try { pf = profileFromQuery(); } catch (e) { pf = {}; }
+    return { subject: G.subject, grade: G.grade, unit_id: G.unit || '', class_id: pf.classId || '', student_token: pf.student || '', publisher: G.publisher };
+  }
+}) : null;
 
 function initBank() {
   try {
@@ -3011,6 +3025,8 @@ function bankOptsFor(ctx) {
   const unitName = ctx.unitName !== undefined ? ctx.unitName : G.unitName;
   if (unit) o.unit = unit;
   if (unitName) o.unitName = unitName;
+  const pub = ctx.publisher !== undefined ? ctx.publisher : G.publisher;
+  if (pub) o.publisher = pub;
   return o;
 }
 function bankQueueCount() {
@@ -3084,6 +3100,7 @@ function applyUnits(units, ctx) {
 function setBankState(state, n) {
   const el = $('bankState'); if (!el) return;
   if (state === 'online') { el.className = 'bank-state ok'; el.textContent = '중앙 문항 은행 연결 · 단원 ' + (n || 0) + '개'; }
+  else if (state === 'kor') { el.className = 'bank-state off'; el.textContent = (window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 아케이드 문항 은행에 준비 중이에요.'; }
   else if (state === 'offline') { el.className = 'bank-state off'; el.textContent = '오프라인 · 내장 80문항 사용'; }
   else { el.className = 'bank-state'; el.textContent = '중앙 문항 은행 확인 중…'; }
 }
@@ -3104,16 +3121,31 @@ function refreshUnits() {
     if (data && data.ok === true) {
       if (units && units.length) { applyUnits(units, { subject: G.subject, grade: G.grade }); BANK.lastQStatus = 'ready'; BANK.lastOkQ = 'http200'; }
       else setBankState('online', 0);
+    } else if (data && (data.code === 'kor_not_ready' || data.code === 'kor_filtered_empty')) {
+      setBankState('kor');
     } else if (units && units.length) {
       applyUnits(units, { subject: G.subject, grade: G.grade });
+    } else if (isKorSubject(G.subject)) {
+      setBankState('kor');
     } else setBankState('offline');
   }, () => { if (seq === unitReqSeq) setBankState('offline'); });
 }
 
+/* 국어(kor) 안전장치 — 내장 80문항에 국어가 없으므로 다른 과목으로 대체하지 않고 안내만 남긴다 */
+function isKorSubject(subj) {
+  if (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.isKoreanSubject === 'function') return window.YSYSArcadeBank.isKoreanSubject(subj);
+  return subj === '국어' || subj === 'kor';
+}
+function skipQuizForKor() {
+  try { banner((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요. 지금은 수학·과학·사회·영어로 즐길 수 있어요.', true, 3000); } catch (e) { }
+  $('quizModal').hidden = true; QUIZ = null; G.pendingQuiz = false; G.slowmo = 0; if (G.mode === 'quiz') G.mode = 'playing';
+  return null;
+}
 /* 내장 80문항(오프라인 폴백) — 중앙 문항과 같은 모양으로 맞춘다 */
 function pickBuiltinQuestion(ctx) {
   ctx = ctx || { subject: G.subject, grade: G.grade };
   const subj = ctx.subject || G.subject, grade = Number(ctx.grade || G.grade);
+  if (isKorSubject(subj)) return null; /* 국어는 내장 문항 없음 */
   let pool = QUESTION_BANK.filter(q => q.subject === subj && q.grade === grade);
   if (!pool.length) pool = QUESTION_BANK.filter(q => q.subject === subj);
   if (!pool.length) pool = QUESTION_BANK.slice();
@@ -3250,14 +3282,18 @@ function openQuiz() {
     $('qProgress').textContent = 'LEVEL UP! 문제를 불러오는 중…'; $('qText').textContent = '…'; $('qChoices').innerHTML = ''; $('qChoices').className = 'choices'; $('qExplain').hidden = true; $('qActions').hidden = true;
     res.then(q => {
       const nq = (q && q.source) ? q : normalizeQuestion(q, ctx);
-      showQuiz(nq || pickBuiltinQuestion(ctx));
+      const pickQ = nq || pickBuiltinQuestion(ctx);
+      if (!pickQ && isKorSubject(G.subject)) { BANK.lastQStatus = 'kor_not_ready'; skipQuizForKor(); return; }
+      showQuiz(pickQ);
       BANK.lastOpenMs = Math.round((nowMs() - tOpen) * 100) / 100;
       BANK.lastOpenCached = !!(nq && nq._cached);
       G.lastOpenMs = BANK.lastOpenMs;
-    }).catch(() => { showQuiz(pickBuiltinQuestion(ctx)); });
+    }).catch(() => { if (isKorSubject(G.subject)) { skipQuizForKor(); return; } showQuiz(pickBuiltinQuestion(ctx)); });
     return;
   }
-  showQuiz(normalizeQuestion(res, ctx) || pickBuiltinQuestion(ctx));
+  const pickSync = normalizeQuestion(res, ctx) || pickBuiltinQuestion(ctx);
+  if (!pickSync && isKorSubject(G.subject)) { BANK.lastQStatus = 'kor_not_ready'; skipQuizForKor(); return; }
+  showQuiz(pickSync);
   BANK.lastOpenMs = Math.round((nowMs() - tOpen) * 100) / 100;
   BANK.lastOpenCached = !!(res && res._cached);
   G.lastOpenMs = BANK.lastOpenMs;
@@ -3327,8 +3363,10 @@ function submitAnswer(answer) {
   const q = QUIZ.q;
   QUIZ.t0 = nowMs();
   if (!window.YSYSArcadeBank) {
-    /* 클라이언트 스크립트가 없으면 내장 문항으로 바꿔 바로 이어서 푼다 */
-    showQuiz(pickBuiltinQuestion({ subject: q.subject, grade: q.grade, usedIds: G.usedQ.slice() }));
+    /* 클라이언트 스크립트가 없으면 내장 문항으로 바꿔 바로 이어서 푼다(국어는 안내만) */
+    const fb = pickBuiltinQuestion({ subject: q.subject, grade: q.grade, usedIds: G.usedQ.slice() });
+    if (!fb && isKorSubject(q.subject)) { skipQuizForKor(); return; }
+    showQuiz(fb);
     return;
   }
   window.YSYSArcadeBank.checkAnswer({ questionId: q.id, question: q, answer: String(answer), maxAttempts: 2 })
@@ -3356,6 +3394,7 @@ function onQuizResult(res, answer) {
   const idx = chosenIndex(q, answer);
   if (res.correct) {
     QUIZ.phase = 'answered';
+    try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(true); } catch (e) { }
     btns.forEach((b, j) => { b.disabled = true; if (j === idx) b.classList.add('correct'); });
     if (QUIZ.tries === 0) { G.quiz.firstTryCorrect++; $('qProgress').textContent = '정답! 파워업 카드를 고르세요 ✨'; }
     else { G.quiz.gritSuccess++; $('qProgress').textContent = '근성 성공! 다시 도전해서 맞혔어요 ✨'; }
@@ -3409,6 +3448,7 @@ function checkFailRecover() {
 }
 function basicRecovery() {
   G.quiz.wrongTwice++;
+  try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(false); } catch (e) { }
   closeQuiz();
   const p = player;
   p.hp = Math.min(p.maxHp, Math.round(p.hp + p.maxHp * 0.22));
@@ -3535,6 +3575,7 @@ function endRun(victory) {
   const rate = asked ? Math.round(first / asked * 100) : 0;
   const summary = {
     version: '1.0.1', gameId: 'survivor', victory: G.victory, subject: G.subject, grade: G.grade, classId: G.classId, className: CLASSES[G.classId].name,
+    unit_id: G.unit || '', unitName: G.unitName || '', publisher: G.publisher,
     timeSec: Math.round(Math.min(G.time, 999)), kills: G.kills, level: G.level, bossesDefeated: G.bossKills, bonusCoins: G.coins,
     evolutions: G.evolutions.slice(), quiz: { asked: asked, firstTryCorrect: first, firstTryRate: rate, gritRetries: G.quiz.gritTries, gritSuccess: G.quiz.gritSuccess, wrongTwice: G.quiz.wrongTwice },
     weapons: Object.keys(p.weapons).map(id => ({ id: id, lv: p.weapons[id].lv, evolved: !!p.weapons[id].evolved })),
@@ -3543,6 +3584,7 @@ function endRun(victory) {
   };
   window.__YSYS_SURVIVOR_LAST_SUMMARY = summary;
   try { localStorage.setItem('ysys.survivor.lastFinish', JSON.stringify(summary)); } catch (e) { }
+  try { if (ARCADE_SYNC) ARCADE_SYNC.finish(summary); } catch (e) { }
   $('rBadge').textContent = victory ? 'VICTORY' : 'GAME OVER';
   $('rTitle').textContent = victory ? '별빛 골렘을 물리쳤어요!' : (G.bossKills >= 2 ? '책의 수호자까지 버텼어요!' : (G.bossKills >= 1 ? '왕슬라임을 물리쳤어요!' : '아쉽게 쓰러졌어요!'));
   $('rSub').textContent = G.subject + ' · ' + G.grade + '학년 · ' + CLASSES[G.classId].name + (victory ? ' · 3분 생존 완료' : '');
@@ -3567,6 +3609,7 @@ function endRun(victory) {
 /* ---------- 시작 · 타이틀 ---------- */
 function startRun() {
   Sfx.init(); Sfx.resume();
+  try { if (ARCADE_SYNC) ARCADE_SYNC.begin({ started_at: Date.now() }); } catch (e) { }
   if (ARS) { try { ARS.playBgm('bgm_adventure'); } catch (e) { } }
   enemies.length = 0; bullets.length = 0; ebullets.length = 0; orbs.length = 0; pickups.length = 0; waves.length = 0; strikes.length = 0; bolts.length = 0; telegraphs.length = 0; particles.length = 0; numbers.length = 0; texts.length = 0; timers.length = 0;
   WORLD.chunks.clear(); WORLD.destroyed.clear(); WORLD.objects.length = 0; WORLD.decor.length = 0; WORLD.springs.length = 0; WORLD.generated.clear(); springPops.length = 0;
@@ -3596,11 +3639,12 @@ function showTitle() {
 }
 
 /* ---------- 타이틀 UI ---------- */
-function savePrefs() { try { localStorage.setItem('ysys.survivor.prefs', JSON.stringify({ subject: G.subject, grade: G.grade, classId: G.classId, unit: G.unit || '', unitName: G.unitName || '', useAvatar: Avatar.useOn })); } catch (e) { } }
+function savePrefs() { try { localStorage.setItem('ysys.survivor.prefs', JSON.stringify({ subject: G.subject, grade: G.grade, classId: G.classId, unit: G.unit || '', unitName: G.unitName || '', publisher: G.publisher, useAvatar: Avatar.useOn })); } catch (e) { } }
 function loadPrefs() {
   try {
     const o = JSON.parse(localStorage.getItem('ysys.survivor.prefs') || '{}');
-    if (['수학', '영어', '과학', '사회'].indexOf(o.subject) >= 0) G.subject = o.subject;
+    if (['수학', '영어', '과학', '사회', '국어'].indexOf(o.subject) >= 0) G.subject = o.subject;
+    if (o.publisher && window.YSYSArcadeBank && typeof window.YSYSArcadeBank.normalizePublisherList === 'function') { const pl = window.YSYSArcadeBank.normalizePublisherList(o.publisher); if (pl.length) G.publisher = pl.join(','); }
     if ([3, 4, 5, 6].indexOf(Number(o.grade)) >= 0) G.grade = Number(o.grade);
     if (CLASSES[o.classId]) G.classId = o.classId;
     if (typeof o.unit === 'string') G.unit = o.unit;
@@ -3623,6 +3667,8 @@ function buildClassCards() {
 function updateTitleUI() {
   Array.prototype.forEach.call($('classList').children, el => { const on = el.dataset.id === G.classId; el.classList.toggle('on', on); el.setAttribute('aria-checked', on ? 'true' : 'false'); });
   Array.prototype.forEach.call($('subjectSeg').children, el => el.classList.toggle('on', el.dataset.v === G.subject));
+  const pubOn = String(G.publisher || '').split(',');
+  const pubSegNow = $('publisherSeg'); if (pubSegNow) Array.prototype.forEach.call(pubSegNow.children, el => el.classList.toggle('on', pubOn.indexOf(el.dataset.v) >= 0));
   Array.prototype.forEach.call($('gradeSeg').children, el => el.classList.toggle('on', Number(el.dataset.v) === G.grade));
   const us = $('unitSel'); if (us && G.unit && us.querySelector('option[value="' + String(G.unit).replace(/"/g, '') + '"]')) us.value = G.unit; else if (us && !G.unit) us.value = '';
   const useBtn = $('btnUseAvatar');
@@ -3659,6 +3705,14 @@ function drawAvatarPreview() {
 function setupTitleUI() {
   buildClassCards();
   Array.prototype.forEach.call($('subjectSeg').children, b => b.addEventListener('click', () => { if (G.subject !== b.dataset.v) { G.subject = b.dataset.v; G.unit = ''; G.unitName = ''; } savePrefs(); updateTitleUI(); refreshUnits(); }));
+  const pubSegEl = $('publisherSeg');
+  if (pubSegEl) Array.prototype.forEach.call(pubSegEl.children, b => b.addEventListener('click', () => {
+    let cur = String(G.publisher || '').split(',').filter(Boolean);
+    const v = b.dataset.v, i = cur.indexOf(v);
+    if (i >= 0) { if (cur.length <= 1) return; cur.splice(i, 1); } else cur.push(v);
+    G.publisher = (window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) ? window.YSYSArcadeBank.normalizePublisherList(cur).join(',') : cur.join(',');
+    savePrefs(); updateTitleUI(); refreshUnits();
+  }));
   Array.prototype.forEach.call($('gradeSeg').children, b => b.addEventListener('click', () => { const g = Number(b.dataset.v); if (G.grade !== g) { G.grade = g; G.unit = ''; G.unitName = ''; } savePrefs(); updateTitleUI(); refreshUnits(); }));
   const unitSel = $('unitSel');
   if (unitSel) unitSel.addEventListener('change', e => {
@@ -3728,6 +3782,7 @@ window.YSYS_SURVIVOR_DEBUG = {
   choices() { return POWER ? POWER.choices.map((c, i) => { const info = cardInfo(c); return { i: i, type: c.type, id: c.id || (c.ev && c.ev.id) || '', name: info.name, tag: info.tag }; }) : []; },
   pick(i) { chooseCard(i); },
   start(subject, grade, cls) { if (subject) G.subject = subject; if (grade) G.grade = Number(grade); if (cls && CLASSES[cls]) G.classId = cls; startRun(); },
+  endRun(victory) { endRun(!!victory); },
   title() { showTitle(); },
   avatar() { return { has: !!Avatar.img, source: Avatar.source, name: Avatar.name, useOn: Avatar.useOn, len: Avatar.dataURL ? Avatar.dataURL.length : 0 }; },
   setAvatar(u, name) { const ok = Avatar.set(u, 'debug', name || '테스트 아바타'); Avatar.useOn = true; return ok; },

@@ -1305,10 +1305,13 @@ body.monitor-on .layout, body.monitor-on .mini-rank{display:none !important}
     <div class="t-sec">
       <h3>출제 과목 · 학년</h3>
       <div class="seg" id="segSubject" aria-label="과목 필터">
-        <button data-v="all">전체</button><button data-v="math">수학</button><button data-v="eng">영어</button><button data-v="sci">과학</button><button data-v="soc">사회</button>
+        <button data-v="all">전체</button><button data-v="math">수학</button><button data-v="eng">영어</button><button data-v="sci">과학</button><button data-v="soc">사회</button><button data-v="kor">📖 국어</button>
       </div>
       <div class="seg" id="segGrade" style="margin-top:5px" aria-label="학년 필터">
         <button data-v="all">전체 학년</button><button data-v="3">3학년</button><button data-v="4">4학년</button><button data-v="5">5학년</button><button data-v="6">6학년</button>
+      </div>
+      <div class="seg" id="segPublisher" style="margin-top:5px" aria-label="출판사 필터">
+        <button type="button" data-v="iscream" class="on">아이스크림</button><button type="button" data-v="chunjae" class="on">천재</button><button type="button" data-v="common" class="on">공통</button>
       </div>
       <div class="t-inline unit-row">
         <label class="t-unit-label" for="selUnit">단원</label>
@@ -1367,6 +1370,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
 </script>
 <script src="../_shared/sfx/arcade_sound.js"></script>
 <script src="../_shared/arcade_client.js"></script>
+<script src="../_shared/ysys_arcade_sync.js"></script>
 <script>
 /* =====================================================================
    「암호를 지켜라!」 V1.3 — 우리말 해킹 배틀 (Standalone)
@@ -1397,9 +1401,9 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
   const ARCADE_BASE = 'https://ysystem-eight.vercel.app';
   const ARCADE_BANK = 'arcade-bank-v1';
   const ARCADE_PATHS = { questions: '/api/arcade/questions', check: '/api/arcade/check' };
-  const ARCADE_SUBJECT = { math: 'math', eng: 'english', sci: 'science', soc: 'social' };
-  const ARCADE_SUBJECT_KO = { math: '수학', english: '영어', science: '과학', social: '사회' };
-  const ARCADE_TO_LOCAL = { math: 'math', english: 'eng', science: 'sci', social: 'soc' };
+  const ARCADE_SUBJECT = { kor: 'kor', math: 'math', eng: 'english', sci: 'science', soc: 'social' };
+  const ARCADE_SUBJECT_KO = { kor: '국어', math: '수학', english: '영어', science: '과학', social: '사회' };
+  const ARCADE_TO_LOCAL = { kor: 'kor', math: 'math', english: 'eng', science: 'sci', social: 'soc' };
   const ARCADE_BATCH = 45; /* v1.1+ 프리페치 큐 초기 선로드 문항 수 — API 최대 50/요청, 잔량 ≤12 에서 45까지 자동 보충 */
   const ARCADE_TIMEOUT_MS = 9000;
   const ARCADE_CHECK_TIMEOUT_MS = 7000;
@@ -1425,7 +1429,11 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     { id: 'hamster', sprite: 'av_hamster', name: '햄스터' }
   ];
   const NICK_SUGGEST = ['초코우유', '별빛해커', '딸기우주', '번개고양이', '수상한오리', '멍멍보안관', '포근한만두', '비밀요원'];
-  const SUBJ_KO = { all: '전체', math: '수학', eng: '영어', sci: '과학', soc: '사회' };
+  const SUBJ_KO = { all: '전체', kor: '국어', math: '수학', eng: '영어', sci: '과학', soc: '사회' };
+  /* ysys_sync Phase 2 — 판 종료 1회 배치 훅(문항별 POST 없음 · 로컬 카운트만) */
+  const ARCADE_SYNC = (window.YSYSArcadeSync && typeof window.YSYSArcadeSync.createAdapter === 'function') ? window.YSYSArcadeSync.createAdapter('crypto', {
+    getContext: () => ({ subject: state.settings.subject === 'all' ? '' : state.settings.subject, grade: state.settings.grade === 'all' ? null : state.settings.grade, unit_id: (state.settings.unit && state.settings.unit !== 'all') ? state.settings.unit : '', class_id: (typeof classLabel === 'string' ? classLabel : ''), student_token: (QS.get('token') || QS.get('student') || ''), publisher: state.settings.publisher })
+  }) : null;
   const STORE_KEY = 'crypto_hack_kr_v1_3_settings_v1';
 
   /* ───────────── 점수 단계 · 보상 확률 (V1.2 밸런스 정본 · 구간 숫자는 UI 에 쓰지 않는다) ───────────── */
@@ -1583,7 +1591,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
        (운영 API CORS 허용 출처는 https://soulizer7876.github.io · https://ysystem-eight.vercel.app 뿐).
      · http(s) 에서 배치를 못 받거나 채점 요청이 실패/지연되면 내장 60문항으로 자동 전환한다. */
   const Arcade = (function () {
-    const SUBJECT_CODES = ['math', 'eng', 'sci', 'soc'];
+    const SUBJECT_CODES = ['math', 'eng', 'sci', 'soc', 'kor'];
     /* v1.1 프리페치 큐 — 알파 공용 arcade_client.js 와 같은 규격: 최초 12문항 선로드 · 잔량 ≤4 백그라운드 보충 */
     const PREFETCH = { initial: 45, refillBelow: 12, maxUsed: 200, maxBatch: 50, maxExclude: 300, recentMax: 200, failCooldownMs: 8000 };
     const RECENT_QID_KEY = 'ysys.arcade.recentQids.crypto';
@@ -1678,6 +1686,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       const subj = ARCADE_TO_LOCAL[q.subject] || null;
       if (!subj) return null;
       if (q.answerMode === 'text' || q.type === '단답형') return null;
+      if (subj === 'kor' && window.YSYSArcadeBank && window.YSYSArcadeBank.isKorArcadeAllowed && !window.YSYSArcadeBank.isKorArcadeAllowed(q)) return null;
       const isOX = q.answerMode === 'ox' || q.type === 'OX';
       const rawChoices = Array.isArray(q.choices) ? q.choices : [];
       const choices = isOX ? ['O', 'X'] : rawChoices.map(c => String(c && c.text != null ? c.text : '')).filter(t => t !== '');
@@ -1779,6 +1788,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       notify();
       const reqs = bk.map(function (sg) {
         const body = { subject: ARCADE_SUBJECT[sg[0]] || sg[0], grade: Number(sg[1]), count: per, types: ['객관식', 'OX'] };
+        if (state.settings.publisher) { const B0 = window.YSYSArcadeBank; const pub = (B0 && B0.apiPublisherParam) ? B0.apiPublisherParam(state.settings.publisher) : ((B0 && B0.normalizePublisherList) ? B0.normalizePublisherList(state.settings.publisher).join(',') : state.settings.publisher); if (pub) body.publisher = pub; }
         if (isUnit) body.unit = p.unit; /* 알파 arcade-bank-v1 unit 파라미터(unit_id) 직접 전송 */
         if (ex.length) body.excludeIds = ex;
         return postJson(ARCADE_PATHS.questions, body, ARCADE_TIMEOUT_MS);
@@ -1796,7 +1806,9 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
               apiUnits[String(d.subject) + '|' + String(d.grade)] = d.units.slice();
               st.units = d.units.slice();
             }
-            (d.questions || []).forEach(function (q) {
+            let rawQs = d.questions || [];
+            if (window.YSYSArcadeBank && window.YSYSArcadeBank.filterArcadeQuestions) rawQs = window.YSYSArcadeBank.filterArcadeQuestions(rawQs, { subject: p.subject, publisher: state.settings.publisher });
+            rawQs.forEach(function (q) {
               const m = mapQuestion(q);
               if (!m || seen[m.id] || st.queued[m.id] || st.used.indexOf(m.id) >= 0) return;
               /* unit 필터 1차 방어: 서버가 unit 을 무시하고 다른 단원을 섞어 보내도 클라이언트에서 거른다 */
@@ -1807,7 +1819,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
             if (!meta) meta = { subject: d.subject, grade: d.grade, poolTotal: d.poolTotal, poolAvailable: d.poolAvailable, requested: d.requested, fallbackUsed: !!d.fallbackUsed };
           } else if (d && !err) { err = d; }
         });
-        if (okAny && !got.length && !st.retriedExhaust) {
+        if (okAny && !got.length && !st.retriedExhaust && p.subject !== 'kor') {
           /* 풀 전체가 최근 제외 목록에 걸려 빈 응답 → 최근 목록을 비우고(전체 소진 시에만 순환) 한 번만 다시 요청 */
           st.retriedExhaust = true;
           clearRecentPersist();
@@ -1819,6 +1831,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
         if (!okAny || !got.length) {
           st.lastStatus = (err && (err.code || err.message)) || (okAny ? 'empty' : 'network_error');
           st.lastError = (err && err.message) || null;
+          if (p.subject === 'kor') { st.lastStatus = 'kor_not_ready'; st.lastError = (window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.'; }
           if (!pool.length || poolFilterKey !== key) mode = 'embedded';
           notify();
           return { ok: false, code: st.lastStatus, key: key, message: st.lastError || '문항을 불러오지 못했습니다.', count: st.items.length, units: st.units.slice() };
@@ -1958,7 +1971,8 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
         if (this._custom) arr = this._custom({ subject: subject, grade: grade, unit: unit });
         else arr = Arcade.getPool({ subject: subject, grade: grade, unit: unit });
       } catch (e) { arr = null; }
-      if (!Array.isArray(arr) || !arr.length) arr = QUIZ;
+      if ((!Array.isArray(arr) || !arr.length) && subject !== 'kor') arr = QUIZ; /* 국어는 내장 60문항(4과목)으로 대체하지 않는다 */
+      if (!Array.isArray(arr)) arr = [];
       const title = unit !== 'all' ? (unitCatalogTitle(unit) || '') : '';
       return arr.filter(it =>
         (subject === 'all' || it.subject === subject) &&
@@ -2060,7 +2074,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
 
   /* ───────────── 상태 ───────────── */
   function defaultSettings() {
-    return { subject: 'all', grade: 'all', unit: 'all', timeSec: 180, feverOn: true, feverStart: 30, feverMult: 2, tickerOn: true, sound: true, skipQuiz: false, aiCount: 4, nick: '', avatarId: 'raccoon' };
+    return { subject: 'all', grade: 'all', unit: 'all', publisher: 'iscream,chunjae,common', timeSec: 180, feverOn: true, feverStart: 30, feverMult: 2, tickerOn: true, sound: true, skipQuiz: false, aiCount: 4, nick: '', avatarId: 'raccoon' };
   }
   const state = {
     screen: 'start', phase: 'idle',
@@ -2754,7 +2768,8 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) {
         const st = JSON.parse(raw);
-        if (['all', 'math', 'eng', 'sci', 'soc'].indexOf(st.subject) >= 0) d.subject = st.subject;
+        if (['all', 'math', 'eng', 'sci', 'soc', 'kor'].indexOf(st.subject) >= 0) d.subject = st.subject;
+        if (st.publisher && window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) { const pl = window.YSYSArcadeBank.normalizePublisherList(st.publisher); if (pl.length) d.publisher = pl.join(','); }
         if (st.grade === 'all' || [3, 4, 5, 6].map(String).indexOf(String(st.grade)) >= 0) d.grade = st.grade === 'all' ? 'all' : String(st.grade);
         if (typeof st.unit === 'string' && (st.unit === 'all' || UNIT_ID_RE.test(st.unit))) d.unit = st.unit;
         if (isFinite(st.timeSec)) d.timeSec = Math.max(5, Math.min(1800, Math.round(st.timeSec)));
@@ -2774,7 +2789,8 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
   function applyQuery() {
     const s = state.settings;
     if (PUPIL) { s.subject = 'all'; s.grade = 'all'; s.unit = 'all'; s.skipQuiz = false; }
-    const sQ = QS.get('subject'); if (['all', 'math', 'eng', 'sci', 'soc'].indexOf(sQ) >= 0) s.subject = sQ;
+    const sQ = QS.get('subject'); if (['all', 'math', 'eng', 'sci', 'soc', 'kor'].indexOf(sQ) >= 0) s.subject = sQ;
+    const pQ = QS.get('publisher'); if (pQ && window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) { const pl = window.YSYSArcadeBank.normalizePublisherList(pQ); if (pl.length) s.publisher = pl.join(','); }
     const gQ = QS.get('grade'); if (gQ === 'all' || ['3', '4', '5', '6'].indexOf(gQ) >= 0) s.grade = gQ === 'all' ? 'all' : gQ;
     const uQ = QS.get('unit'); if (uQ && UNIT_ID_RE.test(uQ)) s.unit = uQ;
     const tQ = QS.get('time'); if (tQ != null) { const sec = parseTimeParam(tQ); if (sec) s.timeSec = sec; }
@@ -2803,6 +2819,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
   function filteredPool() {
     const f = currentFilter();
     let p = QuizAdapter.getPool(f);
+    if (f.subject === 'kor') { if (!p.length) p = QuizAdapter.getPool({ subject: 'kor', grade: f.grade, unit: 'all' }); return p; }
     if (!p.length) p = QuizAdapter.getPool({ subject: f.subject, grade: f.grade, unit: 'all' });
     if (!p.length) p = QuizAdapter.getPool({ subject: 'all', grade: 'all', unit: 'all' });
     return p;
@@ -2874,6 +2891,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       if (!q) q = pool[Math.floor(Math.random() * pool.length)];
       if (Arcade.isServerQuestion(q)) Arcade.noteUsed(q.id);
     }
+    if (!q) return null;
     state.lastQid = q.id;
     if (used.indexOf(q.id) < 0) used.push(q.id);
     if (!Arcade.isServerQuestion(q)) { try { Arcade.rememberRecent(q.id); } catch (e) { } }
@@ -3194,7 +3212,9 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     state.phase = 'quiz';
     state.chestResolving = false;
     state.afterReward = null;
-    state.round = { q: drawQuestion(), answered: false, picked: -1, pending: false, revealIdx: -1, answerText: '', explanation: '', chests: [], resolved: null };
+    const qq = drawQuestion();
+    if (!qq) { if (state.settings.subject === 'kor') { toast((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.'); endGame(); return; } }
+    state.round = { q: qq, answered: false, picked: -1, pending: false, revealIdx: -1, answerText: '', explanation: '', chests: [], resolved: null };
     renderAction();
     renderVault();
     updateTimerUI();
@@ -3232,6 +3252,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     state.round.explanation = (info && info.explanation) || '';
     if (correct) {
       state.me.stats.correct++;
+      try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(true); } catch (e) { }
       state.me.streak = Math.min(2, state.me.streak + 1);
       Sound.correct();
       flashBreak();
@@ -3239,6 +3260,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       afterCorrect();
     } else {
       state.me.stats.wrong++;
+      try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(false); } catch (e) { }
       state.me.streak = 0;
       Sound.wrong();
       renderVault(); renderRank();
@@ -3300,6 +3322,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     state.round.answered = true;
     state.round.picked = state.round.q ? (state.round.q.answer_idx != null ? state.round.q.answer_idx : 0) : -1;
     state.me.stats.correct++;
+    try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(true); } catch (e) { }
     state.me.streak = Math.min(2, state.me.streak + 1);
     Sound.tap();
     flashBreak();
@@ -4220,6 +4243,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
   /* ───────────── 게임 시작 / 종료 ───────────── */
   function startGame(opts) {
     opts = opts || {};
+    if (state.settings.subject === 'kor' && !filteredPool().length) { try { toast((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.'); } catch (e) { } return; }
     ensureProfile();
     cancelLobbyTimers();
     hideAllScrims();
@@ -4264,6 +4288,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     state.timer.total = s.timeSec;
     state.timer.left = s.timeSec;
     state.timer.endAt = Date.now() + s.timeSec * 1000;
+    try { if (ARCADE_SYNC) ARCADE_SYNC.begin({ started_at: Date.now() }); } catch (e) { }
     if (opts.endAt && opts.endAt > 0) {
       /* 교사 host_start 의 endAt 으로 전원 동시 출발·동시 종료 */
       const left = Math.max(0.5, (opts.endAt - Date.now()) / 1000);
@@ -4350,10 +4375,14 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
         score: state.me.score, correct: state.me.stats.correct, wrong: state.me.stats.wrong,
         hacks: state.me.stats.hacks, patches: state.me.stats.patches,
         rank: myPos, players: rank.length, victory: myPos === 1,
-        timeSec: state.timer.total || 0, name: state.me.name
+        timeSec: state.timer.total || 0, name: state.me.name,
+        subject: state.settings.subject === 'all' ? '' : state.settings.subject,
+        unit_id: (state.settings.unit && state.settings.unit !== 'all') ? state.settings.unit : '',
+        publisher: state.settings.publisher
       };
       window.__cryptoLastFinish = summary;
       try { localStorage.setItem('ysys.crypto.lastFinish', JSON.stringify(summary)); } catch (e2) { }
+      try { if (ARCADE_SYNC) ARCADE_SYNC.finish(summary); } catch (e2) { }
       const msg = { type: 'ysys:arcade:finish', gameId: 'crypto', summary: summary };
       const org = (location.origin && location.origin !== 'null') ? location.origin : '*';
       try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, org); } catch (e2) { }
@@ -4377,6 +4406,8 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     segSet('segFeverMult', fmtMult(s.feverMult));
     segSet('segSubject', s.subject);
     segSet('segGrade', String(s.grade));
+    const pubSel = String(s.publisher || '').split(',');
+    const pubEl = $('segPublisher'); if (pubEl) Array.prototype.forEach.call(pubEl.children, b => b.classList.toggle('on', pubSel.indexOf(b.dataset.v) >= 0));
     $('tFeverOn').checked = s.feverOn;
     $('tTicker').checked = s.tickerOn;
     $('tSound').checked = s.sound;
@@ -4385,7 +4416,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     $('tAiNow').textContent = '현재 ' + s.aiCount + '명' + (s.aiCount === 0 ? ' · 혼자 연습(해킹·힌트 → 기본 점수)' : ' · 비밀번호 서로 다름');
     $('tFeverNow').textContent = '현재: ' + (s.feverOn ? '켜짐 · 마지막 ' + s.feverStart + '초 · ×' + fmtMult(s.feverMult) : '꺼짐');
     renderUnitSelect();
-    $('tPoolCount').textContent = '출제 가능 문항 ' + filteredPool().length + '개' + (Arcade.isLive() ? ' · 문항은행' : ' · 내장');
+    $('tPoolCount').textContent = (s.subject === 'kor' && !Arcade.isLive()) ? ((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.') : ('출제 가능 문항 ' + filteredPool().length + '개' + (Arcade.isLive() ? ' · 문항은행' : ' · 내장'));
     $('inpClass').value = classLabel;
   }
   function renderUnitSelect() {
@@ -4463,7 +4494,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     return false;
   }
   function setSubject(v) {
-    if (['all', 'math', 'eng', 'sci', 'soc'].indexOf(v) < 0) return state.settings.subject;
+    if (['all', 'math', 'eng', 'sci', 'soc', 'kor'].indexOf(v) < 0) return state.settings.subject;
     state.settings.subject = v;
     state.settings.unit = 'all';
     state.bag = [];
@@ -4473,6 +4504,15 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     updateBankBadge();
     if (state.screen === 'play' && state.phase === 'quiz' && !state.round.answered) nextQuestion();
     return state.settings.subject;
+  }
+  function setPublisher(v) {
+    const pl = (window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) ? window.YSYSArcadeBank.normalizePublisherList(v) : ['iscream', 'chunjae', 'common'];
+    state.settings.publisher = (pl.length ? pl : ['iscream', 'chunjae', 'common']).join(',');
+    afterSettingChange();
+    try { if (Arcade && Arcade.refresh) Arcade.refresh(currentFilter()); else Arcade.ensure(currentFilter()); } catch (e) { }
+    updateBankBadge();
+    if (state.screen === 'play' && state.phase === 'quiz' && !state.round.answered) nextQuestion();
+    return state.settings.publisher;
   }
   function setGrade(v) {
     if (!(v === 'all' || ['3', '4', '5', '6'].indexOf(String(v)) >= 0)) return state.settings.grade;
@@ -4845,6 +4885,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       $('segFeverMult').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v) { Sound.tap(); setFeverMult(Number(b.dataset.v)); } });
       $('segSubject').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v) { Sound.tap(); setSubject(b.dataset.v); } });
       $('segGrade').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v) { Sound.tap(); setGrade(b.dataset.v); } });
+      $('segPublisher').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !b.dataset.v) return; const v = b.dataset.v; let cur = String(state.settings.publisher || '').split(',').filter(Boolean); const i = cur.indexOf(v); if (i >= 0) { if (cur.length <= 1) return; cur.splice(i, 1); } else cur.push(v); Sound.tap(); setPublisher(cur.join(',')); });
       $('btnClassApply').addEventListener('click', () => { setClass($('inpClass').value); Sound.tap(); toast('반 코드: ' + (classLabel || '없음')); });
       $('inpClass').addEventListener('keydown', e => { if (e.key === 'Enter') { setClass($('inpClass').value); toast('반 코드: ' + (classLabel || '없음')); } });
       $('tTicker').addEventListener('change', e => setTickerOn(e.target.checked));
@@ -4926,6 +4967,8 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
     setAiCount: setAiCount,
     setSubject: setSubject,
     setGrade: setGrade,
+    setPublisher: setPublisher,
+    endGame: endGame,
     setUnit: setUnit,
     setClass: setClass,
     /* V1.3 실시간 방 · 해시 즉시 채점 훅 */
@@ -5109,7 +5152,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       const bm = $('bannerMeta');
       if (bm) bm.textContent = SUBJ_KO[state.settings.subject] + ' · ' + (state.settings.grade === 'all' ? '전체 학년' : state.settings.grade + '학년') + ' · ' + filteredPool().length + '문항';
       const sm = $('startMeta'); if (sm) sm.innerHTML = startMetaHtml();
-      const tp = $('tPoolCount'); if (tp) tp.textContent = '출제 가능 문항 ' + filteredPool().length + '개' + (Arcade.isLive() ? ' · 문항은행' : ' · 내장');
+      const tp = $('tPoolCount'); if (tp) tp.textContent = (state.settings.subject === 'kor' && !Arcade.isLive()) ? ((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.') : ('출제 가능 문항 ' + filteredPool().length + '개' + (Arcade.isLive() ? ' · 문항은행' : ' · 내장'));
       if ($('selUnit')) { resetUnitIfEmpty(); renderUnitSelect(); }
       if (state.screen === 'start' || state.screen === 'lobby') renderStart();
     });

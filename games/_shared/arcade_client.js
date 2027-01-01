@@ -52,7 +52,17 @@
  *   · 문항별 도전 횟수·attemptToken 도 sessionStorage 에 둔다(새로고침해도 재도전 상태 유지).
  *   · 실패해도 throw 하지 않고 { ok:false, code, message } 를 돌려준다 — 게임은 내장 문항으로 폴백하면 된다.
  *
- * 공용화(v1.2 통합) — games/slime · crypto · fishing · survivor 가 모두 같은 파일을 읽는다.
+ * v1.3.1 — 출판사 아이스크림 API 키 정합(알파 PR #57 · 마이그레이션 0075 `publishers.key` = 'icream')
+ *   · 내부 UI·저장 키는 iscream 그대로, 서버로 보내는 publisher 파라미터만 ICREAM_API_KEY(기본 'icream')로 바꿔 보낸다.
+ *   · 응답 문항의 출판사 메타(publisher·publisher_key·publisher_refs)는 iscream*·icream* 둘 다 아이스크림 별칭으로 인식.
+ *   · 서버 계약이 다시 'iscream' 쪽으로 바뀌면 아래 ICREAM_API_KEY 한 줄만 바꾸면 된다.
+ *
+ * v1.3.0 — 5과목(kor·math·soc·sci·eng) + 출판사 3종(아이스크림·천재·공통) + 국어 전용 제약
+ *   · 국어(kor): types=['객관식','OX'] 강제 · keyword_or_teacher 단답형 제외 · 짧은 지문 우선 정렬.
+ *   · 출판사: iscream(아이스크림)·chunjae(천재)·common(공통) 3종만. 옛 chunjae_* → chunjae, 그 밖의 키는 버림.
+ *   · 국어 미적재/0건 → code:'kor_not_ready' + 안내 문구(KOR_EMPTY_MESSAGE). 기존 4과목 동작은 그대로.
+ *
+ * v1.2 통합 — games/slime · crypto · fishing · survivor 가 모두 같은 파일을 읽는다.
  *   · 게임별 차이는 configure({ baseUrl, fetch, sessionId, storage, recentKey, prefetch }) 옵션으로만 둔다.
  *     예) recentKey: 'ysys.arcade.recentQids.fishing' / prefetch: { initial: 40, refillBelow: 12, maxUsed: 200, maxExclude: 300 }
  *     (기본값은 v1.2: initial 40 · refillBelow 12 · maxUsed 200 · maxExclude 300 · recentMax 200 · maxBatch 50)
@@ -81,14 +91,34 @@
 (function (root) {
   'use strict';
 
+  /* 출판사 아이스크림 API 키 — 알파 PR #57(0075_school_years_publishers_catalog.sql)의 publishers.key 기준은 'icream'.
+   * 내부 키·UI·저장값은 'iscream'으로 두고, API 로 나가는 publisher 파라미터에서만 이 값으로 바꾼다.
+   * 서버가 다시 'iscream'을 쓰게 되면 이 한 줄만 'iscream'으로 바꾸면 된다(양쪽 별칭 모두 인식). */
+  var ICREAM_API_KEY = 'icream';
+
   var SPEC = {
     bank: 'arcade-bank-v1',
     version: 1,
     defaultBaseUrl: 'https://ysystem-eight.vercel.app',
     paths: { questions: '/api/arcade/questions', check: '/api/arcade/check' },
-    subjects: { math: '수학', science: '과학', social: '사회', english: '영어' },
+    /* v1.3.0 — 5과목 개방(kor·math·soc·sci·eng) + 출판사 3종(아이스크림·천재·공통) + 국어 제약 */
+    subjectCodes: ['kor', 'math', 'soc', 'sci', 'eng'],
+    subjectLabels: { kor: '국어', math: '수학', soc: '사회', sci: '과학', eng: '영어' },
+    subjectIcons: { kor: '\uD83D\uDCD6', math: '\uD83E\uDDEE', soc: '\uD83C\uDF0F', sci: '\uD83D\uDD2C', eng: '\uD83D\uDD24' },
+    subjectApi: { kor: 'kor', math: 'math', soc: 'social', sci: 'science', eng: 'english' },
+    /* API 응답·과목 표시 이름(기존 4과목 코드 포함) */
+    subjects: { kor: '국어', math: '수학', science: '과학', social: '사회', english: '영어' },
+    publishers: [
+      { key: 'iscream', label: '아이스크림', icon: '\uD83C\uDF66' },   /* 내부 키 — API 전송 시 ICREAM_API_KEY 로 변환 */
+      { key: 'chunjae', label: '천재', icon: '\uD83D\uDCD8' },
+      { key: 'common', label: '공통', icon: '\uD83E\uDD1D' }
+    ],
+    publisherKeys: ['iscream', 'chunjae', 'common'],
+    kor: { types: ['객관식', 'OX'], excludeAutoGradeModes: ['keyword_or_teacher'], shortPassageMaxChars: 220 },
     answerCheckAlg: 'sha256-v1'
   };
+  var KOR_EMPTY_MESSAGE = '\uD83D\uDCD6 국어 문항은 아직 아케이드 문항 은행에 준비 중이에요. 지금은 수학·과학·사회·영어로 즐길 수 있어요.';
+  var KOR_FILTERED_EMPTY_MESSAGE = '국어 문항 중 아케이드에 쓸 수 있는 객관식·OX 문항이 아직 없어요. 잠시 후 다시 불러와 주세요.';
 
   var OX_TRUE = { 'O': 1, '○': 1, 'ㅇ': 1, 'TRUE': 1, 'T': 1, 'YES': 1, '맞다': 1, '맞음': 1, '예': 1 };
   var OX_FALSE = { 'X': 1, '×': 1, 'FALSE': 1, 'F': 1, 'NO': 1, '아니다': 1, '틀림': 1, '아니오': 1, '아니요': 1 };
@@ -161,6 +191,275 @@
       }
       return null;
     });
+  }
+
+
+  /* ==========================================================================
+   * v1.3.0 — 5과목(kor·math·soc·sci·eng) + 출판사 3종 + 국어 전용 규칙
+   *   · 과목 표시: SUBJECT_CODES / SUBJECT_LABELS / SUBJECT_ICONS, API 전송 과목은 subjectApi 매핑.
+   *   · 출판사: 아이스크림(iscream) · 천재(chunjae) · 공통(common) 3종만 노출.
+   *       - 천재 계열 옛 키(chunjae_ham·chunjae_jung·chunjae_han·chunjae_kim …) → chunjae
+   *       - 아이스크림 계열 옛 키(iscream_*·icream_*) → 내부 키 iscream (API 전송 시 ICREAM_API_KEY)
+   *       - 공통 → common / 그 밖의 출판사 키는 버린다(null).
+   *       - 문항에 출판사 메타가 없으면(현재 4과목 문항 등) 필터를 통과시켜 기존 동작 회귀 0.
+   *   · 국어(kor) 제약: types=['객관식','OX'] 강제 · keyword_or_teacher 단답형 제외 ·
+   *       짧은 지문(track='short' 또는 짧은 passage ≤220자) 우선 정렬.
+   *   · 국어 실시간 API 0건/미적재(invalid_subject·not_found·빈 배열) → 안전한 안내 코드(kor_not_ready).
+   * ========================================================================== */
+  var SUBJECT_ALIASES = {
+    kor: 'kor', korean: 'kor', '국어': 'kor',
+    math: 'math', mathematics: 'math', '수학': 'math',
+    soc: 'soc', social: 'soc', '사회': 'soc',
+    sci: 'sci', science: 'sci', '과학': 'sci',
+    eng: 'eng', english: 'eng', '영어': 'eng'
+  };
+
+  /** 과목(코드·영문·한글) → 5과목 로컬 코드(kor·math·soc·sci·eng), 모르면 null */
+  function normalizeSubject(value) {
+    var s = String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+    if (!s) return null;
+    return Object.prototype.hasOwnProperty.call(SUBJECT_ALIASES, s) ? SUBJECT_ALIASES[s] : null;
+  }
+  /** 5과목 로컬 코드 → API 전송 과목 코드(kor·math·social·science·english). 모르면 원래 값. */
+  function apiSubject(value) {
+    var c = normalizeSubject(value);
+    if (c) return SPEC.subjectApi[c];
+    return value;
+  }
+  function isKoreanSubject(value) { return normalizeSubject(value) === 'kor'; }
+  function subjectLabel(code, withIcon) {
+    var c = normalizeSubject(code);
+    var label = c ? SPEC.subjectLabels[c] : (SPEC.subjects[code] || code || '');
+    if (withIcon && c) return SPEC.subjectIcons[c] + ' ' + label;
+    return label;
+  }
+  function subjectIcon(code) {
+    var c = normalizeSubject(code);
+    return c ? SPEC.subjectIcons[c] : '';
+  }
+
+  var PUBLISHER_ALIASES = {
+    iscream: 'iscream', icream: 'iscream', '아이스크림': 'iscream', '아이스크림미디어': 'iscream',
+    chunjae: 'chunjae', '천재': 'chunjae', '천재교육': 'chunjae', '천재교과서': 'chunjae',
+    common: 'common', '공통': 'common', '공통문항': 'common', '공통과목': 'common'
+  };
+
+  /** 출판사 키 하나 → iscream|chunjae|common (옛 천재 계열 chunjae_* → chunjae, iscream*·icream* → iscream). 그 밖의 키는 null(버림). */
+  function normalizePublisher(value) {
+    var s = String(value === undefined || value === null ? '' : value).trim().toLowerCase().replace(/\s+/g, '');
+    if (!s) return null;
+    if (s === 'all' || s === '전체') return 'all';
+    if (Object.prototype.hasOwnProperty.call(PUBLISHER_ALIASES, s)) return PUBLISHER_ALIASES[s];
+    if (s.indexOf('chunjae') === 0) return 'chunjae';
+    if (s.indexOf('iscream') === 0) return 'iscream';
+    if (s.indexOf('icream') === 0) return 'iscream';   /* 알파 0075 publishers.key(icream) 정합 */
+    if (s.indexOf('common') === 0) return 'common';
+    return null;
+  }
+  /** 내부 출판사 키(iscream|chunjae|common) → API 전송 키. 아이스크림만 ICREAM_API_KEY 로 바꾼다. */
+  function apiPublisherKey(key) {
+    return key === 'iscream' ? ICREAM_API_KEY : key;
+  }
+  /** 출판사 선택값(배열·쉼표 문자열) → API 전송용 publisher 문자열(정규 순서, 아이스크림→ICREAM_API_KEY). 비면 ''. */
+  function apiPublisherParam(value) {
+    if (value === undefined || value === null || value === '') return '';
+    var list = normalizePublisherList(value), out = [];
+    for (var i = 0; i < list.length; i++) out.push(apiPublisherKey(list[i]));
+    return out.join(',');
+  }
+  /** 출판사 선택값(배열·쉼표 문자열) → 3종 키 배열(정규 순서). 비었거나 'all' 이면 3종 전체. */
+  function normalizePublisherList(value) {
+    var raw = [];
+    if (Array.isArray(value)) raw = value.slice();
+    else if (typeof value === 'string') raw = value.split(',');
+    else if (value && typeof value === 'object') raw = [value.publisher || value.key || ''];
+    var picked = {}, all = false, i;
+    for (i = 0; i < raw.length; i++) {
+      var k = normalizePublisher(raw[i]);
+      if (!k) continue;
+      if (k === 'all') { all = true; continue; }
+      picked[k] = true;
+    }
+    if (all) return SPEC.publisherKeys.slice();
+    var out = [];
+    for (i = 0; i < SPEC.publisherKeys.length; i++) if (picked[SPEC.publisherKeys[i]]) out.push(SPEC.publisherKeys[i]);
+    return out;
+  }
+  function publisherLabel(key) {
+    for (var i = 0; i < SPEC.publishers.length; i++) if (SPEC.publishers[i].key === key) return SPEC.publishers[i].label;
+    return '';
+  }
+  function publisherDefaults() { return SPEC.publisherKeys.slice(); }
+
+  function effectiveTypes(options) {
+    var o = options || {};
+    if (isKoreanSubject(o.subject)) return SPEC.kor.types.slice();
+    return o.types;
+  }
+
+  /** 출판사 메타 추출 — 단일 키/배열/객체(publisherRefs) 모두 지원. 메타가 없으면 null. */
+  function publisherKeysOf(q) {
+    if (!q || typeof q !== 'object') return null;
+    var raw = null;
+    var keys = ['publisher', 'publisher_key', 'publisherKey', 'publisher_refs', 'publisherRefs'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = q[keys[i]];
+      if (v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0)) { raw = v; break; }
+    }
+    if (raw === null) return null;
+    var list = [];
+    if (typeof raw === 'string') list = raw.split(/[,;|]/);
+    else if (Array.isArray(raw)) list = raw.slice();
+    else if (typeof raw === 'object') {
+      for (var k in raw) if (Object.prototype.hasOwnProperty.call(raw, k) && raw[k] !== false && raw[k] !== null && raw[k] !== undefined) list.push(typeof raw[k] === 'string' ? raw[k] : k);
+    }
+    var out = [], seen = {};
+    for (var j = 0; j < list.length; j++) {
+      var item = list[j];
+      var val = (item && typeof item === 'object') ? (item.publisher_key || item.key || item.publisher || item.name || '') : item;
+      var n = normalizePublisher(val);
+      if (!n || n === 'all') continue;
+      if (!seen[n]) { seen[n] = true; out.push(n); }
+    }
+    return out;
+  }
+
+  function questionPublisherAllowed(q, selected) {
+    if (!selected || !selected.length) return false;
+    var keys = publisherKeysOf(q);
+    if (keys === null) return true;         /* 출판사 메타 없음(기존 4과목 등) → 통과(회귀 0) */
+    if (keys.length === 0) return false;    /* 옛 기타 출판사 키만 있음 → 버림 */
+    /* 교과서 출판사를 고르면 '공통'(출판사 무관) 문항도 함께 나온다. '공통'만 고르면 공통만. */
+    var allow = selected.slice();
+    if ((selected.indexOf('iscream') >= 0 || selected.indexOf('chunjae') >= 0) && allow.indexOf('common') < 0) allow.push('common');
+    for (var i = 0; i < keys.length; i++) if (allow.indexOf(keys[i]) >= 0) return true;
+    return false;
+  }
+
+  /** 국어 아케이드 허용 문항 — 단답형·keyword_or_teacher 제외(객관식·OX만). */
+  function isKorArcadeAllowed(q) {
+    if (!q || typeof q !== 'object') return false;
+    var type = String(q.type || q.questionType || '').trim();
+    if (type === '단답형' || type === '단답' || type === 'text') return false;
+    var mode = String(q.answerMode || q.answer_mode || '').toLowerCase();
+    if (mode === 'text' || mode === 'short_answer' || mode === '단답형') return false;
+    var gradeMode = String(q.autoGradeMode || q.auto_grade_mode || q.autoGrade || '').toLowerCase();
+    if (SPEC.kor.excludeAutoGradeModes.indexOf(gradeMode) >= 0) return false;
+    var tag = String(q.learningTag || q.learning_tag || q.learningPurposeTag || q['학습 목적 태그'] || '');
+    if (tag.indexOf('keyword_or_teacher') >= 0) return false;
+    return true;
+  }
+
+  function passageCharsOf(q) {
+    q = q || {};
+    var chars = Number(q.passageChars || q.passage_chars || q.passageLength || q.passage_len || q.passageLengthChars || 0);
+    if (!chars && typeof q.passage === 'string') chars = q.passage.length;
+    if (!chars && typeof q.passageText === 'string') chars = q.passageText.length;
+    return chars > 0 ? chars : 0;
+  }
+  function shortPassageScore(q) {
+    var track = String(q.track || q.passageTrack || q.passage_track || '').toLowerCase();
+    if (track === 'short') return 0;
+    if (q.shortPassage === true || q.short_passage === true || q.hasPassage === false || q.has_passage === false) return 0;
+    var chars = passageCharsOf(q);
+    if (chars > 0) return chars <= SPEC.kor.shortPassageMaxChars ? 1 : 2;
+    if (track === 'passage') return 2;
+    return 2;
+  }
+
+  /** 국어 우선 정렬 — 짧은 지문(track='short'·짧은 passage≤220자) 먼저, 긴 지문은 짧은 순. 메타가 없으면 순서 유지. */
+  function preferShortPassage(questions) {
+    var arr = Array.isArray(questions) ? questions.slice() : [];
+    var hasMeta = false;
+    for (var i = 0; i < arr.length; i++) {
+      var q = arr[i] || {};
+      if (q.track || q.passageTrack || q.passage_track || q.shortPassage === true || q.hasPassage === false || q.passageChars || q.passage_chars || q.passageLength || q.passage) { hasMeta = true; break; }
+    }
+    if (!hasMeta) return arr;
+    var scored = arr.map(function (q, idx) {
+      var text = String((q && (q.text || q.stem || q.q)) || '');
+      return { q: q, idx: idx, score: shortPassageScore(q || {}), chars: passageCharsOf(q || {}), len: text.length };
+    });
+    scored.sort(function (a, b) {
+      if (a.score !== b.score) return a.score - b.score;
+      if (a.score === 1 && a.chars !== b.chars) return a.chars - b.chars;
+      if (a.score !== 2 && a.len !== b.len) return a.len - b.len;
+      if (a.score === 2 && a.chars !== b.chars) return a.chars - b.chars;
+      return a.idx - b.idx;
+    });
+    return scored.map(function (s) { return s.q; });
+  }
+
+  /**
+   * 문항 배열 정리 — 출판사 선택 필터 + 국어 규칙(단답형·keyword_or_teacher 제외, 짧은 지문 우선).
+   * options: { subject, publisher }
+   */
+  function filterArcadeQuestions(questions, options) {
+    options = options || {};
+    var arr = Array.isArray(questions) ? questions.filter(function (q) { return !!q; }) : [];
+    var hasPublisherOption = options.publisher !== undefined && options.publisher !== null && options.publisher !== '';
+    if (hasPublisherOption) {
+      var selected = normalizePublisherList(options.publisher);
+      arr = arr.filter(function (q) { return questionPublisherAllowed(q, selected); });
+    }
+    if (isKoreanSubject(options.subject)) {
+      arr = arr.filter(isKorArcadeAllowed);
+      arr = preferShortPassage(arr);
+    }
+    return arr;
+  }
+
+  /** API 요청 옵션 → 전송 body. 국어는 types 강제, publisher는 3종 정규 키만 쉼표로. */
+  function buildQueryParams(options, count) {
+    options = options || {};
+    var subjLocal = normalizeSubject(options.subject);
+    var out = {
+      subject: subjLocal ? SPEC.subjectApi[subjLocal] : options.subject,
+      grade: options.grade,
+      difficulty: options.difficulty,
+      unit: options.unit,
+      unitName: options.unitName,
+      semester: options.semester,
+      types: effectiveTypes(options),
+      count: count !== undefined ? count : (options.count || 5)
+    };
+    if (options.publisher !== undefined && options.publisher !== null && options.publisher !== '') {
+      var pub = apiPublisherParam(options.publisher);   /* 아이스크림 → ICREAM_API_KEY(icream) */
+      if (pub) out.publisher = pub;
+    }
+    if (options.excludeIds !== undefined) out.excludeIds = options.excludeIds;
+    return out;
+  }
+
+  /** 응답 정리 — 국어 미적재(invalid_subject·not_found)·필터 후 0건을 안전한 안내 코드로 바꾼다. */
+  function normalizeBankResponse(data, options) {
+    if (!data || typeof data !== 'object') return data;
+    var kor = isKoreanSubject(options && options.subject);
+    if (data.ok !== true) {
+      if (kor) {
+        var code = String(data.code || '');
+        if (code === 'invalid_subject' || code === 'not_found' || code === 'empty' || code === 'invalid_unit_name' || code === 'invalid_grade') {
+          return { ok: false, bank: SPEC.bank, version: SPEC.version, subject: 'kor', code: 'kor_not_ready', message: KOR_EMPTY_MESSAGE, questions: [], units: [], count: 0, poolTotal: 0, poolAvailable: 0 };
+        }
+      }
+      return data;
+    }
+    if (!Array.isArray(data.questions)) return data;
+    var rawCount = data.questions.length;
+    var filtered = filterArcadeQuestions(data.questions, options || {});
+    var out = {};
+    for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) out[k] = data[k];
+    out.questions = filtered;
+    out.count = filtered.length;
+    if (kor && filtered.length === 0) {
+      out.ok = false;
+      out.subject = 'kor';
+      out.code = rawCount > 0 ? 'kor_filtered_empty' : 'kor_not_ready';
+      out.message = rawCount > 0 ? KOR_FILTERED_EMPTY_MESSAGE : KOR_EMPTY_MESSAGE;
+      out.units = Array.isArray(data.units) ? data.units : [];
+      return out;
+    }
+    return out;
   }
 
   var SESSION_KEY = 'ysys.arcade.bank.session.v1';
@@ -355,9 +654,12 @@
 
   function prefetchKey(options) {
     var o = options || {};
-    var types = Array.isArray(o.types) ? o.types.slice().sort().join(',') : String(o.types || '');
-    return [String(o.subject || ''), Number(o.grade || 0), String(o.unit || ''), String(o.unitName || ''),
-      String(o.semester || ''), String(o.difficulty || ''), types].join('|');
+    var effTypes = effectiveTypes(o);
+    var types = Array.isArray(effTypes) ? effTypes.slice().sort().join(',') : String(effTypes || '');
+    var pub = (o.publisher !== undefined && o.publisher !== null && o.publisher !== '') ? normalizePublisherList(o.publisher).join(',') : '';
+    var subj = normalizeSubject(o.subject) || String(o.subject || '');
+    return [subj, Number(o.grade || 0), String(o.unit || ''), String(o.unitName || ''),
+      String(o.semester || ''), String(o.difficulty || ''), types, pub].join('|');
   }
 
   function getPrefetchStore(key, create) {
@@ -380,17 +682,9 @@
 
   function prefetchQuery(options, count, used) {
     var o = options || {};
-    return {
-      subject: o.subject,
-      grade: o.grade,
-      difficulty: o.difficulty,
-      unit: o.unit,
-      unitName: o.unitName,
-      semester: o.semester,
-      types: o.types,
-      count: count,
-      excludeIds: mergeExclude(used || [], recentPersist, o.excludeIds || [])
-    };
+    var q = buildQueryParams(o, count);
+    q.excludeIds = mergeExclude(used || [], recentPersist, o.excludeIds || []);
+    return q;
   }
 
   function prefetchRefill(key, st, options, count) {
@@ -401,6 +695,7 @@
     st.refills++;
     var p = postJson(SPEC.paths.questions, prefetchQuery(options, want, st.used)).then(function (data) {
       st.inflight = null;
+      data = normalizeBankResponse(data, options);
       if (!data || data.ok !== true || !Array.isArray(data.questions)) {
         st.lastStatus = (data && data.code) || 'empty';
         st.lastError = (data && data.message) || null;
@@ -410,7 +705,8 @@
       st.lastStatus = 'ok';
       st.lastError = null;
       var added = 0;
-      for (var i = 0; i < data.questions.length; i++) {
+      var rawLen = data.questions.length;
+      for (var i = 0; i < rawLen; i++) {
         var q = data.questions[i];
         if (!q || !q.id) continue;
         if (st.queued[q.id] || st.used.indexOf(q.id) >= 0) continue;
@@ -419,8 +715,14 @@
         st.queued[q.id] = true;
         added++;
       }
-      st.received += data.questions.length;
+      st.received += rawLen;
       if (added === 0 && st.items.length === 0) {
+        /* 국어(kor): 미적재·객관식/OX 0건 → 안내 코드로 바로 반환(순환 재요청 안 함) */
+        if (isKoreanSubject(options && options.subject)) {
+          st.lastStatus = 'kor_not_ready';
+          st.lastError = KOR_EMPTY_MESSAGE;
+          return { ok: false, code: 'kor_not_ready', key: key, message: KOR_EMPTY_MESSAGE, units: st.units || [], count: 0 };
+        }
         /* 풀 전체가 최근 제외 목록에 걸려 빈 응답 → 최근 목록·사용 목록을 비우고 한 번만 다시 요청(순환) */
         if (!st.retriedExhaust) {
           st.retriedExhaust = true;
@@ -469,7 +771,8 @@
       }
       return prefetchRefill(key, st, options, Math.max(PREFETCH.initial, Math.min(PREFETCH.maxBatch, Number(options.count) || 0)));
     }
-    if ((st.lastStatus === 'network_error' || st.lastStatus === 'empty' || st.lastStatus === 'invalid_response')
+    if ((st.lastStatus === 'network_error' || st.lastStatus === 'empty' || st.lastStatus === 'invalid_response'
+      || st.lastStatus === 'kor_not_ready' || st.lastStatus === 'kor_filtered_empty')
       && Date.now() - st.lastTryAt < PREFETCH.failCooldownMs && st.items.length === 0) {
       return Promise.resolve({ ok: false, code: st.lastStatus, key: key, message: st.lastError, count: 0, units: st.units || [] });
     }
@@ -641,8 +944,34 @@
 
   var api = {
     SPEC: SPEC,
-    version: '1.2.0',
+    version: '1.3.1',
+    ICREAM_API_KEY: ICREAM_API_KEY,
     PREFETCH: PREFETCH,
+    KOR_EMPTY_MESSAGE: KOR_EMPTY_MESSAGE,
+    KOR_FILTERED_EMPTY_MESSAGE: KOR_FILTERED_EMPTY_MESSAGE,
+    SUBJECT_CODES: SPEC.subjectCodes,
+    SUBJECT_LABELS: SPEC.subjectLabels,
+    SUBJECT_ICONS: SPEC.subjectIcons,
+    PUBLISHERS: SPEC.publishers,
+    normalizeSubject: normalizeSubject,
+    apiSubject: apiSubject,
+    isKoreanSubject: isKoreanSubject,
+    subjectLabel: subjectLabel,
+    subjectIcon: subjectIcon,
+    normalizePublisher: normalizePublisher,
+    normalizePublisherList: normalizePublisherList,
+    publisherLabel: publisherLabel,
+    publisherDefaults: publisherDefaults,
+    publisherKeysOf: publisherKeysOf,
+    apiPublisherKey: apiPublisherKey,
+    apiPublisherParam: apiPublisherParam,
+    PUBLISHER_API_KEYS: (function () { var o = {}; for (var i = 0; i < SPEC.publisherKeys.length; i++) o[SPEC.publisherKeys[i]] = apiPublisherKey(SPEC.publisherKeys[i]); return o; })(),
+    effectiveTypes: effectiveTypes,
+    buildQueryParams: buildQueryParams,
+    filterArcadeQuestions: filterArcadeQuestions,
+    preferShortPassage: preferShortPassage,
+    isKorArcadeAllowed: isKorArcadeAllowed,
+    normalizeBankResponse: normalizeBankResponse,
 
     /** baseUrl · fetch · sessionId · storage 를 바꾼다. */
     configure: function (options) {
@@ -673,23 +1002,14 @@
 
     getSessionId: function () { return ensureSession(); },
 
-    /** 과목 코드 → 한글 이름 */
-    subjectLabel: function (code) { return SPEC.subjects[code] || code || ''; },
+    /** 과목 코드 → 한글 이름은 위 subjectLabel(code, withIcon?) 로 통일 (v1.3.0) */
 
     /** 문항 여러 개를 받는다. 응답은 API 모양 그대로(정답·해설 없음). */
     questions: function (options) {
       options = options || {};
-      return postJson(SPEC.paths.questions, {
-        subject: options.subject,
-        grade: options.grade,
-        difficulty: options.difficulty,
-        unit: options.unit,
-        unitName: options.unitName,
-        semester: options.semester,
-        types: options.types,
-        count: options.count || 5,
-        excludeIds: mergeExclude(options.excludeIds, recentPersist, [])
-      });
+      var body = buildQueryParams(options, options.count || 5);
+      body.excludeIds = mergeExclude(options.excludeIds, recentPersist, []);
+      return postJson(SPEC.paths.questions, body).then(function (data) { return normalizeBankResponse(data, options); });
     },
 
     /**

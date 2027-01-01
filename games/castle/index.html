@@ -1085,10 +1085,13 @@ body[data-screen="play"] .ticker { display: flex; }
     <div class="t-sec">
       <h3>출제 범위 · 과목 → 학년 → 단원</h3>
       <div class="seg" id="segSubject" aria-label="과목 필터">
-        <button type="button" data-v="all">전체</button><button type="button" data-v="math">수학</button><button type="button" data-v="eng">영어</button><button type="button" data-v="sci">과학</button><button type="button" data-v="soc">사회</button>
+        <button type="button" data-v="all">전체</button><button type="button" data-v="math">수학</button><button type="button" data-v="eng">영어</button><button type="button" data-v="sci">과학</button><button type="button" data-v="soc">사회</button><button type="button" data-v="kor">📖 국어</button>
       </div>
       <div class="seg" id="segGrade" style="margin-top:5px" aria-label="학년 필터">
         <button type="button" data-v="all">전체 학년</button><button type="button" data-v="3">3학년</button><button type="button" data-v="4">4학년</button><button type="button" data-v="5">5학년</button><button type="button" data-v="6">6학년</button>
+      </div>
+      <div class="seg" id="segPublisher" style="margin-top:5px" aria-label="출판사 필터">
+        <button type="button" data-v="iscream" class="on">아이스크림</button><button type="button" data-v="chunjae" class="on">천재</button><button type="button" data-v="common" class="on">공통</button>
       </div>
       <div class="t-inline unit-row">
         <label class="t-unit-label" for="selUnit">단원</label>
@@ -1153,6 +1156,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 </script>
 <script src="../_shared/ysys_arcade_room_v1.js"></script>
+<script src="../_shared/arcade_client.js"></script>
+<script src="../_shared/ysys_arcade_sync.js"></script>
 <script>
 window.__CASTLE_DATA__ = {"meta":{"name":"CastleSiegeKR","title":"뚝딱 성 공성전","version":"1.1","quiz_source":"lt_release_pack_49108_v3_3/lesson_packs_5q_all_v3_3.jsonl","quiz_count":60,"sprites":["av_bear","av_cat","av_dog","av_duck","av_fox","av_frog","av_hamster","av_hedgehog","av_koala","av_otter","av_owl","av_panda","av_penguin","av_rabbit","av_squirrel","mascot"],"arcade_bank":"arcade-bank-v1","arcade_api":"https://ysystem-eight.vercel.app","room_game":"castle","room_channel":"ysys.arcade.castle.{roomCode}","room_spec":"YSYS_ARCADE_ROOM_V1","room_module":"ysys_arcade_room_v1.js 1.0.0","three":"r128 (MIT) inline — file:// offline","qr":"qrcode-generator v1.4.4 (MIT) inline — offline SVG","font":"PretendardVariable.woff2 (external ../../assets/fonts)"},"sprites":{"mascot":"../_shared/avatars/mascot.webp","av_cat":"../_shared/avatars/av_cat.webp","av_dog":"../_shared/avatars/av_dog.webp","av_fox":"../_shared/avatars/av_fox.webp","av_bear":"../_shared/avatars/av_bear.webp","av_rabbit":"../_shared/avatars/av_rabbit.webp","av_panda":"../_shared/avatars/av_panda.webp","av_penguin":"../_shared/avatars/av_penguin.webp","av_owl":"../_shared/avatars/av_owl.webp","av_otter":"../_shared/avatars/av_otter.webp","av_squirrel":"../_shared/avatars/av_squirrel.webp","av_hedgehog":"../_shared/avatars/av_hedgehog.webp","av_koala":"../_shared/avatars/av_koala.webp","av_duck":"../_shared/avatars/av_duck.webp","av_frog":"../_shared/avatars/av_frog.webp","av_hamster":"../_shared/avatars/av_hamster.webp"},"quiz":{"schema":"crypto_hack_kr_v1.quiz_sample/1.0","source_pack":"lt_release_pack_49108_v3_3/lesson_packs_5q_all_v3_3.jsonl","count":60,"subjects":["math","eng","sci","soc"],"items":[{"id":"alpha_math_g3s1_04_161","pack_id":"pk_math_curr_g3_s1_math_04_001","subject":"math","subject_ko":"수학","grade":3,"unit":"곱셈","type":"OX","difficulty":"중","stem":"20×2=40입니다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"20×2=40이므로 맞습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g3s1_04_162","pack_id":"pk_math_curr_g3_s1_math_04_002","subject":"math","subject_ko":"수학","grade":3,"unit":"곱셈","type":"OX","difficulty":"중","stem":"34×3=102입니다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"34×3=102이므로 맞습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g3s1_05_080","pack_id":"pk_math_curr_g3_s1_math_05_021","subject":"math","subject_ko":"수학","grade":3,"unit":"길이와 시간","type":"객관식","difficulty":"하","stem":"2분은 몇 초입니까?","choices":["120초","100초","200초","60초"],"answer":"120초","answer_idx":0,"explanation":"1분이 60초이므로 2분은 60×2=120초입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_math_gap2_g3s2_u01_012","pack_id":"pk_math_curr_g3_s2_math_01_054","subject":"math","subject_ko":"수학","grade":3,"unit":"곱셈","type":"객관식","difficulty":"중","stem":"4×26은 얼마입니까?","choices":["84","104","86","1040"],"answer":"104","answer_idx":1,"explanation":"4×20=80, 4×6=24이므로 80+24=104입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_math_gap2_g4s1_u03_006","pack_id":"pk_math_curr_g4_s1_math_03_059","subject":"math","subject_ko":"수학","grade":4,"unit":"곱셈과 나눗셈","type":"OX","difficulty":"하","stem":"48÷12=3입니다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"12×4=48이므로 48÷12=4입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_math_gap2_g4s1_u03_008","pack_id":"pk_math_curr_g4_s1_math_03_058","subject":"math","subject_ko":"수학","grade":4,"unit":"곱셈과 나눗셈","type":"OX","difficulty":"중","stem":"91÷13의 몫은 7입니다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"13×7=91이므로 91÷13=7입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_math_gap2_g4s1_u03_004","pack_id":"pk_math_curr_g4_s1_math_03_060","subject":"math","subject_ko":"수학","grade":4,"unit":"곱셈과 나눗셈","type":"객관식","difficulty":"중","stem":"96÷24의 몫은 얼마입니까?","choices":["3","5","4","24"],"answer":"4","answer_idx":2,"explanation":"24×4=96이므로 96÷24=4입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g4s1_03_088","pack_id":"pk_math_curr_g4_s1_math_03_037","subject":"math","subject_ko":"수학","grade":4,"unit":"곱셈과 나눗셈","type":"객관식","difficulty":"하","stem":"92÷23의 몫은 얼마입니까?","choices":["4","3","5","14"],"answer":"4","answer_idx":0,"explanation":"23×4=92이므로 92÷23=4입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g5s1_06_108","pack_id":"pk_math_curr_g5_s1_math_06_054","subject":"math","subject_ko":"수학","grade":5,"unit":"다각형의 둘레와 넓이","type":"OX","difficulty":"중","stem":"8ha는 80a입니다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"틀렸습니다. 1ha=100a이므로 8ha=800a입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g5s1_02_409","pack_id":"pk_math_curr_g5_s1_math_02_037","subject":"math","subject_ko":"수학","grade":5,"unit":"약수와 배수","type":"OX","difficulty":"중","stem":"45는 6의 배수입니다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"45÷6=7…3이므로 45는 6의 배수가 아닙니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g5s2_02_492","pack_id":"pk_math_curr_g5_s2_math_02_009","subject":"math","subject_ko":"수학","grade":5,"unit":"분수의 곱셈","type":"객관식","difficulty":"하","stem":"2의 1/2는 얼마입니까?","choices":["1/4","1/2","1","2"],"answer":"1","answer_idx":2,"explanation":"2×1/2=2/2=1입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g5s1_06_461","pack_id":"pk_math_curr_g5_s1_math_06_034","subject":"math","subject_ko":"수학","grade":5,"unit":"다각형의 둘레와 넓이","type":"객관식","difficulty":"하","stem":"5a는 몇 m²입니까?","choices":["500m²","50m²","50000m²","5000m²"],"answer":"500m²","answer_idx":0,"explanation":"1a=100m²이므로 5×100=500m²입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g6s1_02_159","pack_id":"pk_math_curr_g6_s1_math_02_038","subject":"math","subject_ko":"수학","grade":6,"unit":"각기둥과 각뿔","type":"OX","difficulty":"중","stem":"원뿔은 각뿔입니다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"원뿔의 밑면은 원이므로 각뿔이 아닙니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g6s1_06_364","pack_id":"pk_math_curr_g6_s1_math_06_025","subject":"math","subject_ko":"수학","grade":6,"unit":"직육면체의 부피와 겉넓이","type":"객관식","difficulty":"하","stem":"부피의 단위는 무엇입니까?","choices":["cm","cm³","cm²","m"],"answer":"cm³","answer_idx":1,"explanation":"부피는 cm³ 같은 부피의 단위로 나타냅니다.","source":"lt_release_pack_49108_v3_3"},{"id":"alpha_math_g6s1_06_363","pack_id":"pk_math_curr_g6_s1_math_06_024","subject":"math","subject_ko":"수학","grade":6,"unit":"직육면체의 부피와 겉넓이","type":"객관식","difficulty":"하","stem":"겉넓이의 단위는 무엇입니까?","choices":["cm²","cm","cm³","m"],"answer":"cm²","answer_idx":0,"explanation":"겉넓이는 면의 넓이이므로 cm² 같은 넓이의 단위로 나타냅니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g3_s1_01_q322","pack_id":"pk_eng_curr_g3_s1_eng_01_014","subject":"eng","subject_ko":"영어","grade":3,"unit":"인사와 자기소개","type":"OX","difficulty":"하","stem":"'hi'의 뜻은 '안녕'이다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"'hi'의 뜻은 '안녕'입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g3_s2_05_q281","pack_id":"pk_eng_curr_g3_s2_eng_05_009","subject":"eng","subject_ko":"영어","grade":3,"unit":"할 수 있는 일 말하기","type":"OX","difficulty":"하","stem":"'run'의 뜻은 '잘'이다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"'run'의 뜻은 '달리다'입니다. '잘'은 'well'의 뜻입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g3_s2_03_q169","pack_id":"pk_eng_curr_g3_s2_eng_03_036","subject":"eng","subject_ko":"영어","grade":3,"unit":"소유 묻고 답하기","type":"객관식","difficulty":"하","stem":"첫소리가 'p'인 낱말은?","choices":["pen","glue","kite","bag"],"answer":"pen","answer_idx":0,"explanation":"'pen'의 첫 글자는 'p'입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g3_s2_05_q169","pack_id":"pk_eng_curr_g3_s2_eng_05_039","subject":"eng","subject_ko":"영어","grade":3,"unit":"할 수 있는 일 말하기","type":"객관식","difficulty":"하","stem":"첫소리가 'j'인 낱말은?","choices":["climb","well","play","jump"],"answer":"jump","answer_idx":3,"explanation":"'jump'의 첫 글자는 'j'입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g4_s0_04_p137","pack_id":"pk_eng_curr_g4_s0_eng_04_008","subject":"eng","subject_ko":"영어","grade":4,"unit":"Is This Your Bag?","type":"OX","difficulty":"중","stem":"‘책상’은 chair라고 합니다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"'책상'은 desk이고 chair는 '의자'입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g4_s2_03_q272","pack_id":"pk_eng_curr_g4_s2_eng_03_005","subject":"eng","subject_ko":"영어","grade":4,"unit":"물건 사기와 가격 묻기","type":"OX","difficulty":"하","stem":"'won'의 뜻은 '원'입니다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"'won'의 뜻은 '원'입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g4_s2_05_q158","pack_id":"pk_eng_curr_g4_s2_eng_05_023","subject":"eng","subject_ko":"영어","grade":4,"unit":"외모와 옷차림 묘사","type":"객관식","difficulty":"하","stem":"‘눈’의 올바른 영어 철자는?","choices":["eye","ee","eey","ey"],"answer":"eye","answer_idx":0,"explanation":"'눈'의 올바른 영어 철자는 eye입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g4_s2_03_q158","pack_id":"pk_eng_curr_g4_s2_eng_03_024","subject":"eng","subject_ko":"영어","grade":4,"unit":"물건 사기와 가격 묻기","type":"객관식","difficulty":"하","stem":"‘원’의 올바른 영어 철자는?","choices":["won","own","wn","wno"],"answer":"won","answer_idx":0,"explanation":"'원'의 올바른 영어 철자는 won입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g5_s2_01_q206","pack_id":"pk_eng_curr_g5_s2_eng_01_013","subject":"eng","subject_ko":"영어","grade":5,"unit":"과거에 한 일","type":"OX","difficulty":"중","stem":"『went』는 go의 과거형이다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"go의 과거형은 went입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g5_s0_09_e018","pack_id":"pk_eng_curr_g5_s0_eng_09_004","subject":"eng","subject_ko":"영어","grade":5,"unit":"5-9 옷·신발과 가격 (How Much Are These Shoes?)","type":"OX","difficulty":"중","stem":"‘원’은 영어로 dollar입니다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"‘원’은 영어로 won입니다. dollar는 ‘달러’입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g5_s1_07_q01","pack_id":"pk_eng_curr_g5_s1_eng_07_001","subject":"eng","subject_ko":"영어","grade":5,"unit":"직업·장래희망","type":"객관식","difficulty":"하","stem":"『nurse』의 뜻을 고르세요.","choices":["간호사","의사","운동선수","약사"],"answer":"간호사","answer_idx":0,"explanation":"nurse는 ‘간호사’입니다. 의사는 doctor, 운동선수는 sports player입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g5_s2_01_q163","pack_id":"pk_eng_curr_g5_s2_eng_01_002","subject":"eng","subject_ko":"영어","grade":5,"unit":"과거에 한 일","type":"객관식","difficulty":"중","stem":"‘go’의 과거형을 고르세요.","choices":["gone","goed","going","went"],"answer":"went","answer_idx":3,"explanation":"go - went - gone 순서로 변하는 불규칙 동사입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g6_s2_02_q49","pack_id":"pk_eng_curr_g6_s2_eng_02_007","subject":"eng","subject_ko":"영어","grade":6,"unit":"비교하고 묘사하기","type":"OX","difficulty":"하","stem":"『big』의 뜻은 ‘큰’이다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"big의 뜻은 ‘큰’입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g6_s1_08_q04","pack_id":"pk_eng_curr_g6_s1_eng_08_005","subject":"eng","subject_ko":"영어","grade":6,"unit":"규칙과 주의사항","type":"객관식","difficulty":"하","stem":"『sign』의 뜻을 고르세요.","choices":["규칙","자리","약속","표지판"],"answer":"표지판","answer_idx":3,"explanation":"sign은 ‘표지판, 안내판’이라는 뜻입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_eng_g6_s1_04_q07","pack_id":"pk_eng_curr_g6_s1_eng_04_010","subject":"eng","subject_ko":"영어","grade":6,"unit":"앞으로의 계획 말하기","type":"객관식","difficulty":"하","stem":"『trip』의 뜻으로 알맞은 것은?","choices":["여행","계획","휴일","약속"],"answer":"여행","answer_idx":0,"explanation":"trip은 ‘여행’이라는 뜻입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_31_03_303","pack_id":"pk_sci_curr_g3_s1_sci_03_037","subject":"sci","subject_ko":"과학","grade":3,"unit":"식물의 생활","type":"OX","difficulty":"하","stem":"제비꽃은 풀이다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"제비꽃은 키가 작고 줄기가 가는 풀에 해당합니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_32_04_330","pack_id":"pk_sci_curr_g3_s2_sci_04_036","subject":"sci","subject_ko":"과학","grade":3,"unit":"감염병과 건강한 생활","type":"OX","difficulty":"하","stem":"독감은 감염병이다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"독감은 병원체가 몸에 들어와 걸리는 감염병입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_32_01_198","pack_id":"pk_sci_curr_g3_s2_sci_01_025","subject":"sci","subject_ko":"과학","grade":3,"unit":"물체와 물질","type":"객관식","difficulty":"하","stem":"다음 중 고체인 것은?","choices":["물","얼음","우유","공기"],"answer":"얼음","answer_idx":1,"explanation":"얼음은 모양과 부피가 일정한 고체입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_31_02_375","pack_id":"pk_sci_curr_g3_s1_sci_02_063","subject":"sci","subject_ko":"과학","grade":3,"unit":"동물의 생활","type":"객관식","difficulty":"하","stem":"사막에서 사는 동물은?","choices":["순록","하프물범","북극곰","낙타"],"answer":"낙타","answer_idx":3,"explanation":"낙타는 사막에 사는 동물입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_42_02_298","pack_id":"pk_sci_curr_g4_s2_sci_02_049","subject":"sci","subject_ko":"과학","grade":4,"unit":"생물과 환경","type":"OX","difficulty":"하","stem":"소나무는 생산자이다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"소나무는 햇빛 등을 이용해 스스로 양분을 만드는 생산자입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_42_03_400","pack_id":"pk_sci_curr_g4_s2_sci_03_064","subject":"sci","subject_ko":"과학","grade":4,"unit":"여러 가지 기체","type":"OX","difficulty":"하","stem":"기체는 무게가 없다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"공기를 넣으면 무게가 늘고 빼면 줄어드는 것처럼 기체도 무게가 있습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_42_02_363","pack_id":"pk_sci_curr_g4_s2_sci_02_071","subject":"sci","subject_ko":"과학","grade":4,"unit":"생물과 환경","type":"객관식","difficulty":"하","stem":"다음 중 분해자는 어느 것인가?","choices":["소나무","토끼","개망초","버섯"],"answer":"버섯","answer_idx":3,"explanation":"버섯은 죽은 생물을 분해하는 분해자입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_42_02_321","pack_id":"pk_sci_curr_g4_s2_sci_02_065","subject":"sci","subject_ko":"과학","grade":4,"unit":"생물과 환경","type":"객관식","difficulty":"하","stem":"다음 중 생산자는 어느 것인가?","choices":["개망초","박새","애벌레","토끼"],"answer":"개망초","answer_idx":0,"explanation":"개망초는 햇빛 등을 이용해 스스로 양분을 만드는 생산자입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_52_03_111","pack_id":"pk_sci_curr_g5_s2_sci_03_014","subject":"sci","subject_ko":"과학","grade":5,"unit":"5-2 3. 열과 우리 생활","type":"OX","difficulty":"중","stem":"－5℃는 영하 5℃라고 읽는다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"0℃보다 낮은 온도는 숫자 앞에 －를 붙이고 ‘영하’라고 읽습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_52_04_359","pack_id":"pk_sci_curr_g5_s2_sci_04_062","subject":"sci","subject_ko":"과학","grade":5,"unit":"5-2 4. 자원과 에너지","type":"OX","difficulty":"하","stem":"자원은 양이 한정되어 있다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"자원은 다시 만들어지는 데 오랜 시간이 걸리고 양이 한정되어 있습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_52_03_358","pack_id":"pk_sci_curr_g5_s2_sci_03_054","subject":"sci","subject_ko":"과학","grade":5,"unit":"5-2 3. 열과 우리 생활","type":"객관식","difficulty":"하","stem":"온도의 단위로 쓰는 것은?","choices":["℃","L","g","m"],"answer":"℃","answer_idx":0,"explanation":"온도의 단위는 ℃(섭씨도)를 사용합니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_51_03_34","pack_id":"pk_sci_curr_g5_s1_sci_03_010","subject":"sci","subject_ko":"과학","grade":5,"unit":"5-1 3. 용해와 용액","type":"객관식","difficulty":"하","stem":"소금물에서 용매에 해당하는 것은?","choices":["물","소금","소금물","컵"],"answer":"물","answer_idx":0,"explanation":"소금물에서 녹는 물질인 소금은 용질, 녹이는 물질인 물은 용매입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_62_03_325","pack_id":"pk_sci_curr_g6_s2_sci_03_051","subject":"sci","subject_ko":"과학","grade":6,"unit":"전기의 이용","type":"OX","difficulty":"하","stem":"플라스틱은 전기가 잘 흐른다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"플라스틱, 고무, 종이, 유리는 전기가 잘 흐르지 않는 부도체입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_61_01_169","pack_id":"pk_sci_curr_g6_s1_sci_01_019","subject":"sci","subject_ko":"과학","grade":6,"unit":"산과 염기","type":"객관식","difficulty":"하","stem":"다음 중 산성 용액이 아닌 것은?","choices":["석회수","식초","레몬즙","묽은 염산"],"answer":"석회수","answer_idx":0,"explanation":"석회수는 염기성 용액입니다. 식초, 레몬즙, 묽은 염산은 산성 용액입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_sci_61_03_99","pack_id":"pk_sci_curr_g6_s1_sci_03_011","subject":"sci","subject_ko":"과학","grade":6,"unit":"식물의 구조와 기능","type":"객관식","difficulty":"하","stem":"생물체를 이루는 기본 단위는 무엇인가?","choices":["세포","공기","바위","물방울"],"answer":"세포","answer_idx":0,"explanation":"세포는 생물체를 이루는 기본 단위입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"beta_soc_g3_s1_01_p052","pack_id":"pk_soc_curr_g3_s1_soc_01_009","subject":"soc","subject_ko":"사회","grade":3,"unit":"우리가 사는 곳","type":"OX","difficulty":"중","stem":"학교는 물건을 사고파는 장소이다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"학교는 공부하며 배우는 곳입니다. 물건을 사고파는 곳은 시장입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g3_s2_02_v6_p050","pack_id":"pk_soc_curr_g3_s2_soc_02_163","subject":"soc","subject_ko":"사회","grade":3,"unit":"옛날과 오늘날의 생활 모습","type":"OX","difficulty":"중","stem":"항구는 기차가 드나드는 시설이다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"항구는 배가 드나들며 짐을 싣고 내리는 시설입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g3_s2_02_p036","pack_id":"pk_soc_curr_g3_s2_soc_02_007","subject":"soc","subject_ko":"사회","grade":3,"unit":"옛날과 오늘날의 생활 모습","type":"객관식","difficulty":"중","stem":"정월 대보름에 먹는 음식은?","choices":["떡국 한 그릇","오곡밥","송편","팥죽"],"answer":"오곡밥","answer_idx":1,"explanation":"정월 대보름에는 오곡밥을 만들어 먹습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g3_s2_02_v5_p027","pack_id":"pk_soc_curr_g3_s2_soc_02_134","subject":"soc","subject_ko":"사회","grade":3,"unit":"옛날과 오늘날의 생활 모습","type":"객관식","difficulty":"하","stem":"설날에 먹는 음식은 무엇일까요?","choices":["송편","팥죽","떡국","오곡밥"],"answer":"떡국","answer_idx":2,"explanation":"설날에는 떡국을 먹으며 한 살 더 먹는다고 합니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g4_s2_03_p007","pack_id":"pk_soc_curr_g4_s2_soc_03_001","subject":"soc","subject_ko":"사회","grade":4,"unit":"다양한 환경과 삶의 모습","type":"OX","difficulty":"중","stem":"도로와 건물은 자연환경이다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"도로와 건물은 사람들이 만들어 낸 인문환경입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g4_s2_03_p063","pack_id":"pk_soc_curr_g4_s2_soc_03_012","subject":"soc","subject_ko":"사회","grade":4,"unit":"다양한 환경과 삶의 모습","type":"OX","difficulty":"중","stem":"도시는 산과 들만 있는 곳이다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"도시는 사람들이 많이 모여 살며 건물과 도로가 빽빽한 곳입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g4_s2_03_p002","pack_id":"pk_soc_curr_g4_s2_soc_03_002","subject":"soc","subject_ko":"사회","grade":4,"unit":"다양한 환경과 삶의 모습","type":"객관식","difficulty":"하","stem":"인문환경에 해당하는 것은?","choices":["산과 계곡과 들판","도로와 건물","강과 바다","들판과 숲"],"answer":"도로와 건물","answer_idx":1,"explanation":"도로, 건물, 학교, 마을처럼 사람들이 만들어 낸 환경이 인문환경입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g4_s2_03_p001","pack_id":"pk_soc_curr_g4_s2_soc_03_001","subject":"soc","subject_ko":"사회","grade":4,"unit":"다양한 환경과 삶의 모습","type":"객관식","difficulty":"하","stem":"자연환경에 해당하는 것은?","choices":["산과 강과 바다","도로와 다리","학교와 시장","아파트와 공장과 도로"],"answer":"산과 강과 바다","answer_idx":0,"explanation":"산, 강, 바다, 기후처럼 사람의 손을 거치지 않고 자연적으로 만들어진 환경이 자연환경입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g5_s1_01_v5_p033","pack_id":"pk_soc_curr_g5_s1_soc_01_060","subject":"soc","subject_ko":"사회","grade":5,"unit":"5-1 1. 우리나라 국토 여행","type":"OX","difficulty":"중","stem":"독도는 서해에 있는 섬이다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"독도는 동해에 있는 섬입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g5_s2_03_p040","pack_id":"pk_soc_curr_g5_s2_soc_03_008","subject":"soc","subject_ko":"사회","grade":5,"unit":"5-2 3. 식민 통치와 저항, 전쟁이 바꾼 사회와 생활","type":"OX","difficulty":"중","stem":"방정환은 어린이날을 만들었다.","choices":["O","X"],"answer":"O","answer_idx":0,"explanation":"방정환은 어린이를 인격적으로 대할 것을 주장하며 어린이날을 만들었습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g5_s2_02_p001","pack_id":"pk_soc_curr_g5_s2_soc_02_001","subject":"soc","subject_ko":"사회","grade":5,"unit":"5-2 2. 달라지는 시대, 변화하는 생활 모습","type":"객관식","difficulty":"하","stem":"조선을 세운 사람은?","choices":["왕건","이성계","대조영 장군","온조"],"answer":"이성계","answer_idx":1,"explanation":"무인 이성계는 성리학의 가르침을 따르는 관리 중 일부와 함께 조선을 세웠습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g5_s2_01_p045","pack_id":"pk_soc_curr_g5_s2_soc_01_012","subject":"soc","subject_ko":"사회","grade":5,"unit":"5-2 1. 유적과 유물로 살펴본 옛 사람들의 생활","type":"객관식","difficulty":"하","stem":"고구려를 세운 사람은?","choices":["온조","혁거세","수로","주몽"],"answer":"주몽","answer_idx":3,"explanation":"고구려는 주몽이 압록강 유역 졸본 지역에 세웠습니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g6_s1_03_v5_p035","pack_id":"pk_soc_curr_g6_s1_soc_03_062","subject":"soc","subject_ko":"사회","grade":6,"unit":"지구, 대륙 그리고 국가들","type":"OX","difficulty":"중","stem":"대양은 모두 3개이다.","choices":["O","X"],"answer":"X","answer_idx":1,"explanation":"세계의 바다는 태평양, 대서양, 인도양, 북극해, 남극해의 5개 대양으로 나눕니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g6_s1_03_v5_p047","pack_id":"pk_soc_curr_g6_s1_soc_03_062","subject":"soc","subject_ko":"사회","grade":6,"unit":"지구, 대륙 그리고 국가들","type":"객관식","difficulty":"하","stem":"이집트의 수도는?","choices":["런던","카이로","파리","베이징"],"answer":"카이로","answer_idx":1,"explanation":"카이로는 아프리카 북동쪽에 있는 이집트의 수도입니다.","source":"lt_release_pack_49108_v3_3"},{"id":"gamma_soc_g6_s1_03_v4_p038","pack_id":"pk_soc_curr_g6_s1_soc_03_054","subject":"soc","subject_ko":"사회","grade":6,"unit":"지구, 대륙 그리고 국가들","type":"객관식","difficulty":"하","stem":"일본의 수도는 어디일까요?","choices":["베이징","뉴델리","웰링턴","도쿄"],"answer":"도쿄","answer_idx":3,"explanation":"일본의 수도는 도쿄입니다.","source":"lt_release_pack_49108_v3_3"}]}};
 </script>
@@ -1177,13 +1182,13 @@ const ROOM_ADAPTER = window.YSYSArcadeRoom || null;
 const ARCADE_BASE = 'https://ysystem-eight.vercel.app';
 const ARCADE_BANK = 'arcade-bank-v1';
 const ARCADE_PATHS = { questions: '/api/arcade/questions', check: '/api/arcade/check' };
-const ARCADE_SUBJECT = { math: 'math', eng: 'english', sci: 'science', soc: 'social' };
-const ARCADE_SUBJECT_KO = { math: '수학', english: '영어', science: '과학', social: '사회' };
-const ARCADE_TO_LOCAL = { math: 'math', english: 'eng', science: 'sci', social: 'soc' };
+const ARCADE_SUBJECT = { kor: 'kor', math: 'math', eng: 'english', sci: 'science', soc: 'social' };
+const ARCADE_SUBJECT_KO = { kor: '국어', math: '수학', english: '영어', science: '과학', social: '사회' };
+const ARCADE_TO_LOCAL = { kor: 'kor', math: 'math', english: 'eng', science: 'sci', social: 'soc' };
 const ARCADE_BATCH = 45; /* API 최대 50/요청 — 초기 45문항 선로드 · 잔량 ≤12 에서 45까지 보충 */
 const ARCADE_TIMEOUT_MS = 9000;
 const ARCADE_CHECK_TIMEOUT_MS = 7000;
-const SUBJ_KO = { all: '전체', math: '수학', eng: '영어', sci: '과학', soc: '사회' };
+const SUBJ_KO = { all: '전체', kor: '국어', math: '수학', eng: '영어', sci: '과학', soc: '사회' };
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1263,7 +1268,7 @@ const QUIZ = QUIZ_RAW.map(it => ({
        (운영 API CORS 허용 출처는 https://soulizer7876.github.io · https://ysystem-eight.vercel.app 뿐).
      · http(s) 에서 배치를 못 받거나 채점 요청이 실패/지연되면 내장 60문항으로 자동 전환한다. */
   const Arcade = (function () {
-    const SUBJECT_CODES = ['math', 'eng', 'sci', 'soc'];
+    const SUBJECT_CODES = ['math', 'eng', 'sci', 'soc', 'kor'];
     let mode = 'embedded'; /* 'embedded' | 'loading' | 'live' */
     let pool = [];
     let poolFilterKey = '';
@@ -1288,6 +1293,14 @@ const QUIZ = QUIZ_RAW.map(it => ({
     let refreshSeq = 0; /* 겹친 배치 요청 중 마지막 것만 반영(늦게 온 옛 응답이 새 필터를 덮지 않게) */
     let onUpdate = null;
     let forcedOff = false;
+    let currentPublisher = ''; /* 출판사 선택(3종 정규 키 쉼표) — 앱이 setPublisher 로 넣어 준다 */
+    function pubParam() {
+      const B = window.YSYSArcadeBank;
+      if (!currentPublisher) return '';
+      if (B && B.apiPublisherParam) return B.apiPublisherParam(currentPublisher);
+      if (!B || !B.normalizePublisherList) return currentPublisher;
+      return B.normalizePublisherList(currentPublisher).join(',');
+    }
 
     function plainFilter(f) {
       const unit = (f && f.unit && f.unit !== 'all') ? String(f.unit) : 'all';
@@ -1350,6 +1363,7 @@ const QUIZ = QUIZ_RAW.map(it => ({
       const subj = ARCADE_TO_LOCAL[q.subject] || null;
       if (!subj) return null;
       if (q.answerMode === 'text' || q.type === '단답형') return null;
+      if (subj === 'kor' && window.YSYSArcadeBank && window.YSYSArcadeBank.isKorArcadeAllowed && !window.YSYSArcadeBank.isKorArcadeAllowed(q)) return null;
       const isOX = q.answerMode === 'ox' || q.type === 'OX';
       const rawChoices = Array.isArray(q.choices) ? q.choices : [];
       const choices = isOX ? ['O', 'X'] : rawChoices.map(c => String(c && c.text != null ? c.text : '')).filter(t => t !== '');
@@ -1425,6 +1439,7 @@ const QUIZ = QUIZ_RAW.map(it => ({
       notify();
       const reqs = bk.map(function (sg) {
         const body = { subject: ARCADE_SUBJECT[sg[0]], grade: Number(sg[1]), count: per, types: ['객관식', 'OX'] };
+        { const pub = pubParam(); if (pub) body.publisher = pub; }
         if (isUnit) body.unit = p.unit; /* 알파 arcade-bank-v1 unit 파라미터(unit_id) 직접 전송 */
         if (ex.length) body.excludeIds = ex;
         return postJson(ARCADE_PATHS.questions, body, ARCADE_TIMEOUT_MS);
@@ -1439,7 +1454,9 @@ const QUIZ = QUIZ_RAW.map(it => ({
             if (Array.isArray(d.units) && d.units.length && d.subject != null && d.grade != null) {
               apiUnits[String(d.subject) + '|' + String(d.grade)] = d.units.slice();
             }
-            (d.questions || []).forEach(function (q) {
+            let rawQs = d.questions || [];
+            if (window.YSYSArcadeBank && window.YSYSArcadeBank.filterArcadeQuestions) rawQs = window.YSYSArcadeBank.filterArcadeQuestions(rawQs, { subject: p.subject, publisher: currentPublisher });
+            rawQs.forEach(function (q) {
               const m = mapQuestion(q);
               if (!m || seen[m.id]) return;
               /* unit 필터 1차 방어: 서버가 unit 을 무시하고 다른 단원을 섞어 보내도 클라이언트에서 거른다 */
@@ -1451,7 +1468,7 @@ const QUIZ = QUIZ_RAW.map(it => ({
         });
         if (refreshSeq === seq) fetching = null;
         if (refreshSeq !== seq) return { ok: false, code: 'stale' }; /* 더 새 배치 요청이 나갔다 → 이 응답은 버린다 */
-        if (okAny && !got.length && !exhaustRetried) {
+        if (okAny && !got.length && !exhaustRetried && p.subject !== 'kor') {
           /* 풀 전체가 최근 제외 목록에 걸려 빈 응답 → 최근 목록을 비우고(전체 소진 시에만 순환) 한 번만 다시 요청 */
           exhaustRetried = true;
           clearRecentPersist();
@@ -1463,6 +1480,7 @@ const QUIZ = QUIZ_RAW.map(it => ({
         if (got.length) exhaustRetried = false;
         if (!okAny || !got.length) {
           lastError = (err && (err.code || err.message)) || (okAny ? 'unit_empty' : 'empty_pool');
+          if (p.subject === 'kor') lastError = 'kor_not_ready';
           if (!pool.length || poolFilterKey !== key) mode = 'embedded';
           notify();
           return { ok: false, code: lastError };
@@ -1508,6 +1526,8 @@ const QUIZ = QUIZ_RAW.map(it => ({
       notify();
     }
     return {
+      setPublisher: function (v) { currentPublisher = v == null ? '' : String(v); },
+      getPublisher: function () { return currentPublisher; },
       init: function (filter, cb) { onUpdate = cb || onUpdate; newSession(); if (enabled()) { refresh(filter); } else { mode = 'embedded'; notify(); } },
       setUpdateHandler: function (cb) { onUpdate = cb; },
       ensure: function (filter) {
@@ -1547,7 +1567,7 @@ const QUIZ = QUIZ_RAW.map(it => ({
     source: function () { return Arcade.isLive() ? ARCADE_BANK : ((DATA.quiz && DATA.quiz.source_pack) || 'embedded'); },
     _custom: null,
     setSource(fn) { this._custom = (typeof fn === 'function') ? fn : null; },
-    getSubjects() { return ['all', 'math', 'eng', 'sci', 'soc']; },
+    getSubjects() { return ['all', 'kor', 'math', 'eng', 'sci', 'soc']; },
     getGrades() { return ['all', '3', '4', '5', '6']; },
     getCount() { return QUIZ.length; },
     getPool(filter) {
@@ -1560,13 +1580,15 @@ const QUIZ = QUIZ_RAW.map(it => ({
         if (this._custom) arr = this._custom({ subject: subject, grade: grade, unit: unit });
         else arr = Arcade.getPool({ subject: subject, grade: grade, unit: unit });
       } catch (e) { arr = null; }
-      if (!Array.isArray(arr) || !arr.length) arr = QUIZ;
+      if ((!Array.isArray(arr) || !arr.length) && subject !== 'kor') arr = QUIZ; /* 국어는 내장 60문항(4과목)으로 대체하지 않는다 */
+      if (!Array.isArray(arr)) arr = [];
       const title = unit !== 'all' ? (unitCatalogTitle(unit) || '') : '';
       const pick = (useUnit, subj, gr) => arr.filter(it =>
         (subj === 'all' || it.subject === subj) &&
         (gr === 'all' || String(it.grade) === gr) &&
         (!useUnit || matchesUnit(it, unit, title))
       ).map(it => Object.assign({}, it));
+      if (subject === 'kor') return pick(unit !== 'all', subject, grade);
       /* 오프라인 60문항은 일부 단원만 포함 → 단원에 문항이 없으면 학년 → 과목 → 전체 순으로 자동 폴백 */
       let out = pick(unit !== 'all', subject, grade);
       if (!out.length && unit !== 'all') out = pick(false, subject, grade);
@@ -1691,11 +1713,7 @@ function formatMathHTML(text) {
   });
   return s;
 }
-window.YSYSArcadeBank = Object.assign(window.YSYSArcadeBank || {}, {
-  bank: ARCADE_BANK, baseUrl: ARCADE_BASE, version: VERSION,
-  formatMathHTML: formatMathHTML,
-  fracHTML: fracHTML
-});
+if (!window.YSYSArcadeBank) window.YSYSArcadeBank = { bank: ARCADE_BANK, baseUrl: ARCADE_BASE, version: VERSION, formatMathHTML: formatMathHTML, fracHTML: fracHTML };
 
 return {
   arcade: Arcade, quizAdapter: QuizAdapter,
@@ -3407,6 +3425,10 @@ const esc = BANK.esc, shuffle = BANK.shuffle, cleanNick = BANK.cleanNick;
 const formatMathHTML = BANK.formatMathHTML, normalizedChoiceKey = BANK.normalizedChoiceKey;
 const resolveHashAnswer = BANK.resolveHashAnswer, choiceValueOf = BANK.choiceValueOf;
 const QuizAdapter = BANK.quizAdapter, Arcade = BANK.arcade;
+/* ysys_sync Phase 2 — 판 종료 1회 배치 훅(문항별 POST 없음 · 로컬 카운트만) */
+const ARCADE_SYNC = (window.YSYSArcadeSync && typeof window.YSYSArcadeSync.createAdapter === 'function') ? window.YSYSArcadeSync.createAdapter('castle', {
+  getContext: function () { return { subject: state.settings.subject === 'all' ? '' : state.settings.subject, grade: state.settings.grade === 'all' ? null : state.settings.grade, unit_id: (state.settings.unit && state.settings.unit !== 'all') ? state.settings.unit : '', class_id: (typeof classLabel === 'string' ? classLabel : ''), student_token: (QS.get('token') || QS.get('student') || ''), publisher: state.settings.publisher }; }
+}) : null;
 
 /* 객관식 보기 순서 셔플 — choices·choiceIds·answer_idx 를 같은 인덱스 순열로 동시에 섞는다.
    · OX(2지선다)·보기 3개 미만은 그대로
@@ -3650,7 +3672,7 @@ function defaultSettings() {
     subject: 'all', grade: 'all', unit: 'all', timeSec: 180,
     peaceSec: 60, feverOn: true, feverStart: 30, giantChance: 65,
     aiCount: 4, difficulty: 'normal', tickerOn: true, sound: true, bgm: false, skipQuiz: false,
-    nick: '', avatarId: 'raccoon'
+    nick: '', avatarId: 'raccoon', publisher: 'iscream,chunjae,common'
   };
 }
 function loadSettings() {
@@ -3674,7 +3696,10 @@ function loadSettings() {
   const df = QS.get('diff') || QS.get('difficulty');
   if (['easy', 'normal', 'hard'].indexOf(df) >= 0) s.difficulty = df;
   if (['easy', 'normal', 'hard'].indexOf(s.difficulty) < 0) s.difficulty = 'normal';
-  const subj = QS.get('subject'); if (['all', 'math', 'eng', 'sci', 'soc'].indexOf(subj) >= 0) s.subject = subj;
+  const subj = QS.get('subject'); if (['all', 'math', 'eng', 'sci', 'soc', 'kor'].indexOf(subj) >= 0) s.subject = subj;
+  if (['all', 'math', 'eng', 'sci', 'soc', 'kor'].indexOf(s.subject) < 0) s.subject = 'all';
+  if (s.publisher && window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) { const pl = window.YSYSArcadeBank.normalizePublisherList(s.publisher); s.publisher = (pl.length ? pl : ['iscream', 'chunjae', 'common']).join(','); } else s.publisher = 'iscream,chunjae,common';
+  const pQ = QS.get('publisher'); if (pQ && window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) { const pl = window.YSYSArcadeBank.normalizePublisherList(pQ); if (pl.length) s.publisher = pl.join(','); }
   const gr = QS.get('grade'); if (['all', '3', '4', '5', '6'].indexOf(gr) >= 0) s.grade = gr;
   const un = QS.get('unit'); if (un && (un === 'all' || UNIT_ID_RE.test(un))) s.unit = un;
   /* 허브는 name= 파라미터로 학생 이름을 넘긴다 → name 우선, 없으면 nick (둘 다 수용) */
@@ -3685,6 +3710,21 @@ function loadSettings() {
 }
 function saveSettings() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.settings)); } catch (e) { } }
 function currentFilter() { const s = state.settings; return { subject: s.subject || 'all', grade: s.grade == null ? 'all' : String(s.grade), unit: s.unit || 'all' }; }
+function setPublisher(v) {
+  const B = window.YSYSArcadeBank;
+  const pl = (B && B.normalizePublisherList) ? B.normalizePublisherList(v) : ['iscream', 'chunjae', 'common'];
+  state.settings.publisher = (pl.length ? pl : ['iscream', 'chunjae', 'common']).join(',');
+  try { if (Arcade && Arcade.setPublisher) Arcade.setPublisher(state.settings.publisher); } catch (e) { }
+  saveSettings(); syncTeacherUI();
+  try { if (Arcade && Arcade.refresh) Arcade.refresh(currentFilter()); } catch (e) { }
+  return state.settings.publisher;
+}
+function setSubject(v) {
+  if (['all', 'math', 'eng', 'sci', 'soc', 'kor'].indexOf(v) < 0) return state.settings.subject;
+  state.settings.subject = v; state.settings.unit = 'all';
+  saveSettings(); syncTeacherUI(); bankEnsure();
+  return state.settings.subject;
+}
 
 const state = {
   screen: 'start', phase: 'idle',
@@ -3805,7 +3845,7 @@ function updateBankBadge() {
   const el = $('bankBadge');
   if (el && b) { el.hidden = false; el.textContent = b.badge; }
   const pool = $('tPoolCount');
-  if (pool && b) pool.textContent = '출제 가능 문항 ' + (b.live ? b.poolCount : QUIZ.length) + '개';
+  if (pool && b) pool.textContent = (state.settings.subject === 'kor' && !b.live) ? ((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.') : ('출제 가능 문항 ' + (b.live ? b.poolCount : QUIZ.length) + '개');
   const note = $('tUnitNote');
   if (note && b) {
     if (b.live) note.textContent = '🌐 문항은행 unit 파라미터 · ' + b.poolCount + '문항 준비';
@@ -3831,6 +3871,7 @@ function drawQuestion() {
   const id = state.bag.shift();
   let q = pool.filter(x => x.id === id)[0];
   if (!q) q = pool[Math.floor(Math.random() * pool.length)];
+  if (!q) return null;
   state.lastQid = q.id;
   if (used.indexOf(q.id) < 0) used.push(q.id);
   try { if (bankRef) bankRef.noteUsed(q.id); } catch (e) { }
@@ -3843,6 +3884,7 @@ function nextQuestion() {
   if (roundNextTimer) { clearTimeout(roundNextTimer); roundNextTimer = null; }
   state.round = mkRound();
   const q = drawQuestion();
+  if (!q) { if (state.settings.subject === 'kor') { toast((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.'); endGame(); return false; } }
   state.round.q = q;
   renderQuestion();
   updateDockMetrics();
@@ -3928,6 +3970,7 @@ function gradeAnswer(correct, revealIdx, answerText, explanation) {
   const fb = $('quizFeedback'); fb.hidden = false;
   if (correct) {
     state.me.stats.correct++;
+    try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(true); } catch (e) { }
     Sound.correct();
     fb.className = 'feedback ok';
     fb.innerHTML = '✓ 정답!' + (explanation ? ' <small>' + formatMathHTML(explanation) + '</small>' : '');
@@ -3940,6 +3983,7 @@ function gradeAnswer(correct, revealIdx, answerText, explanation) {
     scheduleNextRound(r, 560);
   } else {
     state.me.stats.wrong++;
+    try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(false); } catch (e) { }
     Sound.wrong();
     fb.className = 'feedback no';
     fb.innerHTML = '아쉬워요! 정답은 <b>' + formatMathHTML(answerText) + '</b>' + (explanation ? ' <small>' + formatMathHTML(explanation) + '</small>' : '');
@@ -4499,6 +4543,8 @@ function syncBgm() {
 }
 function startSolo() {
   const s = state.settings;
+  if (s.subject === 'kor' && !currencyPool().length) { try { toast((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.'); } catch (e) { } return false; }
+  try { if (ARCADE_SYNC) ARCADE_SYNC.begin({ started_at: Date.now() }); } catch (e) { }
   const nick = cleanNick(($('inpNick') && $('inpNick').value) || s.nick || NICK_SUGGEST[Math.floor(Math.random() * NICK_SUGGEST.length)]);
   state.profile = { name: nick || '기사', avatarId: pickAvatarId, sprite: spriteOf(pickAvatarId) };
   s.nick = state.profile.name; s.avatarId = state.profile.avatarId; saveSettings();
@@ -4525,6 +4571,8 @@ function startSolo() {
 function startGameFromHost(settingsPatch, endAt) {
   if (settingsPatch) applyHostSettings(settingsPatch);
   const s = state.settings;
+  if (s.subject === 'kor' && !currencyPool().length) { try { toast((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.'); } catch (e) { } return false; }
+  try { if (ARCADE_SYNC) ARCADE_SYNC.begin({ started_at: Date.now() }); } catch (e) { }
   const prof = state.profile || { name: cleanNick(s.nick || '기사'), avatarId: pickAvatarId, sprite: spriteOf(pickAvatarId) };
   state.profile = prof;
   const now = Date.now();
@@ -4586,10 +4634,14 @@ function endGame() {
       ts: Date.now(), gameId: 'castle', mode: IN_ROOM ? 'room' : 'solo',
       score: c.total, cubes: c.total, rank: myPos, players: rank.length, victory: myPos === 1,
       quiz: { correct: state.me.stats.correct || 0, wrong: state.me.stats.wrong || 0, firstTryRate: tot ? Math.round((state.me.stats.correct || 0) / tot * 1000) / 10 : 0 },
-      timeSec: state.timer.total || 0, name: state.me.name
+      timeSec: state.timer.total || 0, name: state.me.name,
+      subject: state.settings.subject === 'all' ? '' : state.settings.subject,
+      unit_id: (state.settings.unit && state.settings.unit !== 'all') ? state.settings.unit : '',
+      publisher: state.settings.publisher
     };
     window.__castleLastFinish = summary;
     try { localStorage.setItem('ysys.castle.lastFinish', JSON.stringify(summary)); } catch (e2) { }
+    try { if (ARCADE_SYNC) ARCADE_SYNC.finish(summary); } catch (e2) { }
     const msg = { type: 'ysys:arcade:finish', gameId: 'castle', summary: summary };
     const org = (location.origin && location.origin !== 'null') ? location.origin : '*';
     try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, org); } catch (e2) { }
@@ -5315,6 +5367,7 @@ function syncTeacherUI() {
   const s = state.settings;
   segSet('segTime', s.timeSec); segSet('segPeace', s.peaceSec); segSet('segAi', s.aiCount);
   segSet('segFeverStart', s.feverStart); segSet('segGiant', s.giantChance); segSet('segSubject', s.subject); segSet('segGrade', s.grade);
+  { const pe = $('segPublisher'); if (pe) { const ps = String(s.publisher || '').split(','); pe.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', ps.indexOf(b.dataset.v) >= 0); }); } }
   const tn = $('tTimeNow'); if (tn) tn.textContent = '현재 ' + fmtTimeShort(s.timeSec) + '(' + s.timeSec + '초)';
   const tp = $('tPeaceNow'); if (tp) tp.textContent = s.peaceSec === 0 ? '현재 0초 · 바로 공성전 시작!' : ('현재 ' + s.peaceSec + '초 · 그동안 투석기 잠금');
   const ta = $('tAiNow'); if (ta) ta.textContent = '현재 ' + s.aiCount + '명' + (s.aiCount === 0 ? ' · 0명 = 혼자 연습(허수아비 성)' : '');
@@ -5326,7 +5379,7 @@ function syncTeacherUI() {
   const sk = $('tSkip'); if (sk) sk.checked = !!s.skipQuiz;
   const ic = $('inpClass'); if (ic && document.activeElement !== ic) ic.value = classLabel || '';
   const su = $('selUnit'); if (su && document.activeElement !== su) renderUnitSelect();
-  const pu = $('tPoolCount'); if (pu && bankRef) { const b = bankRef.status(); pu.textContent = '출제 가능 문항 ' + (b.live ? b.poolCount : QUIZ.length) + '개'; }
+  const pu = $('tPoolCount'); if (pu && bankRef) { const b = bankRef.status(); pu.textContent = (s.subject === 'kor' && !b.live) ? ((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.') : ('출제 가능 문항 ' + (b.live ? b.poolCount : QUIZ.length) + '개'); }
   const un = $('tUnitNote'); if (un && bankRef) { const b = bankRef.status(); un.textContent = b.live ? ('🌐 문항은행 unit 파라미터 · ' + b.poolCount + '문항 준비') : '📴 오프라인 내장 60문항 (4과목 · 3~6학년)'; }
   const skb = $('btnSkipQuiz'); if (skb && !PUPIL) skb.hidden = !(s.skipQuiz && state.screen === 'play' && state.round.q && !state.round.answered);
   Sound.setEnabled(!!s.sound);
@@ -5411,6 +5464,7 @@ function bindEvents() {
   bindSeg('segGiant', function (v) { state.settings.giantChance = Number(v); saveSettings(); syncTeacherUI(); });
   bindSeg('segSubject', function (v) { state.settings.subject = v; state.settings.unit = 'all'; saveSettings(); syncTeacherUI(); bankEnsure(); });
   bindSeg('segGrade', function (v) { state.settings.grade = v; state.settings.unit = 'all'; saveSettings(); syncTeacherUI(); bankEnsure(); });
+  { const pe = $('segPublisher'); if (pe) pe.addEventListener('click', function (e) { const b = e.target.closest('button[data-v]'); if (!b) return; const v = b.dataset.v; let cur = String(state.settings.publisher || '').split(',').filter(Boolean); const i = cur.indexOf(v); if (i >= 0) { if (cur.length <= 1) return; cur.splice(i, 1); } else cur.push(v); Sound.tap(); setPublisher(cur.join(',')); }); }
   const btnTApply = $('btnTimeApply'); if (btnTApply) btnTApply.addEventListener('click', function () {
     const m = parseInt($('inpTimeMin').value, 10);
     if (m >= 1 && m <= 30) { state.settings.timeSec = m * 60; saveSettings(); syncTeacherUI(); if (state.screen === 'play') resetTimerForSettings(); }
@@ -5637,13 +5691,14 @@ function monitorInfo() {
 
 window.CASTLE_SIEGE_V1 = {
   version: VERSION, getState: stateSnapshot, getSettings: function () { return JSON.parse(JSON.stringify(state.settings)); },
+  setPublisher: setPublisher, setSubject: setSubject,
   getBank: function () { return bankRef ? bankRef.status() : null; },
   shuffleChoices: shuffleChoices, canShuffleChoices: canShuffleChoices,
   getRecentQids: function () { try { return (bankRef && bankRef.getRecentQids) ? bankRef.getRecentQids() : []; } catch (e) { return []; } },
   getQuizAdapter: function () { return QuizAdapter; },
   getRoom: roomNetSnapshot, formatMathHTML: formatMathHTML,
   debug: {
-    startSolo: startSolo, join: doJoin,
+    startSolo: startSolo, join: doJoin, endGame: endGame,
     addBlocks: debugAddBlocks, damage: debugDamage,
     applyHitsToFoe: function (hits) { const t = currentTarget(); if (!t) return null; const res = applyHits(t.castle, hits || 1); syncFoe3D({ animate: true, hurtFoe: true }); renderFoeChip(); renderHUD(); renderRank(); return res; },
     applyHitsToMe: function (hits) { if (!state.me) return null; const res = applyHits(state.me.castle, hits || 1); syncMy3D({ animate: true, hurtMy: true }); renderHUD(); return res; },
@@ -5688,6 +5743,7 @@ function boot() {
   try { const ab2 = $('arcadeBackStart'); if (ab2) ab2.href = '../' + (location.search || ''); } catch (e) { }
   bankRef = Arcade;
   try { bankRef.setUpdateHandler(updateBankBadge); } catch (e) { }
+  try { if (bankRef.setPublisher) bankRef.setPublisher(state.settings.publisher); } catch (e) { }
   if (ARS) {
     try {
       ARS.init({ sfx: state.settings.sound !== false, bgm: !!state.settings.bgm });

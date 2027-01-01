@@ -680,6 +680,7 @@ body.touch .dpad,.dpad.force{display:block}
 <script src="./qrcode.js"></script>
 <script src="../_shared/ysys_arcade_room_v1.js"></script>
 <script src="../_shared/arcade_client.js"></script>
+<script src="../_shared/ysys_arcade_sync.js"></script>
 <script>
 /* FISH_MAP (Eklirik Fishing Harbor v2.0 TMX → 패킹) */
 window.FISH_MAP = {"w":28,"h":17,"tw":16,"th":16,"water":[26,58,60,93,125,126,128],"ground":[257,258,257,260,257,257,259,257,257,258,257,260,257,257,259,257,257,258,257,260,257,257,259,257,257,258,257,260,260,257,258,257,257,259,257,257,260,257,258,257,257,259,257,257,260,257,258,257,257,259,257,257,260,257,258,257,259,257,257,257,257,260,257,258,259,257,257,257,257,260,257,258,259,257,257,257,257,260,257,258,259,257,257,257,241,241,241,241,241,241,241,241,241,241,241,241,241,241,241,241,241,241,241,241,209,257,257,259,258,257,260,257,244,244,244,244,244,244,244,244,244,244,244,244,244,244,244,244,244,244,244,244,210,258,257,260,257,257,259,257,196,196,196,196,196,196,196,196,196,196,196,196,196,196,196,196,196,196,196,196,194,257,258,257,257,259,257,257,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,49,17,257,257,257,257,260,257,258,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,18,257,260,257,257,257,257,259,53,53,53,53,53,53,53,53,53,53,53,53,53,53,53,53,53,53,53,53,21,257,259,257,257,258,257,260,57,57,57,57,57,57,57,57,57,57,57,57,57,57,57,57,57,57,57,57,25,49,49,49,49,49,49,49,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,26,52,52,52,52,52,52,52,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,26,53,53,53,53,53,53,53,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,58,57,57,57,57,57,57,57,125,125,125,125,125,125,125,125,125,125,125,125,125,125,125,125,125,125,125,125,93,60,60,60,60,60,60,60,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,126,125,125,125,125,125,125,125,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128],"pier":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,274,274,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,274,274,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,274,274,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,274,274,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,274,274,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,277,277,277,277,277,277,277,277,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"objects":[{"id":8,"n":"bush","x":140,"y":54,"w":24,"h":20,"ax":180,"ay":82,"b":true,"fp":[143,62,18,12],"dyn":null},{"id":9,"n":"bush","x":276,"y":54,"w":24,"h":20,"ax":180,"ay":82,"b":true,"fp":[279,62,18,12],"dyn":null},{"id":1,"n":"tree_oak","x":410,"y":38,"w":48,"h":64,"ax":1,"ay":1,"b":true,"fp":[423,84,21,17],"dyn":null},{"id":6,"n":"net_shed","x":232,"y":46,"w":48,"h":56,"ax":66,"ay":82,"b":true,"fp":[238,75,36,26],"dyn":null},{"id":2,"n":"tree_pine","x":352,"y":42,"w":32,"h":64,"ax":50,"ay":1,"b":true,"fp":[361,88,14,17],"dyn":null},{"id":3,"n":"fisher_house","x":4,"y":46,"w":64,"h":72,"ax":83,"ay":1,"b":true,"fp":[12,83,49,33],"dyn":null},{"id":5,"n":"fisher_house_yellow","x":156,"y":46,"w":64,"h":72,"ax":1,"ay":82,"b":true,"fp":[164,83,49,33],"dyn":null},{"id":7,"n":"stone_cottage","x":286,"y":46,"w":64,"h":72,"ax":115,"ay":82,"b":true,"fp":[294,83,49,33],"dyn":null},{"id":15,"n":"sign","x":112,"y":106,"w":16,"h":18,"ax":99,"ay":155,"b":true,"fp":[114,114,12,10],"dyn":null},{"id":4,"n":"harbor_tavern","x":74,"y":46,"w":72,"h":80,"ax":148,"ay":1,"b":true,"fp":[83,88,55,37],"dyn":null},{"id":10,"n":"lantern_post","x":66,"y":88,"w":16,"h":40,"ax":205,"ay":82,"b":true,"fp":[68,105,12,23],"dyn":null},{"id":11,"n":"lantern_post","x":178,"y":88,"w":16,"h":40,"ax":205,"ay":82,"b":true,"fp":[180,105,12,23],"dyn":null},{"id":12,"n":"lantern_post","x":300,"y":88,"w":16,"h":40,"ax":205,"ay":82,"b":true,"fp":[302,105,12,23],"dyn":null},{"id":16,"n":"bench","x":252,"y":112,"w":32,"h":20,"ax":116,"ay":155,"b":true,"fp":[256,120,24,12],"dyn":null},{"id":18,"n":"crate","x":90,"y":122,"w":16,"h":18,"ax":182,"ay":155,"b":true,"fp":[92,130,12,10],"dyn":null},{"id":19,"n":"ice_box","x":44,"y":122,"w":24,"h":18,"ax":199,"ay":155,"b":true,"fp":[47,130,18,10],"dyn":null},{"id":20,"n":"crate_fish","x":104,"y":126,"w":16,"h":18,"ax":224,"ay":155,"b":true,"fp":[106,134,12,10],"dyn":null},{"id":13,"n":"fish_market","x":18,"y":98,"w":48,"h":48,"ax":1,"ay":155,"b":true,"fp":[24,123,36,22],"dyn":null},{"id":14,"n":"fish_market_red","x":196,"y":98,"w":48,"h":48,"ax":50,"ay":155,"b":true,"fp":[202,123,36,22],"dyn":null},{"id":17,"n":"net_rack","x":320,"y":116,"w":32,"h":32,"ax":149,"ay":155,"b":true,"fp":[324,129,24,19],"dyn":null},{"id":21,"n":"barrel","x":72,"y":130,"w":14,"h":18,"ax":241,"ay":155,"b":true,"fp":[74,138,11,10],"dyn":null},{"id":102,"n":"our_chest","x":216,"y":132,"w":24,"h":18,"ax":41,"ay":350,"b":true,"fp":[219,140,18,10],"dyn":null},{"id":101,"n":"our_board","x":92,"y":131,"w":26,"h":27,"ax":14,"ay":350,"b":true,"fp":[95,142,20,16],"dyn":null},{"id":27,"n":"rope_coil","x":162,"y":154,"w":16,"h":12,"ax":134,"ay":204,"b":false,"fp":null,"dyn":null},{"id":24,"n":"deck_chair_blue","x":244,"y":150,"w":24,"h":20,"ax":67,"ay":204,"b":true,"fp":[247,158,18,12],"dyn":null},{"id":25,"n":"sandcastle","x":286,"y":152,"w":24,"h":20,"ax":92,"ay":204,"b":true,"fp":[289,160,18,12],"dyn":null},{"id":30,"n":"driftwood","x":52,"y":162,"w":24,"h":12,"ax":225,"ay":204,"b":false,"fp":null,"dyn":null},{"id":23,"n":"drying_rack","x":354,"y":148,"w":32,"h":28,"ax":34,"ay":204,"b":true,"fp":[358,160,24,16],"dyn":null},{"id":26,"n":"reeds","x":4,"y":152,"w":16,"h":24,"ax":117,"ay":204,"b":false,"fp":null,"dyn":null},{"id":28,"n":"anchor","x":210,"y":154,"w":20,"h":24,"ax":151,"ay":204,"b":true,"fp":[212,164,15,14],"dyn":null},{"id":32,"n":"starfish","x":270,"y":166,"w":16,"h":16,"ax":42,"ay":245,"b":false,"fp":null,"dyn":null},{"id":33,"n":"shell_pink","x":22,"y":166,"w":16,"h":16,"ax":59,"ay":245,"b":false,"fp":null,"dyn":null},{"id":22,"n":"umbrella_red","x":236,"y":146,"w":32,"h":40,"ax":1,"ay":204,"b":true,"fp":[240,163,24,23],"dyn":null},{"id":35,"n":"seaweed","x":300,"y":170,"w":16,"h":16,"ax":93,"ay":245,"b":false,"fp":null,"dyn":null},{"id":34,"n":"bollard","x":116,"y":170,"w":16,"h":20,"ax":76,"ay":245,"b":true,"fp":[118,178,12,12],"dyn":null},{"id":29,"n":"canoe","x":196,"y":170,"w":52,"h":22,"ax":172,"ay":204,"b":false,"fp":null,"dyn":"boat"},{"id":36,"n":"rock_big","x":422,"y":182,"w":28,"h":22,"ax":110,"ay":245,"b":true,"fp":[425,191,21,13],"dyn":null},{"id":37,"n":"harbor_bell","x":346,"y":182,"w":20,"h":32,"ax":139,"ay":245,"b":true,"fp":[348,195,15,19],"dyn":null},{"id":39,"n":"tide_pool","x":396,"y":196,"w":32,"h":20,"ax":177,"ay":245,"b":true,"fp":[400,204,24,12],"dyn":null},{"id":38,"n":"life_ring","x":126,"y":202,"w":16,"h":16,"ax":160,"ay":245,"b":false,"fp":null,"dyn":null},{"id":40,"n":"rock","x":344,"y":206,"w":20,"h":16,"ax":210,"ay":245,"b":true,"fp":[346,213,15,9],"dyn":null},{"id":41,"n":"rock","x":410,"y":212,"w":20,"h":16,"ax":210,"ay":245,"b":true,"fp":[412,219,15,9],"dyn":null},{"id":42,"n":"bollard","x":148,"y":216,"w":16,"h":20,"ax":76,"ay":245,"b":true,"fp":[150,224,12,12],"dyn":null},{"id":44,"n":"bucket_fish","x":166,"y":238,"w":12,"h":12,"ax":1,"ay":350,"b":false,"fp":null,"dyn":null},{"id":43,"n":"lobster_trap","x":92,"y":238,"w":20,"h":16,"ax":231,"ay":245,"b":true,"fp":[94,245,15,9],"dyn":null},{"id":45,"n":"bollard","x":82,"y":242,"w":16,"h":20,"ax":76,"ay":245,"b":true,"fp":[84,250,12,12],"dyn":null},{"id":46,"n":"bollard","x":186,"y":242,"w":16,"h":20,"ax":76,"ay":245,"b":true,"fp":[188,250,12,12],"dyn":null},{"id":31,"n":"lighthouse","x":372,"y":164,"w":40,"h":104,"ax":1,"ay":245,"b":true,"fp":[377,218,30,48],"dyn":null}],"atlas":{"w":256,"h":378},"interact":{"guide":{"x":172,"y":137},"board":{"x":105,"y":156},"chest":{"x":228,"y":151},"pierEnd":{"x0":84,"x1":204,"y":226},"spawn":{"x":148,"y":132}}};
@@ -697,6 +698,7 @@ window.FISH = (function () {
   ];
 
   var SUBJECTS = [
+    { k: 'kor', name: '📖 국어' },
     { k: 'math', name: '수학' },
     { k: 'science', name: '과학' },
     { k: 'social', name: '사회' },
@@ -832,7 +834,7 @@ window.FISH = (function () {
 
   /* 기본 설정 (ysys.fishing.v1.settings v2 스키마) */
   var DEFAULT_SETTINGS = {
-    v: 2, timeMin: 3, feverSec: 30, feverMult: 2, subject: 'math', grade: 5, unit: '', unitName: '', mode: 'solo',
+    v: 2, timeMin: 3, feverSec: 30, feverMult: 2, subject: 'math', grade: 5, unit: '', unitName: '', publisher: 'iscream,chunjae,common', mode: 'solo',
     intensity: 'normal', steal: true, stealCap: 25, shield: true
   };
 
@@ -2015,8 +2017,9 @@ window.YS = window.YS || {};
     d.timeMin = clampInt(st.timeMin, 1, 30);
     var f = Number(st.feverSec); d.feverSec = (f === 0 || f === 15 || f === 30 || f === 60) ? f : 30;
     var m = Number(st.feverMult); d.feverMult = (m === 1.5 || m === 2 || m === 3) ? m : 2;
-    var subj = { math: 'math', eng: 'english', english: 'english', sci: 'science', science: 'science', soc: 'social', social: 'social' }[String(st.subject || '').toLowerCase()];
+    var subj = { kor: 'kor', korean: 'kor', '국어': 'kor', math: 'math', eng: 'english', english: 'english', sci: 'science', science: 'science', soc: 'social', social: 'social' }[String(st.subject || '').toLowerCase()];
     d.subject = subj || 'math';
+    if (st.publisher && window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) { var pl = window.YSYSArcadeBank.normalizePublisherList(st.publisher); d.publisher = (pl.length ? pl : ['iscream', 'chunjae', 'common']).join(','); } else if (typeof st.publisher === 'string' && st.publisher) d.publisher = st.publisher;
     d.grade = [3, 4, 5, 6].indexOf(Number(st.grade)) >= 0 ? Number(st.grade) : 5;
     d.unit = typeof st.unit === 'string' ? st.unit : '';
     d.unitName = (d.unit && typeof st.unitName === 'string') ? st.unitName : '';
@@ -2177,12 +2180,13 @@ window.YS = window.YS || {};
     return { id: q.id, subject: q.subject, grade: q.grade, type: q.type, difficulty: q.difficulty || '', unitName: q.unitName || '', text: q.text, answerMode: modeKey, choices: choices, answerCheck: answerCheck, offline: false, attempt: 0 };
   }
 
+  function publisherParam() { try { return loadSettings().publisher || ''; } catch (e) { return ''; } }
   function fetchBatch(subject, grade, count) {
     if (!window.YSYSArcadeBank) return Promise.resolve({ ok: false, code: 'no_client' });
     var ex = BANK.used.slice(-40);
     BANK.lastQStatus = 'pending';
     BANK.inflight++;
-    return window.YSYSArcadeBank.questions({ subject: subject, grade: grade, types: BANK_TYPES, count: count || 5, excludeIds: ex }).then(function (data) {
+    return window.YSYSArcadeBank.questions({ subject: subject, grade: grade, types: BANK_TYPES, count: count || 5, excludeIds: ex, publisher: publisherParam() }).then(function (data) {
       BANK.inflight = Math.max(0, BANK.inflight - 1);
       if (!data || data.ok !== true || !Array.isArray(data.questions) || !data.questions.length) {
         BANK.lastQStatus = (data && data.code) || 'empty';
@@ -2201,6 +2205,7 @@ window.YS = window.YS || {};
   }
   function bankOpts(subject, grade, unit, unitName) {
     var o = { subject: subject, grade: Number(grade), types: BANK_TYPES };
+    var pub = publisherParam(); if (pub) o.publisher = pub;
     if (unit) { o.unit = String(unit); if (unitName) o.unitName = String(unitName); }
     return o;
   }
@@ -2228,6 +2233,8 @@ window.YS = window.YS || {};
   }
   var offlineIdx = [];
   function fallbackQuestion(subject, grade) {
+    var normSubj = (window.YSYSArcadeBank && window.YSYSArcadeBank.normalizeSubject) ? window.YSYSArcadeBank.normalizeSubject(subject) : subject;
+    if (normSubj === 'kor') return null; /* 국어는 내장 임시 문항 없음 — 다른 과목으로 대체하지 않는다 */
     var pool = F.FALLBACK_Q.filter(function (q) { return q.s === subject && q.g === Number(grade); });
     if (!pool.length) pool = F.FALLBACK_Q.filter(function (q) { return q.s === subject; });
     if (!pool.length) pool = F.FALLBACK_Q.slice();
@@ -2266,14 +2273,20 @@ window.YS = window.YS || {};
           return { ok: true, question: normalizeLive(r.question), offline: false };
         }
         BANK.lastQStatus = (r && r.code) || 'empty';
-        return { ok: true, question: fallbackQuestion(subject, grade), offline: true, code: BANK.lastQStatus };
+        var fb1 = fallbackQuestion(subject, grade);
+        if (!fb1) return { ok: false, question: null, offline: true, code: (BANK.lastQStatus === 'kor_ready' ? 'kor_not_ready' : (r && r.code) || 'kor_not_ready'), message: (r && r.message) || (window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '' };
+        return { ok: true, question: fb1, offline: true, code: BANK.lastQStatus };
       }, function (e) {
         BANK.inflight = Math.max(0, BANK.inflight - 1);
         BANK.lastQStatus = 'network_error'; BANK.lastError = String(e && e.message || e);
-        return { ok: true, question: fallbackQuestion(subject, grade), offline: true, code: 'network_error' };
+        var fb2 = fallbackQuestion(subject, grade);
+        if (!fb2) return { ok: false, question: null, offline: true, code: 'network_error', message: (window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '' };
+        return { ok: true, question: fb2, offline: true, code: 'network_error' };
       });
     }
-    return Promise.resolve({ ok: true, question: fallbackQuestion(subject, grade), offline: true, code: 'no_client' });
+    var fb0 = fallbackQuestion(subject, grade);
+    if (!fb0) return Promise.resolve({ ok: false, question: null, offline: true, code: 'no_client', message: (window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '' });
+    return Promise.resolve({ ok: true, question: fb0, offline: true, code: 'no_client' });
   }
   function checkLocal(q, answer) {
     q.attempt = (q.attempt || 0) + 1;
@@ -2570,6 +2583,14 @@ window.YS = window.YS || {};
   };
   function saveState() { Core.saveState(App.state); }
   function saveSet() { App.settings = Core.saveSettings(App.settings); }
+  /* ysys_sync Phase 2 — 판 종료 1회 배치 훅(문항별 POST 없음 · 로컬 카운트만) */
+  var ARCADE_SYNC = (window.YSYSArcadeSync && typeof window.YSYSArcadeSync.createAdapter === 'function') ? window.YSYSArcadeSync.createAdapter('fishing', {
+    getContext: function () {
+      var c = (App.sess && App.sess.cfg) ? App.sess.cfg : App.settings;
+      var pf = {}; try { pf = readProfile(); } catch (e) { }
+      return { subject: c.subject || '', grade: c.grade || null, unit_id: c.unit || '', class_id: pf.classId || '', student_token: pf.student || '', publisher: App.settings.publisher };
+    }
+  }) : null;
 
   /* 공용 사운드 헬퍼(YSYSArcadeSound) 연결 — 공용 키 ysys.arcade.sound 가 기준, 기존 App.state.sound 도 함께 맞춘다 */
   var SND = (typeof window !== 'undefined' && window.YSYSArcadeSound) ? window.YSYSArcadeSound : null;
@@ -2643,6 +2664,9 @@ window.YS = window.YS || {};
     var st = App.settings, card = $('setCard');
     var subjChips = F.SUBJECTS.map(function (s) { return '<button class="set-chip' + (st.subject === s.k ? ' on' : '') + '" data-set="subject" data-v="' + s.k + '">' + s.name + '</button>'; }).join('');
     var gradeChips = F.GRADES.map(function (g) { return '<button class="set-chip' + (Number(st.grade) === g ? ' on' : '') + '" data-set="grade" data-v="' + g + '">' + g + '학년</button>'; }).join('');
+    var pubOn = String(st.publisher || 'iscream,chunjae,common').split(',');
+    var pubChips = [['iscream', '아이스크림'], ['chunjae', '천재'], ['common', '공통']].map(function (p) { return '<button class="set-chip' + (pubOn.indexOf(p[0]) >= 0 ? ' on' : '') + '" data-set="publisher" data-v="' + p[0] + '">' + p[1] + '</button>'; }).join('');
+    var korNote = (st.subject === 'kor') ? '<div class="set-note">' + esc((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.') + ' (국어는 객관식·OX만 출제)</div>' : '';
     var timeChips = [1, 2, 3, 5, 7, 10].map(function (m) { return '<button class="set-chip' + (Number(st.timeMin) === m ? ' on' : '') + '" data-set="timeMin" data-v="' + m + '">' + m + '분</button>'; }).join('');
     var feverChips = [0, 15, 30, 60].map(function (s) { return '<button class="set-chip' + (Number(st.feverSec) === s ? ' on' : '') + '" data-set="feverSec" data-v="' + s + '">' + (s === 0 ? '끄기' : s + '초') + '</button>'; }).join('');
     var multChips = [1.5, 2, 3].map(function (m) { return '<button class="set-chip' + (Number(st.feverMult) === m ? ' on' : '') + '" data-set="feverMult" data-v="' + m + '">×' + m + '</button>'; }).join('');
@@ -2675,12 +2699,23 @@ window.YS = window.YS || {};
         '<button class="set-chip' + (st.shield ? ' on' : '') + '" data-set="shield" data-v="1">수호 방패 기본 1개</button><button class="set-chip' + (!st.shield ? ' on' : '') + '" data-set="shield" data-v="0">방패 없음</button></div>' +
         '<div class="set-note">점수 뺏기는 상대 점수의 <b>10~15%</b> (최대 <b>' + st.stealCap + '%</b> 상한). 방패가 있으면 한 번 막아요.</div></div>' +
       '<div class="set-sec"><div class="set-label">출제 과목 · 학년 · 단원 <small>과목을 바꾸면 단원 목록이 새로 고쳐져요</small></div><div class="set-row">' + subjChips + '</div><div class="set-row" style="margin-top:5px">' + gradeChips + '</div>' +
+        '<div class="set-row" style="margin-top:5px"><span class="set-unit-label">출판사</span>' + pubChips + '</div>' + korNote +
         '<div class="set-row" style="margin-top:6px"><label for="setUnit" class="set-unit-label">단원</label><select id="setUnit" class="set-unit" aria-label="단원 선택">' + unitOpts + '</select></div></div>' +
       '<div class="balance-line"><b>점수 공식</b> = 등급 기본점(일반 10 · 고급 25 · 희귀 60 · 영웅 180 · 전설 450) × 크기 배수(0.8~1.6) + 월척 보너스(+25%, 최대의 85% 이상) × 피버 × 버프<br><b>물때</b> 초반(일반65·고급30·희귀5) → 중반(30·38·22·8·2) → 후반(10·22·30·24·14) · 보물상자는 보너스, 뺏기·교체는 가끔(보통 18%)!</div>' +
       '<div class="modal-foot"><button class="btn-gold" data-act="close-set">적용하고 닫기</button></div>';
     card.querySelectorAll('[data-set]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-set'), v = b.getAttribute('data-v');
+        if (k === 'publisher') {
+          var cur = String(App.settings.publisher || '').split(',').filter(Boolean);
+          var pi = cur.indexOf(v);
+          if (pi >= 0) { if (cur.length <= 1) return; cur.splice(pi, 1); } else cur.push(v);
+          var PB = window.YSYSArcadeBank;
+          App.settings.publisher = (PB && PB.normalizePublisherList) ? PB.normalizePublisherList(cur).join(',') : cur.join(',');
+          saveSet(); renderSettings(); Sfx.tap(); refreshHarborForSettings();
+          Core.resetPrefetch(); Core.prefetch(App.settings.subject, App.settings.grade, App.settings.unit, App.settings.unitName);
+          return;
+        }
         if (k === 'timeMin' || k === 'grade' || k === 'feverSec' || k === 'feverMult' || k === 'stealCap') v = Number(v);
         else if (k === 'steal' || k === 'shield') v = v === '1';
         var filterChanged = (k === 'subject' || k === 'grade');
@@ -2990,6 +3025,7 @@ window.YS = window.YS || {};
   }
   function execSessionStart(sess) {
     App.sess = sess;
+    try { if (ARCADE_SYNC) ARCADE_SYNC.begin({ started_at: sess.startedAt || Date.now() }); } catch (e) { }
     App.flowPhase = 'ready';
     App.quiz = null; App.pending = null; App.busy = false;
     clearSessionTimers();
@@ -3334,7 +3370,11 @@ window.YS = window.YS || {};
       card.innerHTML = head + '<div class="q-loading">문제를 불러오는 중…</div>'; return;
     }
     if (z.phase === 'loadfail') {
-      card.innerHTML = head + '<div class="q-fb no"><span class="fb-title">문항을 불러오지 못했어요</span>네트워크를 확인하고 다시 시도해 주세요.</div><div class="quiz-foot"><button class="btn-gold" data-q="reload">다시 불러오기</button><button class="btn-navy" data-q="skip">물고기 놓아주기</button></div>';
+      var isKorFail = !!(s && s.cfg && window.YSYSArcadeBank && window.YSYSArcadeBank.isKoreanSubject && window.YSYSArcadeBank.isKoreanSubject(s.cfg.subject));
+      var failHtml = isKorFail
+        ? '<div class="q-fb no"><span class="fb-title">📖 국어 문항 준비 중</span>' + esc((window.YSYSArcadeBank && window.YSYSArcadeBank.KOR_EMPTY_MESSAGE) || '📖 국어 문항은 아직 준비 중이에요.') + '</div>'
+        : '<div class="q-fb no"><span class="fb-title">문항을 불러오지 못했어요</span>네트워크를 확인하고 다시 시도해 주세요.</div>';
+      card.innerHTML = head + failHtml + '<div class="quiz-foot"><button class="btn-gold" data-q="reload">다시 불러오기</button><button class="btn-navy" data-q="skip">물고기 놓아주기</button></div>';
       bindQuizButtons(); return;
     }
     var q = z.q;
@@ -3449,6 +3489,7 @@ window.YS = window.YS || {};
     if (!res || !res.ok) { z.phase = 'error'; renderQuiz(); return; }
     z.attempt = res.attempt || z.attempt + 1;
     if (res.correct) {
+      try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(true); } catch (e) { }
       z.phase = 'correct'; Sfx.ok(); renderQuiz();
       clearTimeout(App.timers.quizAuto);
       App.timers.quizAuto = setTimeout(function () { if (App.quiz && App.quiz.phase === 'correct') onQuizPassed(); }, 1050);
@@ -3458,6 +3499,7 @@ window.YS = window.YS || {};
       renderQuiz();
     } else {
       z.phase = 'final'; Sfx.bad();
+      try { if (ARCADE_SYNC) ARCADE_SYNC.noteAnswer(false); } catch (e) { }
       if (App.sess) { App.sess.me.wrong++; App.sess.me.streak = 0; }
       renderQuiz();
     }
@@ -3728,10 +3770,13 @@ window.YS = window.YS || {};
       if (!App.state.bestParty || me.score > (App.state.bestParty.score || 0)) {
         App.state.bestParty = { score: me.score, rank: myRank, mode: s.kind, ts: now() };
       }
-      var summary = { ts: now(), gameId: 'fishing', mode: 'party', score: me.score, rank: myRank, catches: me.catches, newDex: me.newDex };
+      var summary = { ts: now(), gameId: 'fishing', mode: 'party', score: me.score, rank: myRank, catches: me.catches, newDex: me.newDex, subject: (s.cfg && s.cfg.subject) || '', unit_id: (s.cfg && s.cfg.unit) || '' };
       try { localStorage.setItem('ysys.fishing.lastFinish', JSON.stringify(summary)); } catch (e) { }
       try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ysys:arcade:finish', gameId: 'fishing', summary: summary }, '*'); } catch (e) { }
     }
+    try {
+      if (ARCADE_SYNC) ARCADE_SYNC.finish({ ts: now(), gameId: 'fishing', mode: s.kind, score: me.score, rank: myRank, catches: me.catches, newDex: me.newDex, timeSec: Math.max(0, Math.round((now() - (s.startedAt || now())) / 1000)), subject: (s.cfg && s.cfg.subject) || '', unit_id: (s.cfg && s.cfg.unit) || '', publisher: App.settings.publisher });
+    } catch (e) { }
     saveState();
     Core.clearSnapshot();
     if (s.kind === 'studentHost') {
@@ -3930,7 +3975,7 @@ window.YS = window.YS || {};
   function applyHostSettings(hs) {
     if (!hs || typeof hs !== 'object') return false;
     var st = App.settings, changed = false;
-    if (['math', 'science', 'social', 'english'].indexOf(hs.subject) >= 0 && st.subject !== hs.subject) { st.subject = hs.subject; changed = true; }
+    if (['kor', 'math', 'science', 'social', 'english'].indexOf(hs.subject) >= 0 && st.subject !== hs.subject) { st.subject = hs.subject; changed = true; }
     if ([3, 4, 5, 6].indexOf(Number(hs.grade)) >= 0 && Number(st.grade) !== Number(hs.grade)) { st.grade = Number(hs.grade); changed = true; }
     var tm = Number(hs.timeMin); if (tm >= 1 && tm <= 30 && Number(st.timeMin) !== tm) { st.timeMin = tm; changed = true; }
     if ([0, 15, 30, 60].indexOf(Number(hs.feverSec)) >= 0 && Number(st.feverSec) !== Number(hs.feverSec)) { st.feverSec = Number(hs.feverSec); changed = true; }

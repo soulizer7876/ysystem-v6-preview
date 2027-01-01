@@ -273,6 +273,8 @@ h1,h2,h3,p{margin:0}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="./_shared/sfx/arcade_sound.js"></script>
+<script src="./_shared/arcade_client.js"></script>
+<script src="./_shared/ysys_arcade_sync.js"></script>
 <script>
 (function () {
   'use strict';
@@ -524,6 +526,8 @@ h1,h2,h3,p{margin:0}
       summary = (summary && typeof summary === 'object') ? summary : {};
       var gid = gameId || summary.gameId || 'survivor';
       if (summary.gameId && summary.gameId !== gid && ['survivor', 'slime', 'fishing', 'crypto', 'castle'].indexOf(summary.gameId) >= 0) gid = summary.gameId;
+      /* ysys_sync Phase 2 — 판 종료 1회 배치 훅(게임이 직접 못 보낸 경우 허브가 대신 큐 적재·전송) */
+      try { if (window.YSYSArcadeSync && window.YSYSArcadeSync.handleFinish) window.YSYSArcadeSync.handleFinish({ module: gid, summary: summary, context: syncBridgeContext() }); } catch (e) { }
       if (gid === 'survivor') {
         var rec = saveRecord('survivor', summary);
         renderRecord();
@@ -541,6 +545,8 @@ h1,h2,h3,p{margin:0}
     toast: toast
   };
   window.YSYS_ARCADE_ADAPTERS = adapters;
+  function syncBridgeContext() { var sp = qs(); return { subject: sp ? (sp.get('subject') || '') : '', class_id: sp ? (sp.get('class') || sp.get('classId') || '') : '', student_token: sp ? (sp.get('token') || sp.get('student') || '') : '' }; }
+  if (window.YSYSArcadeSync && window.YSYSArcadeSync.attach) { try { window.YSYSArcadeSync.attach(window, { context: syncBridgeContext() }); } catch (e) { } }
 
   // 결과 수신 (게임 iframe 또는 팝업/직접 호출)
   window.addEventListener('message', function (e) {
