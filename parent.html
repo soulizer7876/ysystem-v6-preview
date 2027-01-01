@@ -8,12 +8,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%233182F6'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23fff'%3EY%3C/text%3E%3C/svg%3E">
 <!--
   ══════════════════════════════════════════════════════════════════════════════
-   Y 시스템 · 학부모실 parent.html V6 — AI / 교사실 연동 Contract 메모
+   Y 시스템 · 학부모실 parent.html V6.1 — AI / 교사실 연동 Contract 메모
   ══════════════════════════════════════════════════════════════════════════════
    1) 단일 원격 제어 설정: window.PARENT_ROOM_CONFIG (아래 <script> 상단에 정의)
-        · sections  : meal · evals · tasteQuiz · album · noticePopup · schoolLinks · weeklyGuide · timetable · calendar
+        · sections  : meal · evals · tasteQuiz · album · noticePopup · schoolLinks · weeklyGuide · timetable · calendar · shortcutsTab
         · notices   : popup / important / revisionNo / hidden / 노출 기간(publishedAt·expiresAt) + overrides{id:{...}}
-        · classLinks: 개별 enabled · order · name(라벨) · href — safeHref() https/tel 화이트리스트 유지
+        · classLinks: 개별 enabled · order · name(라벨) · sub(보조 설명) · href — safeHref() https/tel 화이트리스트 유지
         · content   : weeklyLearning · academicCalendar · timetable · schoolInfo
         · student   : allergyCodes · evalRelease
       → 코드 수정 없이 이 설정 JSON만 바꾸면 화면이 즉시 반영된다 (YsysParentDataAdapter.config.set(patch) / apply()).
@@ -39,7 +39,7 @@
 /* =====================================================================
    Y 시스템 학부모실 · 독립 시안 V5 — 급식 단일 소스 · 알레르기 강조 · 공지 재수정 · 어댑터 분리
    배경 #F3F4F6 · 카드 #FFFFFF + 1px #DCE3EC 테두리 · 글자 #111827/#334155/#64748B · Pretendard 단일
-   5탭 고유 포인트: 홈 #2563EB · 아이 방 #D97706 · 배움·과제 #059669 · 우리 반 #4F46E5 · 학기 결산 #E11D48
+   6탭 고유 포인트: 홈 #2563EB · 아이 방 #D97706 · 배움·과제 #059669 · 우리 반 #4F46E5 · 학기 결산 #E11D48 · 바로가기 #0F766E
    ===================================================================== */
 @font-face {
   font-family: "Pretendard Variable";
@@ -83,6 +83,7 @@ html[data-tabcolor="room"]     { --tab: #D97706; --tab-strong: #B45309; --tab-we
 html[data-tabcolor="learning"] { --tab: #059669; --tab-strong: #047857; --tab-weak: #ECFDF5; --tab-line: #A7E8D0; }
 html[data-tabcolor="ourclass"] { --tab: #4F46E5; --tab-strong: #4338CA; --tab-weak: #EEF2FF; --tab-line: #C7D2FE; }
 html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-weak: #FFF1F2; --tab-line: #FECDD3; }
+html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-weak: #F0FDFA; --tab-line: #99F6E4; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -139,6 +140,7 @@ button:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
 .nav-item[data-tab="learning"] { --tc: #059669; --tw: #ECFDF5; --ts: #047857; }
 .nav-item[data-tab="ourclass"] { --tc: #4F46E5; --tw: #EEF2FF; --ts: #4338CA; }
 .nav-item[data-tab="report"] { --tc: #E11D48; --tw: #FFF1F2; --ts: #BE123C; }
+.nav-item[data-tab="shortcuts"] { --tc: #0F766E; --tw: #F0FDFA; --ts: #115E59; }
 .nav-item .ic { width: 22px; height: 22px; }
 .nav-item:hover { background: #F1F5F9; }
 .nav-item.on { background: var(--tw); color: var(--ts); font-weight: 800; box-shadow: inset 0 0 0 1px var(--tab-line); }
@@ -190,9 +192,9 @@ button:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
   font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; white-space: nowrap;
 }
 .period-btn .ic { width: 16px; height: 16px; color: var(--ink-3); }
-/* V5: 기간 필터와 무관한 화면(아이 방 · 우리 반)에서는 상단 기간 칩·기간 버튼을 숨긴다 */
-html[data-tabview="room"] .period-pills, html[data-tabview="ourclass"] .period-pills,
-html[data-tabview="room"] .period-btn, html[data-tabview="ourclass"] .period-btn { display: none !important; }
+/* V5: 기간 필터와 무관한 화면(아이 방 · 우리 반 · 바로가기)에서는 상단 기간 칩·기간 버튼을 숨긴다 */
+html[data-tabview="room"] .period-pills, html[data-tabview="ourclass"] .period-pills, html[data-tabview="shortcuts"] .period-pills,
+html[data-tabview="room"] .period-btn, html[data-tabview="ourclass"] .period-btn, html[data-tabview="shortcuts"] .period-btn { display: none !important; }
 
 .view { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 8px 32px 52px; }
 .tabbar { display: none; }
@@ -1365,6 +1367,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   .tab-item[data-tab="learning"] { --tc: #059669; --tw: #ECFDF5; }
   .tab-item[data-tab="ourclass"] { --tc: #4F46E5; --tw: #EEF2FF; }
   .tab-item[data-tab="report"] { --tc: #E11D48; --tw: #FFF1F2; }
+  .tab-item[data-tab="shortcuts"] { --tc: #0F766E; --tw: #F0FDFA; }
   .tab-item span { white-space: nowrap; }
   .tab-item .ic { width: 22px; height: 22px; }
   .tab-item.on { color: var(--tc); font-weight: 800; }
@@ -1426,10 +1429,12 @@ html[data-tabcolor="room"]     { --tab: #B45309; --tab-strong: #92400E; --tab-we
 html[data-tabcolor="learning"] { --tab: #047857; --tab-strong: #065F46; --tab-weak: #ECFDF5; --tab-line: #A7E8D0; }
 html[data-tabcolor="ourclass"] { --tab: #4F46E5; --tab-strong: #4338CA; --tab-weak: #EEF2FF; --tab-line: #C7D2FE; }
 html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-weak: #FFF1F2; --tab-line: #FECDD3; }
+html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-weak: #F0FDFA; --tab-line: #99F6E4; }
 
 /* ---------- AA 대비 교정 (V5 저대비 색) ---------- */
 .nav-item[data-tab="room"] { --tc: #B45309; --ts: #92400E; }
 .nav-item[data-tab="learning"] { --tc: #047857; --ts: #065F46; }
+.nav-item[data-tab="shortcuts"] { --tc: #0F766E; --ts: #115E59; }
 .mc-dow.sun, .mc-dow.sat, .mc-cell.sun .mc-num, .mc-cell.sat .mc-num { color: var(--ink-3); }
 .mc-cell.weekend { opacity: 1; }
 .tq-opt.dim { opacity: 1; background: #F1F5F9; color: var(--ink-2); }
@@ -1501,13 +1506,9 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
 }
 .full-btn:hover { background: var(--tab-weak); }
 .full-btn .fb-exp { font-size: 15px; line-height: 1; }
-.sg-toggle { display: none; }
 @media (min-width: 901px) {
   .oc-flow { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
-  .oc-flow > .oc-school, .oc-flow > .notice-card { grid-column: 1 / -1; }
-  .oc-flow > .notice-card { margin-bottom: 0; }
-  .oc-flow .sg-tel { margin-bottom: 0; }
-  .oc-school .sg-body { display: block; }
+  .oc-flow > .notice-card { grid-column: 1 / -1; margin-bottom: 0; }
 }
 @media (max-width: 900px) {
   .oc-flow { display: flex; flex-direction: column; gap: 16px; }
@@ -1516,25 +1517,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
   #noticeCard { order: 3; }
   #weekCard { order: 4; }
   #schedCard { order: 5; }
-  #schoolLinksSection { order: 6; }
   .oc-flow > .notice-card { margin-bottom: 0; }
-
-  .oc-school { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-card); overflow: hidden; }
-  .oc-school-head { display: none; }
-  .sg-toggle {
-    display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 0 16px; border: 0; background: #fff; cursor: pointer; text-align: left; font-family: inherit;
-  }
-  .sg-toggle-l { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-  .sg-toggle-title { position: relative; padding-left: 12px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
-  .sg-toggle-title::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 15px; border-radius: 3px; background: var(--tab); }
-  .sg-toggle-r { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--tab-strong); white-space: nowrap; }
-  .sg-chev { width: 18px; height: 18px; transition: transform .18s; }
-  .oc-school.open .sg-chev { transform: rotate(180deg); }
-  .oc-school .sg-body { display: none; padding: 0 14px 14px; border-top: 1px solid var(--line-2); }
-  .oc-school.open .sg-body { display: block; }
-  .oc-school .sg-body .sg-grid { margin-top: 12px; }
-  .oc-school .sg-tel { margin-bottom: 0; }
 
   .oc-head { gap: 6px 8px; }
   .oc-head h2 { order: 0; }
@@ -1672,6 +1655,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
   .tab-item[data-tab="learning"] { --tc: #047857; --ts: #065F46; }
   .tab-item[data-tab="ourclass"] { --tc: #4F46E5; --ts: #4338CA; }
   .tab-item[data-tab="report"] { --tc: #E11D48; --ts: #BE123C; }
+  .tab-item[data-tab="shortcuts"] { --tc: #0F766E; --ts: #115E59; }
   .tab-item.on { color: var(--ts); }
 
   #subjectChips, #hwChips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 2px 4px; }
@@ -1735,7 +1719,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
   .ev-sh-note, .bars-note, .hint-line, .hw-meta, .fb-date, .rs-line b, .foot-sub, .album-date, .album-hint,
   .sh-tip-head, .as-date, .as-foot, .tq-tag, .tq-step, .tq-hint, .tq-res-note, .tq-fb, .menu-title,
   .sec-count, .text-btn, .subj, .sheet-sub, .taste-desc, .cs-solo, .full-btn, .set-note, .landing-foot,
-  .ev-retry-line, .ev-updated-note, .sg-toggle-r { font-size: 13px; }
+  .ev-retry-line, .ev-updated-note { font-size: 13px; }
   .cs-btn { font-size: 14.5px; }
   .st, .hero-chip, .tt-table tbody th, .nt-rev, .nta-badge.rev, .ev-badge.rev, .ev-badge.recall, .ev-recall-msg, .set-txt span { font-size: 13px; }
   .meal-list li .aler-pill, .md-warn { font-size: 13px; }
@@ -1763,7 +1747,34 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
   .btn.sm { font-size: 14px; height: 44px; }
   .chip { font-size: 15px; }
   .t-fb-who { font-size: 13.5px; }
-  .oc-school .sg-body { display: block; }
+}
+/* =====================================================================
+   V6.1 — 6탭 [바로가기] 분리 · 학교 바로가기 전용 카드 그리드 (아코디언 0 · 항상 펼침)
+   ===================================================================== */
+.sc-panel { padding: 18px 14px 18px; }
+.sc-panel .sg-head { margin: 0 2px 14px; }
+.sc-panel .sg-body { display: block; }
+.sc-panel .sg-grid { gap: 10px; margin-bottom: 14px; }
+.sc-panel .sg-tile { min-height: 64px; padding: 10px 12px; gap: 8px; border-radius: 18px; }
+.sc-panel .sg-ico { width: 34px; height: 34px; border-radius: 12px; }
+.sc-panel .sg-ico .ic { width: 19px; height: 19px; }
+.sc-panel .sg-name { font-size: 14.5px; font-weight: 800; }
+.sc-panel .sg-tel { height: 50px; margin-bottom: 0; font-size: 14px; border-radius: 16px; }
+.sg-tile.has-sub { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 3px; }
+.sg-tile.has-sub .sg-ico { grid-column: 1; }
+.sg-tile.has-sub .sg-name { grid-column: 2; }
+.sg-sub { grid-column: 1 / -1; font-size: 11.5px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; color: var(--tab-strong); }
+@media (max-width: 380px) { .sc-panel .sg-name { font-size: 14px; } }
+@media (min-width: 901px) {
+  .sc-panel { padding: 24px 26px 26px; }
+  .sc-panel .sg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .sc-panel .sg-tile { min-height: 78px; padding: 14px 18px; gap: 12px; }
+  .sc-panel .sg-ico { width: 42px; height: 42px; border-radius: 14px; }
+  .sc-panel .sg-ico .ic { width: 22px; height: 22px; }
+  .sc-panel .sg-name { font-size: 16px; }
+  .sc-panel .sg-tile.has-sub { column-gap: 12px; }
+  .sc-panel .sg-tel { height: 54px; font-size: 15px; }
+  .sg-sub { font-size: 13px; }
 }
 </style>
 </head>
@@ -1796,6 +1807,10 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
         <button type="button" class="nav-item" data-tab="report">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a2 2 0 0 0 2 3h1"/><path d="M16 6h3a2 2 0 0 1-2 3h-1"/><path d="M12 13v4"/><path d="M8.5 20h7"/><path d="M10 17h4l.5 3h-5Z"/></svg>
           <span>학기 결산</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="shortcuts">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6"/><path d="M19 5 10 14"/><path d="M19 14v4.5A1.5 1.5 0 0 1 17.5 20h-11A1.5 1.5 0 0 1 5 18.5v-11A1.5 1.5 0 0 1 6.5 6H11"/></svg>
+          <span>바로가기</span>
         </button>
       </nav>
     </div>
@@ -2039,7 +2054,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
         </div>
       </section>
 
-      <!-- ④ 우리 반 (V6: 모바일 순서 = 급식 → 시간표 → 공지 → 주간학습 → 학사일정 → 학교 바로가기(아코디언), 4종 전체 화면 ⤢) -->
+      <!-- ④ 우리 반 (V6.1: 학교 바로가기는 ⑥ 바로가기 탭으로 분리 — 모바일 순서 = 급식 → 시간표 → 공지 → 주간학습 → 학사일정, 4종 전체 화면 ⤢) -->
       <section class="panel" data-view="ourclass" hidden>
         <div class="page-head">
           <h1>우리 반</h1>
@@ -2047,22 +2062,6 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
         </div>
 
         <div class="oc-flow" id="ocFlow">
-          <!-- 학교 바로가기 — PC 2열 6타일 / 모바일 아코디언(기본 접힘). 외부 링크·연락처는 PARENT_ROOM_CONFIG.classLinks · content.schoolInfo에서 렌더 -->
-          <section class="oc-school" id="schoolLinksSection" aria-label="학교 바로가기">
-            <div class="sg-head oc-school-head">
-              <h2>학교 바로가기</h2>
-              <span class="sg-tag">예시 링크</span>
-            </div>
-            <button type="button" class="sg-toggle" id="schoolLinksToggle" aria-expanded="false" aria-controls="schoolLinksBody" aria-label="학교 바로가기 펼치기">
-              <span class="sg-toggle-l"><span class="sg-toggle-title">학교 바로가기</span><span class="sg-tag">예시 링크</span></span>
-              <span class="sg-toggle-r"><span id="schoolLinksToggleLabel">펼치기</span> <svg class="ic cc-chev sg-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></span>
-            </button>
-            <div class="sg-body" id="schoolLinksBody">
-              <div class="sg-grid" id="schoolLinkGrid"></div>
-              <div id="schoolTelBox"></div>
-            </div>
-          </section>
-
           <!-- 선생님 공지 (교사실 작성 → 학부모실 노출) · 누적 보관함 -->
           <section class="card oc-card notice-card" id="noticeCard" aria-labelledby="noticeTitle">
             <div class="oc-head">
@@ -2174,6 +2173,24 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
 
         <p class="rep-note">공식 생활기록부(나이스) 성적이 아닌, 학급 학습 과정 참고 자료예요.</p>
       </section>
+
+      <!-- ⑥ 바로가기 (V6.1: 6탭 분리 — 학교 바로가기 6타일 + 학교 대표전화 걸기 · PARENT_ROOM_CONFIG.classLinks · content.schoolInfo에서 렌더) -->
+      <section class="panel" data-view="shortcuts" hidden>
+        <div class="page-head">
+          <h1>바로가기</h1>
+        </div>
+
+        <section class="card sc-panel" id="schoolLinksSection" aria-label="학교 바로가기">
+          <div class="sg-head">
+            <h2>학교 바로가기</h2>
+            <span class="sg-tag">예시 링크</span>
+          </div>
+          <div class="sg-body" id="schoolLinksBody">
+            <div class="sg-grid" id="schoolLinkGrid"></div>
+            <div id="schoolTelBox"></div>
+          </div>
+        </section>
+      </section>
     </main>
 
     <nav class="tabbar" aria-label="하단 메뉴">
@@ -2196,6 +2213,10 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
       <button type="button" class="tab-item" data-tab="report">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a2 2 0 0 0 2 3h1"/><path d="M16 6h3a2 2 0 0 1-2 3h-1"/><path d="M12 13v4"/><path d="M8.5 20h7"/><path d="M10 17h4l.5 3h-5Z"/></svg>
         <span>학기 결산</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="shortcuts">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6"/><path d="M19 5 10 14"/><path d="M19 14v4.5A1.5 1.5 0 0 1 17.5 20h-11A1.5 1.5 0 0 1 5 18.5v-11A1.5 1.5 0 0 1 6.5 6H11"/></svg>
+        <span>바로가기</span>
       </button>
     </nav>
   </div>
@@ -2474,11 +2495,11 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
        (localStorage에는 { studentId, itemId, revisionNo, ackAt } 구조로 기록).
      ===================================================================== */
   /* =====================================================================
-     V6 단일 원격 제어 설정 — window.PARENT_ROOM_CONFIG
+     V6.1 단일 원격 제어 설정 — window.PARENT_ROOM_CONFIG
      (파일 최상단 Contract 메모: "교사실 UI 클릭 = 피클 말 한마디" — 같은 설정·같은 RPC)
-     · sections  : 화면 표시 스위치 9종
+     · sections  : 화면 표시 스위치 10종 (+ V6.1 shortcutsTab = 6번째 [바로가기] 탭)
      · notices   : overrides{id:{ popup·important·revisionNo·hidden·시작/만료 }} (공지 데이터 필드와 동일 규칙)
-     · classLinks: enabled · order · name · href (safeHref 화이트리스트)
+     · classLinks: enabled · order · name · sub(보조 설명) · href (safeHref 화이트리스트)
      · content   : weeklyLearning · academicCalendar · timetable · schoolInfo
      · student   : allergyCodes · demoChildren · evalRelease
      ===================================================================== */
@@ -2488,14 +2509,15 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
   ];
   var DEFAULT_CONFIG = {
     meta: {
-      schema: 'parent_room_config', version: 6,
-      updatedAt: '2027-01-01T12:00:00+09:00',
+      schema: 'parent_room_config', version: 6.1,
+      updatedAt: '2027-01-01T15:00:00+09:00',
       now: '2027-01-01T13:00:00+09:00',
       classId: 'cls-ayajin-5-2'
     },
     sections: {
       meal: true, evals: true, tasteQuiz: true, album: true, noticePopup: true,
-      schoolLinks: true, weeklyGuide: true, timetable: true, calendar: true
+      schoolLinks: true, weeklyGuide: true, timetable: true, calendar: true,
+      shortcutsTab: true
     },
     notices: { overrides: {} },
     classLinks: [
@@ -2504,7 +2526,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
       { id: 'trip', table: 'class_links', name: '교외체험학습 신청', href: 'https://www.gwe.go.kr/', icon: 'compass', enabled: true, order: 3 },
       { id: 'absent', table: 'class_links', name: '결석신고서 · 안내', href: 'https://www.gwe.go.kr/', icon: 'doc', enabled: true, order: 4 },
       { id: 'care', table: 'class_links', name: '방과후 · 돌봄', href: 'https://www.gwe.go.kr/', icon: 'clock', enabled: true, order: 5 },
-      { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', href: 'https://parents.neis.go.kr/', icon: 'people', enabled: true, order: 6 }
+      { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', sub: '체험학습·결석 신청', href: 'https://parents.neis.go.kr/', icon: 'people', enabled: true, order: 6 }
     ],
     content: {
       schoolInfo: {
@@ -2749,7 +2771,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
   window.parent_data_adapter = ParentDataAdapter;
 
   window.YSYS_PARENT_ADAPTER = {
-    version: 6,
+    version: 6.1,
     STUDENT_ID: STUDENT_ID,
     teacher_ref_links: [], /* 교사 개인 참고 링크 — 학부모실 미노출 (class_links와 분리) */
     safeHref: safeHref,
@@ -2935,7 +2957,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
     }
   };
   var P_IDX = { week: 0, month: 1, term: 2 };
-  var TABS = ['overview', 'room', 'learning', 'ourclass', 'report'];
+  var TABS = ['overview', 'room', 'learning', 'ourclass', 'report', 'shortcuts'];
 
   /* ---------- 선생님 공지 (교사실 작성 · 학부모 공개) · popup: 중요 팝업 옵션 · audience: parent | both
      V5 스키마: revisionNo(현재 개정 번호) · updatedAt(개정 시각) · ackedRevision(Mock 초기 이전 확인 버전)
@@ -3320,9 +3342,10 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
       grid.innerHTML = activeClassLinks().map(function (l) {
         var href = safeHref(l.href);
         if (!href) return '';
-        return '<a class="sg-tile" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(l.name) + ' (새 창, 예시 링크)">' +
+        return '<a class="sg-tile' + (l.sub ? ' has-sub' : '') + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(l.name + (l.sub ? ' · ' + l.sub : '') + ' (새 창, 예시 링크)') + '">' +
           '<span class="sg-ico" aria-hidden="true">' + (LINK_IC[l.icon] || '') + '</span>' +
-          '<span class="sg-name">' + esc(l.name) + '</span></a>';
+          '<span class="sg-name">' + esc(l.name) + '</span>' +
+          (l.sub ? '<span class="sg-sub">' + esc(l.sub) + '</span>' : '') + '</a>';
       }).join('');
     }
     var telBox = $('#schoolTelBox');
@@ -3430,7 +3453,7 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
     setText('#inviteChildClass', c.className + ' · ' + schoolName);
     setText('#inviteMeta', schoolName + ' · ' + c.className);
   }
-  /* sections 스위치 9종 → 실제 DOM 표시/숨김 (noticePopup는 maybeShowNoticePopup에서 확인) */
+  /* sections 스위치 10종 → 실제 DOM 표시/숨김 (noticePopup는 maybeShowNoticePopup · shortcutsTab은 [바로가기] 탭 표시/숨김) */
   var SECTION_MAP = {
     meal: ['#homeMealChip', '#mealCard'],
     evals: ['#evalsSection'],
@@ -3447,6 +3470,10 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
       var on = sec[k] !== false;
       SECTION_MAP[k].forEach(function (sel) { var el = $(sel); if (el) el.hidden = !on; });
     });
+    /* V6.1 shortcutsTab: false → 6번째 [바로가기] 탭(사이드바·탭바) 숨김 · 그 탭에 있었다면 우리 반으로 복귀 */
+    var scOn = sec.shortcutsTab !== false;
+    $$('[data-tab="shortcuts"]').forEach(function (b) { b.hidden = !scOn; });
+    if (!scOn && state.tab === 'shortcuts') setTab('ourclass');
   }
   function renderSettings() {
     var sw = $('#summaryAlarm');
@@ -4884,14 +4911,6 @@ html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-we
     if ((el = t.closest('[data-full]'))) { openFull(el.getAttribute('data-full')); return; }
     if ((el = t.closest('#summaryAlarm'))) { setSummaryAlarm(!summaryAlarmOn()); return; }
     if ((el = t.closest('#logoutBtn'))) { doLogout(); return; }
-    if ((el = t.closest('#schoolLinksToggle'))) {
-      var sec = $('#schoolLinksSection'), open = !sec.classList.contains('open');
-      sec.classList.toggle('open', open);
-      el.setAttribute('aria-expanded', open ? 'true' : 'false');
-      el.setAttribute('aria-label', open ? '학교 바로가기 접기' : '학교 바로가기 펼치기');
-      var lbl = $('#schoolLinksToggleLabel'); if (lbl) lbl.textContent = open ? '접기' : '펼치기';
-      return;
-    }
     if ((el = t.closest('[data-alias]'))) { state.alias = el.getAttribute('data-alias'); renderAliasButtons(); return; }
     if ((el = t.closest('#inviteAccept'))) { acceptInvite(); return; }
     if ((el = t.closest('#inviteDemoBtn'))) { writeRaw(LOGGED_OUT_KEY, null); hideLanding(); renderSettings(); return; }
