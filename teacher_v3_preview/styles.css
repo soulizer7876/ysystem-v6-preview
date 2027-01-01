@@ -45,6 +45,7 @@ html[data-tabcolor="test"]     { --tab: #059669; --tab-strong: #047857; --tab-we
 html[data-tabcolor="tools"]    { --tab: #D97706; --tab-strong: #B45309; --tab-weak: #FFFBEB; --tab-line: #FDE3B0; }
 html[data-tabcolor="students"] { --tab: #E11D48; --tab-strong: #BE123C; --tab-weak: #FFF1F2; --tab-line: #FECDD3; }
 html[data-tabcolor="settings"] { --tab: #0891B2; --tab-strong: #0E7490; --tab-weak: #ECFEFF; --tab-line: #A5F3FC; }
+html[data-tabcolor="convenience"] { --tab: #7C3AED; --tab-strong: #6D28D9; --tab-weak: #F5F3FF; --tab-line: #DDD6FE; }
 html[data-tabcolor="archive"]  { --tab: #475569; --tab-strong: #334155; --tab-weak: #F1F5F9; --tab-line: #CBD5E1; }
 
 * { box-sizing: border-box; }
@@ -2613,4 +2614,223 @@ button:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
   .av-sprite { animation: none; }
   .butterfly, .chk-item.done, .pick-cell.win, .seat-av.landed, .chk-win-avs .av { animation-duration: .01s; animation-iteration-count: 1; }
   .moving .av-sprite { animation: none; }
+}
+
+/* =====================================================================
+   ★ v2.3 — 8탭(편의·관리 신설) · 오늘 흐름 3블록 · 학생 상태 배지/보상 · 5과목 마스터 바 · 마스터 권한/피클 직결
+   ===================================================================== */
+/* ---------- 사이드바 하단 안내 (외부 업무 런처는 편의·관리로 이동) ---------- */
+.side-tip { margin-top: auto; padding: 14px 12px 0; border-top: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 3px; }
+.side-tip b { font-size: 12px; font-weight: 800; color: var(--ink-2); }
+.side-tip span { font-size: 11px; font-weight: 600; color: var(--ink-3); line-height: 1.45; }
+
+/* ---------- 토스트: 1탭 되돌리기 액션 ---------- */
+.toast.has-act { pointer-events: auto; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; overflow: visible; text-overflow: clip; }
+.toast-act {
+  flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: var(--tab); color: #fff; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.toast-act:hover { filter: brightness(1.08); }
+
+/* ---------- 오늘: 이번 주 흐름 3블록 ---------- */
+.today-flow { display: flex; flex-direction: column; gap: 0; }
+.flow-card { padding: 18px 22px 18px; margin-bottom: 14px; }
+.tm-line { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: 14px; background: #F8FAFC; border: 1px solid var(--line-2); flex-wrap: wrap; }
+.tm-line.ok { background: var(--tab-weak); border-color: var(--tab-line); }
+.tm-date { font-size: 15px; font-weight: 800; color: var(--ink); flex: none; }
+.tm-text { font-size: 15px; font-weight: 700; color: var(--ink-2); min-width: 0; line-height: 1.45; }
+.tm-line.empty .tm-text { color: var(--ink-2); }
+.tw-prep { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); margin: 0 0 8px; }
+.tw-prep .ic { width: 17px; height: 17px; color: var(--ink-3); }
+.today-weekly .wl-table thead th { padding-top: 8px; }
+.today-cal .cal-item { padding: 10px 2px; }
+.today-cal .cal-name { font-size: 14.5px; }
+.today-cal .oc-empty { padding: 20px 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--ink-3); list-style: none; background: #F8FAFC; border: 1px dashed var(--line); border-radius: 14px; }
+
+/* ---------- 학생·피드백: 큰 상태 알약(안 했음 · 진행 중 · 다 했음) ---------- */
+.rstat {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 8px;
+  border-radius: 999px; flex: none; margin-left: 4px; white-space: nowrap;
+  font-size: 12px; font-weight: 800; letter-spacing: -.01em;
+}
+.rstat .rdot { width: 12px; height: 12px; border-radius: 50%; display: block; flex: none; }
+.rstat b { font-weight: 800; }
+.rstat.need { background: #F1F5F9; color: #475569; }
+.rstat.need .rdot { background: #94A3B8; }
+.rstat.progress { background: #EFF6FF; color: #1D4ED8; }
+.rstat.progress .rdot { background: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, .16); }
+.rstat.done { background: #ECFDF5; color: #047857; }
+.rstat.done .rdot { background: #10B981; }
+.rrow { height: 52px; }
+.rrow .rstat { margin-left: auto; }
+.roster-card { padding: 14px 12px 10px; }
+
+/* ---------- 학생·피드백: 학습 카드 + 보상 지급 ---------- */
+.learn-card { padding: 20px 22px 14px; }
+.det-sum-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
+.det-sum { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.det-sum .ratio { font-weight: 800; }
+.det-hint { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-left: auto; }
+.qstate .rstat { margin-left: 0; }
+.reward-card { padding: 18px 22px 16px; margin-bottom: 14px; }
+.page-students { display: flex; flex-direction: column; }
+.page-students .stu-layout { order: 1; }
+.page-students .reward-card { order: 2; margin-top: 14px; margin-bottom: 0; }
+@media (min-width: 901px) {
+  .page-students .reward-card { order: 0; margin-top: 0; margin-bottom: 14px; }
+}
+.page-convenience .page-head h1 { white-space: nowrap; }
+.reward-card .oc-head h2 { display: inline-flex; align-items: center; gap: 6px; }
+.reward-card .oc-head h2 .ic { width: 20px; height: 20px; color: var(--tab); }
+.rw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; margin-bottom: 12px; }
+.rw-chip {
+  display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 9px; min-width: 0;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer;
+  font-size: 13px; font-weight: 700; color: var(--ink);
+}
+.rw-chip input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--tab); }
+.rw-chip.on { border-color: var(--tab-line); background: var(--tab-weak); color: var(--tab-strong); }
+.rw-num { flex: none; font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
+.rw-chip.on .rw-num { color: var(--tab-strong); }
+.rw-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rw-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg.rw-types { flex: none; height: 48px; padding: 4px; }
+.seg.rw-types button { height: 40px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.rw-reason {
+  flex: 1 1 220px; min-width: 0; height: 48px; border: 1px solid var(--line); border-radius: 13px;
+  background: #fff; padding: 0 12px; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink); outline: none;
+}
+.rw-reason:focus { border-color: var(--tab); box-shadow: 0 0 0 2px var(--tab-line); }
+.rw-go { flex: none; height: 48px; padding: 0 18px; border-radius: 13px; font-size: 14px; }
+
+/* ---------- 수업 설정: 전과목(5과목) 한 번에 설정 마스터 바 ---------- */
+.master-bulk-card { padding: 20px 24px 20px; margin-bottom: 14px; }
+.mb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mb-grid .field.c4 { grid-column: auto; }
+.mb-f { min-width: 0; }
+.mb-range-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.mb-label { font-size: 13px; font-weight: 700; color: var(--ink-2); flex: none; }
+.mb-range { display: flex; gap: 6px; flex-wrap: wrap; }
+.mrange-btn {
+  height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  font-family: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.mrange-btn:hover { background: var(--tab-weak); }
+.mrange-btn.on { background: var(--tab-strong); border-color: var(--tab-strong); color: #fff; font-weight: 800; }
+.mb-apply { width: 100%; height: 52px; margin-top: 14px; border-radius: 14px; font-size: 15px; }
+
+/* ---------- 편의·관리 탭 ---------- */
+.page-convenience .oc-card { padding: 20px 22px 18px; margin-bottom: 14px; }
+.page-convenience .oc-empty { background: #F8FAFC; border: 1px dashed var(--line); border-radius: 14px; padding: 18px 10px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--ink-3); }
+.page-convenience .oc-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 16px 0 8px; font-size: 12.5px; font-weight: 800; color: var(--ink-3); }
+.page-convenience .launcher-bar { margin: 8px 0 0; }
+.page-convenience .launch-chip { border: 1px solid var(--line); box-shadow: none; }
+.page-convenience .launch-chip:hover { background: var(--tab-weak); color: var(--tab-strong); }
+.page-convenience .quiet-row { margin: 0 0 12px; }
+.conv-desc { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--ink-2); line-height: 1.55; }
+.conv-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.conv-letter-btn { height: 50px; padding: 0 18px; border-radius: 14px; font-size: 14.5px; }
+.conv-meta { font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+.cq-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.cq-pick { flex: 0 1 220px; min-width: 0; }
+.cq-pick .sel { width: 100%; }
+.conv-pane { background: #F8FAFC; border: 1px solid var(--line-2); border-radius: 16px; padding: 16px 18px; }
+.conv-guard-pane { margin-top: 10px; }
+.det-name-sm { font-size: 20px; }
+.conv-pane .qr-row { margin-top: 12px; }
+
+/* ---------- 마스터 권한 & 피클 직결 연동 ---------- */
+.master-card .oc-head h2 { display: inline-flex; align-items: center; gap: 6px; }
+.master-card .oc-head h2 .ic { width: 20px; height: 20px; color: var(--tab); }
+.master-lead { margin: 0 0 6px; font-size: 13px; }
+.master-lead code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; background: var(--tab-weak); color: var(--tab-strong); padding: 1px 6px; border-radius: 6px; }
+.master-sec { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line-2); }
+.pw-list { display: flex; flex-direction: column; gap: 8px; }
+.pw-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 14px; background: #F8FAFC; flex-wrap: wrap; }
+.pw-row.off { opacity: .62; }
+.pw-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pw-text b { font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.4; }
+.pw-text em { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.pw-del { flex: none; color: var(--ink-3); }
+.pw-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.pw-add .sel-wrap { flex: 0 1 190px; min-width: 0; }
+.pw-add .sel-wrap .sel { width: 100%; height: 46px; border-radius: 12px; padding: 0 34px 0 12px; font-size: 13px; background: #fff; border: 1px solid var(--line); }
+.pw-cond-in {
+  flex: 1 1 220px; min-width: 0; height: 46px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  padding: 0 12px; font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); outline: none;
+}
+.pw-cond-in:focus { border-color: var(--tab); box-shadow: 0 0 0 2px var(--tab-line); }
+.sel-wrap.pw-reward-sel-wrap { flex: 0 1 190px; }
+.pw-reward-sel { height: 46px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 0 10px; font-family: inherit; font-size: 13px; font-weight: 700; color: var(--ink); }
+.pw-add-btn { flex: none; height: 46px; padding: 0 16px; border-radius: 12px; }
+.ma-list { display: flex; flex-direction: column; gap: 8px; }
+.ma-row { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line-2); border-radius: 14px; background: #F8FAFC; flex-wrap: wrap; }
+.ma-ico { width: 38px; height: 38px; border-radius: 11px; background: var(--tab-weak); color: var(--tab-strong); display: grid; place-items: center; flex: none; }
+.ma-ico .ic { width: 19px; height: 19px; }
+.ma-text { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 2px; }
+.ma-text b { font-size: 14px; font-weight: 800; color: var(--ink); }
+.ma-text em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink-3); line-height: 1.4; }
+.ms-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 999px; background: #EEF2F7; color: var(--ink-2); font-size: 11.5px; font-weight: 800; flex: none; }
+.ms-chip.on { background: #ECFDF5; color: #047857; }
+.ma-go { flex: none; height: 42px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+.preset-btn { height: 40px; padding: 0 12px; border-radius: 11px; font-size: 12.5px; }
+.preset-line { font-size: 12.5px; font-weight: 700; color: #047857; margin: 0 0 8px; }
+.audit-list { display: flex; flex-direction: column; gap: 8px; }
+.audit-row { border: 1px solid var(--line-2); border-radius: 14px; padding: 11px 13px; background: #fff; }
+.audit-row.undone { opacity: .6; }
+.audit-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.actor-badge { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; flex: none; }
+.actor-badge.teacher { background: #EEF2F7; color: #334155; }
+.actor-badge.pickle { background: var(--tab-weak); color: var(--tab-strong); }
+.audit-act { flex: 1; min-width: 90px; font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.audit-at { font-size: 11.5px; font-weight: 600; color: var(--ink-3); flex: none; }
+.audit-undo { flex: none; height: 32px; padding: 0 10px; border-radius: 9px; font-size: 12px; font-weight: 800; color: var(--tab-strong); border: 1px solid var(--tab-line); background: var(--tab-weak); }
+.audit-done { flex: none; font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
+.audit-detail { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); line-height: 1.5; }
+.sheets-note { padding-top: 10px; border-top: 1px dashed var(--line); }
+
+/* ---------- 마스터 드라이런 모달 ---------- */
+.master-modal .dry-title { font-size: 16px; font-weight: 800; color: var(--ink); margin: 4px 0 8px; }
+.dry-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dry-list li { font-size: 13.5px; font-weight: 600; color: var(--ink-2); background: #F8FAFC; border: 1px solid var(--line-2); border-radius: 12px; padding: 9px 12px; }
+.dry-confirm { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); line-height: 1.5; margin-bottom: 14px; cursor: pointer; }
+.dry-confirm input { width: 20px; height: 20px; flex: none; margin: 1px 0 0; accent-color: var(--tab); }
+
+/* ---------- v2.3 모바일 (≤ 900px) ---------- */
+@media (max-width: 900px) {
+  .flow-card { padding: 16px 14px 14px; border-radius: 18px; }
+  .tm-line { padding: 10px 12px; }
+  .tm-text { font-size: 14px; }
+  .rstat { height: 28px; padding: 0 8px 0 7px; font-size: 11.5px; gap: 5px; }
+  .rstat .rdot { width: 11px; height: 11px; }
+  .rrow { height: 50px; }
+  .reward-card { padding: 16px 14px 14px; border-radius: 18px; }
+  .rw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rw-chip { height: 44px; }
+  .rw-controls { flex-direction: column; align-items: stretch; }
+  .seg.rw-types { width: 100%; }
+  .seg.rw-types button { flex: 1; padding: 0 6px; font-size: 12.5px; }
+  .rw-reason { flex: none; width: 100%; height: 46px; }
+  .rw-go { width: 100%; height: 50px; }
+  .master-bulk-card { padding: 16px 14px 14px; border-radius: 18px; }
+  .mb-grid { grid-template-columns: 1fr; gap: 8px; }
+  .mb-range { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .mrange-btn { width: 100%; height: 46px; padding: 0 6px; }
+  .mb-apply { height: 52px; }
+  .page-convenience .oc-card { padding: 16px 14px 14px; border-radius: 18px; }
+  .conv-pane { padding: 12px 12px; }
+  .cq-top { gap: 6px; }
+  .cq-pick { flex: 1 1 100%; }
+  .cq-top .btn.sm { flex: 1 1 auto; height: 44px; font-size: 12.5px; }
+  .conv-letter-btn { width: 100%; }
+  .pw-add { flex-direction: column; align-items: stretch; }
+  .pw-cond-in { flex: none; width: 100%; }
+  select.pw-reward-sel { width: 100%; }
+  .pw-add-btn { width: 100%; }
+  .ma-go { height: 44px; }
+  .preset-btn { width: 100%; height: 44px; }
+  .learn-card { padding: 16px 14px 10px; }
+  .det-hint { margin-left: 0; }
+  .toast.has-act { bottom: 84px; }
 }

@@ -1,8 +1,9 @@
 /* =====================================================================
-   Y 시스템 교사실 v2.2 · 통일 리디자인 — app.js
-   탭 7개: 오늘 / 우리 반 / Y 테스트 / 교수·학습 도구 / 학생·피드백 / 수업 설정 / 학년도
+   Y 시스템 교사실 v2.3 · 편의·관리 탭 · 5과목 일괄 마스터 · 마스터 권한/피클 직결 — app.js
+   탭 8개: 오늘 / 우리 반 / Y 테스트 / 교수·학습 도구 / 학생·피드백 / 수업 설정 / 편의·관리 / 학년도
    · parent.html V5 토큰·탭 고유 포인트 컬러·우리 반 계약 1:1
    · 인원·점수·건수는 인라인 비율(18/22명) — 세로 분수(.frac)는 수학 분수 전용
+   · 교사실 모든 기능 = 피클 직결 일원화 (같은 길 · 같은 권한 · 같은 실행 로그 master_audit_log + 되돌리기)
    · 목 데이터 전용 (외부 요청 0 · localStorage 0)
    ===================================================================== */
 (function () {
@@ -76,6 +77,9 @@
     noise: '<svg ' + ICON_ATTR + '><path d="M4 12h1.6M8 8v8M11.6 4.6v14.8M15.2 7.4v9.2M18.8 10v4"/></svg>'
   };
 
+  ICONS.convenience = '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M16.5 13.5v6M13.5 16.5h6"/></svg>';
+  ICONS.gift = '<svg ' + ICON_ATTR + '><rect x="4" y="9" width="16" height="11" rx="2.4"/><path d="M3.4 9h17.2M12 9v11M12 9c-1.6-3.8-4.4-4.2-5.2-2.4C6 8.8 8.8 9 12 9zm0 0c1.6-3.8 4.4-4.2 5.2-2.4C18 8.8 15.2 9 12 9z"/></svg>';
+  ICONS.bolt = '<svg ' + ICON_ATTR + '><path d="M13 3.4L5.4 13.6h5.4l-.8 7 8.6-11h-5.6z"/></svg>';
   ICONS.clock = '<svg ' + ICON_ATTR + '><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.9"/></svg>';
   ICONS.checklist = '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="16" height="16" rx="3.4"/><path d="M8 9.4l1.5 1.5 2.8-2.9M8 15.2l1.5 1.5 2.8-2.9M14.4 9.8h2.6M14.4 15.6h2.6"/></svg>';
   ICONS.sound = '<svg ' + ICON_ATTR + '><path d="M4 9.6h3.2l4-3.4v11.6l-4-3.4H4z"/><path d="M14.8 9.2a4 4 0 0 1 0 5.6"/><path d="M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>';
@@ -88,7 +92,7 @@
   ICONS.spot = '<svg ' + ICON_ATTR + '><path d="M8.4 3.4h7.2l-1.4 4.4 3 2.6v6.4a3.2 3.2 0 0 1-3.2 3.2H10a3.2 3.2 0 0 1-3.2-3.2v-6.4l3-2.6z"/><path d="M9.4 14h5.2"/></svg>';
   ICONS.arrowUp = '<svg ' + ICON_ATTR + '><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/></svg>';
 
-  /* 7탭 확정 IA (v2.2) — 모바일 라벨은 교수·학습 도구 → 도구 · 하단 탭바는 가로 스와이프 */
+  /* 8탭 확정 IA (v2.3) — 편의·관리 신설(학년도 바로 앞) · 모바일 라벨은 교수·학습 도구 → 도구 · 하단 탭바는 가로 스와이프 */
   var TABS = [
     { id: 'today', label: '오늘', icon: 'today' },
     { id: 'ourclass', label: '우리 반', icon: 'ourclass' },
@@ -96,12 +100,13 @@
     { id: 'tools', label: '교수·학습 도구', short: '도구', icon: 'tools' },
     { id: 'students', label: '학생·피드백', icon: 'students' },
     { id: 'settings', label: '수업 설정', icon: 'settings' },
+    { id: 'convenience', label: '편의·관리', short: '편의·관리', icon: 'convenience' },
     { id: 'archive', label: '학년도', icon: 'year' }
   ];
-  /* 7탭 고유 포인트 컬러 (parent.html V5와 짝 맞춤) — html[data-tabcolor]로 전환 */
+  /* 8탭 고유 포인트 컬러 (parent.html V5와 짝 맞춤 + 편의·관리 바이올렛) — html[data-tabcolor]로 전환 */
   var TAB_COLOR = {
     today: '#2563EB', ourclass: '#4F46E5', test: '#059669', tools: '#D97706',
-    students: '#E11D48', settings: '#0891B2', archive: '#475569'
+    students: '#E11D48', settings: '#0891B2', convenience: '#7C3AED', archive: '#475569'
   };
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -131,13 +136,90 @@
     guardianOpen: false,
     letterOpen: false, letterClassId: 'c31',
     accountOpen: false,
-    settings: { classId: 'c31', draft: null, banners: {}, devOpen: false, flashAll: 0 },
+    settings: { classId: 'c31', draft: null, banners: {}, devOpen: false, flashAll: 0, masterSel: {}, masterUndo: null },
     students: { q: '', selected: 'c31-2' },
+    convenience: { sid: null },
+    reward: { sel: {}, type: 'energy', reason: '' },
+    master: { preview: null, confirm: false, pwCond: '', pwReward: 'energy3', presets: {} },
     sheet: null,
     drafts: {},
     ui: { classSheet: false, aiOpen: false, qrOpen: false, qrTab: 'student', qrSubject: 'math', resetOpen: false },
     archive: { year: M.year, step1: false, step2: false, step2At: null, typed: '' }
   };
+
+  /* ---------- v2.3 마스터 권한 & 피클 직결 (class_id별 독립) ----------
+     · PROMISES[clsId]: 예약·조건 보상 — 아이들 화면 표시명 '선생님의 약속 선물'
+     · MASTER_STATE[clsId]: 방 넓히기·특별 테마/성좌 일괄 해제 플래그
+     · REWARDS[clsId][sid]: 행동력·코인·칭찬 아이템 누적 (가벼운 보상 + 마스터 지급)
+     · AUDIT[clsId]: 공통 실행 로그 master_audit_log — 교사 직접 / 🤖 피클 실행 + 되돌리기 */
+  var PROMISES = {
+    c31: [
+      { id: 'pw-1', cond: '수학 1단원 완료', reward: 'energy', amount: 3, auto: true, on: true },
+      { id: 'pw-2', cond: '월요일 08:30 전원', reward: 'coin', amount: 50, auto: false, on: true }
+    ],
+    c42: [
+      { id: 'pw-42-1', cond: '영어 Unit 2 완료', reward: 'energy', amount: 3, auto: true, on: true }
+    ],
+    cp1: []
+  };
+  var MASTER_STATE = {
+    c31: { roomUnlock: false, themeUnlock: false, constellationUnlock: false },
+    c42: { roomUnlock: false, themeUnlock: false, constellationUnlock: false },
+    cp1: { roomUnlock: false, themeUnlock: false, constellationUnlock: false }
+  };
+  var REWARDS = {};
+  var AUDIT = {
+    c31: [
+      { id: 'au-0', at: '1.1 09:05', actor: 'pickle', action: '방 넓히기 일괄 해제', detail: '3학년 2반 22명 · Y님 지시로 피클이 실행', undoable: false, undone: false }
+    ],
+    c42: [], cp1: []
+  };
+  var REWARD_META = {
+    energy: { label: '행동력', short: '행동력 +5', field: 'energy', amount: 5 },
+    coin: { label: '코인', short: '코인 +50', field: 'coin', amount: 50 },
+    item: { label: '칭찬 아이템', short: '칭찬 아이템', field: 'item', amount: 1 }
+  };
+  var PROMISE_REWARDS = {
+    energy3: { label: '행동력 +3 자동 선물', reward: 'energy', amount: 3, auto: true },
+    coin50: { label: '코인 +50', reward: 'coin', amount: 50, auto: false },
+    item: { label: '칭찬 아이템', reward: 'item', amount: 1, auto: false }
+  };
+  var MASTER_ACTS = {
+    room: { title: '방 넓히기 일괄 해제', icon: 'ourclass', desc: '잠긴 방 넓히기를 이 학급 전원에게 열어 줘요' },
+    theme: { title: '특별 테마·성좌 일괄 해제', icon: 'sparkle', desc: '특별 테마와 성좌 잠금을 이 학급 전원에게 열어 줘요' },
+    reward: { title: '전원 보상 일괄 지급', icon: 'gift', desc: '이 학급 전원에게 행동력 +5를 한 번에 드려요' }
+  };
+  function rewardsOf(clsId, sid) {
+    if (!REWARDS[clsId]) REWARDS[clsId] = {};
+    if (!REWARDS[clsId][sid]) REWARDS[clsId][sid] = { energy: 0, coin: 0, item: 0 };
+    return REWARDS[clsId][sid];
+  }
+  function masterStateOf(clsId) {
+    if (!MASTER_STATE[clsId]) MASTER_STATE[clsId] = { roomUnlock: false, themeUnlock: false, constellationUnlock: false };
+    return MASTER_STATE[clsId];
+  }
+  function auditOf(clsId) {
+    if (!AUDIT[clsId]) AUDIT[clsId] = [];
+    return AUDIT[clsId];
+  }
+  function promisesOf(clsId) {
+    if (!PROMISES[clsId]) PROMISES[clsId] = [];
+    return PROMISES[clsId];
+  }
+  function nowShort() {
+    try {
+      var p = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }).format(new Date());
+      var d = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Seoul' }).format(new Date());
+      return d.replace(/\s/g, '') + ' ' + p;
+    } catch (e) { return '1.1 13:00'; }
+  }
+  function promiseText(p) {
+    var rw;
+    if (p.reward === 'energy') rw = '행동력 +' + (p.amount || 3) + ' 자동 선물';
+    else if (p.reward === 'coin') rw = '코인 +' + (p.amount || 50);
+    else rw = '칭찬 아이템';
+    return p.cond + ' → ' + rw;
+  }
 
   var PUB_DEFAULT = {
     c31: { kor: 'icream', math: 'icream', soc: 'chunjae', sci: 'chunjae', eng: 'common' },
@@ -505,7 +587,8 @@
       return '<button type="button" class="nav-item' + (state.tab === t.id ? ' on' : '') + '" data-tab="' + t.id + '"' + (state.tab === t.id ? ' aria-current="page"' : '') + '>' + ICONS[t.icon] + '<span>' + t.label + '</span></button>';
     }).join('');
     sb += '</nav>';
-    sb += '<div class="side-launch"><div class="side-launch-title">외부 업무</div>' + launcherLinksHTML('side-launch-a') + '</div>';
+    /* v2.3: 외부 업무 바로가기는 편의·관리 탭으로 이동 (사이드바 하단 런처 제거) */
+    sb += '<div class="side-tip"><b>편의·관리</b><span>가정통신문 · QR·PIN · 학교 바로가기 · 마스터 권한</span></div>';
     $('#sidebar').innerHTML = '<div class="sidebar-in">' + sb + '</div>';
 
     var tb = $('#tabbar');
@@ -597,6 +680,33 @@
       return d !== 0 ? d : x.s.num - y.s.num;
     }).slice(0, 5);
   }
+  /* ---------- 오늘 하단: 오늘 급식 1줄 · 이번 주 학습 안내 요약 · 다가오는 학사 일정 (v2.3) ---------- */
+  function todayMealHTML() {
+    var key = M.meals.todayKey;
+    var m = mealOf(key);
+    var main = m.state === 'ok' ? (m.rec.kcal + ' kcal · ' + m.text) : m.text;
+    return '<section class="card flow-card today-meal" data-flow="meal">' +
+      ocHead('오늘 급식', 'NEIS', '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">급식표 →</button>') +
+      '<div class="tm-line ' + m.state + '"><b class="tm-date tnum">' + mealDateLabel(key) + '</b><span class="tm-text">' + esc(main) + '</span></div></section>';
+  }
+  function todayWeeklyHTML() {
+    var cur = hubOf(state.classId).weekly.current;
+    return '<section class="card flow-card today-weekly" data-flow="weekly">' +
+      ocHead('이번 주 학습 안내', esc(cur.range), '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">우리 반 →</button>') +
+      '<div class="tw-prep">' + LINK_IC.prep + '준비물 · ' + esc(cur.prep) + '</div>' +
+      weeklyTableHTML(cur.rows) + '</section>';
+  }
+  function todayCalHTML() {
+    var todayKey = M.meals.todayKey;
+    var items = hubOf(state.classId).calendar.filter(function (c) { return String(c.date || '') >= todayKey; })
+      .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).slice(0, 3);
+    var rows = items.length ? items.map(function (c) {
+      return '<li class="cal-item"><span class="cal-date">' + esc(c.dateLabel) + '</span><span class="cal-name">' + esc(c.title) + '</span><span class="cal-dday tnum">' + esc(c.dday) + '</span></li>';
+    }).join('') : '<li class="oc-empty">다가오는 학사 일정이 없어요</li>';
+    return '<section class="card flow-card today-cal" data-flow="cal">' +
+      ocHead('다가오는 학사 일정', '학교 학사일정', '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">학사 일정 →</button>') +
+      '<ul class="cal-list">' + rows + '</ul></section>';
+  }
   function viewToday() {
     var pilot = isPilotClass();
     var head = '<div class="page-head"><div class="ph-left"><h1>오늘</h1><span class="page-date">' + esc(dateLabel()) + '</span></div>' + subjectSegHTML() + '</div>';
@@ -642,7 +752,9 @@
       '<div class="glance-list">' + rowsHTML + '</div>' +
       '<button type="button" class="btn soft glance-all" data-tab="students">전체 명단 보기 →</button></section>';
 
-    return '<section class="page page-today' + (pilot ? ' is-pilot' : '') + '">' + head + statsHTML + (pilot ? pilotTodayHTML() : '') + confirmHTML + glanceHTML + '</section>';
+    var flowHTML = '<div class="today-flow">' + todayMealHTML() + todayWeeklyHTML() + todayCalHTML() + '</div>';
+
+    return '<section class="page page-today' + (pilot ? ' is-pilot' : '') + '">' + head + statsHTML + (pilot ? pilotTodayHTML() : '') + confirmHTML + glanceHTML + flowHTML + '</section>';
   }
 
   /* =====================================================================
@@ -777,15 +889,16 @@
     }).join('');
     var telHref = safeHref('tel:' + hub.settings.phone);
     var tel = telHref ? '<a class="sg-tel" href="' + esc(telHref) + '" aria-label="' + esc(hub.settings.phoneLabel) + ' ' + esc(hub.settings.phone) + '">' + LINK_IC.phone + esc(hub.settings.phoneLabel) + ' · <b>' + esc(hub.settings.phone) + '</b></a>' : '';
-    return '<section class="card oc-card links-card" data-table="class_links">' + ocHead('학교 바로가기', '6개') +
+    return '<section class="card oc-card links-card" data-table="class_links">' + ocHead('③ 학교 바로가기 + 외부 업무', '6개 · 대표전화') +
       '<div class="sg-grid">' + tiles + '</div>' + tel +
       '<div class="oc-sec-h"><span>외부 업무 바로가기</span></div><div class="launcher-bar">' + launcherLinksHTML('launch-chip') + '</div></section>';
   }
   function viewOurClass() {
+    /* v2.3: 공지 최상단 → 주간 학습 안내 → 급식표 → 시간표 → 학사 일정 (학교 바로가기·외부 업무는 편의·관리로 이동) */
     return '<section class="page page-ourclass">' +
       '<div class="page-head"><div class="ph-left"><h1>우리 반</h1><span class="page-date">' + esc(curClassName()) + ' · ' + esc(scopeLabel(state.classId)) + '</span></div>' +
       '<span class="scope-chip">학부모실 우리 반과 같은 내용</span></div>' +
-      mealCardHTML() + timetableCardHTML() + noticesCardHTML() + weeklyCardHTML() + calendarCardHTML() + linksCardHTML() +
+      noticesCardHTML() + weeklyCardHTML() + mealCardHTML() + timetableCardHTML() + calendarCardHTML() +
       '</section>';
   }
 
@@ -2402,6 +2515,103 @@
   function field(label, cls, inner) { return '<div class="field ' + cls + '"><span>' + label + '</span>' + inner + '</div>'; }
   function selWrap(selHTML) { return '<div class="sel-wrap">' + selHTML + '</div>'; }
 
+  /* ---------- 전과목(5과목) 한 번에 설정 — 마스터 바 (v2.3) ---------- */
+  var MASTER_RANGES = [
+    { id: 'u1', label: '1단원까지' },
+    { id: 'u2', label: '2단원까지' },
+    { id: 'open', label: '전부 열기' },
+    { id: 'lock', label: '잠그기' }
+  ];
+  function masterCurrent(clsId) {
+    var gset = {}, sset = {}, pset = {};
+    M.subjects.forEach(function (sb) {
+      var g = configs[clsId][sb.id].global;
+      gset[g.grade] = 1; sset[g.semester] = 1; pset[g.publisher] = 1;
+    });
+    function pick(set) { var ks = Object.keys(set); return ks.length > 1 ? 'mix' : ks[0]; }
+    return { grade: pick(gset), semester: pick(sset), publisher: pick(pset) };
+  }
+  function masterBarHTML(clsId) {
+    var cur = masterCurrent(clsId);
+    var sel = state.settings.masterSel || {};
+    var cls = CLASS_BY_ID[clsId] || M.classes[0];
+    var curGrade = sel.grade != null ? sel.grade : cur.grade;
+    var curSem = sel.semester != null ? sel.semester : cur.semester;
+    var curPub = sel.publisher != null ? sel.publisher : cur.publisher;
+    var gradeOpts = '';
+    if (curGrade === 'mix') gradeOpts += '<option value="mix" selected>혼합</option>';
+    gradeOpts += '<option value="' + cls.grade + '"' + (String(curGrade) === String(cls.grade) ? ' selected' : '') + '>' + cls.grade + '학년</option>';
+    var semOpts = '';
+    if (curSem === 'mix') semOpts += '<option value="mix" selected>혼합</option>';
+    [1, 2].forEach(function (v) {
+      var allowed = semesterAllowed(clsId, v);
+      semOpts += '<option value="' + v + '"' + (String(curSem) === String(v) ? ' selected' : '') + (allowed ? '' : ' disabled') + '>' + v + '학기' + (allowed ? '' : ' (이 학급 범위 밖)') + '</option>';
+    });
+    var pubOpts = '';
+    if (curPub === 'mix') pubOpts += '<option value="mix" selected>혼합</option>';
+    pubOpts += M.publishers.map(function (p) {
+      return '<option value="' + p.id + '"' + (curPub === p.id ? ' selected' : '') + '>' + p.name + '</option>';
+    }).join('');
+    var rangeBtns = MASTER_RANGES.map(function (r) {
+      return '<button type="button" class="mrange-btn' + (sel.range === r.id ? ' on' : '') + '" data-master-range="' + r.id + '" aria-pressed="' + (sel.range === r.id) + '">' + r.label + '</button>';
+    }).join('');
+    return '<section class="card master-bulk-card" data-table="teacher_class_config_bulk">' +
+      '<div class="oc-head"><h2>전과목(5과목) 한 번에 설정</h2><span class="oc-meta">국·수·사·과·영 · 별빛 항해록은 자체 설정 유지</span></div>' +
+      '<div class="mb-grid">' +
+      field('학년', 'c4 mb-f', selWrap('<select class="sel" data-master-sel="grade" aria-label="전과목 학년">' + gradeOpts + '</select>')) +
+      field('학기', 'c4 mb-f', selWrap('<select class="sel" data-master-sel="semester" aria-label="전과목 학기">' + semOpts + '</select>')) +
+      field('출판사', 'c4 mb-f', selWrap('<select class="sel" data-master-sel="publisher" aria-label="전과목 출판사">' + pubOpts + '</select>')) +
+      '</div>' +
+      '<div class="mb-range-row"><span class="mb-label">범위</span><div class="mb-range" role="group" aria-label="전과목 범위">' + rangeBtns + '</div></div>' +
+      '<button type="button" class="btn primary mb-apply" data-action="master-apply">5과목 모두 적용</button>' +
+      '<p class="oc-note-line">한 번에 바꾸고 잠긐 1초 안에 [되돌리기]로 되돌릴 수 있어요 · 과목별 미세 조정은 아래 개별 카드에서 · 전부 열기 = 콘텐츠 모두 ON + 마지막 단원까지 · 잠그기 = 콘텐츠 4종 OFF (별빛 항해록 제외)</p></section>';
+  }
+  function masterApply() {
+    var clsId = settingsClassId();
+    var cls = CLASS_BY_ID[clsId];
+    if (!cls) return;
+    var sel = state.settings.masterSel || {};
+    var prev = { clsId: clsId, subs: {} };
+    M.subjects.forEach(function (sb) { prev.subs[sb.id] = clone(configs[clsId][sb.id]); });
+    var any = false;
+    M.subjects.forEach(function (sb) {
+      var cfg = configs[clsId][sb.id];
+      var g = cfg.global;
+      if (sel.semester && sel.semester !== 'mix' && semesterAllowed(clsId, sel.semester)) { g.semester = Number(sel.semester); any = true; }
+      if (sel.publisher && sel.publisher !== 'mix' && PUB_BY_ID[sel.publisher]) { g.publisher = sel.publisher; any = true; }
+      g.grade = cls.grade;
+      var units = unitsForClass(clsId, sb.id, g.semester);
+      g.unitIdx = Math.max(0, Math.min(Number(g.unitIdx) || 0, Math.max(0, units.length - 1)));
+      if (sel.range === 'u1') { g.unitIdx = 0; any = true; }
+      else if (sel.range === 'u2') { g.unitIdx = Math.min(1, Math.max(0, units.length - 1)); any = true; }
+      else if (sel.range === 'open') { g.unitIdx = Math.max(0, units.length - 1); any = true; }
+      if (sel.range) {
+        any = true;
+        M.modules.forEach(function (m) {
+          if (m.key === 'angae') return; /* 별빛 항해록 8성좌/40테마는 독립 제어 유지 */
+          var c = cfg.modules[m.key];
+          if (sel.range === 'open' || sel.range === 'lock') c.enabled = sel.range === 'open';
+          else c.unitIdx = null;
+        });
+      }
+    });
+    if (!any) { toast('바꿀 항목을 먼저 골라 주세요'); return; }
+    state.settings.masterUndo = prev;
+    state.settings.masterSel = {};
+    state.settings.draft = null;
+    render();
+    toastUndo('5과목 모두 적용했어요', '되돌리기', undoMasterApply, 1000);
+  }
+  function undoMasterApply() {
+    var u = state.settings.masterUndo;
+    if (!u) return;
+    Object.keys(u.subs).forEach(function (sid) { configs[u.clsId][sid] = u.subs[sid]; });
+    state.settings.masterUndo = null;
+    state.settings.draft = null;
+    render();
+    toast('5과목 설정을 방금 전으로 되돌렸어요');
+  }
+
   function viewSettings() {
     var d = ensureSettingsDraft();
     var clsId = settingsClassId();
@@ -2448,6 +2658,7 @@
     return '<section class="page page-settings">' +
       '<div class="page-head"><div class="ph-left"><h1>수업 설정</h1><span class="page-date">' + esc(curClassName()) + '</span></div>' +
       '<span class="scope-chip">진도 범위 · ' + esc(scopeLabel(clsId)) + '</span></div>' +
+      masterBarHTML(clsId) +
       '<div class="card bulk-card">' +
       '<h2 class="sec-title">일괄 정렬</h2>' +
       '<div class="bulk-grid' + (showKlass ? ' has-klass' : '') + '">' + subjectField + gradeField + semField + unitField + pubField + '</div>' +
@@ -2681,30 +2892,25 @@
   function viewStudents() {
     ensureSelection();
     var sel = STUD_BY_ID[state.students.selected];
-    var pend = pendingCountInScope();
-    var pins = pinAlertInScope();
-    var quiet = '';
-    if (pend > 0 || pins.length) {
-      quiet = '<div class="quiet-row">' +
-        (pend > 0 ? '<button type="button" class="quiet-badge req" data-action="guardian-open">🔔 새 보호자 연결 요청 ' + pend + '</button>' : '') +
-        pins.map(function (a) { var s = STUD_BY_ID[a.studentId]; return '<button type="button" class="quiet-badge pin" data-action="guardian-open">PIN 5회 실패 · ' + esc(s ? s.name : a.studentId) + '</button>'; }).join('') +
-        '</div>';
-    }
+    /* v2.3 다이어트: 가정통신문·QR/PIN·보호자 초대는 편의·관리 탭으로 이동 — 학습·피드백만 남긴다 */
     return '<section class="page page-students">' +
-      '<div class="page-head"><div class="ph-left"><h1>학생·피드백</h1></div>' +
-      '<div class="ph-acts"><button type="button" class="btn soft sm" data-action="letter-open">가정통신문 만들기</button>' +
-      '<button type="button" class="btn soft sm" data-action="guardian-open">보호자·QR 관리</button>' +
-      '<button type="button" class="btn soft sm" data-action="qr-open" data-mode="student">학생 QR</button>' +
-      '<button type="button" class="btn soft sm" data-action="qr-open" data-mode="arcade">아케이드 QR</button></div></div>' +
-      quiet +
+      '<div class="page-head"><div class="ph-left"><h1>학생·피드백</h1><span class="page-date">' + esc(curClassName()) + ' · ' + esc(subjectName(state.subject)) + ' 배움 현황</span></div>' +
+      '<span class="scope-chip">QR·PIN·가정통신문은 편의·관리 탭</span></div>' +
       '<div class="stu-layout">' + rosterHTML() +
       '<div class="stu-detail">' + (sel ? detailHTML(sel) : '') + '</div>' +
-      '</div></section>';
+      '</div>' +
+      rewardCardHTML() + '</section>';
   }
   function rosterHTML() {
     return '<div class="card roster-card">' +
       '<div class="roster-search"><div class="search">' + ICONS.search + '<input id="rosterSearch" type="search" autocomplete="off" placeholder="학생 이름 검색" value="' + esc(state.students.q) + '"></div></div>' +
       '<div class="roster-list" id="rosterList">' + rosterRowsHTML() + '</div></div>';
+  }
+  var CAT_LABEL = { need: '안 했음', progress: '진행 중', done: '다 했음' };
+  var CAT_KEY = { need: 'todo', progress: 'prog', done: 'done' };
+  function studentPillHTML(st) {
+    var label = CAT_LABEL[st.cat] || '안 했음';
+    return '<span class="rstat ' + st.cat + '"><i class="rdot" aria-hidden="true"></i><b>' + label + '</b></span>';
   }
   function rosterRowsHTML() {
     var q = state.students.q.trim().toLowerCase();
@@ -2712,16 +2918,10 @@
     if (!list.length) return '<div class="roster-empty">검색 결과가 없어요</div>';
     return list.map(function (s) {
       var cfg = configs[s.classId][state.subject];
-      var cells = s.subjects[state.subject];
-      var dots = M.modules.map(function (m) {
-        var en = cfg.modules[m.key].enabled;
-        var st = en ? cells[m.key].state : 'off';
-        var cls = st === 'done' ? 'done' : st === 'progress' ? 'prog' : st === 'off' ? 'off' : 'todo';
-        return '<i class="dt ' + cls + '"></i>';
-      }).join('');
+      var st = studentStat(s, state.subject, cfg);
       var ctag = state.classId === 'all' ? '<span class="ctag">' + esc(s.className.replace('반', '')) + '</span>' : '';
       return '<button type="button" class="rrow' + (s.id === state.students.selected ? ' on' : '') + '" data-rstudent="' + s.id + '">' +
-        '<span class="rnum tnum">' + s.num + '</span><span class="rname">' + esc(s.name) + '</span>' + ctag + '<span class="rdots">' + dots + '</span></button>';
+        '<span class="rnum tnum">' + s.num + '</span><span class="rname">' + esc(s.name) + '</span>' + ctag + studentPillHTML(st) + '</button>';
     }).join('');
   }
   function fbListHTML(s) {
@@ -2744,19 +2944,87 @@
     return '<div class="pin-row"><button type="button" class="btn soft sm" data-action="pin-reset" data-sid="' + s.id + '">PIN 초기화</button>' +
       '<span class="pin-note">' + (s.pinResetAt ? ('초기화됨 · ' + esc(s.pinResetAt) + ' · 다음 접속 때 새 4자리 PIN 설정') : 'PIN 3단 방패 · 장기 잠금 없음') + '</span></div>';
   }
+  function learningRowsHTML(s) {
+    var cfg = configs[s.classId][state.subject];
+    return '<div class="sh-list">' + M.modules.map(function (m) {
+      var en = cfg.modules[m.key].enabled;
+      var ac = cfg.modules.angae;
+      var subText = m.key === 'angae'
+        ? (angaeBandName(ac.gradeBand) + ' 밴드 · ' + angaeOpenName(ac.openMode) + ' · 하루 ' + ac.dailyEntries + '관문')
+        : moduleEff(s.classId, cfg, state.subject, m.key).unitName;
+      if (!en) {
+        return '<div class="sh-row off"><div class="sh-left"><i class="dot off"></i><div class="sh-names"><b>' + esc(m.name) + '</b><span>' + esc(subText) + '</span></div></div><div class="sh-right"><span class="stlab off">꺼짐</span></div></div>';
+      }
+      var info = cellInfo(s, state.subject, m.key, cfg);
+      var stCls = info.state === 'done' ? 'done' : info.state === 'progress' ? 'prog' : 'todo';
+      var stLab = info.state === 'done' ? '했음' : info.state === 'progress' ? '진행 중' : '안 했음';
+      return '<div class="sh-row"><div class="sh-left"><i class="dot ' + stCls + '"></i><div class="sh-names"><b>' + esc(m.name) + '</b><span>' + esc(subText) + '</span></div></div>' +
+        '<div class="sh-right"><span class="sh-frac">' + countRatio(info.done, info.total, '개') + '</span><span class="stlab ' + stCls + '">' + stLab + '</span></div></div>';
+    }).join('') + '</div>';
+  }
   function detailHTML(s) {
-    var url = studentUrl(s);
-    return '<div class="card qr-card">' +
+    /* v2.3 다이어트: 학습 현황 + 피드백만 — QR·PIN·보호자 관리는 편의·관리 탭으로 이동 */
+    var cfg = configs[s.classId][state.subject];
+    var st = studentStat(s, state.subject, cfg);
+    return '<div class="card learn-card">' +
       '<div class="det-head"><div><div class="det-sub">' + esc(s.className) + ' · ' + s.num + '번 · ' + SUBJ_BY_ID[state.subject].name + '</div><h2 class="det-name">' + esc(s.name) + '</h2></div>' +
-      '<span class="qstate ' + (s.qrIssued ? 'ok' : 'no') + '">' + (s.qrIssued ? '발급됨' : '미발급') + '</span></div>' +
-      '<div class="qr-row"><div class="qr-box" data-qr data-qr-url="' + esc(url) + '"></div>' +
-      '<div class="qr-info"><div class="qr-link">' + esc(url.replace(/^https?:\/\//, '')) + '</div>' +
-      '<div class="qr-acts"><button type="button" class="btn soft" data-action="qr-issue" data-sid="' + s.id + '">' + (s.qrIssued ? '재발급' : '발급') + '</button>' +
-      '<button type="button" class="btn soft" data-action="qr-open" data-mode="student">인쇄 미리보기</button></div></div></div>' +
-      pinRowHTML(s) +
+      '<span class="qstate ' + st.cat + '">' + studentPillHTML(st) + '</span></div>' +
+      '<div class="det-sum-row"><span class="det-sum">오늘 ' + countRatio(st.doneCount, st.totalEnabled, '개') + ' 완료</span><span class="det-hint">QR·PIN·보호자 관리는 편의·관리 탭</span></div>' +
+      learningRowsHTML(s) +
       '</div>' +
-      '<div class="card guard-card">' + guardianSectionHTML(s) + '</div>' +
       '<div class="card fb-card"><div class="card-head"><h3 class="card-h">피드백</h3></div>' + fbListHTML(s) + composerHTML(s) + '</div>';
+  }
+  /* ---------- 🎁 가벼운 보상 지급 (개별·선택·전체) — 지급 시 감사 로그 자동 적재 ---------- */
+  function rewardSelIds() {
+    var list = scopeStudents();
+    return list.filter(function (s) { return !!state.reward.sel[s.id]; });
+  }
+  function rewardCardHTML() {
+    var list = scopeStudents();
+    var selN = list.filter(function (s) { return !!state.reward.sel[s.id]; }).length;
+    var allOn = list.length > 0 && selN === list.length;
+    var chips = list.map(function (s) {
+      var on = !!state.reward.sel[s.id];
+      return '<label class="rw-chip' + (on ? ' on' : '') + '"><input type="checkbox" data-reward-pick="' + s.id + '"' + (on ? ' checked' : '') + '><span class="rw-num tnum">' + s.num + '</span><span class="rw-name">' + esc(s.name) + '</span></label>';
+    }).join('');
+    var types = ['energy', 'coin', 'item'].map(function (k) {
+      var on = state.reward.type === k;
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-reward-type="' + k + '">' + REWARD_META[k].short + '</button>';
+    }).join('');
+    var meta = REWARD_META[state.reward.type];
+    return '<section class="card reward-card" data-table="master_audit_log">' +
+      '<div class="oc-head"><h2>' + ICONS.gift + '가벼운 보상 지급</h2><span class="oc-meta">선택 ' + selN + '명 / ' + list.length + '명</span>' +
+      '<button type="button" class="btn soft sm oc-head-btn" data-action="reward-all">' + (allOn ? '반 전체 해제' : '반 전체 선택') + '</button></div>' +
+      '<div class="rw-grid">' + chips + '</div>' +
+      '<div class="rw-controls">' +
+      '<div class="seg rw-types" role="radiogroup" aria-label="보상 종류">' + types + '</div>' +
+      '<input class="rw-reason" type="text" maxlength="40" data-reward-reason placeholder="사유 한 줄 (예: 수학 1단원 완주 칭찬)" value="' + esc(state.reward.reason) + '" aria-label="보상 사유">' +
+      '<button type="button" class="btn primary rw-go" data-action="reward-grant"' + (selN ? '' : ' disabled') + '>선택한 ' + selN + '명에게 ' + meta.short + ' 지급</button>' +
+      '</div>' +
+      '<p class="oc-note-line">지급하면 감사 로그(master_audit_log)에 자동 적재 · 편의·관리 탭 실행 로그에서 1탭으로 되돌릴 수 있어요</p>' +
+      '</section>';
+  }
+  function grantReward() {
+    var clsId = state.classId;
+    var list = rewardSelIds();
+    if (!list.length) return;
+    var meta = REWARD_META[state.reward.type];
+    var reason = (state.reward.reason || '').trim();
+    var snap = {};
+    list.forEach(function (s) {
+      var r = rewardsOf(clsId, s.id);
+      snap[s.id] = { energy: r.energy, coin: r.coin, item: r.item };
+      r[meta.field] += meta.amount;
+    });
+    var names = list.map(function (s) { return s.name; });
+    var who = names.length > 5 ? (names.slice(0, 5).join(', ') + ' 외 ' + (names.length - 5) + '명') : names.join(', ');
+    auditOf(clsId).unshift({
+      id: 'au-' + Date.now(), at: nowShort(), actor: 'teacher', action: '가벼운 보상 지급',
+      detail: who + ' · ' + meta.short + (reason ? ' · ' + reason : ''), undoable: true, undone: false, snap: snap, field: meta.field
+    });
+    state.reward.sel = {}; state.reward.reason = '';
+    render();
+    toast(list.length + '명에게 ' + meta.short + ' 지급 완료 · 감사 로그에 남겼어요');
   }
   function sendFeedback(sid) {
     var s = STUD_BY_ID[sid];
@@ -2879,7 +3147,230 @@
   }
 
   /* =====================================================================
-     ⑥ 학년도 (v3 그대로)
+     ⑥ 편의·관리 (v2.3 신설, 학년도 바로 앞)
+     ① 개별 가정통신문  ② 학생 QR·PIN / 보호자 초대·기기 관리  ③ 학교·외부 업무 바로가기
+     ④ ⚡ 마스터 권한 & 피클 직결 연동 — 약속 선물 · 큰 권한(2단계 확인) · 드라이런 · 실행 로그(master_audit_log) · 되돌리기 · 프리셋
+     ===================================================================== */
+  function convStudent() {
+    var list = scopeStudents();
+    var ok = function (id) { return id && list.some(function (s) { return s.id === id; }); };
+    if (!ok(state.convenience.sid)) state.convenience.sid = ok(state.students.selected) ? state.students.selected : (list[0] ? list[0].id : null);
+    return state.convenience.sid ? STUD_BY_ID[state.convenience.sid] : null;
+  }
+  function letterConvCardHTML(list) {
+    var cls = curClass();
+    return '<section class="card oc-card conv-card letter-conv-card" data-table="letter_templates">' +
+      ocHead('① 개별 가정통신문', 'A4 취절선 · ' + esc(cls.fullName || cls.name) + ' · ' + list.length + '명') +
+      '<p class="conv-desc">1번~' + list.length + '번 전원의 가정통신문을 한 번에 만들어 A4로 인쇄하거나 PDF로 저장해요. 학생 QR·보호자 초대 QR·절취선 포함.</p>' +
+      '<div class="conv-acts"><button type="button" class="btn primary conv-letter-btn" data-action="letter-open">가정통신문 만들기 · 미리보기</button>' +
+      '<span class="conv-meta">인쇄 ' + list.length + '장 · QR 2종/장</span></div></section>';
+  }
+  function qrConvCardHTML(s, list, quiet) {
+    if (!s) return '<section class="card oc-card conv-card" data-table="student_qr"><div class="oc-empty">학생이 없어요</div></section>';
+    var url = studentUrl(s);
+    var opts = list.map(function (x) { return '<option value="' + x.id + '"' + (x.id === s.id ? ' selected' : '') + '>' + x.num + '번 ' + esc(x.name) + '</option>'; }).join('');
+    return '<section class="card oc-card conv-card conv-qr-card" data-table="student_qr">' +
+      ocHead('② 학생 QR·PIN · 보호자 초대·기기 관리', esc(s.className) + ' · ' + list.length + '명') +
+      quiet +
+      '<div class="cq-top">' +
+      '<span class="sel-wrap cq-pick"><select class="sel" data-conv-student aria-label="학생 선택">' + opts + '</select></span>' +
+      '<button type="button" class="btn soft sm" data-action="guardian-open">보호자·QR 관리 전체</button>' +
+      '<button type="button" class="btn soft sm" data-action="qr-open" data-mode="student">학생 QR 인쇄</button>' +
+      '<button type="button" class="btn soft sm" data-action="qr-open" data-mode="arcade">아케이드 QR</button>' +
+      '</div>' +
+      '<div class="conv-pane">' +
+      '<div class="det-head"><div><div class="det-sub">' + esc(s.className) + ' · ' + s.num + '번</div><h3 class="det-name det-name-sm">' + esc(s.name) + '</h3></div>' +
+      '<span class="qstate ' + (s.qrIssued ? 'ok' : 'no') + '">' + (s.qrIssued ? '발급됨' : '미발급') + '</span></div>' +
+      '<div class="qr-row"><div class="qr-box" data-qr data-qr-url="' + esc(url) + '"></div>' +
+      '<div class="qr-info"><div class="qr-link">' + esc(url.replace(/^https?:\/\//, '')) + '</div>' +
+      '<div class="qr-acts"><button type="button" class="btn soft" data-action="qr-issue" data-sid="' + s.id + '">' + (s.qrIssued ? '재발급' : '발급') + '</button>' +
+      '<button type="button" class="btn soft" data-action="qr-open" data-mode="student">인쇄 미리보기</button></div></div></div>' +
+      pinRowHTML(s) +
+      '</div>' +
+      '<div class="conv-pane conv-guard-pane">' + guardianSectionHTML(s) + '</div>' +
+      '</section>';
+  }
+  function auditRowHTML(e) {
+    var badge = e.actor === 'pickle'
+      ? '<span class="actor-badge pickle">' + '🤖 피클 실행' + '</span>'
+      : '<span class="actor-badge teacher">교사 직접</span>';
+    var right = (e.undoable && !e.undone)
+      ? '<button type="button" class="mini-btn audit-undo" data-action="audit-undo" data-id="' + e.id + '">되돌리기</button>'
+      : '<span class="audit-done">' + (e.undone ? '되돌림' : '기록 전용') + '</span>';
+    return '<div class="audit-row' + (e.undone ? ' undone' : '') + '" data-audit-id="' + e.id + '" data-actor="' + e.actor + '">' +
+      '<div class="audit-top">' + badge + '<b class="audit-act">' + esc(e.action) + '</b><time class="audit-at tnum">' + esc(e.at) + '</time>' + right + '</div>' +
+      '<div class="audit-detail">' + esc(e.detail) + '</div></div>';
+  }
+  function masterCardHTML() {
+    var clsId = state.classId;
+    var ms = masterStateOf(clsId);
+    var list = promisesOf(clsId);
+    var audit = auditOf(clsId);
+    var n = scopeStudents().length;
+    var promiseRows = list.length ? list.map(function (p) {
+      return '<div class="pw-row' + (p.on ? '' : ' off') + '" data-pw-id="' + p.id + '">' +
+        '<button type="button" class="switch" role="switch" aria-checked="' + p.on + '" aria-label="' + esc(p.cond) + ' 약속 선물 켜기" data-action="promise-toggle" data-id="' + p.id + '"></button>' +
+        '<span class="pw-text"><b>' + esc(promiseText(p)) + '</b><em>아이들 화면 표시명 · 선생님의 약속 선물</em></span>' +
+        '<button type="button" class="mini-btn pw-del" data-action="promise-del" data-id="' + p.id + '" aria-label="약속 선물 삭제">삭제</button></div>';
+    }).join('') : '<div class="oc-empty">등록한 약속 선물이 없어요</div>';
+    var pwSel = '<span class="sel-wrap pw-reward-wrap"><select class="sel pw-reward-sel" data-pw-reward aria-label="약속 선물 보상">' + Object.keys(PROMISE_REWARDS).map(function (k) {
+      return '<option value="' + k + '"' + (state.master.pwReward === k ? ' selected' : '') + '>' + PROMISE_REWARDS[k].label + '</option>';
+    }).join('') + '</select></span>';
+    var acts = ['room', 'theme', 'reward'].map(function (id) {
+      var meta = MASTER_ACTS[id];
+      var stateChip = id === 'room' ? (ms.roomUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
+        id === 'theme' ? (ms.themeUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
+        '<span class="ms-chip">1회 실행</span>';
+      return '<div class="ma-row" data-master-act="' + id + '">' +
+        '<span class="ma-ico" aria-hidden="true">' + ICONS[meta.icon] + '</span>' +
+        '<span class="ma-text"><b>' + esc(meta.title) + '</b><em>' + esc(meta.desc) + '</em></span>' + stateChip +
+        '<button type="button" class="btn soft sm ma-go" data-action="master-preview" data-act="' + id + '">미리보기</button></div>';
+    }).join('');
+    var auditHTML = audit.length ? audit.map(auditRowHTML).join('') : '<div class="oc-empty">아직 실행 기록이 없어요</div>';
+    var preset = state.master.presets[clsId];
+    return '<section class="card oc-card master-card" data-table="master_audit_log">' +
+      ocHead('④ ⚡ 마스터 권한 & 피클 직결 연동', '교사실 모든 기능 = 피클 직결 일원화') +
+      '<p class="oc-note-line master-lead">교사실에서 버튼으로 하는 모든 실행은 — Y님이 말로 지시하시면 피클도 <b>같은 길·같은 권한·같은 기록</b>으로 실행해요. 아래 실행 로그는 <code>master_audit_log</code> 하나에 모여요.</p>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>예약·조건 보상 — 아이들 화면 표시명: 「선생님의 약속 선물」</span><span class="sec-count tnum">' + list.length + '개</span></div>' +
+      '<div class="pw-list">' + promiseRows + '</div>' +
+      '<div class="pw-add"><input class="pw-cond-in" type="text" maxlength="40" data-pw-cond placeholder="조건 · 예: 수학 1단원 완료 / 월요일 08:30 전원" value="' + esc(state.master.pwCond) + '" aria-label="약속 선물 조건">' + pwSel +
+      '<button type="button" class="btn primary sm pw-add-btn" data-action="promise-add">등록</button></div></div>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>큰 마스터 권한 — 2단계 확인 (미리보기 → 확인 체크 → 실행)</span></div>' +
+      '<div class="ma-list">' + acts + '</div></div>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>공통 실행 로그 · master_audit_log</span><button type="button" class="btn soft sm preset-btn" data-action="master-preset-save">지금 이 반 설정 그대로 저장</button></div>' +
+      (preset ? '<div class="preset-line">간편 프리셋 저장됨 · ' + esc(preset.at) + ' · 5과목 · 이 반 설정 그대로</div>' : '') +
+      '<div class="audit-list">' + auditHTML + '</div></div>' +
+      '<p class="oc-note-line sheets-note">구글 시트 연동 자리 안내 — 학사 일정 시트·학급 명단 시트는 추후 비공개 DB로만 동기화해요.</p>' +
+      '</section>';
+  }
+  function masterPreviewHTML() {
+    var act = state.master.preview;
+    if (!act) return '';
+    var clsId = state.classId;
+    var cls = curClass();
+    var n = scopeStudents().length;
+    var ms = masterStateOf(clsId);
+    var meta = MASTER_ACTS[act];
+    var cname = esc(cls.fullName || cls.name);
+    var lines = [];
+    if (act === 'room') {
+      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 방 넓히기 잠금 → 일괄 해제', '지금 상태 · ' + (ms.roomUnlock ? '이미 해제됨' : '잠김')];
+    } else if (act === 'theme') {
+      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 특별 테마·성좌 잠금 → 일괄 해제', '지금 상태 · ' + (ms.themeUnlock ? '이미 해제됨' : '잠김')];
+    } else {
+      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 전원 행동력 +5', '예상 합계 · 행동력 ' + (n * 5) + '개']; 
+    }
+    return '<div class="overlay" data-overlay="master"><div class="backdrop" data-action="master-close"></div>' +
+      '<div class="modal sm master-modal" role="dialog" aria-modal="true" aria-label="실행 미리보기 · 드라이런">' +
+      '<div class="modal-head"><h2 class="modal-title">실행 미리보기 · 드라이런</h2><button type="button" class="icon-btn" data-action="master-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="dry-title">' + esc(meta.title) + '</div>' +
+      '<ul class="dry-list">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' +
+      '<label class="dry-confirm"><input type="checkbox" data-master-confirm' + (state.master.confirm ? ' checked' : '') + '><span>② 위 내용을 확인했어요 — 실행하면 master_audit_log에 남고 1탭 되돌리기 가능</span></label>' +
+      '<div class="modal-acts"><button type="button" class="btn soft" data-action="master-close">취소</button>' +
+      '<button type="button" class="btn primary" data-action="master-execute" data-act="' + act + '"' + (state.master.confirm ? '' : ' disabled') + '>2단계 확인 · 실행</button></div>' +
+      '</div></div>';
+  }
+  function viewConvenience() {
+    var list = scopeStudents();
+    var s = convStudent();
+    var pend = pendingCountInScope();
+    var pins = pinAlertInScope();
+    var quiet = '';
+    if (pend > 0 || pins.length) {
+      quiet = '<div class="quiet-row">' +
+        (pend > 0 ? '<button type="button" class="quiet-badge req" data-action="guardian-open">🔔 새 보호자 연결 요청 ' + pend + '</button>' : '') +
+        pins.map(function (a) { var st = STUD_BY_ID[a.studentId]; return '<button type="button" class="quiet-badge pin" data-action="guardian-open">PIN 5회 실패 · ' + esc(st ? st.name : a.studentId) + '</button>'; }).join('') +
+        '</div>';
+    }
+    return '<section class="page page-convenience">' +
+      '<div class="page-head"><div class="ph-left"><h1>편의·관리</h1><span class="page-date">' + esc(curClassName()) + ' · 가정통신문 · QR/PIN · 바로가기 · 마스터 권한</span></div>' +
+      '<span class="scope-chip">교사실 모든 기능 = 피클 직결</span></div>' +
+      letterConvCardHTML(list) +
+      qrConvCardHTML(s, list, quiet) +
+      linksCardHTML() +
+      masterCardHTML() +
+      '</section>';
+  }
+  function promiseToggle(id) {
+    var p = promisesOf(state.classId).filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    p.on = !p.on;
+    render();
+    toast('약속 선물 ' + (p.on ? '켜짐' : '꺼짐') + ' · ' + promiseText(p));
+  }
+  function promiseDel(id) {
+    var list = promisesOf(state.classId);
+    var i = -1;
+    list.forEach(function (x, k) { if (x.id === id) i = k; });
+    if (i < 0) return;
+    list.splice(i, 1);
+    render();
+    toast('약속 선물을 삭제했어요');
+  }
+  function promiseAdd() {
+    var cond = (state.master.pwCond || '').trim();
+    if (!cond) { toast('조건을 먼저 적어 주세요 (예: 수학 1단원 완료)'); return; }
+    var meta = PROMISE_REWARDS[state.master.pwReward] || PROMISE_REWARDS.energy3;
+    promisesOf(state.classId).push({ id: 'pw-' + Date.now(), cond: cond.slice(0, 40), reward: meta.reward, amount: meta.amount, auto: meta.auto, on: true });
+    state.master.pwCond = '';
+    render();
+    toast('약속 선물을 등록했어요 · 아이들 화면엔 "선생님의 약속 선물"로 보여요');
+  }
+  function masterExecute() {
+    var act = state.master.preview;
+    if (!act || !state.master.confirm) return;
+    var clsId = state.classId;
+    var cls = curClass();
+    var list = scopeStudents();
+    var ms = masterStateOf(clsId);
+    var cname = cls.fullName || cls.name;
+    var entry = { id: 'au-' + Date.now(), at: nowShort(), actor: 'teacher', action: MASTER_ACTS[act].title, undoable: true, undone: false };
+    if (act === 'room') {
+      entry.flags = { roomUnlock: ms.roomUnlock };
+      ms.roomUnlock = true;
+      entry.detail = cname + ' ' + list.length + '명 · 방 넓히기 일괄 해제';
+    } else if (act === 'theme') {
+      entry.flags = { themeUnlock: ms.themeUnlock, constellationUnlock: ms.constellationUnlock };
+      ms.themeUnlock = true; ms.constellationUnlock = true;
+      entry.detail = cname + ' ' + list.length + '명 · 특별 테마·성좌 일괄 해제';
+    } else {
+      var snap = {};
+      list.forEach(function (s) { var r = rewardsOf(clsId, s.id); snap[s.id] = { energy: r.energy, coin: r.coin, item: r.item }; r.energy += 5; });
+      entry.snap = snap;
+      entry.detail = cname + ' ' + list.length + '명 · 전원 행동력 +5 (총 ' + (list.length * 5) + '개)';
+    }
+    auditOf(clsId).unshift(entry);
+    state.master.preview = null; state.master.confirm = false;
+    render();
+    toast(MASTER_ACTS[act].title + ' 실행 완료 · 로그에 남겼어요');
+  }
+  function undoAudit(id) {
+    var clsId = state.classId;
+    var e = auditOf(clsId).filter(function (x) { return x.id === id; })[0];
+    if (!e || !e.undoable || e.undone) return;
+    if (e.snap) {
+      Object.keys(e.snap).forEach(function (sid) {
+        var r = rewardsOf(clsId, sid), b = e.snap[sid];
+        r.energy = b.energy; r.coin = b.coin; r.item = b.item;
+      });
+    }
+    if (e.flags) {
+      var ms = masterStateOf(clsId);
+      Object.keys(e.flags).forEach(function (k) { ms[k] = e.flags[k]; });
+    }
+    e.undone = true;
+    render();
+    toast('실행 로그를 되돌렸어요 · ' + e.action);
+  }
+  function saveMasterPreset() {
+    var clsId = state.classId;
+    state.master.presets[clsId] = { at: nowShort(), configs: clone(configs[clsId]) };
+    render();
+    toast('지금 이 반 설정 그대로 저장했어요 · 5과목 간편 프리셋');
+  }
+
+  /* =====================================================================
+     ⑦ 학년도 (v3 그대로)
      ===================================================================== */
   function stepItem(num, cls, full, short) {
     var inner = cls === 'done' ? ICONS.check : num;
@@ -2967,29 +3458,13 @@
     if (!state.sheet) return '';
     var s = STUD_BY_ID[state.sheet.studentId];
     if (!s) return '';
-    var cfg = configs[s.classId][state.subject];
-    var rows = M.modules.map(function (m) {
-      var en = cfg.modules[m.key].enabled;
-      var ac = cfg.modules.angae;
-      var subText = m.key === 'angae'
-        ? (angaeBandName(ac.gradeBand) + ' 밴드 · ' + angaeOpenName(ac.openMode) + ' · 하루 ' + ac.dailyEntries + '관문')
-        : moduleEff(s.classId, cfg, state.subject, m.key).unitName;
-      if (!en) {
-        return '<div class="sh-row off"><div class="sh-left"><i class="dot off"></i><div class="sh-names"><b>' + esc(m.name) + '</b><span>' + esc(subText) + '</span></div></div><div class="sh-right"><span class="stlab off">꺼짐</span></div></div>';
-      }
-      var info = cellInfo(s, state.subject, m.key, cfg);
-      var stCls = info.state === 'done' ? 'done' : info.state === 'progress' ? 'prog' : 'todo';
-      var stLab = info.state === 'done' ? '했음' : info.state === 'progress' ? '진행 중' : '안 했음';
-      return '<div class="sh-row"><div class="sh-left"><i class="dot ' + stCls + '"></i><div class="sh-names"><b>' + esc(m.name) + '</b><span>' + esc(subText) + '</span></div></div>' +
-        '<div class="sh-right"><span class="sh-frac">' + countRatio(info.done, info.total, '개') + '</span><span class="stlab ' + stCls + '">' + stLab + '</span></div></div>';
-    }).join('');
     return '<div class="sheet" data-overlay="sheet">' +
       '<div class="backdrop" data-action="close-sheet"></div>' +
       '<aside class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(s.name) + ' 상세">' +
       '<div class="sheet-handle"></div>' +
       '<div class="sheet-top"><div><div class="sheet-sub">' + esc(s.className) + ' · ' + s.num + '번 · ' + SUBJ_BY_ID[state.subject].name + '</div><h2 class="sheet-name">' + esc(s.name) + '</h2></div>' +
       '<button type="button" class="icon-btn" data-action="close-sheet" aria-label="닫기">' + ICONS.close + '</button></div>' +
-      '<div class="sh-list">' + rows + '</div>' +
+      learningRowsHTML(s) +
       pinRowHTML(s) +
       '<div class="sheet-fb"><h3 class="card-h">보호자</h3>' + guardianSectionHTML(s) + '</div>' +
       '<div class="sheet-fb"><h3 class="card-h">피드백</h3>' + fbListHTML(s) + composerHTML(s) + '</div>' +
@@ -3061,14 +3536,14 @@
   function anyOverlayOpen() {
     return !!(state.sheet || state.ui.classSheet || state.ui.aiOpen || state.ui.qrOpen || state.ui.resetOpen ||
       state.test.resultStudent || state.guardianOpen || state.letterOpen || state.accountOpen ||
-      state.test.createOpen || state.tools.tvOpen || state.tools.seatOptsOpen);
+      state.test.createOpen || state.tools.tvOpen || state.tools.seatOptsOpen || state.master.preview);
   }
   function renderOverlays() {
     var cur = {
       sheet: !!state.sheet, 'class': state.ui.classSheet, ai: state.ui.aiOpen, qr: state.ui.qrOpen, reset: state.ui.resetOpen,
       result: !!state.test.resultStudent, guardian: state.guardianOpen,
       letter: state.letterOpen, account: state.accountOpen, create: state.test.createOpen,
-      seatopt: state.tools.seatOptsOpen
+      seatopt: state.tools.seatOptsOpen, master: !!state.master.preview
     };
     var html = '';
     if (cur.sheet) html += instantize(sheetHTML(), 'sheet', prevOverlays);
@@ -3082,6 +3557,7 @@
     if (cur.account) html += instantize(accountModalHTML(), 'account', prevOverlays);
     if (cur.create) html += instantize(createModalHTML(), 'create', prevOverlays);
     if (cur.seatopt) html += instantize(seatOptsSheetHTML(), 'seatopt', prevOverlays);
+    if (cur.master) html += instantize(masterPreviewHTML(), 'master', prevOverlays);
     html += tvModeHTML();
     prevOverlays = cur;
     $('#overlays').innerHTML = html;
@@ -3117,11 +3593,14 @@
     });
   }
 
-  /* ---------- 토스트 ---------- */
+  /* ---------- 토스트 (v2.3: 1초 되돌리기 액션 버튼 지원) ---------- */
   var toastTimer = null;
+  var toastActionFn = null;
   function toast(msg) {
     var t = $('#toast');
     if (!t) return;
+    toastActionFn = null;
+    t.classList.remove('has-act');
     t.textContent = msg;
     t.hidden = false;
     t.classList.remove('show');
@@ -3129,6 +3608,30 @@
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('show'); t.hidden = true; }, 2400);
+  }
+  function toastUndo(msg, label, fn, ms) {
+    var t = $('#toast');
+    if (!t) return;
+    var dur = ms || 1000;
+    toastActionFn = fn;
+    t.innerHTML = '<span class="toast-msg">' + esc(msg) + '</span><button type="button" class="toast-act" data-toast-act="1">' + esc(label) + '</button>';
+    t.hidden = false;
+    t.classList.add('has-act');
+    t.classList.remove('show');
+    void t.offsetWidth;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      t.classList.remove('show'); t.hidden = true; t.classList.remove('has-act'); toastActionFn = null;
+    }, dur);
+  }
+  function hideToast() {
+    var t = $('#toast');
+    if (!t) return;
+    clearTimeout(toastTimer);
+    t.classList.remove('show'); t.hidden = true;
+    t.classList.remove('has-act');
+    toastActionFn = null;
   }
 
   /* ---------- 타이머 소리 (종료 1회) ---------- */
@@ -3159,6 +3662,7 @@
     else if (state.tab === 'tools') v.innerHTML = viewTools();
     else if (state.tab === 'settings') v.innerHTML = viewSettings();
     else if (state.tab === 'students') v.innerHTML = viewStudents();
+    else if (state.tab === 'convenience') v.innerHTML = viewConvenience();
     else v.innerHTML = viewArchive();
     renderOverlays();
     paintQRs();
@@ -3190,6 +3694,8 @@
     state.letterOpen = false;
     state.accountOpen = false;
     state.tools.seatOptsOpen = false;
+    state.master.preview = null;
+    state.master.confirm = false;
   }
   function setTab(tab) {
     if (!TABS.some(function (t) { return t.id === tab; })) return;
@@ -3235,6 +3741,14 @@
     state.tools.openCard = null;
     state.tools.tvOpen = false;
     state.tools.seatOptsOpen = false;
+    state.convenience.sid = null;
+    state.reward.sel = {};
+    state.reward.reason = '';
+    state.master.preview = null;
+    state.master.confirm = false;
+    state.master.pwCond = '';
+    state.settings.masterSel = {};
+    state.settings.masterUndo = null;
     toolsCancelTransient();
     state.letterClassId = id;
     window.scrollTo(0, 0);
@@ -3507,9 +4021,18 @@
     }
   }
 
-  var CLICK_SEL = '[data-action],[data-tab],[data-class],[data-subject],[data-student],[data-rstudent],[data-mod-toggle],[data-mod-reset],[data-mod-step],[data-mod-seg],[data-vis],[data-qr-tab],[data-qr-subject],[data-ai-example],[data-bulk-seg],[data-test-seg],[data-test-filter],[data-tsheet],[data-oc-aud],[data-tt-cell],[data-tt-subj],[data-weekly-mode],[data-drive-file],[data-type-tile],[data-cr-seg]';
+  var CLICK_SEL = '[data-action],[data-tab],[data-class],[data-subject],[data-student],[data-rstudent],[data-mod-toggle],[data-mod-reset],[data-mod-step],[data-mod-seg],[data-vis],[data-qr-tab],[data-qr-subject],[data-ai-example],[data-bulk-seg],[data-test-seg],[data-test-filter],[data-tsheet],[data-oc-aud],[data-tt-cell],[data-tt-subj],[data-weekly-mode],[data-drive-file],[data-type-tile],[data-cr-seg],[data-master-range],[data-reward-type]';
 
   document.addEventListener('click', function (e) {
+    /* v2.3: 토스트 안 1탭 액션 (되돌리기) */
+    var tAct = e.target.closest ? e.target.closest('[data-toast-act]') : null;
+    if (tAct) {
+      e.preventDefault();
+      var fn = toastActionFn;
+      hideToast();
+      if (typeof fn === 'function') fn();
+      return;
+    }
     /* TV: 1탭 숨김 (버튼이 아닌 곳을 누르면 크롬 토글) */
     var tvEl = e.target.closest ? e.target.closest('.tv') : null;
     if (tvEl) {
@@ -3587,6 +4110,13 @@
       render(); return;
     }
     if (d.crSeg) { if (state.test.createDraft) { state.test.createDraft[d.crSeg] = d.val; render(); } return; }
+    if (d.masterRange) {
+      var ms = state.settings.masterSel || {};
+      ms.range = (ms.range === d.masterRange) ? null : d.masterRange;
+      state.settings.masterSel = ms;
+      render(); return;
+    }
+    if (d.rewardType) { state.reward.type = d.rewardType; render(); return; }
 
     if (d.action) {
       switch (d.action) {
@@ -3687,6 +4217,29 @@
           break;
         }
 
+        /* 수업 설정 — 전과목(5과목) 한 번에 (v2.3) */
+        case 'master-apply': masterApply(); break;
+
+        /* 학생·피드백 — 가벼운 보상 지급 (v2.3) */
+        case 'reward-all': {
+          var all = scopeStudents();
+          var selN = all.filter(function (s) { return !!state.reward.sel[s.id]; }).length;
+          if (selN === all.length) { state.reward.sel = {}; }
+          else { all.forEach(function (s) { state.reward.sel[s.id] = true; }); }
+          render(); break;
+        }
+        case 'reward-grant': grantReward(); break;
+
+        /* 편의·관리 — 마스터 권한 & 피클 직결 (v2.3) */
+        case 'promise-toggle': promiseToggle(d.id); break;
+        case 'promise-del': promiseDel(d.id); break;
+        case 'promise-add': promiseAdd(); break;
+        case 'master-preview': state.master.preview = d.act; state.master.confirm = false; render(); break;
+        case 'master-close': state.master.preview = null; state.master.confirm = false; render(); break;
+        case 'master-execute': masterExecute(); break;
+        case 'audit-undo': undoAudit(d.id); break;
+        case 'master-preset-save': saveMasterPreset(); break;
+
         /* 교수·학습 도구 */
         case 'tool-seg': state.tools.seg = d.seg; state.tools.openCard = null; render(); break;
         case 'tool-sub': if (state.tools.sub !== d.sub) { toolsCancelTransient(); state.tools.sub = d.sub; } render(); break;
@@ -3768,6 +4321,21 @@
 
   document.addEventListener('change', function (e) {
     var el = e.target;
+    if (el.matches && el.matches('[data-master-sel]')) {
+      var mk = el.getAttribute('data-master-sel');
+      var ms2 = state.settings.masterSel || {};
+      if (el.value === 'mix') delete ms2[mk]; else ms2[mk] = el.value;
+      state.settings.masterSel = ms2;
+      render(); return;
+    }
+    if (el.matches && el.matches('[data-conv-student]')) { state.convenience.sid = el.value; render(); return; }
+    if (el.matches && el.matches('[data-pw-reward]')) { state.master.pwReward = el.value; return; }
+    if (el.matches && el.matches('[data-reward-pick]')) {
+      var rsid = el.getAttribute('data-reward-pick');
+      if (el.checked) state.reward.sel[rsid] = true; else delete state.reward.sel[rsid];
+      render(); return;
+    }
+    if (el.matches && el.matches('[data-master-confirm]')) { state.master.confirm = el.checked; render(); return; }
     if (el.matches && el.matches('[data-seat-sep]')) {
       var Ssep = seatState(state.classId);
       var which = el.getAttribute('data-seat-sep');
@@ -3832,6 +4400,8 @@
 
   document.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.matches && t.matches('[data-reward-reason]')) { state.reward.reason = t.value; return; }
+    if (t.matches && t.matches('[data-pw-cond]')) { state.master.pwCond = t.value; return; }
     if (t.id === 'rosterSearch') {
       state.students.q = t.value;
       var rl = $('#rosterList'); if (rl) rl.innerHTML = rosterRowsHTML(); return;
@@ -3976,6 +4546,20 @@
     getToolsOf: function (clsId) {
       var S = seatState(clsId), P = pickState(clsId), C = checkState(clsId);
       return clone({ seatLayout: S.layout, phase: S.phase, pickPicked: P.picked, pickStage: P.stage, checkItems: C.items });
+    },
+    getMaster: function (clsId) {
+      var id = clsId || state.classId;
+      return clone({
+        classId: id, promises: promisesOf(id), state: masterStateOf(id), audit: auditOf(id),
+        rewards: REWARDS[id] || {}, preset: state.master.presets[id] ? { at: state.master.presets[id].at } : null,
+        sel: state.settings.masterSel, undoReady: !!state.settings.masterUndo, preview: state.master.preview, confirm: state.master.confirm,
+        rewardDraft: state.reward
+      });
+    },
+    getRewards: function (clsId, sid) {
+      var id = clsId || state.classId;
+      if (sid) return clone(rewardsOf(id, sid));
+      return clone(REWARDS[id] || {});
     }
   };
 })();
