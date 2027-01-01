@@ -3,272 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#152430">
+<meta name="theme-color" content="#0f1d2b">
 <title>Y 아케이드 · Y-SYSTEM 게임 모음</title>
 <style>
 @font-face{font-family:'Pretendard';src:url('../assets/fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'SUITE';src:url('../assets/fonts/SUITE-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
-:root{--navy:#152430;--navy2:#1d2f3e;--navy3:#284054;--navy4:#33506a;--gold:#e0a845;--gold2:#f6d27a;--cream:#f4efe4;--muted:#9fb4c4;--dim:#7a90a2;--line:rgba(244,239,228,.12);--good:#7fd6a4;
-  --font:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
-  --font-d:'SUITE','Pretendard',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+:root{--bg:#0f1d2b;--cream:#f4efe4;--muted:#9fb4c4;--dim:#7a90a2;--gold:#e0a845;--gold2:#f6d27a;--line:rgba(244,239,228,.10);--font:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;min-height:100%;background:var(--navy);color:var(--cream);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
-body{background:
-  radial-gradient(900px 420px at 50% -120px, rgba(224,168,69,.16), transparent 70%),
-  radial-gradient(700px 500px at 100% 10%, rgba(90,160,190,.09), transparent 70%),
-  linear-gradient(180deg,#182b3b 0%,#152430 42%,#101d27 100%);
-  background-attachment:fixed}
+html,body{margin:0;padding:0;min-height:100%}
+body{background-color:#0c1824;background-image:radial-gradient(1000px 460px at 50% -170px,rgba(224,168,69,.10),transparent 70%),radial-gradient(820px 520px at 100% 0%,rgba(56,189,248,.07),transparent 70%),linear-gradient(180deg,#132638 0%,#0f1d2b 380px,#0c1824 100%);background-repeat:no-repeat;background-size:100% 100%;color:var(--cream);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 h1,h2,h3,p{margin:0}
-.wrap{max-width:1080px;margin:0 auto;padding:20px 20px 44px}
-/* top */
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:11px;min-height:44px}
-.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(180deg,#f6d27a,#e0a845);color:#22303a;display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 6px 18px rgba(224,168,69,.28)}
-.brand-txt b{display:block;font-family:var(--font-d);font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
-.brand-txt span{display:block;font-size:11.5px;color:var(--muted);letter-spacing:.03em}
-.top-right{display:flex;align-items:center;gap:8px}
-.back-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(29,47,62,.8);border:1px solid var(--line);font-size:13px;font-weight:700;color:#dbe6ee;white-space:nowrap;flex:0 0 auto;transition:border-color .15s,background .15s}
-.back-link:hover{border-color:rgba(224,168,69,.5);background:var(--navy3)}
-.snd-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;flex:0 0 auto;border-radius:12px;background:rgba(29,47,62,.8);border:1px solid var(--line);font-size:18px;line-height:1;color:var(--cream);transition:border-color .15s,background .15s,transform .08s ease}
-.snd-btn:hover{border-color:rgba(224,168,69,.5);background:var(--navy3)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;border-radius:10px}
+.wrap{max-width:1140px;margin:0 auto;padding:16px 22px 40px}
+/* ── 헤더: 한 줄 초슬림 ── */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:12px}
+.brand-wrap{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto}
+.brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;flex:0 0 auto}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(180deg,#f6d27a,#e0a845);color:#22303a;display:grid;place-items:center;font-size:16px;font-weight:900;box-shadow:0 5px 14px rgba(224,168,69,.24);flex:0 0 auto}
+.brand-name{font-size:18px;font-weight:900;letter-spacing:-.03em;color:#fff8ea;white-space:nowrap;line-height:1}
+.brand-sep{width:1px;height:13px;background:rgba(244,239,228,.16);flex:0 0 auto}
+.brand-status{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em;min-width:0}
+.top-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.profile{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:linear-gradient(180deg,rgba(224,168,69,.16),rgba(22,40,56,.88));border:1px solid rgba(224,168,69,.45);max-width:220px;min-width:0}
+.profile[hidden]{display:none}
+.profile-av{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#33506a,#1a2c3a 72%);border:1px solid rgba(224,168,69,.45);display:grid;place-items:center;overflow:hidden;flex:0 0 auto;font-weight:800;color:var(--gold2);font-size:12px}
+.profile-av img{width:25px;height:25px;image-rendering:pixelated;object-fit:contain}
+.profile-txt{display:flex;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden}
+.profile-txt b{font-size:12.5px;font-weight:800;color:#fff8ea;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.profile-txt span{font-size:11px;font-weight:600;color:var(--muted)}
+.snd-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;flex:0 0 auto;border-radius:12px;background:rgba(22,40,56,.82);border:1px solid var(--line);font-size:17px;line-height:1;transition:border-color .15s,background .15s,transform .08s}
+.snd-btn:hover{border-color:rgba(224,168,69,.5);background:#1d3549}
 .snd-btn:active{transform:scale(.94)}
 .snd-btn.muted{color:var(--dim)}
-.profile{display:flex;align-items:center;gap:9px;padding:6px 13px 6px 7px;border-radius:999px;background:rgba(29,47,62,.82);border:1px solid var(--line);min-height:46px}
-.profile.linked{border-color:rgba(224,168,69,.5);background:linear-gradient(180deg,rgba(224,168,69,.14),rgba(29,47,62,.86))}
-.profile-av{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#33506a,#1a2c3a 72%);border:1px solid rgba(224,168,69,.45);display:grid;place-items:center;overflow:hidden;flex:0 0 auto;font-family:var(--font-d);font-weight:800;color:var(--gold2);font-size:14px}
-.profile-av img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
-.profile-txt{display:flex;flex-direction:column;line-height:1.2;min-width:0}
-.profile-txt b{font-size:13.5px;font-weight:800;color:#fff8ea;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.profile-txt span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* hero */
-.hero{margin-bottom:20px}
-.hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.hero-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--gold2);background:rgba(224,168,69,.12);border:1px solid rgba(224,168,69,.32);padding:5px 12px;border-radius:999px}
-.hero h1{font-family:var(--font-d);font-size:clamp(28px,4.4vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1.18;margin:12px 0 6px;color:#fff8ea}
-.hero h1 em{font-style:normal;color:var(--gold2)}
-.hero p{font-size:14.5px;color:#c3d2dd;max-width:640px}
-/* section */
-.sec-title{display:flex;align-items:baseline;gap:9px;margin:24px 2px 10px}
-.sec-title h2{font-family:var(--font-d);font-size:18px;font-weight:800;letter-spacing:-.02em}
-.sec-title span{font-size:12.5px;color:var(--muted)}
-/* game grid */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
-.gcard{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,#22394c,#1a2e3e);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 34px rgba(4,12,18,.35);transition:transform .15s,border-color .15s,box-shadow .15s}
-.gcard.play:hover{transform:translateY(-3px);border-color:rgba(224,168,69,.6);box-shadow:0 18px 40px rgba(4,12,18,.45),0 0 0 1px rgba(224,168,69,.25)}
-.gthumb{position:relative;aspect-ratio:16/8.2;background:#12222f;overflow:hidden}
-.gthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
-.gcard.play:hover .gthumb img{transform:scale(1.035)}
-.gthumb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,36,48,.05) 40%,rgba(21,36,48,.82) 100%)}
-.gno{position:absolute;left:12px;top:12px;z-index:1;font-size:11px;font-weight:800;letter-spacing:.08em;color:#22303a;background:linear-gradient(180deg,#f6d27a,#e0a845);padding:3px 9px;border-radius:999px}
-.gnew{position:absolute;right:12px;top:12px;z-index:1;font-size:11px;font-weight:800;color:#fff3d6;background:rgba(21,36,48,.72);border:1px solid rgba(224,168,69,.45);padding:3px 9px;border-radius:999px}
-.gbody{padding:14px 15px 15px;display:flex;flex-direction:column;gap:7px;flex:1}
-.gtitle{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
-.gtitle b{font-family:var(--font-d);font-size:20px;font-weight:900;letter-spacing:-.03em;color:#fff8ea}
-.gtitle small{font-size:12px;color:var(--gold2);font-weight:700}
-.gdesc{font-size:13px;line-height:1.5;color:#c3d2dd;word-break:keep-all}
-.gtags{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
-.gtag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(244,239,228,.08);color:#cfdbe5;border:1px solid rgba(244,239,228,.07)}
-.grecord{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:2px}
-.grecord b{color:var(--gold2);font-weight:800}
-.gfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:9px}
-.gplay{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:13px;background:linear-gradient(180deg,#f9d987,#e0a845 62%,#c9912f);color:#22303a;font-family:var(--font-d);font-size:15.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 18px rgba(224,168,69,.28),inset 0 1px 0 rgba(255,255,255,.45);flex:1}
-.gcard.play:hover .gplay{filter:brightness(1.05)}
-.gmeta{font-size:11px;color:var(--dim);white-space:nowrap}
-.gcard.soon{border-style:dashed;border-color:rgba(244,239,228,.18);background:rgba(21,36,48,.42);box-shadow:none}
-.gcard.soon .gbody{align-items:center;justify-content:center;text-align:center;padding:26px 16px;gap:5px;min-height:210px}
-.soon-plus{width:42px;height:42px;border-radius:50%;border:1.5px dashed rgba(244,239,228,.28);display:grid;place-items:center;font-size:20px;color:var(--dim);margin-bottom:2px}
-.gcard.soon b{font-family:var(--font-d);font-size:16px;font-weight:800;color:#b9c9d6}
-.gcard.soon span{font-size:12px;color:var(--dim);line-height:1.45}
-/* link/QR info */
-.link-panel{display:grid;grid-template-columns:1.15fr .85fr;gap:12px;margin-top:12px}
-.lp{background:rgba(29,47,62,.72);border:1px solid var(--line);border-radius:18px;padding:16px 16px 15px;min-width:0}
-.lp h3{font-family:var(--font-d);font-size:16.5px;font-weight:800;letter-spacing:-.02em;margin-bottom:5px;color:#fff8ea}
-.lp p{font-size:13px;color:#c3d2dd;line-height:1.55;word-break:keep-all}
-.steps{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
-.steps li{display:flex;gap:9px;font-size:12.5px;color:#cfdbe5;line-height:1.45;align-items:flex-start;min-width:0}
-.steps li span{min-width:0;overflow-wrap:anywhere}
-.steps code{overflow-wrap:anywhere;word-break:break-all}
-.steps li i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:rgba(224,168,69,.2);color:var(--gold2);font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:1px}
-.linkbox{display:flex;gap:6px;margin-top:11px;min-width:0}
-.linkbox code{flex:1 1 0;width:0;min-width:0;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:11.5px;color:#dbe6ee;background:rgba(10,20,28,.55);border:1px solid rgba(244,239,228,.1);border-radius:10px;padding:9px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.copy-btn{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:10px;background:var(--navy3);border:1px solid rgba(244,239,228,.14);font-size:12.5px;font-weight:700;color:var(--cream)}
-.copy-btn:hover{background:var(--navy4);border-color:rgba(224,168,69,.45)}
-.adp{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:11px;line-height:1.6;color:#bcd0de;background:rgba(10,20,28,.5);border:1px solid rgba(244,239,228,.08);border-radius:12px;padding:10px 12px;margin-top:9px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
-.adp b{color:var(--gold2);font-weight:700}
-.status{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:9px}
-.status.ok{background:rgba(127,214,164,.14);color:var(--good);border:1px solid rgba(127,214,164,.32)}
-.status.no{background:rgba(244,239,228,.07);color:var(--muted);border:1px solid rgba(244,239,228,.12)}
-/* footer */
-.foot{margin-top:28px;text-align:center;font-size:11.5px;color:var(--dim);line-height:1.7}
-.foot a{color:var(--muted);border-bottom:1px dotted rgba(244,239,228,.25)}
-/* toast */
-#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:50;padding:11px 18px;border-radius:14px;background:rgba(21,36,48,.95);border:1px solid rgba(224,168,69,.5);color:#fff3d6;font-size:13.5px;font-weight:700;box-shadow:0 14px 36px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:92vw;text-align:center}
+.back-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 13px;border-radius:12px;background:rgba(22,40,56,.82);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:#dbe6ee;white-space:nowrap;flex:0 0 auto;transition:border-color .15s,background .15s}
+.back-link:hover{border-color:rgba(224,168,69,.5);background:#1d3549}
+/* ── 카테고리 필터: 얇은 칩 1줄 ── */
+.filters{display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:0 2px 2px;margin:0 -2px 10px;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
+.filters::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:6px 0}
+.fchip span{display:inline-flex;align-items:center;height:31px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#c6d5e1;background:rgba(244,239,228,.055);border:1px solid rgba(244,239,228,.10);transition:background .15s,color .15s,border-color .15s}
+.fchip:hover span{border-color:rgba(244,239,228,.24);color:#fff8ea}
+.fchip.on span{background:linear-gradient(180deg,#f6d27a,#e0a845);color:#1f2d38;border-color:transparent;font-weight:800;box-shadow:0 4px 14px rgba(224,168,69,.24)}
+/* ── 포스터형 게임 카드 ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:stretch}
+.gcard{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:20px;border:1.5px solid transparent;overflow:hidden;
+  --a1:#6366F1;--a2:#38BDF8;--at:#081422;--a1b:#2c3a66;--a2b:#2b5473;
+  background:linear-gradient(180deg,#1a2f42 0%,#142636 100%) padding-box,linear-gradient(135deg,var(--a1b),var(--a2b)) border-box;
+  box-shadow:0 14px 32px rgba(3,10,16,.34);
+  transition:transform .2s ease,box-shadow .2s ease}
+.gcard[hidden]{display:none}
+.gcard:hover{transform:translateY(-3px);--a1b:var(--a1);--a2b:var(--a2);box-shadow:0 20px 44px rgba(3,10,16,.48),0 0 30px -10px var(--a1)}
+.thumb{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#0d1a26;flex:0 0 auto}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s cubic-bezier(.2,.6,.2,1)}
+.gcard:hover .thumb img{transform:scale(1.035)}
+.gbody{padding:13px 16px 16px;display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
+.gtop{display:flex;align-items:center;gap:7px;min-height:20px}
+.gnum{font-size:11.5px;font-weight:900;letter-spacing:.12em;color:var(--a2);line-height:1}
+.gnew{font-size:9.5px;font-weight:900;letter-spacing:.06em;color:var(--at);background:linear-gradient(135deg,var(--a1),var(--a2));padding:2px 7px;border-radius:999px;line-height:1.3}
+.gcat{margin-left:auto;font-size:10.5px;font-weight:700;color:#a9bdcc;padding:2px 8px;border-radius:999px;border:1px solid rgba(244,239,228,.14);background:rgba(244,239,228,.03);line-height:1.35}
+.gtitle{font-size:19px;font-weight:900;letter-spacing:-.03em;color:#fff8ea;line-height:1.25;word-break:keep-all}
+.gtagline{font-size:13px;color:#bccddb;line-height:1.45;word-break:keep-all}
+.gsubs{display:flex;flex-wrap:wrap;gap:4px;margin-top:1px}
+.gsub{font-size:10.5px;font-weight:700;line-height:1.2;padding:3px 7px;border-radius:6px;color:#d6e1ea;background:rgba(244,239,228,.06);border:1px solid rgba(244,239,228,.07)}
+.grec{font-size:11.5px;color:#93a9ba;line-height:1.4;margin-top:1px;word-break:keep-all}
+.grec[hidden]{display:none}
+.grec b{color:var(--a2);font-weight:800}
+.gplay{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:13px;font-size:15px;font-weight:900;letter-spacing:-.01em;color:var(--at);background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 20px -8px var(--a1),inset 0 1px 0 rgba(255,255,255,.22);transition:filter .15s,transform .1s}
+.gplay:hover{filter:brightness(1.06)}
+.gplay:active{transform:scale(.985)}
+.gplay span{font-size:14px;line-height:1}
+/* ── footer / toast ── */
+.foot{margin-top:26px;text-align:center;font-size:11px;color:var(--dim);letter-spacing:.02em}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:50;padding:11px 18px;border-radius:14px;background:rgba(15,29,43,.96);border:1px solid rgba(224,168,69,.5);color:#fff3d6;font-size:13.5px;font-weight:700;box-shadow:0 14px 36px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:92vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-@media (min-width:1020px){
-  /* 데스크톱 5카드: 1행 3장 + 2행 2장 가운데 정렬 (빈칸 없이 균형) */
-  .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .grid>.gcard{grid-column:span 2}
-  .grid>.gcard:nth-child(4){grid-column:2/span 2}
-  .grid>.gcard:nth-child(5){grid-column:4/span 2}
-}
 @media (max-width:760px){
-  .wrap{padding:14px 14px 34px}
-  .top{margin-bottom:18px;gap:8px}
-  .brand-mark{width:36px;height:36px;border-radius:11px;font-size:18px}
-  .brand-txt b{font-size:19px}
-  /* 헤더 1행: 브랜드 + 뒤로가기(한 줄), 2행: 프로필 카드 전체 폭 */
-  .top-right{display:contents}
-  .top>.brand{flex:1 1 auto;min-width:0}
-  .back-link{order:2}
-  .profile{order:3;flex:1 1 100%;width:100%;min-width:0;max-width:100%;min-height:48px}
-  .profile-av{width:36px;height:36px}
-  .profile-txt{flex:1 1 auto}
-  .profile-txt span{font-size:11.5px;line-height:1.3}
-  .hero h1{margin-top:9px}
-  .gcard.soon .gbody{min-height:120px;padding:18px 14px}
-  .gplay{min-height:46px}
+  .wrap{padding:10px 12px 30px}
+  .top{margin-bottom:8px;gap:5px}
+  .brand-wrap{gap:7px}
+  .brand{gap:6px}
+  .brand-mark{width:27px;height:27px;border-radius:8px;font-size:15px}
+  .brand-name{font-size:16.5px}
+  .brand-sep{display:none}
+  .brand-status{font-size:11px}
+  .top-actions{gap:5px}
+  .back-link{padding:0 10px;font-size:11.5px;border-radius:11px}
+  .profile{padding:2px 8px 2px 2px;max-width:128px}
+  .profile-av{width:24px;height:24px}
+  .profile-txt b{font-size:11.5px}
+  #profileMeta{display:none}
+  .gbody{padding:12px 14px 14px}
+  .gtitle{font-size:18px}
+  .gplay{min-height:48px}
+}
+@media (max-width:430px){
+  .brand-name{font-size:16px}
+  .back-link{padding:0 9px}
+  .profile{max-width:96px}
+  body.is-linked .brand-status,body.is-linked .brand-sep{display:none}
 }
 </style>
 </head>
 <body>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     게임 목록 데이터 (단일 GAMES 배열) — 게임 추가·순서 변경·숨김은 여기만 수정
+     · order 오름차순으로 렌더링, enabled:false 는 화면에서 숨김
+     · 새 게임 추가: 배열에 한 줄 추가 (order=60, thumb=./_hub/thumb_<id>.webp)
+     · category: 필터 칩 분류(액션·퍼즐·수집·대결 … 새 이름도 자동으로 칩 생성)
+     · accentFrom→accentTo: 카드 보더·번호·플레이 버튼 고유 그라데이션, accentText: 버튼 글자색
+     · subjects: 카드에 표시할 과목 태그, tag: 선택 배지(예: NEW, 없으면 '')
+     ══════════════════════════════════════════════════════════════════ -->
+<script id="ysys-hub-games">
+window.YSYS_HUB_GAMES = [
+  { id: 'survivor', order: 10, enabled: true, title: '별빛 서바이벌', tagline: '별빛 들판 3분 사수, 무기 진화 서바이벌', category: '액션', accentFrom: '#6366F1', accentTo: '#38BDF8', accentText: '#081422', thumb: './_hub/thumb_survivor.webp', href: './survivor/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: '' },
+  { id: 'slime', order: 20, enabled: true, title: '슬라임 진화 머지', tagline: '먹이고 합치는 175종 슬라임 진화 도감', category: '퍼즐', accentFrom: '#10B981', accentTo: '#34D399', accentText: '#04231A', thumb: './_hub/thumb_slime.webp', href: './slime/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: '' },
+  { id: 'fishing', order: 30, enabled: true, title: '보물 낚시왕', tagline: '찌를 던져 월척! 48종 도트 물고기 도감', category: '수집', accentFrom: '#0EA5E9', accentTo: '#2DD4BF', accentText: '#04222B', thumb: './_hub/thumb_fishing.webp', href: './fishing/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: '' },
+  { id: 'crypto', order: 40, enabled: true, title: '암호를 지켜라!', tagline: '문제로 점수 쌓고 친구 암호를 해킹!', category: '대결', accentFrom: '#A855F7', accentTo: '#22D3EE', accentText: '#140E2A', thumb: './_hub/thumb_crypto.webp', href: './crypto/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: '' },
+  { id: 'castle', order: 50, enabled: true, title: '뚝딱 성 공성전', tagline: '성 쌓고 투석기로 와르르! 3D 공성 배틀', category: '액션', accentFrom: '#F59E0B', accentTo: '#FB7185', accentText: '#2A1405', thumb: './_hub/thumb_castle.webp', href: './castle/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: 'NEW' }
+];
+</script>
+
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="./" aria-label="Y 아케이드 홈">
-      <span class="brand-mark">✦</span>
-      <span class="brand-txt"><b>Y 아케이드</b><span>Y-SYSTEM · GAME ARCADE</span></span>
-    </a>
-    <div class="top-right">
-      <div class="profile" id="profile" title="내 프로필">
-        <span class="profile-av" id="profileAv">?</span>
-        <span class="profile-txt"><b id="profileName">손님 모드</b><span id="profileMeta">QR·연동 링크로 들어오면 이름과 아바타가 표시돼요</span></span>
+    <div class="brand-wrap">
+      <a class="brand" href="./" aria-label="Y 아케이드 홈">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-name">Y 아케이드</span>
+      </a>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-status" id="hubStatus">아바타 룸 연계</span>
+    </div>
+    <div class="top-actions">
+      <div class="profile" id="profile" title="내 프로필" hidden>
+        <span class="profile-av" id="profileAv" aria-hidden="true">?</span>
+        <span class="profile-txt"><b id="profileName"></b><span id="profileMeta"></span></span>
       </div>
+      <button class="snd-btn" id="btnHubSound" type="button" aria-label="효과음 끄기" aria-pressed="true" title="효과음">🔊</button>
       <a class="back-link" href="../">← Y-SYSTEM</a>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="hero-top">
-      <span class="hero-kicker">✦ Y-SYSTEM LEARNING GAMES</span>
-      <button class="snd-btn" id="btnHubSound" type="button" aria-label="효과음 끄기" aria-pressed="true" title="효과음">🔊</button>
-    </div>
-    <h1>쉬는 시간 3분, <em>배움 한 판</em>.</h1>
-    <p>선생님이 만든 배움 게임을 골라 바로 시작하세요. 점수와 정답 기록은 게임이 끝나면 이 아케이드로 모여요.</p>
-  </section>
+  <nav class="filters" id="filters" aria-label="카테고리 필터"></nav>
 
-  <div class="sec-title"><h2>게임 모음</h2><span>카드가 늘어나는 모듈형 그리드</span></div>
-  <section class="grid" id="gameGrid" aria-label="게임 목록">
-    <!-- 1호 게임 -->
-    <article class="gcard play" id="cardSurvivor">
-      <a class="gthumb" id="linkSurvivorThumb" href="./survivor/" aria-label="별빛 서바이벌 시작">
-        <img src="./survivor/assets/title_keyart.webp" alt="밤숲과 황금 들판, 세 영웅이 황금 보물상자를 향해 서 있는 그림">
-        <span class="gno">GAME 01</span><span class="gnew">NEW</span>
-      </a>
-      <div class="gbody">
-        <div class="gtitle"><b>별빛 서바이벌</b><small>뱀서 학습 서바이벌</small></div>
-        <p class="gdesc">끝없이 펼쳐진 밤숲과 황금 들판에서 3분을 버텨라! 레벨업할 때마다 문제를 맞히고, 무기를 진화시켜 왕슬라임·책의 수호자·별빛 골렘을 물리쳐요.</p>
-        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">무한 맵</span><span class="gtag">진화 4종</span><span class="gtag">보스 3종</span></div>
-        <div class="grecord" id="recordSurvivor">첫 도전을 기다리는 중이에요</div>
-        <div class="gfoot">
-          <a class="gplay" id="linkSurvivor" href="./survivor/">바로 플레이 →</a>
-          <span class="gmeta" id="metaSurvivor">조이스틱 · WASD</span>
-        </div>
-      </div>
-    </article>
-    <!-- 2호 게임 -->
-    <article class="gcard play" id="cardSlime">
-      <a class="gthumb" id="linkSlimeThumb" href="./slime/" aria-label="슬라임 진화 머지 시작">
-        <img src="./slime/arcade_thumbnail_16x9.webp" alt="초원 마당에서 반짝이는 슬라임과 24가지 먹이 재료들">
-        <span class="gno">GAME 02</span><span class="gnew">NEW</span>
-      </a>
-      <div class="gbody">
-        <div class="gtitle"><b>슬라임 진화 머지</b><small>먹이고 합치는 진화 머지</small></div>
-        <p class="gdesc">무엇을 먹으면 어떤 모습으로 진화할까요? 재료를 1~2개 골라 먹이고 문제를 맞히면 새 슬라임이 뿅! 175종 명작 레시피와 6,300가지 외형을 발견하고 「최초 발견」 전광판에 이름을 올려 보세요.</p>
-        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">레시피 175종</span><span class="gtag">외형 6,300가지</span><span class="gtag">월드챗 전광판</span></div>
-        <div class="grecord" id="recordSlime">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
-        <div class="gfoot">
-          <a class="gplay" id="linkSlime" href="./slime/">바로 플레이 →</a>
-          <span class="gmeta" id="metaSlime">탭 · 클릭</span>
-        </div>
-      </div>
-    </article>
-    <!-- 3호 게임 -->
-    <article class="gcard play" id="cardFishing">
-      <a class="gthumb" id="linkFishingThumb" href="./fishing/" aria-label="보물 낚시왕 시작">
-        <img src="./fishing/assets/arcade_thumbnail_16x9.webp" alt="픽셀 도트 항구 부두 — 아바타와 집·시장·배·등대가 있는 보물 낚시왕 v2.0">
-        <span class="gno">GAME 03</span><span class="gnew">NEW</span>
-      </a>
-      <div class="gbody">
-        <div class="gtitle"><b>보물 낚시왕</b><small>3인칭 도트 부두 → 1인칭 도트 낚시</small></div>
-        <p class="gdesc">도트 부두를 걸어 규칙을 읽고, 1인칭 시선으로 찌를 던져 문제를 맞히면 월척! 등급×크기로 48종 도트 물고기 도감과 점수를 쌓고, 가끔 나타나는 보물상자(10종)로 한 방! QR 대기실·우리 반 전광판으로 우리 반 전체가 함께하는 도트 낚시 대결!</p>
-        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">도트 48종</span><span class="gtag">등급×크기 점수</span><span class="gtag">QR 우리 반 전광판</span></div>
-        <div class="grecord" id="recordFishing">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
-        <div class="gfoot">
-          <a class="gplay" id="linkFishing" href="./fishing/">바로 플레이 →</a>
-          <span class="gmeta" id="metaFishing">탭 · 클릭 · 스페이스</span>
-        </div>
-      </div>
-    </article>
-    <!-- 4호 게임 -->
-    <article class="gcard play" id="cardCrypto">
-      <a class="gthumb" id="linkCryptoThumb" href="./crypto/" aria-label="암호를 지켜라! 시작">
-        <img src="./crypto/arcade_thumbnail_16x9.webp" alt="도트 너구리 보안 대장과 '초코우유' 우리말 암호를 지키고 OX 문제를 푸는 플레이 화면 — 순위판 민준·서아·지우·도윤">
-        <span class="gno">GAME 04</span><span class="gnew">NEW</span>
-      </a>
-      <div class="gbody">
-        <div class="gtitle"><b>암호를 지켜라!</b><small>우리말 해킹 배틀</small></div>
-        <p class="gdesc">내 우리말 암호를 지켜라! 문제를 맞히면 보물상자가 열리고, 점수를 쌓아 친구의 암호를 해킹해요. 3분 동안 AI 반 친구들과 실시간 순위 대결, 가끔 터지는 횡재 상자와 피버 타임까지!</p>
-        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">우리말 암호</span><span class="gtag">해킹 배틀</span><span class="gtag">횡재 상자</span></div>
-        <div class="grecord" id="recordCrypto">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
-        <div class="gfoot">
-          <a class="gplay" id="linkCrypto" href="./crypto/">바로 플레이 →</a>
-          <span class="gmeta" id="metaCrypto">탭 · 클릭 · 1~4 키</span>
-        </div>
-      </div>
-    </article>
-    <!-- 5호 게임 -->
-    <article class="gcard play" id="cardCastle">
-      <a class="gthumb" id="linkCastleThumb" href="./castle/" aria-label="뚝딱 성 공성전 시작">
-        <img src="./castle/arcade_thumbnail_16x9.webp" alt="하늘 위 3D 복셀 섬 두 곳의 나무·돌·황금 성 — 피버 타임 대왕 투석기 불꽃과 '대왕 직격! [연습 성] 성 3칸 와르르!' 배너, 4지선다 문제">
-        <span class="gno">GAME 05</span><span class="gnew">NEW</span>
-      </a>
-      <div class="gbody">
-        <div class="gtitle"><b>뚝딱 성 공성전</b><small>3D 복셀 공성 배틀</small></div>
-        <p class="gdesc">문제를 맞히면 즉시 랜덤 보상! 블록을 쌓아 성을 짓고, 평화 시간이 끝나면 투석기로 상대 성을 와르르 무너뜨려요. 피버 타임엔 1.6배 대왕 투석기까지 — 남은 블록이 가장 많은 기사가 우승!</p>
-        <div class="gtags"><span class="gtag">수학·영어·과학·사회</span><span class="gtag">3~6학년</span><span class="gtag">3D 복셀</span><span class="gtag">투석기 공성</span><span class="gtag">피버 대왕</span></div>
-        <div class="grecord" id="recordCastle">아직 기록이 없어요 · 첫 도전을 기다리는 중!</div>
-        <div class="gfoot">
-          <a class="gplay" id="linkCastle" href="./castle/">바로 플레이 →</a>
-          <span class="gmeta" id="metaCastle">탭 · 클릭 · 드래그</span>
-        </div>
-      </div>
-    </article>
-  </section>
+  <section class="grid" id="gameGrid" aria-label="게임 목록"></section>
 
-  <div class="sec-title"><h2>QR · 연동 안내</h2><span>학생별 이름·아바타·기록을 이어 붙이는 자리</span></div>
-  <section class="link-panel">
-    <div class="lp">
-      <h3>QR이나 연동 링크로 들어오면</h3>
-      <p>선생님이 나눠 준 QR을 찍거나 링크를 열면, 오른쪽 위(모바일은 위쪽)에 <b>내 아바타와 이름 뱃지</b>가 자동으로 떠요. 게임을 골라 들어가면 과목·학년도 함께 이어져요.</p>
-      <ol class="steps">
-        <li><i>1</i><span>선생님이 준 QR · 링크를 연다</span></li>
-        <li><i>2</i><span>내 이름과 아바타가 뱃지에 보이면 연동된 거예요</span></li>
-        <li><i>3</i><span>게임을 골라 플레이하면 결과가 이 아케이드로 다시 모인다</span></li>
-      </ol>
-      <div class="linkbox"><code id="sampleLink">…/games/?pupil=1&amp;student=2026-0501&amp;name=별빛&amp;grade=5&amp;class=5-2</code><button class="copy-btn" id="btnCopy" type="button">링크 복사</button></div>
-      <div class="status no" id="linkStatus">지금은 연동 정보 없이 손님 모드로 보고 있어요.</div>
-    </div>
-    <div class="lp">
-      <h3>내 기록은 이렇게 쌓여요</h3>
-      <p>게임을 마치면 결과가 이 아케이드로 모여요. 이 기기에 내 최고 기록이 저장되고, 같은 기기에서 다시 들어오면 게임 카드에 내 기록이 보여요. 선생님이 연동 링크로 열어 주면 기록이 한곳에 모여요.</p>
-      <div class="status no" id="adapterStatus">이 기기에 내 기록 저장 중</div>
-    </div>
-  </section>
-
-  <footer class="foot">
-    Y-SYSTEM · Y 아케이드 v0.1 &nbsp;·&nbsp; <a href="./survivor/">별빛 서바이벌</a> &nbsp;·&nbsp; <a href="./slime/">슬라임 진화 머지</a> &nbsp;·&nbsp; <a href="./fishing/">보물 낚시왕</a> &nbsp;·&nbsp; <a href="./crypto/">암호를 지켜라!</a> &nbsp;·&nbsp; <a href="./castle/">뚝딱 성 공성전</a> &nbsp;·&nbsp; <a href="../">Y-SYSTEM 본체로 →</a>
-  </footer>
+  <footer class="foot">Y-SYSTEM · Y 아케이드</footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -279,6 +159,11 @@ h1,h2,h3,p{margin:0}
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var GAMES = (window.YSYS_HUB_GAMES || []).slice();
+  var CARD_BASE = '#142636';
+  var CAT_ORDER = ['액션', '퍼즐', '수집', '대결'];
+  var activeCat = '전체';
+
   /* ── 공용 CC0 사운드 헬퍼(YSYSArcadeSound) — 공용 키 ysys.arcade.sound 로 5게임과 즉시 동기화(크로스탭) ── */
   var ARS = (typeof window !== 'undefined' && window.YSYSArcadeSound) ? window.YSYSArcadeSound : null;
   function syncHubSound() {
@@ -300,10 +185,156 @@ h1,h2,h3,p{margin:0}
   /* 게임 카드·뒤로가기 링크를 누를 때 클릭/열기 효과음 */
   document.addEventListener('pointerdown', function (e) {
     if (!ARS) return;
-    var t = e.target && e.target.closest ? e.target.closest('a.gplay, a.gthumb, a.back-link, .foot a') : null;
+    var t = e.target && e.target.closest ? e.target.closest('a.gplay, a.thumb, a.back-link') : null;
     if (t) { try { ARS.play(t.classList.contains('back-link') ? 'ui_click' : 'ui_open'); } catch (er) { } }
   }, { capture: true, passive: true });
-  var GAMES = [{ id: 'survivor', title: '별빛 서바이벌', href: './survivor/', recordKey: 'ysys.arcade.record.survivor' }, { id: 'slime', title: '슬라임 진화 머지', href: './slime/', recordKey: 'slime_merge_v2_state_v1' }, { id: 'fishing', title: '보물 낚시왕', href: './fishing/', recordKey: 'ysys.fishing.v1.state' }, { id: 'crypto', title: '암호를 지켜라!', href: './crypto/', recordKey: 'ysys.arcade.record.crypto' }, { id: 'castle', title: '뚝딱 성 공성전', href: './castle/', recordKey: 'ysys.arcade.record.castle' }];
+
+  /* ── 색상 유틸 (보더용 톤 블렌드) ── */
+  function hexToRgb(h) {
+    h = String(h || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (!isFinite(n)) return [99, 102, 241];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mixHex(a, b, t) {
+    var A = hexToRgb(a), B = hexToRgb(b);
+    var c = [0, 1, 2].map(function (i) { return Math.round(A[i] * (1 - t) + B[i] * t); });
+    return '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+  }
+
+  /* ── 데이터 → 카드 렌더 (order 오름차순 · enabled만 · 카테고리 필터) ── */
+  var sorted = GAMES.filter(function (g) { return g && g.enabled !== false; })
+    .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0); });
+
+  function buildCard(g, idx) {
+    var card = document.createElement('article');
+    card.className = 'gcard';
+    card.dataset.id = g.id;
+    card.dataset.cat = g.category || '';
+    card.style.setProperty('--a1', g.accentFrom || '#6366F1');
+    card.style.setProperty('--a2', g.accentTo || '#38BDF8');
+    card.style.setProperty('--at', g.accentText || '#081422');
+    card.style.setProperty('--a1b', mixHex(g.accentFrom || '#6366F1', CARD_BASE, 0.55));
+    card.style.setProperty('--a2b', mixHex(g.accentTo || '#38BDF8', CARD_BASE, 0.50));
+
+    var thumb = document.createElement('a');
+    thumb.className = 'thumb';
+    thumb.href = g.href || './';
+    thumb.dataset.gameLink = g.id;
+    thumb.setAttribute('aria-label', g.title + ' 플레이');
+    var img = document.createElement('img');
+    img.src = g.thumb;
+    img.alt = g.title + ' 인게임 화면';
+    img.width = 1200; img.height = 675;
+    img.loading = 'eager';
+    thumb.appendChild(img);
+    card.appendChild(thumb);
+
+    var body = document.createElement('div');
+    body.className = 'gbody';
+
+    var top = document.createElement('div');
+    top.className = 'gtop';
+    var num = document.createElement('span');
+    num.className = 'gnum';
+    num.textContent = ('0' + (idx + 1)).slice(-2);
+    top.appendChild(num);
+    if (g.tag) {
+      var nw = document.createElement('span');
+      nw.className = 'gnew';
+      nw.textContent = g.tag;
+      top.appendChild(nw);
+    }
+    if (g.category) {
+      var cat = document.createElement('span');
+      cat.className = 'gcat';
+      cat.textContent = g.category;
+      top.appendChild(cat);
+    }
+    body.appendChild(top);
+
+    var h3 = document.createElement('h3');
+    h3.className = 'gtitle';
+    h3.textContent = g.title;
+    body.appendChild(h3);
+
+    var tagline = document.createElement('p');
+    tagline.className = 'gtagline';
+    tagline.textContent = g.tagline || '';
+    body.appendChild(tagline);
+
+    if (g.subjects && g.subjects.length) {
+      var subs = document.createElement('div');
+      subs.className = 'gsubs';
+      g.subjects.forEach(function (s) {
+        var sp = document.createElement('span');
+        sp.className = 'gsub';
+        sp.textContent = s;
+        subs.appendChild(sp);
+      });
+      body.appendChild(subs);
+    }
+
+    var rec = document.createElement('div');
+    rec.className = 'grec';
+    rec.id = 'record-' + g.id;
+    rec.dataset.record = g.id;
+    rec.hidden = true;
+    body.appendChild(rec);
+
+    var play = document.createElement('a');
+    play.className = 'gplay';
+    play.href = g.href || './';
+    play.dataset.gameLink = g.id;
+    play.innerHTML = '플레이 <span aria-hidden="true">→</span>';
+    body.appendChild(play);
+
+    card.appendChild(body);
+    return card;
+  }
+
+  function renderCards() {
+    var grid = $('gameGrid'); if (!grid) return;
+    grid.innerHTML = '';
+    sorted.forEach(function (g, i) { grid.appendChild(buildCard(g, i)); });
+    /* 카테고리 필터 칩: 등장하는 카테고리만(기본 순서 → 새 카테고리는 뒤에 자동 추가) */
+    var nav = $('filters'); if (!nav) return;
+    nav.innerHTML = '';
+    var cats = [];
+    CAT_ORDER.forEach(function (c) { if (sorted.some(function (g) { return g.category === c; })) cats.push(c); });
+    sorted.forEach(function (g) { if (g.category && cats.indexOf(g.category) < 0) cats.push(g.category); });
+    var chips = ['전체'].concat(cats);
+    if (activeCat !== '전체' && chips.indexOf(activeCat) < 0) activeCat = '전체';
+    chips.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'fchip' + (c === activeCat ? ' on' : '');
+      b.dataset.cat = c;
+      b.setAttribute('aria-pressed', c === activeCat ? 'true' : 'false');
+      var sp = document.createElement('span');
+      sp.textContent = c;
+      b.appendChild(sp);
+      b.addEventListener('click', function () { setFilter(c); });
+      nav.appendChild(b);
+    });
+  }
+
+  function setFilter(cat) {
+    activeCat = cat;
+    var chips = document.querySelectorAll('.fchip');
+    for (var i = 0; i < chips.length; i++) {
+      var on = chips[i].dataset.cat === cat;
+      chips[i].classList.toggle('on', on);
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var cards = document.querySelectorAll('.gcard');
+    for (var k = 0; k < cards.length; k++) {
+      cards[k].hidden = !(cat === '전체' || cards[k].dataset.cat === cat);
+    }
+  }
+
+  /* ── 프로필 / URL 쿼리(?pupil=1 …) ── */
   var profile = { pupil: false, student: '', name: '', grade: null, classId: '', linked: false };
   var avatarURL = null;
 
@@ -349,20 +380,18 @@ h1,h2,h3,p{margin:0}
   }
   function renderProfile() {
     var el = $('profile'), av = $('profileAv'), nm = $('profileName'), mt = $('profileMeta');
-    el.classList.toggle('linked', !!profile.linked);
-    if (avatarURL) { av.innerHTML = ''; var im = document.createElement('img'); im.alt = '내 아바타'; im.src = avatarURL; av.appendChild(im); }
-    else if (profile.linked) { av.textContent = (profile.name || '학').slice(0, 1); }
-    else { av.textContent = '✦'; }
-    if (profile.linked) {
-      nm.textContent = profile.name + (profile.grade ? ' · ' + profile.grade + '학년' : '') + (profile.classId ? ' ' + profile.classId : '');
-      mt.textContent = '연동됨' + (profile.student ? ' · 학번 ' + profile.student : '') + ' · 내 아바타 뱃지';
-    } else {
-      nm.textContent = '손님 모드';
-      mt.textContent = 'QR·연동 링크로 들어오면 이름과 아바타가 표시돼요';
-    }
-    var st = $('linkStatus');
-    if (profile.linked) { st.className = 'status ok'; st.textContent = '연동됨 · ' + profile.name + ' 님의 뱃지가 표시되고 있어요'; }
-    else { st.className = 'status no'; st.textContent = '지금은 연동 정보 없이 손님 모드로 보고 있어요.'; }
+    if (!el) return;
+    document.body.classList.toggle('is-linked', !!profile.linked);
+    if (!profile.linked) { el.hidden = true; el.classList.remove('linked'); return; } /* 손님일 땐 헤더에 칩 없음 */
+    el.hidden = false;
+    el.classList.add('linked');
+    if (avatarURL) { av.innerHTML = ''; var im = document.createElement('img'); im.alt = ''; im.src = avatarURL; av.appendChild(im); }
+    else { av.textContent = (profile.name || '학').slice(0, 1); }
+    var meta = (profile.grade ? ' · ' + profile.grade + '학년' : '') + (profile.classId ? ' ' + profile.classId : '');
+    nm.textContent = profile.name;
+    if (mt) mt.textContent = meta;
+    el.title = '연동됨' + (profile.student ? ' · 학번 ' + profile.student : '');
+    el.setAttribute('aria-label', '내 프로필: ' + profile.name + meta);
   }
   function launchConfig(gameId) {
     var sp = qs(), subject = sp ? (sp.get('subject') || '') : '';
@@ -371,27 +400,16 @@ h1,h2,h3,p{margin:0}
   function updateLinks() {
     var sp = qs(); var keep = sp ? sp.toString() : '';
     var suffix = keep ? ('?' + keep) : '';
-    $('linkSurvivor').href = './survivor/' + suffix;
-    $('linkSurvivorThumb').href = './survivor/' + suffix;
-    $('linkSlime').href = './slime/' + suffix;
-    $('linkSlimeThumb').href = './slime/' + suffix;
-    $('linkFishing').href = './fishing/' + suffix;
-    $('linkFishingThumb').href = './fishing/' + suffix;
-    $('linkCrypto').href = './crypto/' + suffix;
-    $('linkCryptoThumb').href = './crypto/' + suffix;
-    $('linkCastle').href = './castle/' + suffix;
-    $('linkCastleThumb').href = './castle/' + suffix;
-    var back = document.querySelector('a.back-link'); if (back) back.setAttribute('href', '../' + suffix);
-    var foot = document.querySelectorAll('.foot a');
-    for (var i = 0; i < foot.length; i++) {
-      var fh = foot[i].getAttribute('href') || '';
-      if (fh === '../') foot[i].setAttribute('href', '../' + suffix);
-      else if (fh.indexOf('./') === 0) foot[i].setAttribute('href', fh.split('?')[0] + suffix);
+    var links = document.querySelectorAll('[data-game-link]');
+    for (var i = 0; i < links.length; i++) {
+      var id = links[i].getAttribute('data-game-link'), g = null;
+      for (var k = 0; k < GAMES.length; k++) if (GAMES[k].id === id) { g = GAMES[k]; break; }
+      if (g) links[i].setAttribute('href', (g.href || ('./' + id + '/')) + suffix);
     }
-    var base = location.origin + location.pathname;
-    var sample = base + '?pupil=1&student=2026-0501&name=별빛&grade=' + (profile.grade || 5) + '&class=' + (profile.classId || '5-2');
-    $('sampleLink').textContent = sample.replace(/^https?:\/\//, '');
+    var back = document.querySelector('a.back-link'); if (back) back.setAttribute('href', '../' + suffix);
   }
+
+  /* ── 기록 요약 (기록이 있을 때만 카드에 작게 1줄) ── */
   function fmtTime(sec) { sec = Math.max(0, Math.floor(sec || 0)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function loadRecord(gameId) {
     try { return JSON.parse(localStorage.getItem('ysys.arcade.record.' + gameId) || 'null'); } catch (e) { return null; }
@@ -422,6 +440,9 @@ h1,h2,h3,p{margin:0}
   }
   function gameTitle(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i].title; return { survivor: '별빛 서바이벌', slime: '슬라임 진화 머지', fishing: '보물 낚시왕', crypto: '암호를 지켜라!', castle: '뚝딱 성 공성전' }[id] || '게임'; }
   function toNum(v) { if (typeof v === 'number' && isFinite(v)) return v; if (v != null && v !== '' && isFinite(Number(v))) return Number(v); return null; }
+  function recEl(id) { return document.querySelector('[data-record="' + id + '"]'); }
+  function showRec(el, html) { if (!el) return; el.innerHTML = html; el.hidden = false; }
+  function hideRec(el) { if (!el) return; el.hidden = true; el.innerHTML = ''; }
   function genericSummaryParts(gameId, s) {
     s = s || {};
     var parts = [];
@@ -454,18 +475,18 @@ h1,h2,h3,p{margin:0}
     return title + (parts.length ? ' 결과 도착! ' + parts.join(' · ') : ' 결과가 기록됐어요!');
   }
   function renderGenericRecord(gameId) {
-    var el = $('record' + gameId.charAt(0).toUpperCase() + gameId.slice(1)); if (!el) return;
+    var el = recEl(gameId); if (!el) return;
     var s = loadGenericRecord(gameId);
-    if (!s) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
+    if (!s) { hideRec(el); return; }
     var parts = genericSummaryParts(gameId, s);
     if (!parts.length) parts = ['새 기록을 저장했어요'];
-    el.innerHTML = '최근 기록 <b>' + parts.join(' · ').replace(/[<>&]/g, '') + '</b>';
+    showRec(el, '최근 기록 <b>' + parts.join(' · ').replace(/[<>&]/g, '') + '</b>');
   }
   function renderRecord() {
-    var r = loadRecord('survivor'), el = $('recordSurvivor');
-    if (!r) { el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return; }
-    var last = r.last || r;
-    el.innerHTML = '최고 기록 <b>Lv.' + (r.level || 1) + ' · 처치 ' + (r.kills || 0) + ' · ' + (r.victory ? '승리 🏆' : '생존 ' + fmtTime(r.timeSec)) + '</b>' + (profile.name && r.name ? ' · ' + r.name : '');
+    var r = loadRecord('survivor'), el = recEl('survivor');
+    if (!el) return;
+    if (!r) { hideRec(el); return; }
+    showRec(el, '최고 기록 <b>Lv.' + (r.level || 1) + ' · 처치 ' + (r.kills || 0) + ' · ' + (r.victory ? '승리 🏆' : '생존 ' + fmtTime(r.timeSec)) + '</b>' + (profile.name && r.name ? ' · ' + r.name : ''));
   }
   function loadSlimeProgress() {
     try {
@@ -479,16 +500,16 @@ h1,h2,h3,p{margin:0}
     } catch (e) { return null; }
   }
   function renderSlimeRecord() {
-    var el = $('recordSlime'); if (!el) return;
+    var el = recEl('slime'); if (!el) return;
     var p = loadSlimeProgress();
     if (!p || (!p.found && !p.solved && !p.fed)) {
       var lastS = loadGenericRecord('slime');
       var partsS = lastS ? genericSummaryParts('slime', lastS) : [];
-      if (partsS.length) { el.innerHTML = '최근 기록 <b>' + partsS.join(' · ').replace(/[<>&]/g, '') + '</b>'; return; }
-      el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return;
+      if (partsS.length) { showRec(el, '최근 기록 <b>' + partsS.join(' · ').replace(/[<>&]/g, '') + '</b>'); return; }
+      hideRec(el); return;
     }
     var nick = p.nick && p.nick !== '나' ? ' · ' + p.nick.replace(/[<>&"']/g, '') : '';
-    el.innerHTML = '도감 <b>' + p.found + '종</b> 발견 · 소화한 문제 <b>' + p.solved + '개</b>' + nick;
+    showRec(el, '도감 <b>' + p.found + '종</b> 발견 · 소화한 문제 <b>' + p.solved + '개</b>' + nick);
   }
   function loadFishingProgress() {
     try {
@@ -500,44 +521,69 @@ h1,h2,h3,p{margin:0}
     } catch (e) { return null; }
   }
   function renderFishingRecord() {
-    var el = $('recordFishing'); if (!el) return;
+    var el = recEl('fishing'); if (!el) return;
     var p = loadFishingProgress();
     if (!p || (!p.found && !p.coins && !p.best)) {
       var lastF = loadGenericRecord('fishing');
       var partsF = lastF ? genericSummaryParts('fishing', lastF) : [];
-      if (partsF.length) { el.innerHTML = '최근 기록 <b>' + partsF.join(' · ').replace(/[<>&]/g, '') + '</b>'; return; }
-      el.textContent = '아직 기록이 없어요 · 첫 도전을 기다리는 중!'; return;
+      if (partsF.length) { showRec(el, '최근 기록 <b>' + partsF.join(' · ').replace(/[<>&]/g, '') + '</b>'); return; }
+      hideRec(el); return;
     }
     var best = p.best && p.best.score ? (' · 최고 대결 <b>' + p.best.score + '점</b>(' + p.best.rank + '위)') : '';
-    el.innerHTML = '도감 <b>' + p.found + '/48종</b> · 코인 <b>' + p.coins + '</b>' + best;
+    showRec(el, '도감 <b>' + p.found + '/48종</b> · 코인 <b>' + p.coins + '</b>' + best);
+  }
+  function renderRecordFor(id) {
+    if (id === 'survivor') renderRecord();
+    else if (id === 'slime') renderSlimeRecord();
+    else if (id === 'fishing') renderFishingRecord();
+    else renderGenericRecord(id);
+  }
+  function renderAllRecords() {
+    for (var i = 0; i < GAMES.length; i++) renderRecordFor(GAMES[i].id);
+  }
+  /* 오늘 몇 판 했는지 → 헤더 1줄 상태 요약 */
+  function countTodayPlays() {
+    var n = 0, now = new Date();
+    function sameDay(ts) { if (!ts) return false; var d = new Date(ts); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate(); }
+    for (var i = 0; i < GAMES.length; i++) {
+      var r = loadRecord(GAMES[i].id); if (!r) continue;
+      var ts = (r.last && r.last.ts) || r.ts || 0;
+      if (sameDay(ts)) n++;
+    }
+    return n;
+  }
+  function updateHubStatus() {
+    var el = $('hubStatus'); if (!el) return;
+    var n = countTodayPlays();
+    el.textContent = n > 0 ? ('오늘 ' + n + '판') : '아바타 룸 연계';
   }
   var toastT = null;
-  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2600); }
+  function toast(msg) { var t = $('toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2600); }
 
   // ---- 공개 어댑터 자리 (본 DB / 교사실 연결용) ----
   var adapters = {
-    version: '0.1.0', gameId: 'arcade',
+    version: '0.2.0', gameId: 'arcade',
     games: GAMES,
     getProfile: function () { return JSON.parse(JSON.stringify(profile)); },
     getLaunchConfig: launchConfig,
-    setProfile: function (p) { if (p && typeof p === 'object') { profile = Object.assign({ pupil: true, student: '', name: '학생', grade: null, classId: '', linked: true }, profile, p, { linked: true }); renderProfile(); renderRecord(); } return profile; },
+    setProfile: function (p) { if (p && typeof p === 'object') { profile = Object.assign({ pupil: true, student: '', name: '학생', grade: null, classId: '', linked: true }, profile, p, { linked: true }); renderProfile(); renderAllRecords(); } return profile; },
     setAvatar: setAvatar,
     onGameFinish: function (gameId, summary) {
       summary = (summary && typeof summary === 'object') ? summary : {};
       var gid = gameId || summary.gameId || 'survivor';
-      if (summary.gameId && summary.gameId !== gid && ['survivor', 'slime', 'fishing', 'crypto', 'castle'].indexOf(summary.gameId) >= 0) gid = summary.gameId;
+      if (summary.gameId && summary.gameId !== gid && GAMES.some(function (g) { return g.id === summary.gameId; })) gid = summary.gameId;
       /* ysys_sync Phase 2 — 판 종료 1회 배치 훅(게임이 직접 못 보낸 경우 허브가 대신 큐 적재·전송) */
       try { if (window.YSYSArcadeSync && window.YSYSArcadeSync.handleFinish) window.YSYSArcadeSync.handleFinish({ module: gid, summary: summary, context: syncBridgeContext() }); } catch (e) { }
       if (gid === 'survivor') {
         var rec = saveRecord('survivor', summary);
         renderRecord();
+        updateHubStatus();
         toast(finishToast('survivor', summary));
         return rec;
       }
       saveGenericRecord(gid, summary);
-      if (gid === 'fishing') renderFishingRecord();
-      else if (gid === 'slime') renderSlimeRecord();
-      else renderGenericRecord(gid);
+      renderRecordFor(gid);
+      updateHubStatus();
       toast(finishToast(gid, summary));
       return summary;
     },
@@ -557,8 +603,13 @@ h1,h2,h3,p{margin:0}
     else if (/avatar/i.test(String(d.type || '')) && (d.dataURL || d.img || d.avatar)) { setAvatar(d.dataURL || d.img || d.avatar); }
   });
   // 다른 탭/창에서 게임을 마친 경우(storage 이벤트는 같은 key 변경 시)
-  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('ysys.arcade.record.') === 0) { renderRecord(); renderGenericRecord('crypto'); renderGenericRecord('castle'); renderSlimeRecord(); renderFishingRecord(); } if (e.key === 'slime_merge_v1_state_v1' || e.key === 'slime_merge_v2_state_v1') renderSlimeRecord(); if (e.key === 'ysys.fishing.v1.state') renderFishingRecord(); try { var last = localStorage.getItem('ysys.survivor.lastFinish'); if (last) { handleLastFinish(JSON.parse(last)); } } catch (_) { } });
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { renderRecord(); renderSlimeRecord(); renderFishingRecord(); renderGenericRecord('crypto'); renderGenericRecord('castle'); } });
+  window.addEventListener('storage', function (e) {
+    if (e.key && e.key.indexOf('ysys.arcade.record.') === 0) { renderAllRecords(); updateHubStatus(); }
+    if (e.key === 'slime_merge_v1_state_v1' || e.key === 'slime_merge_v2_state_v1') renderSlimeRecord();
+    if (e.key === 'ysys.fishing.v1.state') renderFishingRecord();
+    try { var last = localStorage.getItem('ysys.survivor.lastFinish'); if (last) { handleLastFinish(JSON.parse(last)); } } catch (_) { }
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { renderAllRecords(); updateHubStatus(); } });
   function handleLastFinish(s) { if (!s || !s.ts) return; var seen = Number(sessionStorage.getItem('ysys.arcade.seenFinish') || 0); if (s.ts > seen) { sessionStorage.setItem('ysys.arcade.seenFinish', String(s.ts)); adapters.onGameFinish('survivor', s); } }
   // survivor가 결과를 localStorage에도 남기면(팝업 없이 전체 페이지 이동으로 돌아온 경우) 여기서 읽는다
   try { var lf = localStorage.getItem('ysys.survivor.lastFinish'); if (lf) handleLastFinish(JSON.parse(lf)); } catch (_) { }
@@ -566,15 +617,10 @@ h1,h2,h3,p{margin:0}
   function handleFishingLastFinish(s) { if (!s || !s.ts) return; var seen = Number(sessionStorage.getItem('ysys.arcade.seenFishingFinish') || 0); if (s.ts > seen) { sessionStorage.setItem('ysys.arcade.seenFishingFinish', String(s.ts)); adapters.onGameFinish('fishing', s); } }
   try { var lff = localStorage.getItem('ysys.fishing.lastFinish'); if (lff) handleFishingLastFinish(JSON.parse(lff)); } catch (_) { }
 
-  $('btnCopy').addEventListener('click', function () {
-    var txt = location.origin + location.pathname + (location.search || '?pupil=1&student=2026-0501&name=별빛&grade=5&class=5-2');
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('연동 링크를 복사했어요'); }, function () { toast(txt); });
-      else toast(txt);
-    } catch (e) { toast(txt); }
-  });
-
-  readProfile(); findAvatar(); renderProfile(); updateLinks(); renderRecord(); renderSlimeRecord(); renderFishingRecord(); renderGenericRecord('crypto'); renderGenericRecord('castle');
+  /* ── 부트 ── */
+  renderCards();
+  readProfile(); findAvatar(); renderProfile(); updateLinks(); updateHubStatus();
+  renderAllRecords();
   window.addEventListener('resize', updateLinks);
 })();
 </script>
