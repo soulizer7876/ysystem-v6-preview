@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%233182F6'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23fff'%3EY%3C/text%3E%3C/svg%3E">
 <!--
   ══════════════════════════════════════════════════════════════════════════════
-   Y 시스템 · 학부모실 parent.html V6.1 — AI / 교사실 연동 Contract 메모
+   Y 시스템 · 학부모실 parent.html V6.2 — AI / 교사실 연동 Contract 메모
   ══════════════════════════════════════════════════════════════════════════════
    1) 단일 원격 제어 설정: window.PARENT_ROOM_CONFIG (아래 <script> 상단에 정의)
         · sections  : meal · evals · tasteQuiz · album · noticePopup · schoolLinks · weeklyGuide · timetable · calendar · shortcutsTab
@@ -1776,6 +1776,51 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   .sc-panel .sg-tel { height: 54px; font-size: 15px; }
   .sg-sub { font-size: 13px; }
 }
+
+/* =====================================================================
+   V6.2 — 30명 모의 점검 P1·P2 전량 반영 + NEIS 타일 보조 줄 정렬
+   · 바로가기: 보조 설명을 아이콘 오른쪽 텍스트 컬럼(제목 아래·왼쪽 정렬)에 배치, 빈 상태 안내
+   · 전체 화면 ⤢ 큰 글씨: 표 머리글·과목 칩·날짜·오늘·급식 배지·kcal·D-day·note 등 보조 라벨 15~16px
+   ===================================================================== */
+.sg-tile.has-sub { display: flex; align-items: center; column-gap: 8px; }
+.sg-tile.has-sub .sg-ico { flex: none; }
+.sg-txt { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-width: 0; flex: 1 1 auto; text-align: left; }
+.sg-txt .sg-name { display: block; min-width: 0; }
+.sg-sub { display: block; max-width: 100%; font-size: 11.5px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; color: var(--tab-strong); }
+.sg-empty {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 16px 14px;
+  border: 1px dashed var(--line); border-radius: 16px; background: #F8FAFC; color: var(--ink-2);
+  font-size: 14px; font-weight: 700; letter-spacing: -.01em; text-align: center;
+}
+@media (max-width: 900px) {
+  /* 모바일 2열 그리드에서도 오른쪽 텍스트 컬럼이 넉넉하도록 안쪽 여백·아이콘만 살짝 다듬는다 (제목·보조 설명 왼쪽 정렬 유지) */
+  .sg-tile.has-sub { padding: 8px 8px; column-gap: 6px; }
+  .sg-tile.has-sub .sg-ico { width: 30px; height: 30px; border-radius: 10px; }
+  .sg-tile.has-sub .sg-ico .ic { width: 17px; height: 17px; }
+}
+@media (min-width: 901px) {
+  .sg-tile.has-sub { column-gap: 12px; }
+  .sg-sub { font-size: 13px; }
+}
+.sheet.full .full-body .full-sub-note { font-size: 16px; }
+.sheet.full .full-body .wl-table thead th { font-size: 16px; }
+.sheet.full .full-body .wl-table tbody th b { font-size: 20px; }
+.sheet.full .full-body .wl-table tbody th small { font-size: 16px; }
+.sheet.full .full-body .wl-table .subj { font-size: 16px; height: 30px; padding: 0 9px; }
+.sheet.full .full-body .wl-prep { font-size: 16px; height: 44px; }
+.sheet.full .full-body .tt-big th, .sheet.full .full-body .tt-big td { font-size: 17px; }
+.sheet.full .full-body .tt-big thead th { font-size: 16px; }
+.sheet.full .full-body .tt-big thead th small { font-size: 15px; }
+.sheet.full .full-body .tt-big tbody th { font-size: 16px; }
+.sheet.full .full-body .fm-date { font-size: 18px; }
+.sheet.full .full-body .fm-kcal { font-size: 16px; }
+.sheet.full .full-body .fm-badge { font-size: 15px; height: 30px; }
+.sheet.full .full-body .fm-warn { font-size: 16px; }
+.sheet.full .full-body .sc-big .sc-date { font-size: 16px; }
+.sheet.full .full-body .sc-big .sc-name { font-size: 18px; }
+.sheet.full .full-body .sc-note { font-size: 15px; }
+.sheet.full .full-body .sc-big .sc-dday { font-size: 15px; height: 32px; padding: 0 11px; }
+.sheet.full .full-body .full-note { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -2504,12 +2549,12 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
      · student   : allergyCodes · demoChildren · evalRelease
      ===================================================================== */
   var CHILDREN = [
-    { id: 'stu-kim-doyun', name: '김도윤', short: '도윤', className: '5학년 2반', minutesFactor: 1 },
-    { id: 'stu-kim-jisu',  name: '김지수', short: '지수', className: '3학년 1반', minutesFactor: 0.82 }
+    { id: 'stu-kim-doyun', name: '김도윤', short: '도윤', className: '5학년 2반', classId: 'cls-ayajin-5-2', minutesFactor: 1 },
+    { id: 'stu-kim-jisu',  name: '김지수', short: '지수', className: '3학년 1반', classId: 'cls-ayajin-3-1', minutesFactor: 0.82 }
   ];
   var DEFAULT_CONFIG = {
     meta: {
-      schema: 'parent_room_config', version: 6.1,
+      schema: 'parent_room_config', version: 6.2,
       updatedAt: '2027-01-01T15:00:00+09:00',
       now: '2027-01-01T13:00:00+09:00',
       classId: 'cls-ayajin-5-2'
@@ -2569,7 +2614,23 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
           ['과학', '영어', '미술', '국어', '사회'],
           ['사회', '음악', '미술', '과학', '영어'],
           ['체육', '창체', '체육', '도덕', '주제']
-        ]
+        ],
+        /* V6.2 자녀별 학급 시간표 — activeChild().classId 로 선택 (없으면 위 기본 시간표) */
+        byClass: {
+          'cls-ayajin-3-1': {
+            className: '3학년 1반',
+            days: ['월', '화', '수', '목', '금'],
+            todayIndex: 4,
+            rows: [
+              ['수학', '국어', '과학', '사회', '국어'],
+              ['국어', '수학', '영어', '수학', '수학'],
+              ['사회', '과학', '국어', '영어', '과학'],
+              ['과학', '영어', '미술', '국어', '사회'],
+              ['영어', '음악', '체육', '과학', '창체'],
+              ['체육', '창체', '미술', '도덕', '주제']
+            ]
+          }
+        }
       },
       academicCalendar: [
         { date: '2027-01-08', dateLabel: '1월 8일(금)', name: '겨울방학식', note: '4교시 후 12시 40분 하교' },
@@ -2593,13 +2654,18 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     Object.keys(patch).forEach(function (k) { if (k !== 'classLinks') rest[k] = patch[k]; });
     deepMerge(CFG, rest);
     if (Array.isArray(links)) {
-      links.forEach(function (pl) {
-        if (!pl || !pl.id) return;
-        var found = null;
-        for (var i = 0; i < CFG.classLinks.length; i++) if (CFG.classLinks[i].id === pl.id) found = CFG.classLinks[i];
-        if (found) Object.keys(pl).forEach(function (k) { found[k] = pl[k]; });
-        else CFG.classLinks.push(deepClone(pl));
-      });
+      /* V6.2: 빈 배열([])은 명시적 초기화 — 타일을 모두 비운다 (기존 id 병합과 구분) */
+      if (links.length === 0) {
+        CFG.classLinks = [];
+      } else {
+        links.forEach(function (pl) {
+          if (!pl || !pl.id) return;
+          var found = null;
+          for (var i = 0; i < CFG.classLinks.length; i++) if (CFG.classLinks[i].id === pl.id) found = CFG.classLinks[i];
+          if (found) Object.keys(pl).forEach(function (k) { found[k] = pl[k]; });
+          else CFG.classLinks.push(deepClone(pl));
+        });
+      }
     }
   }
   function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -2661,14 +2727,16 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var gm = String(c.className).match(/\d+/);
     var grade = gm ? parseInt(gm[0], 10) : 5;
     return { student_id: c.id, name: c.name, student_no: 1, available: true,
-      class: { class_id: CFG.meta.classId, label: c.className, grade: grade, semester: 2, lecture_year: 2027 } };
+      class: { class_id: c.classId || CFG.meta.classId, label: c.className, grade: grade, semester: 2, lecture_year: 2027 } };
   }
   function mockRpc(fn, p) {
     var iso = new Date().toISOString();
     if (fn === 'parent_invite_redeem') {
-      if (!p.p_token || String(p.p_token).length < 4) return { ok: false, code: 'invalid_invite', message: '초대 링크를 다시 확인해 주세요.' };
+      /* V6.2: 영숫자·-·_ 4~64자만 유효 토큰 — <script> 등 비정상 문자열은 invalid_invite */
+      var tok = (p.p_token == null) ? '' : String(p.p_token);
+      if (!/^[A-Za-z0-9_-]{4,64}$/.test(tok)) return { ok: false, code: 'invalid_invite', message: '초대 링크를 다시 확인해 주세요.' };
       var alias = (state && state.alias) || '보호자';
-      return { ok: true, schema_version: '0080', session_token: 'mock-session-' + String(p.p_token).slice(0, 8),
+      return { ok: true, schema_version: '0080', session_token: 'mock-session-' + tok.slice(0, 8),
         session_id: 'sess-mock-0001', guardian_label: alias, active_student_id: activeChildren()[0].id,
         children: activeChildren().map(mockChildJson), server_time: iso };
     }
@@ -2687,7 +2755,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         active_student_id: act.id, child: mockChildJson(act),
         summary: { progress: [], rollups_7d: [], days_active_7d: 5, last_activity_at: iso },
         feedback: [], tasks: [],
-        notices: visibleNotices().map(function (n) {
+        notices: visibleNotices(act.classId || CFG.meta.classId).map(function (n) {
           return { notice_id: n.id, title: n.title, body: n.body, category: n.important ? 'important' : 'general',
             is_important: !!n.important, published_at: n.publishedAt || null, updated_at: n.updatedAt || null,
             expires_at: n.expiresAt || null, acked: isNoticeAcked(n), acked_at: ackAtOf(n), acked_by_label: ackByOf(n) };
@@ -2771,7 +2839,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   window.parent_data_adapter = ParentDataAdapter;
 
   window.YSYS_PARENT_ADAPTER = {
-    version: 6.1,
+    version: 6.2,
     STUDENT_ID: STUDENT_ID,
     teacher_ref_links: [], /* 교사 개인 참고 링크 — 학부모실 미노출 (class_links와 분리) */
     safeHref: safeHref,
@@ -3011,7 +3079,20 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     { id: 'nt-12', classId: 'cls-ayajin-5-1', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T08:00:00+09:00', expiresAt: null,
       title: '다른 학급 공지 (노출 금지)', important: true, popup: true, audience: 'parent',
       revisionNo: 1, updatedAt: '2027-01-01T08:00:00+09:00', ackedRevision: 0,
-      body: '다른 학급(classId 불일치) 공지입니다. 이 학부모실에 보이면 안 돼요.' }
+      body: '다른 학급(classId 불일치) 공지입니다. 이 학부모실에 보이면 안 돼요.' },
+    /* V6.2 자녀별 학급 공지 분리 — 지수(3학년 1반 · cls-ayajin-3-1) 전용 예시 공지 3건 (도윤 반 5-2 공지는 지수 화면에 노출하지 않는다) */
+    { id: 'nt-31', classId: 'cls-ayajin-3-1', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T09:10:00+09:00', expiresAt: null,
+      title: '3학년 1반 겨울방학 안내', important: true, popup: false, audience: 'parent',
+      revisionNo: 1, updatedAt: '2027-01-01T09:10:00+09:00', ackedRevision: 0,
+      body: '3학년 1반 친구들, 겨울방학 동안 건강하게 지내요.\n방학 중에는 매일 20분씩 책 읽기를 이어 가요.\n개학은 3월 2일(화)입니다.' },
+    { id: 'nt-32', classId: 'cls-ayajin-3-1', hidden: false, date: '12.30(수)', dateKey: '2026-12-30', publishedAt: '2026-12-30T08:40:00+09:00', expiresAt: null,
+      title: '3학년 1반 준비물 안내', important: false, popup: false, audience: 'parent',
+      revisionNo: 1, updatedAt: '2026-12-30T08:40:00+09:00', ackedRevision: 0,
+      body: '방학 전 마지막 주에는 체육복과 개인 물병, 실내화를 꼭 챙겨 보내 주세요.' },
+    { id: 'nt-33', classId: 'cls-ayajin-3-1', hidden: false, date: '12.24(목)', dateKey: '2026-12-24', publishedAt: '2026-12-24T09:10:00+09:00', expiresAt: null,
+      title: '3학년 1반 겨울 책 읽기 모임 안내', important: false, popup: false, audience: 'both',
+      revisionNo: 1, updatedAt: '2026-12-24T09:10:00+09:00', ackedRevision: 0,
+      body: '겨울방학 동안 3학년 1반 친구들이 함께 읽을 책 3권을 정했어요. 집에서도 가족과 함께 한 챕터씩 읽어 보세요.' }
   ];
 
   /* ---------- 급식 (Mock · NEIS 연동 예정) — V5 단일 소스: MEALS_BY_DATE + getMealSummary(dateKey) ----------
@@ -3187,11 +3268,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
      · fb-* → feedback_acks · ev-* → assessment_acks (itemId 접두로 구분) ---------- */
   var STORE_KEY = 'ysys_parent_room_v1_ack';
   var POPUP_KEY = 'ysys_parent_room_v1_popup_dismiss';
-  var ALLERGY_KEY = 'ysys_parent_room_v1_allergy';
+  var ALLERGY_KEY = 'ysys_parent_room_v1_allergy';        /* V6.1 이전 단일 키 — 첫 자녀(도윤) 기본값 마이그레이션 전용 */
+  var ALLERGY_MAP_KEY = 'ysys_parent_room_v1_allergy_v2'; /* V6.2 자녀별 알레르기 { [studentId]: [codes] } */
+  var VIEW_KEY = 'ysys_parent_room_v1_view';              /* V6.2 마지막 탭·기간 (sessionStorage) */
   function allergyDefault() { return (CFG.student.allergyCodes || ['13']).map(String); }
   var state = { tab: 'overview', period: 'week', subject: 'all', hwFilter: 'all', ack: loadAck(), assessId: null,
     noticeFilter: 'all', mealView: 'today', mealKey: null, popupId: null,
-    allergy: loadAllergy(), allergyDraft: null,
+    allergy: [], allergyDraft: null,
     childId: (CFG.student.id || 'stu-kim-doyun'), alias: '보호자', fullKind: null,
     inviteToken: null, landingMode: null };
   var taste = { idx: 0, picks: [], picked: null, done: false };
@@ -3206,6 +3289,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     state.childId = list[0].id;
     return list[0];
   }
+  function activeClassId() { return activeChild().classId || CFG.meta.classId; }
   function childMinutesFactor() { return activeChild().minutesFactor || 1; }
   function scaledNum(v) { return Math.round(v * childMinutesFactor()); }
 
@@ -3233,22 +3317,51 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state.ack)); } catch (e) {}
   }
   function makeAckEntry(itemId, revisionNo, ackAt) {
-    return { studentId: STUDENT_ID, itemId: itemId, revisionNo: revisionNo, ackAt: ackAt || new Date().toISOString() };
+    var child = activeChild();
+    return { studentId: (child && child.id) ? child.id : STUDENT_ID, itemId: itemId, revisionNo: revisionNo, ackAt: ackAt || new Date().toISOString() };
   }
-  function loadAllergy() {
-    try {
-      var raw = localStorage.getItem(ALLERGY_KEY);
-      if (raw === null) return allergyDefault();
-      var arr = JSON.parse(raw);
-      if (Array.isArray(arr)) {
-        return arr.map(String).filter(function (x) { return /^(?:[1-9]|1[0-9])$/.test(x); });
-      }
-    } catch (e) {}
+  /* V6.2 P1 수정: 알레르기는 자녀(studentId)별로 저장한다 — 형제자매가 서로의 경고를 물려받지 않는다 */
+  function sanitizeAllergy(arr) {
+    return (Array.isArray(arr) ? arr : []).map(String).filter(function (x) { return /^(?:[1-9]|1[0-9])$/.test(x); });
+  }
+  function loadAllergyMap() {
+    var out = {};
+    var raw = readRaw(ALLERGY_MAP_KEY);
+    if (raw !== null) {
+      try {
+        var map = JSON.parse(raw);
+        if (map && typeof map === 'object' && !Array.isArray(map)) {
+          Object.keys(map).forEach(function (k) { out[k] = sanitizeAllergy(map[k]); });
+          return out;
+        }
+      } catch (e) {}
+    }
+    /* V6.1 구버전 단일 배열(ysys_parent_room_v1_allergy) → 첫 자녀(도윤) 값으로 1회 이관 */
+    var legacy = readRaw(ALLERGY_KEY);
+    if (legacy !== null) {
+      try {
+        var arr = JSON.parse(legacy);
+        if (Array.isArray(arr)) {
+          out[CFG.student.id || 'stu-kim-doyun'] = sanitizeAllergy(arr);
+          writeJson(ALLERGY_MAP_KEY, out);
+        }
+      } catch (e) {}
+    }
+    return out;
+  }
+  function loadAllergy(studentId) {
+    var id = studentId || CFG.student.id || 'stu-kim-doyun';
+    var map = loadAllergyMap();
+    if (Object.prototype.hasOwnProperty.call(map, id)) return map[id].slice();
     return allergyDefault();
   }
   function saveAllergy(arr) {
-    try { localStorage.setItem(ALLERGY_KEY, JSON.stringify(arr)); } catch (e) {}
+    var id = state.childId || CFG.student.id || 'stu-kim-doyun';
+    var map = loadAllergyMap();
+    map[id] = sanitizeAllergy(arr);
+    writeJson(ALLERGY_MAP_KEY, map);
   }
+  state.allergy = loadAllergy(state.childId);
 
   /* ---------- V6 설정·세션 도우미 ---------- */
   function summaryAlarmOn() { return readRaw(SUMMARY_KEY) === '1'; }
@@ -3339,14 +3452,15 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function renderClassLinks() {
     var grid = $('#schoolLinkGrid');
     if (grid) {
-      grid.innerHTML = activeClassLinks().map(function (l) {
+      var items = activeClassLinks().filter(function (l) { return !!safeHref(l.href); });
+      grid.innerHTML = items.length ? items.map(function (l) {
         var href = safeHref(l.href);
-        if (!href) return '';
         return '<a class="sg-tile' + (l.sub ? ' has-sub' : '') + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(l.name + (l.sub ? ' · ' + l.sub : '') + ' (새 창, 예시 링크)') + '">' +
           '<span class="sg-ico" aria-hidden="true">' + (LINK_IC[l.icon] || '') + '</span>' +
-          '<span class="sg-name">' + esc(l.name) + '</span>' +
-          (l.sub ? '<span class="sg-sub">' + esc(l.sub) + '</span>' : '') + '</a>';
-      }).join('');
+          (l.sub
+            ? '<span class="sg-txt"><span class="sg-name">' + esc(l.name) + '</span><span class="sg-sub">' + esc(l.sub) + '</span></span>'
+            : '<span class="sg-name">' + esc(l.name) + '</span>') + '</a>';
+      }).join('') : '<div class="sg-empty">표시할 바로가기가 없어요</div>';
     }
     var telBox = $('#schoolTelBox');
     var info = CFG.content.schoolInfo || {};
@@ -3378,7 +3492,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   /* 우리 반 시간표 — content.timetable(요일·오늘 열·교시 행)에서 렌더 */
   function ttTableHtml(big) {
-    var t = CFG.content.timetable || {};
+    var t0 = CFG.content.timetable || {};
+    var t = (t0.byClass && t0.byClass[activeClassId()]) || t0;
     var days = t.days || [], rows = t.rows || [], todayIdx = (typeof t.todayIndex === 'number') ? t.todayIndex : -1;
     var head = '<tr><th class="tt-corner" scope="col" aria-label="교시"></th>' + days.map(function (d, i) {
       return i === todayIdx ? '<th scope="col" class="today"><span>' + esc(d) + '</span><small>오늘</small></th>' : '<th scope="col">' + esc(d) + '</th>';
@@ -3608,11 +3723,11 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     Object.keys(ov).forEach(function (k) { n[k] = ov[k]; });
     return n;
   }
-  function visibleNotices() {
-    var classId = CFG.meta.classId;
+  function visibleNotices(classId) {
+    var cid = classId || activeClassId();
     return NOTICES.map(mergedNotice).filter(function (n) {
       if (n.hidden === true) return false;
-      if (n.classId !== classId) return false;
+      if (n.classId !== cid) return false;
       if (n.publishedAt && Date.parse(n.publishedAt) > NOW_MS) return false;
       if (n.expiresAt && Date.parse(n.expiresAt) <= NOW_MS) return false;
       return true;
@@ -3655,6 +3770,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     }
     el.hidden = unacked === 0;
     el.innerHTML = '<i></i>새 공지 ' + unacked;
+    var go = $('#homeGo');
+    if (go) go.setAttribute('aria-label', unacked > 0 ? ('우리 반 탭 열기 · 새 공지 ' + unacked + '건') : '우리 반 탭 열기');
   }
   function renderNotices() {
     var all = visibleNotices();
@@ -4607,6 +4724,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 
   /* ---------- 시트 ---------- */
   var sheetReturnFocus = null;
+  var sheetHistoryPushed = false; /* V6.2: 시트 열 때 history.pushState 한 항목이 현재 위치인지 */
   var SHEET_SELS = ['#conceptSheet', '#albumSheet', '#periodSheet', '#assessSheet', '#tasteSheet', '#noticePopup', '#noticeSheet', '#allergySheet', '#mealDaySheet', '#fullSheet', '#settingsSheet'];
   function anySheetOpen() {
     for (var i = 0; i < SHEET_SELS.length; i++) if (!$(SHEET_SELS[i]).hidden) return true;
@@ -4622,6 +4740,13 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     sheetReturnFocus = document.activeElement;
     $(sel).hidden = false;
     syncBodyScroll();
+    /* V6.2: 시트마다 history 항목 1개 — 브라우저/안드로이드 뒤로가기는 시트만 닫는다 */
+    try {
+      if (window.history && history.pushState) {
+        if (sheetHistoryPushed) history.replaceState({ ysysSheet: sel }, '');
+        else { history.pushState({ ysysSheet: sel }, ''); sheetHistoryPushed = true; }
+      }
+    } catch (e) {}
     var btn = $(sel + ' .icon-btn');
     if (btn) btn.focus();
   }
@@ -4630,7 +4755,22 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     syncBodyScroll();
     if (sheetReturnFocus && typeof sheetReturnFocus.focus === 'function') { try { sheetReturnFocus.focus(); } catch (e) {} }
     sheetReturnFocus = null;
+    /* V6.2: 사용자가 닫은 경우 pushState 항목을 되돌려 history 스택을 정리한다 */
+    if (sheetHistoryPushed && !anySheetOpen()) {
+      sheetHistoryPushed = false;
+      try { if (window.history && history.back) history.back(); } catch (e) {}
+    }
   }
+  window.addEventListener('popstate', function () {
+    /* 뒤로가기로 시트 항목을 벗어나면 열려 있던 시트만 닫고 페이지(앱)는 유지한다 */
+    if (anySheetOpen()) {
+      sheetHistoryPushed = false;
+      closeSheets();
+      sheetReturnFocus = null;
+      return;
+    }
+    sheetHistoryPushed = false;
+  });
 
   function openConcept(id) {
     var c = CONCEPTS.filter(function (x) { return x.id === id; })[0];
@@ -4667,9 +4807,25 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
 
   /* ---------- 탭 ---------- */
+  /* V6.2: 마지막으로 보던 탭·기간을 sessionStorage에 가볍게 기억 (새로고침 후에도 같은 화면) */
+  function saveViewState() {
+    try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ tab: state.tab, period: state.period })); } catch (e) {}
+  }
+  function loadViewState() {
+    try {
+      var raw = sessionStorage.getItem(VIEW_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && typeof o === 'object') {
+        if (TABS.indexOf(o.tab) >= 0) state.tab = o.tab;
+        if (o.period && PERIODS[o.period]) state.period = o.period;
+      }
+    } catch (e) {}
+  }
   function setTab(tab) {
     if (TABS.indexOf(tab) < 0) return;
     state.tab = tab;
+    saveViewState();
     document.documentElement.setAttribute('data-tabcolor', tab);
     document.documentElement.setAttribute('data-tabview', tab);
     $$('.panel').forEach(function (p) { p.hidden = p.dataset.view !== tab; });
@@ -4685,6 +4841,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function setPeriod(p) {
     if (!PERIODS[p] || state.period === p) return;
     state.period = p;
+    saveViewState();
     closeSheets();
     renderAll();
   }
@@ -4708,6 +4865,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     ParentDataAdapter.rpc.parent_switch_child(currentSession() || 'demo-session', studentId).then(function (res) {
       if (!res || res.ok === false) return;
       state.childId = res.active_student_id;
+      state.allergy = loadAllergy(state.childId); /* V6.2: 자녀별 알레르기 즉시 재로드 */
       renderAll();
       requestAnimationFrame(function () { drawCharts(); });
     });
@@ -4862,11 +5020,11 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   /* ---------- V6: 설정 변경 즉시 반영 ---------- */
   function refreshFromConfig() {
     NOW_MS = Date.parse(CFG.meta.now) || NOW_MS;
-    if (readRaw(ALLERGY_KEY) === null) state.allergy = allergyDefault();
     var list = activeChildren();
     var okChild = false;
     for (var i = 0; i < list.length; i++) if (list[i].id === state.childId) okChild = true;
     if (!okChild) state.childId = list[0].id;
+    state.allergy = loadAllergy(state.childId); /* V6.2: 활성 자녀의 저장값(없으면 allergyCodes 기본값) */
     renderAll();
   }
 
@@ -5059,13 +5217,22 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     loadAlias(); /* 세션 meta의 guardianLabel (없으면 보호자) */
     var hasSession = !!currentSession();
     var loggedOut = readRaw(LOGGED_OUT_KEY) === '1';
+    /* V6.2: 마지막으로 보던 탭·기간 복원 (새로고침에도 같은 화면) */
+    loadViewState();
+    if ((CFG.sections || {}).shortcutsTab === false && state.tab === 'shortcuts') state.tab = 'ourclass';
     renderAll();
+    setTab(state.tab);
     if (invite && !hasSession) {
       state.inviteToken = invite;
       showLanding('invite');
     } else if (loggedOut && !hasSession) {
       showLanding('loggedout');
     } else {
+      /* V6.2: 이미 로그인된 기기에서 새 ?invite= 링크를 열면 기존 세션은 유지하고 주소창 토큰만 즉시 제거 */
+      if (invite) {
+        state.inviteToken = null;
+        try { if (window.history && history.replaceState) history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+      }
       maybeShowNoticePopup();
     }
     /* 계약 0080: 앱을 다시 열면 parent_get_overview(session)만 부른다 (만료 없음) */
