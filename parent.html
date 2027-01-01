@@ -6,6 +6,35 @@
 <meta name="theme-color" content="#F3F4F6">
 <title>학부모실 · 우리 아이 성장</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%233182F6'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23fff'%3EY%3C/text%3E%3C/svg%3E">
+<!--
+  ══════════════════════════════════════════════════════════════════════════════
+   Y 시스템 · 학부모실 parent.html V6 — AI / 교사실 연동 Contract 메모
+  ══════════════════════════════════════════════════════════════════════════════
+   1) 단일 원격 제어 설정: window.PARENT_ROOM_CONFIG (아래 <script> 상단에 정의)
+        · sections  : meal · evals · tasteQuiz · album · noticePopup · schoolLinks · weeklyGuide · timetable · calendar
+        · notices   : popup / important / revisionNo / hidden / 노출 기간(publishedAt·expiresAt) + overrides{id:{...}}
+        · classLinks: 개별 enabled · order · name(라벨) · href — safeHref() https/tel 화이트리스트 유지
+        · content   : weeklyLearning · academicCalendar · timetable · schoolInfo
+        · student   : allergyCodes · evalRelease
+      → 코드 수정 없이 이 설정 JSON만 바꾸면 화면이 즉시 반영된다 (YsysParentDataAdapter.config.set(patch) / apply()).
+   2) 원칙: "교사실 UI 클릭 = 피클 말 한마디"
+        교사실에서 선생님이 누르는 버튼(공지 중요/팝업·개정·숨김, 시간표·주간학습·학사일정 수정,
+        학교 링크 켜고 끄기, 알레르기 기본값, Y 테스트 공개/보류/재확인)은 모두
+        같은 설정(PARENT_ROOM_CONFIG) 또는 같은 RPC(parent_* 0080)를 호출한다.
+        화면마다 다른 규칙·다른 저장소를 만들지 않는다.
+   3) 실연동 계약 — 알파 docs/3room_phase2_parent_contract.md (PR #59 · 0080)
+        window.YsysParentDataAdapter (= window.parent_data_adapter) .rpc
+          parent_invite_redeem(p_token, p_device_label?, p_platform?)
+          parent_logout(p_session)
+          parent_switch_child(p_session, p_student_id)
+          parent_get_overview(p_session, p_student_id?)
+          parent_ack_notice(p_session, p_notice_id)
+      지금은 Mock 모드다. 나중에 YsysParentDataAdapter.configure({ endpoint, anonKey })만
+      주입하면 같은 호출이 POST <endpoint>/rest/v1/rpc/<name> 으로 나가 바로 실연동된다.
+   4) 세션: localStorage['ysys.parent.session'] — 만료 없음(직접 로그아웃 또는 교사 기기 해제 전까지 자동 로그인 유지).
+   5) 비노출 원칙: 다른 학생·타 학생 비교/석차·원문 이미지·교사 Drive URL 0건.
+  ══════════════════════════════════════════════════════════════════════════════
+-->
 <style>
 /* =====================================================================
    Y 시스템 학부모실 · 독립 시안 V5 — 급식 단일 소스 · 알레르기 강조 · 공지 재수정 · 어댑터 분리
@@ -1378,6 +1407,364 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+/* =====================================================================
+   V6 — 판독성(AA 4.5 대비) · 큰 글씨(PC 13~16 / 모바일 최소 11px) · 44px 터치
+        · 전체 화면 ⤢ 4종 · 모바일 우리 반 순서/아코디언 · 자녀 스위처
+        · 설정(요약 알림) · 초대 랜딩(?invite=) · parent_room_config 연동
+   ===================================================================== */
+:root {
+  --ink-3: #475569;        /* V5 #64748B → AA: 흰 배경 7.6:1 · #F3F4F6 6.9:1 */
+  --green: #059669;        /* 점·채움(그래픽) */
+  --green-ink: #047857;    /* 글자: 흰 배경 5.5:1 · green-weak 5.0:1 (V5 #009B84 3.5:1 교정) */
+  --red: #B91C1C;          /* 글자·점: 흰 배경 6.5:1 · red-weak 5.7:1 (V5 #F04452 3.7:1 교정) */
+  --info: #2563EB;
+  --info-strong: #1D4ED8;
+  --info-weak: #EFF6FF;
+}
+html[data-tabcolor="overview"] { --tab: #2563EB; --tab-strong: #1D4ED8; --tab-weak: #EFF6FF; --tab-line: #C7DBFB; }
+html[data-tabcolor="room"]     { --tab: #B45309; --tab-strong: #92400E; --tab-weak: #FFFBEB; --tab-line: #FDE3B0; }
+html[data-tabcolor="learning"] { --tab: #047857; --tab-strong: #065F46; --tab-weak: #ECFDF5; --tab-line: #A7E8D0; }
+html[data-tabcolor="ourclass"] { --tab: #4F46E5; --tab-strong: #4338CA; --tab-weak: #EEF2FF; --tab-line: #C7D2FE; }
+html[data-tabcolor="report"]   { --tab: #E11D48; --tab-strong: #BE123C; --tab-weak: #FFF1F2; --tab-line: #FECDD3; }
+
+/* ---------- AA 대비 교정 (V5 저대비 색) ---------- */
+.nav-item[data-tab="room"] { --tc: #B45309; --ts: #92400E; }
+.nav-item[data-tab="learning"] { --tc: #047857; --ts: #065F46; }
+.mc-dow.sun, .mc-dow.sat, .mc-cell.sun .mc-num, .mc-cell.sat .mc-num { color: var(--ink-3); }
+.mc-cell.weekend { opacity: 1; }
+.tq-opt.dim { opacity: 1; background: #F1F5F9; color: var(--ink-2); }
+.tq-opt.dim .tq-num { color: var(--ink-3); }
+.tq-opt { min-height: 48px; }
+
+/* ---------- 터치 영역 ≥ 44px ---------- */
+.icon-btn { width: 44px; height: 44px; }
+.icon-btn .ic { width: 20px; height: 20px; }
+.btn.sm { height: 44px; padding: 0 16px; font-size: 14px; border-radius: 14px; }
+.text-btn { height: 44px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 12px; font-size: 14px; }
+.period-pill { height: 44px; }
+.period-btn { height: 44px; }
+.chip { height: 44px; padding: 0 16px; font-size: 14.5px; }
+.nt-ack, .nta-foot .btn { height: 44px; padding: 0 14px; font-size: 13.5px; border-radius: 999px; }
+.ntf { height: 44px; padding: 0 14px; font-size: 13.5px; }
+.allergy-btn { height: 44px; padding: 0 14px; font-size: 13.5px; }
+.meal-seg-btn { height: 44px; font-size: 14px; }
+.hero-go { height: 44px; padding: 0 10px 0 14px; font-size: 13.5px; }
+.sg-tel { height: 46px; }
+.sg-tile { min-height: 58px; }
+.ag-item { height: 48px; }
+.nt-archive-btn { height: 48px; font-size: 15px; }
+
+/* ---------- 홈: 급식 칩 단문 축약(말줄임 0) + 새 공지 배지 ---------- */
+.home-meal { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.home-meal-chip { flex: 1 1 auto; min-width: 0; gap: 6px; padding: 0 10px; font-size: 12.5px; }
+.home-meal-chip .ic { width: 16px; height: 16px; }
+.home-meal-chip b { font-size: 12.5px; }
+.home-meal-menu { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.home-meal-go { padding: 0 6px 0 10px; font-size: 12.5px; gap: 2px; }
+.home-news { height: 22px; font-size: 11px; padding: 0 6px; margin-left: 3px; }
+
+/* ---------- 자녀 스위처 (가짜 #classSlot 대체) ---------- */
+.child-switch { order: 2; margin-left: auto; flex: none; display: inline-flex; align-items: center; }
+.cs-solo {
+  display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 999px;
+  background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-card);
+  font-size: 13px; font-weight: 700; color: var(--ink-2); white-space: nowrap; letter-spacing: -.01em;
+}
+.cs-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-card); }
+.cs-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 48px; height: 44px;
+  padding: 0 12px; border: 0; border-radius: 999px; background: transparent; font-family: inherit;
+  font-size: 14px; font-weight: 700; color: var(--ink-2); cursor: pointer; white-space: nowrap; letter-spacing: -.01em;
+}
+.cs-btn.on { background: var(--tab-weak); color: var(--tab-strong); font-weight: 800; box-shadow: inset 0 0 0 1px var(--tab-line); }
+.cs-dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tab-strong); flex: none; }
+.cs-btn.on .cs-dot { display: inline-block; }
+.cs-div { width: 1px; height: 20px; background: var(--line); flex: none; }
+.top-icon { background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-card); width: 44px; height: 44px; }
+.top-icon:hover { background: var(--tab-weak); }
+
+/* ---------- Y 테스트 상태 4필드 ---------- */
+.ev-badge.rev, .ev-badge.recall { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
+.ev-retry-line { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--green-ink); }
+.ev-card.recalled .ev-score { display: none; }
+.ev-recall-msg { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: #C2410C; white-space: nowrap; }
+.ev-recall-box { margin-top: 16px; padding: 16px; border-radius: 16px; background: #FFF7ED; border: 1px solid #FED7AA; color: #9A3412; font-size: 15px; font-weight: 700; line-height: 1.55; }
+.ev-updated-note { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+
+/* ---------- 우리 반 플로우 (PC 그리드 / 모바일 순서·아코디언) ---------- */
+.oc-head { align-items: center; }
+.full-btn {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 44px; padding: 0 12px;
+  border: 1px solid var(--tab-line); border-radius: 999px; background: #fff; color: var(--tab-strong);
+  font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -.01em; cursor: pointer;
+  white-space: nowrap; box-shadow: var(--shadow-card); transition: background .15s;
+}
+.full-btn:hover { background: var(--tab-weak); }
+.full-btn .fb-exp { font-size: 15px; line-height: 1; }
+.sg-toggle { display: none; }
+@media (min-width: 901px) {
+  .oc-flow { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
+  .oc-flow > .oc-school, .oc-flow > .notice-card { grid-column: 1 / -1; }
+  .oc-flow > .notice-card { margin-bottom: 0; }
+  .oc-flow .sg-tel { margin-bottom: 0; }
+  .oc-school .sg-body { display: block; }
+}
+@media (max-width: 900px) {
+  .oc-flow { display: flex; flex-direction: column; gap: 16px; }
+  #mealCard { order: 1; }
+  #ttCard { order: 2; }
+  #noticeCard { order: 3; }
+  #weekCard { order: 4; }
+  #schedCard { order: 5; }
+  #schoolLinksSection { order: 6; }
+  .oc-flow > .notice-card { margin-bottom: 0; }
+
+  .oc-school { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .oc-school-head { display: none; }
+  .sg-toggle {
+    display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 0 16px; border: 0; background: #fff; cursor: pointer; text-align: left; font-family: inherit;
+  }
+  .sg-toggle-l { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .sg-toggle-title { position: relative; padding-left: 12px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+  .sg-toggle-title::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 15px; border-radius: 3px; background: var(--tab); }
+  .sg-toggle-r { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--tab-strong); white-space: nowrap; }
+  .sg-chev { width: 18px; height: 18px; transition: transform .18s; }
+  .oc-school.open .sg-chev { transform: rotate(180deg); }
+  .oc-school .sg-body { display: none; padding: 0 14px 14px; border-top: 1px solid var(--line-2); }
+  .oc-school.open .sg-body { display: block; }
+  .oc-school .sg-body .sg-grid { margin-top: 12px; }
+  .oc-school .sg-tel { margin-bottom: 0; }
+
+  .oc-head { gap: 6px 8px; }
+  .oc-head h2 { order: 0; }
+  .full-btn { order: 1; margin-left: auto; }
+  .oc-head-r { order: 2; margin-left: 0; }
+  .drive-chip { order: 3; }
+}
+
+/* ---------- 전체 화면 확대 시트 (.sheet.full) ---------- */
+.sheet.full { display: block; z-index: 92; }
+.sheet.full .backdrop { background: rgba(15, 23, 42, .52); }
+.sheet.full .sheet-panel.full-panel {
+  position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0;
+  border-radius: 0; padding: 24px 32px 32px; background: #fff; overflow-y: auto;
+  box-shadow: none; animation: fullFade .18s ease-out;
+}
+@keyframes fullFade { from { opacity: .5; } to { opacity: 1; } }
+.full-top { position: sticky; top: -24px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 12px; margin: -10px 0 8px; background: #fff; border-bottom: 1px solid var(--line-2); }
+.full-title { font-size: 26px; }
+.full-head-txt .sheet-sub { font-size: 14px; }
+.full-body { max-width: 980px; margin: 12px auto 0; }
+.full-foot { max-width: 980px; margin: 18px auto 0; }
+.full-close-btn { width: 100%; height: 56px; font-size: 17px; }
+.full-sec-title { margin: 24px 0 10px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.full-note { margin: 12px 0 0; font-size: 15px; font-weight: 600; color: var(--ink-2); line-height: 1.5; }
+.full-sub-note { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.full-body .wl-table thead th { font-size: 14px; }
+.full-body .wl-table tbody th b { font-size: 20px; }
+.full-body .wl-table tbody th small { font-size: 13px; }
+.full-body .wl-table .subj { font-size: 14px; height: 28px; }
+.full-body .wl-table tbody td { font-size: 18px; line-height: 1.5; padding: 12px 6px; }
+.full-body .wl-table tbody th { width: 52px; }
+.full-body .wl-table thead th:nth-child(1) { width: 52px; }
+.full-body .wl-table thead th:nth-child(2) { width: 74px; }
+.full-prep-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.full-body .wl-prep { height: 40px; font-size: 15px; padding: 0 14px; }
+.tt-big { border-spacing: 6px; }
+.tt-big th, .tt-big td { height: 60px; font-size: 20px; border-radius: 12px; }
+.tt-big thead th { height: 56px; font-size: 17px; }
+.tt-big thead th small { font-size: 13px; }
+.tt-big tbody th { width: 38px; font-size: 16px; }
+.tt-big .tt-corner { width: 38px; }
+.fm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.fm-item { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; background: #fff; }
+.fm-item.off { background: #F8FAFC; }
+.fm-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fm-date { font-size: 18px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.fm-kcal { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.fm-dishes { margin: 8px 0 0; font-size: 17px; font-weight: 600; line-height: 1.6; color: var(--ink); }
+.fm-dishes .aler { background: #FFF1F2; border: 1px solid #FECDD3; color: #BE123C; font-weight: 800; border-radius: 999px; padding: 2px 8px; }
+.fm-badge { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border-radius: 999px; background: #FFF1F2; border: 1px solid #FECDD3; color: #BE123C; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.fm-badge.vac { background: #EEF2FF; border-color: #C7D2FE; color: #4338CA; }
+.fm-warn { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: #9F1239; }
+.sc-big .sc-item { min-height: 68px; padding: 12px 0; gap: 10px 14px; flex-wrap: wrap; }
+.sc-big .sc-date { font-size: 16px; min-width: 118px; }
+.sc-big .sc-main { flex: 1; min-width: 140px; }
+.sc-big .sc-name { font-size: 18px; white-space: normal; overflow: visible; }
+.sc-note { display: block; margin-top: 3px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: normal; }
+.sc-big .sc-dday { height: 30px; padding: 0 11px; font-size: 14px; }
+
+/* ---------- 설정 시트 ---------- */
+.set-block { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #FBFCFE; }
+.set-row { display: flex; align-items: center; gap: 12px; }
+.set-row + .set-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.set-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.set-txt b { font-size: 15.5px; font-weight: 800; color: var(--ink); }
+.set-txt span { font-size: 13.5px; font-weight: 500; color: var(--ink-2); line-height: 1.45; }
+.set-note { margin: 10px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--ink-3); line-height: 1.45; }
+.switch { position: relative; flex: none; width: 60px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; }
+.switch::before { content: ""; position: absolute; left: 1px; right: 1px; top: 8px; height: 28px; border-radius: 999px; background: #7C8BA1; transition: background .15s; }
+.switch i { position: absolute; top: 11px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .3); transition: transform .15s; }
+.switch[aria-checked="true"]::before { background: var(--tab); }
+.switch[aria-checked="true"] i { transform: translateX(28px); }
+.set-logout { width: 100%; height: 52px; }
+
+/* ---------- 초대 랜딩 (?invite=) ---------- */
+.landing { position: fixed; inset: 0; z-index: 200; background: linear-gradient(160deg, #EFF6FF 0%, #F3F4F6 55%, #ECFDF5 100%); overflow-y: auto; display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px calc(28px + env(safe-area-inset-bottom)); }
+.landing-card { width: 100%; max-width: 480px; margin: auto 0; background: #fff; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 12px 40px rgba(15, 23, 42, .12); padding: 26px 22px 22px; }
+.landing-brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--ink-2); }
+.landing-mark { width: 34px; height: 34px; border-radius: 11px; background: #2563EB; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+.landing-eyebrow { margin-top: 18px; font-size: 13.5px; font-weight: 800; color: #1D4ED8; letter-spacing: -.01em; }
+.landing-title { margin: 6px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.3; color: var(--ink); }
+.landing-lead { margin: 10px 0 0; font-size: 15px; font-weight: 500; line-height: 1.6; color: var(--ink-2); }
+.landing-lead b { color: var(--ink); font-weight: 800; }
+.landing-kid { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: #F8FAFC; border: 1px solid #E5EAF1; }
+.landing-kid-av { width: 40px; height: 40px; border-radius: 12px; flex: none; background: #EFF6FF url("assets/parent/av_me_idle.png") 0 0 / 200% 100% no-repeat; image-rendering: pixelated; box-shadow: inset 0 0 0 1px #C7DBFB; }
+.landing-kid b { display: block; font-size: 16px; font-weight: 800; color: var(--ink); }
+.landing-kid span:not(.landing-kid-av) { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink-2); margin-top: 1px; }
+.landing-field { margin-top: 18px; }
+.landing-label { display: block; font-size: 14.5px; font-weight: 800; color: var(--ink); }
+.alias-row { display: flex; gap: 8px; margin-top: 8px; }
+.alias-btn { flex: 1; height: 52px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-family: inherit; font-size: 16px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.alias-btn.on { background: var(--info-weak); border-color: #2563EB; color: #1D4ED8; font-weight: 800; box-shadow: inset 0 0 0 1px #2563EB; }
+.landing-keep { display: flex; gap: 10px; margin-top: 18px; padding: 14px; border-radius: 16px; background: #FFFBEB; border: 1px solid #FDE68A; }
+.landing-keep .ic { width: 22px; height: 22px; color: #92400E; flex: none; margin-top: 1px; }
+.landing-keep p { margin: 0; font-size: 13.5px; font-weight: 500; line-height: 1.55; color: #78350F; }
+.landing-go { width: 100%; margin-top: 18px; height: 56px; font-size: 17px; }
+.landing-foot { margin: 12px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--ink-3); line-height: 1.45; }
+
+/* ---------- 모바일: 최소 글씨 11px · 과목 칩 한 줄 · 탭 컬러 ---------- */
+.mc-badge { font-size: 11px; height: 18px; padding: 0 4px; letter-spacing: -.02em; }
+.mc-pre b { font-size: 11px; letter-spacing: -.02em; }
+.mc-num { font-size: 11.5px; }
+.mc-dow { font-size: 11px; }
+.mw-day small { font-size: 11px; }
+.mw-alert, .mw-off-badge, .mw-today { font-size: 11px; height: 22px; }
+.aler-pill, .meal-list li .aler-pill { font-size: 11px; height: 22px; }
+.tt-table thead th small { font-size: 11px; }
+.tt-table tbody th { font-size: 11.5px; }
+.tt-table th, .tt-table td { font-size: 12.5px; }
+.wl-table thead th { font-size: 11.5px; }
+.wl-table tbody th small { font-size: 11px; }
+.wl-table .subj { font-size: 11.5px; }
+.wl-table tbody td { font-size: 13px; }
+.drive-chip { font-size: 11.5px; }
+.drive-chip em { font-size: 11px; }
+.hall-item em { font-size: 11px; }
+.nt-imp, .nt-rev, .nta-badge { font-size: 11.5px; height: 24px; }
+.oc-tag, .me-tag, .ev-badge, .room-tag, .room-only { font-size: 11.5px; }
+.sg-tag { font-size: 11px; height: 24px; }
+.ev-badge { height: 26px; }
+.subj { font-size: 12px; }
+.ag-item { font-size: 12.5px; }
+.ag-num { font-size: 12px; }
+.fb-date, .nt-date, .nta-date { font-size: 12.5px; }
+
+@media (max-width: 900px) {
+  .mob-brand { display: none; }
+  .child-switch { margin-left: 0; }
+  .top-left { flex: 1 1 auto; min-width: 0; }
+  .top-actions { flex: none; }
+  .tab-item { font-size: 11.5px; }
+  .tab-item[data-tab="overview"] { --tc: #2563EB; --ts: #1D4ED8; }
+  .tab-item[data-tab="room"] { --tc: #B45309; --ts: #92400E; }
+  .tab-item[data-tab="learning"] { --tc: #047857; --ts: #065F46; }
+  .tab-item[data-tab="ourclass"] { --tc: #4F46E5; --ts: #4338CA; }
+  .tab-item[data-tab="report"] { --tc: #E11D48; --ts: #BE123C; }
+  .tab-item.on { color: var(--ts); }
+
+  #subjectChips, #hwChips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 2px 4px; }
+  #subjectChips::-webkit-scrollbar, #hwChips::-webkit-scrollbar { display: none; }
+  #subjectChips .chip, #hwChips .chip { flex: none; }
+
+  .sheet.full .sheet-panel.full-panel { padding: 12px 18px calc(22px + env(safe-area-inset-bottom)); }
+  .full-top { top: -12px; margin: -4px 0 6px; padding: 10px 0 10px; }
+  .full-title { font-size: 22px; }
+  .full-body .wl-table tbody td { font-size: 16.5px; padding: 10px 4px; }
+  .full-body .wl-table tbody th b { font-size: 18px; }
+  .full-body .wl-table thead th { font-size: 13px; }
+  .full-body .wl-table .subj { font-size: 13px; height: 26px; }
+  .tt-big th, .tt-big td { height: 52px; font-size: 17px; }
+  .tt-big thead th { height: 50px; font-size: 15px; }
+  .tt-big thead th small { font-size: 12px; }
+  .tt-big tbody th { font-size: 14px; width: 28px; }
+  .tt-big .tt-corner { width: 28px; }
+  .fm-date { font-size: 17px; }
+  .fm-dishes { font-size: 16px; }
+  .fm-badge { font-size: 13px; height: 28px; }
+  .sc-big .sc-date { min-width: 0; font-size: 15px; }
+  .sc-big .sc-name { font-size: 17px; }
+  .sc-big .sc-main { flex-basis: 100%; order: 3; }
+  .mc-cell { min-height: 52px; }
+  .landing-title { font-size: 22px; }
+  .landing-card { padding: 22px 18px 18px; }
+}
+
+@media (max-width: 380px) {
+  .topbar { padding: 10px 12px; gap: 6px; }
+  .top-actions { gap: 5px; }
+  .demo-badge { padding: 0 7px; font-size: 11.5px; }
+  .period-btn { padding: 0 6px 0 9px; font-size: 13px; }
+  .cs-btn { padding: 0 8px; font-size: 13px; min-width: 44px; }
+  .cs-solo { padding: 0 11px; font-size: 12.5px; }
+  .tab-item { font-size: 11.5px; }
+  .mc-pre b { font-size: 11px; }
+  .mc-badge { font-size: 11px; }
+  .ag-item { font-size: 12px; }
+  .ag-num { font-size: 11.5px; }
+  .demo-badge { font-size: 12px; }
+  .meal-seg-btn { font-size: 13.5px; }
+  .lbl-long { display: none; }
+  .home-meal-chip .ic { display: none; }
+  .home-meal-chip { padding: 0 9px; gap: 4px; }
+  .home-meal-go { padding: 0 5px 0 9px; }
+  .home-news { padding: 0 5px; margin-left: 2px; }
+}
+
+/* ---------- PC(≥901px): 표·본문·보조 13~16px 시원하게 ---------- */
+@media (min-width: 901px) {
+  .role, .demo-badge, .page-date, .hf-label, .hf-val, .hero-eyebrow, .hero-class, .stat-sub, .t-period,
+  .v-name, .v-sub, .v-label, .d-range, .d-note, .t-fb-who, .ack-time, .room-tag, .room-only, .room-cap,
+  .ri-meta, .sg-tag, .oc-head-r, .oc-tag, .nt-imp, .nt-rev, .nta-badge, .nt-date, .nta-date, .nt-ack,
+  .ntf, .ntf .cnt, .meal-allergy, .allergy-btn, .allergy-status, .me-tag, .me-sub, .mw-day small, .mw-meta,
+  .mw-alert, .mw-off-badge, .mw-today, .meal-month-note, .mc-dow, .mc-num, .meal-month-foot, .md-kcal,
+  .md-allergy, .md-note, .aler-pill, .ag-intro, .ag-item, .ag-num, .ag-note, .drive-chip, .drive-chip em,
+  .wl-table thead th, .wl-table tbody th small, .wl-table .subj, .wl-prep, .wl-origin, .wl-prev-title,
+  .sc-date, .sc-dday, .home-news, .pop-note, .ev-hint, .ev-badge, .ev-meta, .ev-score em, .ev-sh-date,
+  .ev-sh-note, .bars-note, .hint-line, .hw-meta, .fb-date, .rs-line b, .foot-sub, .album-date, .album-hint,
+  .sh-tip-head, .as-date, .as-foot, .tq-tag, .tq-step, .tq-hint, .tq-res-note, .tq-fb, .menu-title,
+  .sec-count, .text-btn, .subj, .sheet-sub, .taste-desc, .cs-solo, .full-btn, .set-note, .landing-foot,
+  .ev-retry-line, .ev-updated-note, .sg-toggle-r { font-size: 13px; }
+  .cs-btn { font-size: 14.5px; }
+  .st, .hero-chip, .tt-table tbody th, .nt-rev, .nta-badge.rev, .ev-badge.rev, .ev-badge.recall, .ev-recall-msg, .set-txt span { font-size: 13px; }
+  .meal-list li .aler-pill, .md-warn { font-size: 13px; }
+  .set-txt b { font-size: 16px; }
+  .nt-title, .nta-title, .cc-name, .hw-title, .ev-title, .bar-name, .sg-name { font-size: 16px; }
+  .nta-body, .fb-text, .t-fb-text, .wl-table tbody td, .ev-fb, .insight, .rs-line { font-size: 15px; }
+  .me-title { font-size: 17px; }
+  .tt-table th, .tt-table td { font-size: 14px; }
+  .tt-table thead th { font-size: 15px; }
+  .mc-pre b { font-size: 13px; }
+  .mc-badge, .mc-badge.hol, .mc-badge.vac { font-size: 13px; height: 22px; }
+  .home-meal-chip, .home-meal-chip b, .home-meal-menu, .home-meal-go { font-size: 13px; }
+  .ev-score b small { font-size: 13.5px; }
+  .rep-note { font-size: 13px; }
+  .hall-item em { font-size: 13px; }
+  .tt-table thead th small { font-size: 13px; }
+  .sc-name { font-size: 16px; }
+  .meal-list li { font-size: 16.5px; }
+  .mw-dishes { font-size: 14.5px; }
+  .mw-meta { font-size: 13px; }
+  .sg-tel { font-size: 14.5px; }
+  .hero-line { font-size: 15.5px; }
+  .stat-label { font-size: 15px; }
+  .stat { padding: 22px 24px 20px; }
+  .btn.sm { font-size: 14px; height: 44px; }
+  .chip { font-size: 15px; }
+  .t-fb-who { font-size: 13.5px; }
+  .oc-school .sg-body { display: block; }
+}
 </style>
 </head>
 <body>
@@ -1423,10 +1810,9 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
           <button type="button" class="period-pill" data-period="term" aria-pressed="false">학기 전체</button>
         </div>
         <span class="mob-brand" aria-hidden="true">Y</span>
-        <div class="account" id="classSlot" data-class-slot="김도윤 · 5학년 2반" aria-label="학급 스위처 김도윤 5학년 2반">
-          <span class="avatar" aria-hidden="true"></span>
-          <span class="account-name">김도윤</span>
-          <span class="role">5학년 2반</span>
+        <!-- V6: 가짜 학급 스위처(#classSlot) 제거 → 1자녀면 정직한 라벨(우리 집 · 1명), 2자녀 이상이면 실제 자녀 스위처 -->
+        <div class="child-switch" id="childSwitch" aria-label="자녀 전환">
+          <span class="cs-solo">우리 집 · 1명</span>
         </div>
       </div>
       <div class="top-actions">
@@ -1435,6 +1821,9 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
         </button>
         <span class="demo-badge">예시 데이터</span>
+        <button type="button" class="icon-btn top-icon" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsSheet" aria-label="설정 열기 (요약 알림 · 로그아웃)">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -1458,7 +1847,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
             <span class="hero-eyebrow">우리 아이</span>
             <div class="hero-name-row">
               <h2 class="hero-name" id="heroName">김도윤</h2>
-              <span class="hero-class">5학년 2반</span>
+              <span class="hero-class" id="heroClass">5학년 2반</span>
             </div>
             <div class="hero-tags">
               <span class="hero-chip">
@@ -1490,15 +1879,15 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
           </div>
         </section>
 
-        <!-- 오늘의 급식 1줄 칩 + 우리 반 링크 -->
+        <!-- 오늘의 급식 1줄 칩 + 우리 반 링크 (V6: 급식 칩 단문 축약 · 말줄임 0) -->
         <div class="home-meal" id="homeMeal">
-          <span class="home-meal-chip">
+          <span class="home-meal-chip" id="homeMealChip">
             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z"/><path d="M9 4v3.5M12.5 3.5V7M16 4v3.5"/></svg>
-            <b>오늘의 급식</b>
-            <span class="home-meal-menu" id="homeMealMenu">오늘은 급식이 없어요 · 신정</span>
+            <b>오늘<span class="lbl-long">의 </span>급식</b>
+            <span class="home-meal-menu" id="homeMealMenu">신정 · 급식 없음</span>
           </span>
           <button type="button" class="home-meal-go" id="homeGo" data-goto="ourclass" aria-label="우리 반 탭 열기">
-            우리 반<span class="home-news" id="homeNews"><i></i>새 공지 1</span>
+            우리 반<span class="home-news" id="homeNews"><i></i>새 공지 2</span>
             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
           </button>
         </div>
@@ -1534,13 +1923,13 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
         </div>
         <section class="card room-card" aria-label="아바타룸 미리보기">
           <div class="room-scene">
-            <img class="room-bg" src="assets/parent/room_bg.png" alt="김도윤의 아바타룸 미리보기">
+            <img class="room-bg" id="roomBgImg" src="assets/parent/room_bg.png" alt="김도윤의 아바타룸 미리보기">
             <span class="room-flower" aria-hidden="true"></span>
             <span class="room-av" aria-hidden="true"></span>
             <span class="room-pet" aria-hidden="true">
               <svg viewBox="0 0 16 14" aria-hidden="true"><rect x="12" y="7" width="2" height="4" fill="#DDE4EC"/><rect x="13" y="5" width="2" height="3" fill="#FFFFFF"/><rect x="4" y="7" width="8" height="6" fill="#FFFFFF"/><rect x="4" y="11" width="8" height="2" fill="#DDE4EC"/><rect x="4" y="12" width="2" height="2" fill="#C7D3E0"/><rect x="10" y="12" width="2" height="2" fill="#C7D3E0"/><rect x="4" y="2" width="8" height="6" fill="#FFFFFF"/><rect x="3" y="2" width="2" height="4" fill="#C7D3E0"/><rect x="11" y="2" width="2" height="4" fill="#C7D3E0"/><rect x="6" y="4" width="1" height="2" fill="#191F28"/><rect x="9" y="4" width="1" height="2" fill="#191F28"/><rect x="7" y="6" width="2" height="1" fill="#4E5968"/><rect x="4" y="8" width="8" height="1" fill="#3182F6"/></svg>
             </span>
-            <span class="room-tag">김도윤의 아바타룸 · 겨울</span>
+            <span class="room-tag" id="roomTag">김도윤의 아바타룸 · 겨울</span>
             <span class="room-only">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
               구경 전용
@@ -1621,7 +2010,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
           </div>
         </div>
 
-        <section class="taste-card" aria-labelledby="tasteCardTitle">
+        <section class="taste-card" id="tasteCard" aria-labelledby="tasteCardTitle">
           <span class="taste-ico" aria-hidden="true">
             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3Z"/></svg>
           </span>
@@ -1632,8 +2021,8 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
           <button type="button" class="btn primary sm pill taste-btn" data-taste-open>3문제 맛보기</button>
         </section>
 
-        <div class="learn-sec">
-          <div class="sec-row"><h2>평가 결과</h2><span class="sec-count" id="evCount"></span></div>
+        <div class="learn-sec" id="evalsSection">
+          <div class="sec-row"><h2>Y 테스트</h2><span class="sec-count" id="evCount"></span></div>
           <p class="ev-hint">공식 성적이 아닌 학급 참고 평가예요 · 선생님이 공개한 결과만 보여요</p>
           <div class="ev-list" id="evList"></div>
         </div>
@@ -1650,43 +2039,49 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
         </div>
       </section>
 
-      <!-- ④ 우리 반 -->
+      <!-- ④ 우리 반 (V6: 모바일 순서 = 급식 → 시간표 → 공지 → 주간학습 → 학사일정 → 학교 바로가기(아코디언), 4종 전체 화면 ⤢) -->
       <section class="panel" data-view="ourclass" hidden>
         <div class="page-head">
           <h1>우리 반</h1>
-          <span class="page-date">5학년 2반 · 2027. 1. 1.(금)</span>
+          <span class="page-date" id="classPageDate">5학년 2반 · 2027. 1. 1.(금)</span>
         </div>
 
-        <!-- 학교 바로가기 — 2열 6타일 (외부 링크 예시 슬롯 · 새 창) -->
-        <section aria-labelledby="schoolLinksTitle">
-          <div class="sg-head">
-            <h2 id="schoolLinksTitle">학교 바로가기</h2>
-            <span class="sg-tag">예시 링크</span>
-          </div>
-          <!-- V5: 외부 링크·연락처는 아래 CLASS_SETTINGS / CLASS_LINKS 공개 어댑터(class_links)에서 렌더한다 -->
-          <div class="sg-grid" id="schoolLinkGrid"></div>
-          <div id="schoolTelBox"></div>
-        </section>
+        <div class="oc-flow" id="ocFlow">
+          <!-- 학교 바로가기 — PC 2열 6타일 / 모바일 아코디언(기본 접힘). 외부 링크·연락처는 PARENT_ROOM_CONFIG.classLinks · content.schoolInfo에서 렌더 -->
+          <section class="oc-school" id="schoolLinksSection" aria-label="학교 바로가기">
+            <div class="sg-head oc-school-head">
+              <h2>학교 바로가기</h2>
+              <span class="sg-tag">예시 링크</span>
+            </div>
+            <button type="button" class="sg-toggle" id="schoolLinksToggle" aria-expanded="false" aria-controls="schoolLinksBody" aria-label="학교 바로가기 펼치기">
+              <span class="sg-toggle-l"><span class="sg-toggle-title">학교 바로가기</span><span class="sg-tag">예시 링크</span></span>
+              <span class="sg-toggle-r"><span id="schoolLinksToggleLabel">펼치기</span> <svg class="ic cc-chev sg-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></span>
+            </button>
+            <div class="sg-body" id="schoolLinksBody">
+              <div class="sg-grid" id="schoolLinkGrid"></div>
+              <div id="schoolTelBox"></div>
+            </div>
+          </section>
 
-        <!-- 선생님 공지 (교사실 작성 → 학부모실 노출) · 누적 보관함 -->
-        <section class="card oc-card notice-card" id="noticeCard" aria-labelledby="noticeTitle">
-          <div class="oc-head">
-            <h2 id="noticeTitle">선생님 공지</h2>
-            <span class="oc-head-r" id="noticeHeadR">최근 2건 · 전체 10건</span>
-          </div>
-          <div class="nt-list" id="noticeLatest"></div>
-          <button type="button" class="btn soft nt-archive-btn" id="noticeArchiveBtn" aria-haspopup="dialog" aria-controls="noticeSheet">
-            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v12H4Z"/><path d="M3 4.5h18v3H3Z"/><path d="M9.5 11.5h5"/></svg>
-            <span>공지 전체 보기 (<span id="noticeTotal">10</span>)</span>
-          </button>
-        </section>
+          <!-- 선생님 공지 (교사실 작성 → 학부모실 노출) · 누적 보관함 -->
+          <section class="card oc-card notice-card" id="noticeCard" aria-labelledby="noticeTitle">
+            <div class="oc-head">
+              <h2 id="noticeTitle">선생님 공지</h2>
+              <span class="oc-head-r" id="noticeHeadR">최근 2건 · 전체 10건</span>
+            </div>
+            <div class="nt-list" id="noticeLatest"></div>
+            <button type="button" class="btn soft nt-archive-btn" id="noticeArchiveBtn" aria-haspopup="dialog" aria-controls="noticeSheet">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v12H4Z"/><path d="M3 4.5h18v3H3Z"/><path d="M9.5 11.5h5"/></svg>
+              <span>공지 전체 보기 (<span id="noticeTotal">10</span>)</span>
+            </button>
+          </section>
 
-        <div class="oc-grid">
-          <!-- 급식표 (Mock · NEIS 연동 예정) — 오늘 | 주간 | 월간 3단 -->
+          <!-- 급식표 (Mock · NEIS 연동 예정) — 오늘 | 주간 | 월간 3단 + 전체 화면 ⤢ -->
           <section class="card oc-card meal-card" id="mealCard" aria-labelledby="mealTitle">
             <div class="oc-head">
               <h2 id="mealTitle">오늘의 급식</h2>
-              <span class="oc-head-r" id="mealHeadR">1월 1일(금) · 중식</span>
+              <span class="oc-head-r" id="mealHeadR">1월 1일(금) · 신정</span>
+              <button type="button" class="full-btn" data-full="mealmonth" aria-haspopup="dialog" aria-controls="fullSheet" aria-label="월간 급식표 전체 화면으로 크게 보기">전체 화면 <span aria-hidden="true">⤢</span></button>
             </div>
             <div class="allergy-bar">
               <button type="button" class="allergy-btn" id="allergyBtn" aria-haspopup="dialog" aria-controls="allergySheet">
@@ -1707,32 +2102,14 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
             <span class="oc-tag">NEIS 나이스 자동 연동 예정</span>
           </section>
 
-          <!-- 우리 반 시간표 -->
+          <!-- 우리 반 시간표 (content.timetable에서 렌더) -->
           <section class="card oc-card tt-card" id="ttCard" aria-labelledby="ttTitle">
             <div class="oc-head">
               <h2 id="ttTitle">우리 반 시간표</h2>
-              <span class="oc-head-r">5학년 2반</span>
+              <span class="oc-head-r" id="ttHeadR">5학년 2반</span>
+              <button type="button" class="full-btn" data-full="timetable" aria-haspopup="dialog" aria-controls="fullSheet" aria-label="우리 반 시간표 전체 화면으로 크게 보기">전체 화면 <span aria-hidden="true">⤢</span></button>
             </div>
-            <table class="tt-table" aria-label="우리 반 주간 시간표">
-              <thead>
-                <tr>
-                  <th class="tt-corner" scope="col" aria-label="교시"></th>
-                  <th scope="col">월</th>
-                  <th scope="col">화</th>
-                  <th scope="col">수</th>
-                  <th scope="col">목</th>
-                  <th scope="col" class="today"><span>금</span><small>오늘</small></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><th scope="row">1</th><td>국어</td><td>수학</td><td>과학</td><td>영어</td><td class="today">국어</td></tr>
-                <tr><th scope="row">2</th><td>수학</td><td>국어</td><td>수학</td><td>사회</td><td class="today">수학</td></tr>
-                <tr><th scope="row">3</th><td>영어</td><td>사회</td><td>국어</td><td>수학</td><td class="today">과학</td></tr>
-                <tr><th scope="row">4</th><td>과학</td><td>영어</td><td>미술</td><td>국어</td><td class="today">사회</td></tr>
-                <tr><th scope="row">5</th><td>사회</td><td>음악</td><td>미술</td><td>과학</td><td class="today">영어</td></tr>
-                <tr><th scope="row">6</th><td>체육</td><td>창체</td><td>체육</td><td>도덕</td><td class="today">주제</td></tr>
-              </tbody>
-            </table>
+            <div id="ttTableWrap"></div>
           </section>
 
           <!-- 주간 학습 안내 — 흐름: 교사가 개인 Google Drive에 원본(PDF/HWPX 등) 업로드 → AI가 파싱·검수 → Y 시스템 DB(weekly_learning_guides)에 표 데이터만 적재 → 학부모실은 DB 표만 렌더링(교사 Drive 링크 노출 0) -->
@@ -1744,6 +2121,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
                 <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h9.5a3.5 3.5 0 0 0 .6-6.95A5.5 5.5 0 0 0 6.5 9.6 4.2 4.2 0 0 0 7 18Z"/></svg>
                 드라이브 파일 → 자동 정리 반영 <em>예시</em>
               </span>
+              <button type="button" class="full-btn" data-full="weekly" aria-haspopup="dialog" aria-controls="fullSheet" aria-label="주간 학습 안내 전체 화면으로 크게 보기">전체 화면 <span aria-hidden="true">⤢</span></button>
             </div>
             <!-- V5: weekly_learning_guides(파싱된 표 데이터)만 렌더. 교사 개인 Drive 원본 직링크 0 -->
             <div class="wl-table-wrap" id="wlCurWrap"></div>
@@ -1759,17 +2137,13 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
             </div>
           </section>
 
-          <!-- 다가오는 학사 일정 -->
+          <!-- 다가오는 학사 일정 (content.academicCalendar에서 렌더) -->
           <section class="card oc-card sched-card" id="schedCard" aria-labelledby="schedTitle">
             <div class="oc-head">
               <h2 id="schedTitle">다가오는 학사 일정</h2>
+              <button type="button" class="full-btn" data-full="calendar" aria-haspopup="dialog" aria-controls="fullSheet" aria-label="다가오는 학사 일정 전체 화면으로 크게 보기">전체 화면 <span aria-hidden="true">⤢</span></button>
             </div>
-            <ul class="sc-list">
-              <li class="sc-item next"><span class="sc-date">1월 8일(금)</span><span class="sc-name">겨울방학식</span><span class="sc-dday">D-7</span></li>
-              <li class="sc-item"><span class="sc-date">1월 11일(월)</span><span class="sc-name">겨울방학 시작</span><span class="sc-dday">D-10</span></li>
-              <li class="sc-item"><span class="sc-date">2월 10일(수)</span><span class="sc-name">졸업식</span><span class="sc-dday">D-40</span></li>
-              <li class="sc-item"><span class="sc-date">3월 2일(화)</span><span class="sc-name">새 학기 개학식</span><span class="sc-dday">D-60</span></li>
-            </ul>
+            <ul class="sc-list" id="schedList"></ul>
           </section>
         </div>
       </section>
@@ -1778,7 +2152,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       <section class="panel" data-view="report" hidden>
         <div class="page-head">
           <h1>학기 결산</h1>
-          <span class="page-date">2026학년도 2학기 · 김도윤</span>
+          <span class="page-date" id="reportDate">2026학년도 2학기 · 김도윤</span>
         </div>
 
         <section class="card report-card" aria-labelledby="reportTitle">
@@ -1792,9 +2166,11 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
         <div class="sec-row" style="margin-top:18px"><h2>성실과 근성의 발자취</h2></div>
         <div class="foot-grid" id="footGrid"></div>
 
-        <div class="album-head"><h2>이번 학기 성장 앨범</h2><span class="sec-count" id="albumCount"></span></div>
-        <p class="album-hint">앨범을 함께 보며 아이에게 한마디 건네 보세요.</p>
-        <div class="album-rail" id="albumRail"></div>
+        <div id="albumSection">
+          <div class="album-head"><h2>이번 학기 성장 앨범</h2><span class="sec-count" id="albumCount"></span></div>
+          <p class="album-hint">앨범을 함께 보며 아이에게 한마디 건네 보세요.</p>
+          <div class="album-rail" id="albumRail"></div>
+        </div>
 
         <p class="rep-note">공식 생활기록부(나이스) 성적이 아닌, 학급 학습 과정 참고 자료예요.</p>
       </section>
@@ -1967,6 +2343,85 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   </div>
 </div>
 
+<!-- V6: 전체 화면 확대 (주간 학습 안내 · 우리 반 시간표 · 월간 급식표 · 다가오는 학사 일정) — 20~60대용 큰 글씨 + 넉넉한 여백 -->
+<div class="sheet full" id="fullSheet" hidden>
+  <div class="backdrop" data-close="full"></div>
+  <div class="sheet-panel full-panel" role="dialog" aria-modal="true" aria-labelledby="fullTitle">
+    <div class="full-top">
+      <div class="full-head-txt"><div class="sheet-sub" id="fullSub">큰 글씨로 보기</div><h2 class="sheet-name full-title" id="fullTitle"></h2></div>
+      <button type="button" class="icon-btn" data-close="full" aria-label="전체 화면 닫기">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="fullBody" class="full-body"></div>
+    <div class="full-foot">
+      <button type="button" class="btn primary full-close-btn" data-close="full">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- V6: 설정 (요약 알림 토글 1곳 · 보호자 별칭 · 로그아웃) -->
+<div class="sheet" id="settingsSheet" hidden>
+  <div class="backdrop" data-close="settings"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-top">
+      <div><div class="sheet-sub">학부모실 · 이 기기</div><h2 class="sheet-name" id="settingsTitle">설정</h2></div>
+      <button type="button" class="icon-btn" data-close="settings" aria-label="닫기">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="set-block">
+      <div class="set-row">
+        <div class="set-txt"><b>요약 알림</b><span>새 공지·Y 테스트 결과가 올라오면 한 줄로 요약해 알려 드려요.</span></div>
+        <button type="button" class="switch" id="summaryAlarm" role="switch" aria-checked="false" aria-label="요약 알림"><i aria-hidden="true"></i></button>
+      </div>
+      <p class="set-note" id="summaryAlarmNote">꺼짐 (기본) · 직접 켜실 때만 알려 드려요</p>
+    </div>
+    <div class="set-block">
+      <div class="set-row">
+        <div class="set-txt"><b>보호자 별칭</b><span id="setGuardian">보호자</span></div>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b>자녀</b><span id="setChild">김도윤 · 5학년 2반</span></div>
+      </div>
+    </div>
+    <div class="set-block">
+      <button type="button" class="btn soft set-logout" id="logoutBtn">로그아웃</button>
+      <p class="set-note">직접 로그아웃하시거나 선생님이 이 기기를 해제하기 전까지 로그인이 유지돼요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- V6: 초대 링크(?invite=<토큰>) 랜딩 — 가정통신문 문구와 일치 · 보호자 별칭 선택 · 자동 로그인 유지 안내 -->
+<div class="landing" id="inviteLanding" hidden>
+  <div class="landing-card" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
+    <div class="landing-brand"><span class="landing-mark" aria-hidden="true">Y</span><span>학부모실</span></div>
+    <div class="landing-eyebrow" id="inviteMeta">아야진초등학교 · 5학년 2반</div>
+    <h1 class="landing-title" id="inviteTitle">학부모실 초대장이 도착했어요</h1>
+    <p class="landing-lead" id="inviteLead">선생님이 보내 주신 초대 링크예요. <b>보호자 별칭을 고르고</b> 아래 버튼을 누르면 바로 입장해요. 따로 가입하거나 로그인하지 않아도 돼요.</p>
+    <div class="landing-kid" id="inviteKid">
+      <span class="landing-kid-av" aria-hidden="true"></span>
+      <div><b id="inviteChild">김도윤</b><span id="inviteChildClass">5학년 2반 · 아야진초등학교</span></div>
+    </div>
+    <div class="landing-field" id="aliasField">
+      <span class="landing-label" id="aliasLabel">어떤 보호자이신가요?</span>
+      <div class="alias-row" id="aliasRow" role="group" aria-labelledby="aliasLabel">
+        <button type="button" class="alias-btn" data-alias="엄마" aria-pressed="false">엄마</button>
+        <button type="button" class="alias-btn" data-alias="아빠" aria-pressed="false">아빠</button>
+        <button type="button" class="alias-btn on" data-alias="보호자" aria-pressed="true">보호자</button>
+      </div>
+    </div>
+    <div class="landing-keep">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+      <p><b>직접 로그아웃 전까지 자동 로그인 유지</b><br>한 번 입장한 기기에서는 직접 로그아웃하거나 선생님이 기기 연결을 해제하기 전까지 다시 로그인하지 않아도 돼요.</p>
+    </div>
+    <button type="button" class="btn primary landing-go" id="inviteAccept">초대 수락하고 시작하기</button>
+    <button type="button" class="btn soft landing-go" id="inviteDemoBtn" hidden>예시 데이터로 둘러보기</button>
+    <p class="landing-foot" id="inviteFoot">초대 링크는 한 번만 쓸 수 있어요 · 도움이 필요하면 담임 선생님께 알려 주세요</p>
+  </div>
+</div>
+
 <!--
   향후 확장 메모 (이번 구현 제외)
   1) 패드용 단원 평가 모드: 학부모실에서 단원별 평가 현황을 패드 화면으로 크게 보는 읽기 전용 확장.
@@ -1981,6 +2436,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function f1(n) { return Math.round(n * 10) / 10; }
+  var PC_WIDE = (typeof window !== 'undefined') ? window.innerWidth >= 901 : false;
   /* 공용 HTML 이스케이프 — 외부·DB 문자열을 innerHTML에 넣기 전에 반드시 통과시킨다 */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -2017,48 +2473,128 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
      · 확인 기록 DB 분리 규격: notice_acks · feedback_acks · assessment_acks
        (localStorage에는 { studentId, itemId, revisionNo, ackAt } 구조로 기록).
      ===================================================================== */
-  var STUDENT_ID = 'stu-kim-doyun';
-  var CLASS_SETTINGS = {
-    table: 'class_settings',
-    schoolName: '아야진초등학교',
-    className: '5학년 2반',
-    studentName: '김도윤',
-    phone: '033-633-5856',
-    phoneLabel: '학교 대표전화 걸기'
-  };
-  /* class_links 테이블 — teacher_ref_links와 분리(교사 개인 참고 링크는 학부모실 미노출) */
-  var CLASS_LINKS = [
-    { id: 'band', table: 'class_links', name: '우리 반 네이버 밴드', href: 'https://band.us/', icon: 'band' },
-    { id: 'school', table: 'class_links', name: '학교 홈페이지 · 공지', href: 'https://ayajin.gwe.es.kr/main.do', icon: 'school' },
-    { id: 'trip', table: 'class_links', name: '교외체험학습 신청', href: 'https://www.gwe.go.kr/', icon: 'compass' },
-    { id: 'absent', table: 'class_links', name: '결석신고서 · 안내', href: 'https://www.gwe.go.kr/', icon: 'doc' },
-    { id: 'care', table: 'class_links', name: '방과후 · 돌봄', href: 'https://www.gwe.go.kr/', icon: 'clock' },
-    { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', href: 'https://parents.neis.go.kr/', icon: 'people' }
+  /* =====================================================================
+     V6 단일 원격 제어 설정 — window.PARENT_ROOM_CONFIG
+     (파일 최상단 Contract 메모: "교사실 UI 클릭 = 피클 말 한마디" — 같은 설정·같은 RPC)
+     · sections  : 화면 표시 스위치 9종
+     · notices   : overrides{id:{ popup·important·revisionNo·hidden·시작/만료 }} (공지 데이터 필드와 동일 규칙)
+     · classLinks: enabled · order · name · href (safeHref 화이트리스트)
+     · content   : weeklyLearning · academicCalendar · timetable · schoolInfo
+     · student   : allergyCodes · demoChildren · evalRelease
+     ===================================================================== */
+  var CHILDREN = [
+    { id: 'stu-kim-doyun', name: '김도윤', short: '도윤', className: '5학년 2반', minutesFactor: 1 },
+    { id: 'stu-kim-jisu',  name: '김지수', short: '지수', className: '3학년 1반', minutesFactor: 0.82 }
   ];
-  var WEEKLY_GUIDES = {
-    table: 'weekly_learning_guides',
-    current: {
-      id: 'wg-2026-12-28', range: '12월 28일 ~ 1월 3일', prep: '각도기, 삼각자',
-      publicSummaryPdfUrl: null,
-      rows: [
-        { day: '월', date: '12.28', subj: '국어', cont: '글에서 근거 찾기 · 읽기 기록 정리' },
-        { day: '화', date: '12.29', subj: '수학', cont: '약분과 통분 연습 문제 10개' },
-        { day: '수', date: '12.30', subj: '영어', cont: 'Unit 2 일과 문장 5개 쓰기' },
-        { day: '목', date: '12.31', subj: '과학', cont: '태양계 행성 순서 정리' },
-        { day: '금', date: '1.1', subj: '사회', cont: '인권 침해 사례와 해결 방법 조사' }
+  var DEFAULT_CONFIG = {
+    meta: {
+      schema: 'parent_room_config', version: 6,
+      updatedAt: '2027-01-01T12:00:00+09:00',
+      now: '2027-01-01T13:00:00+09:00',
+      classId: 'cls-ayajin-5-2'
+    },
+    sections: {
+      meal: true, evals: true, tasteQuiz: true, album: true, noticePopup: true,
+      schoolLinks: true, weeklyGuide: true, timetable: true, calendar: true
+    },
+    notices: { overrides: {} },
+    classLinks: [
+      { id: 'band', table: 'class_links', name: '우리 반 네이버 밴드', href: 'https://band.us/', icon: 'band', enabled: true, order: 1 },
+      { id: 'school', table: 'class_links', name: '학교 홈페이지 · 공지', href: 'https://ayajin.gwe.es.kr/main.do', icon: 'school', enabled: true, order: 2 },
+      { id: 'trip', table: 'class_links', name: '교외체험학습 신청', href: 'https://www.gwe.go.kr/', icon: 'compass', enabled: true, order: 3 },
+      { id: 'absent', table: 'class_links', name: '결석신고서 · 안내', href: 'https://www.gwe.go.kr/', icon: 'doc', enabled: true, order: 4 },
+      { id: 'care', table: 'class_links', name: '방과후 · 돌봄', href: 'https://www.gwe.go.kr/', icon: 'clock', enabled: true, order: 5 },
+      { id: 'neis', table: 'class_links', name: '나이스 학부모(NEIS+)', href: 'https://parents.neis.go.kr/', icon: 'people', enabled: true, order: 6 }
+    ],
+    content: {
+      schoolInfo: {
+        table: 'class_settings',
+        schoolName: '아야진초등학교', className: '5학년 2반', studentName: '김도윤',
+        phone: '033-633-5856', phoneLabel: '학교 대표전화 걸기'
+      },
+      weeklyLearning: {
+        table: 'weekly_learning_guides',
+        current: {
+          id: 'wg-2026-12-28', range: '12월 28일 ~ 1월 3일', prep: '각도기, 삼각자',
+          publicSummaryPdfUrl: null,
+          rows: [
+            { day: '월', date: '12.28', subj: '국어', cont: '글에서 근거 찾기 · 읽기 기록 정리' },
+            { day: '화', date: '12.29', subj: '수학', cont: '약분과 통분 연습 문제 10개' },
+            { day: '수', date: '12.30', subj: '영어', cont: 'Unit 2 일과 문장 5개 쓰기' },
+            { day: '목', date: '12.31', subj: '과학', cont: '태양계 행성 순서 정리' },
+            { day: '금', date: '1.1', subj: '사회', cont: '인권 침해 사례와 해결 방법 조사' }
+          ]
+        },
+        previous: {
+          id: 'wg-2026-12-21', range: '12월 21일 ~ 12월 27일',
+          rows: [
+            { day: '월', date: '12.21', subj: '국어', cont: '주장과 이유로 짧은 글 쓰기' },
+            { day: '화', date: '12.22', subj: '수학', cont: '이분모 분수 뺄셈 오답 다시 풀기' },
+            { day: '수', date: '12.23', subj: '영어', cont: 'Unit 1 자기소개 표현 익히기' },
+            { day: '목', date: '12.24', subj: '과학', cont: '용해와 용액 실험 보고서' },
+            { day: '금', date: '12.25', subj: '사회', cont: '옛사람들의 삶과 문화 조사' }
+          ]
+        }
+      },
+      timetable: {
+        className: '5학년 2반',
+        days: ['월', '화', '수', '목', '금'],
+        todayIndex: 4,
+        rows: [
+          ['국어', '수학', '과학', '영어', '국어'],
+          ['수학', '국어', '수학', '사회', '수학'],
+          ['영어', '사회', '국어', '수학', '과학'],
+          ['과학', '영어', '미술', '국어', '사회'],
+          ['사회', '음악', '미술', '과학', '영어'],
+          ['체육', '창체', '체육', '도덕', '주제']
+        ]
+      },
+      academicCalendar: [
+        { date: '2027-01-08', dateLabel: '1월 8일(금)', name: '겨울방학식', note: '4교시 후 12시 40분 하교' },
+        { date: '2027-01-11', dateLabel: '1월 11일(월)', name: '겨울방학 시작', note: '1월 11일(월) ~ 1월 31일(일)' },
+        { date: '2027-02-10', dateLabel: '2월 10일(수)', name: '졸업식', note: '' },
+        { date: '2027-03-02', dateLabel: '3월 2일(화)', name: '새 학기 개학식', note: '' }
       ]
     },
-    previous: {
-      id: 'wg-2026-12-21', range: '12월 21일 ~ 12월 27일',
-      rows: [
-        { day: '월', date: '12.21', subj: '국어', cont: '주장과 이유로 짧은 글 쓰기' },
-        { day: '화', date: '12.22', subj: '수학', cont: '이분모 분수 뺄셈 오답 다시 풀기' },
-        { day: '수', date: '12.23', subj: '영어', cont: 'Unit 1 자기소개 표현 익히기' },
-        { day: '목', date: '12.24', subj: '과학', cont: '용해와 용액 실험 보고서' },
-        { day: '금', date: '12.25', subj: '사회', cont: '옛사람들의 삶과 문화 조사' }
-      ]
+    student: {
+      id: 'stu-kim-doyun',
+      allergyCodes: ['13'],   /* 초기 예시: 13 닭고기 (저장 키가 없을 때만 기본값) */
+      demoChildren: 1,        /* 1 = 우리 집 · 1명 / 2 = [도윤 ● │ 지수] 실제 스위처 */
+      evalRelease: { hiddenIds: [] }
     }
   };
+  function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  /* config.set 패치: classLinks 배열은 id 기준 항목별 병합(enabled·order·name·href 하나만 바꿔도 나머지 유지) */
+  function applyConfigPatch(patch) {
+    if (!isObj(patch)) return;
+    var links = patch.classLinks, rest = {};
+    Object.keys(patch).forEach(function (k) { if (k !== 'classLinks') rest[k] = patch[k]; });
+    deepMerge(CFG, rest);
+    if (Array.isArray(links)) {
+      links.forEach(function (pl) {
+        if (!pl || !pl.id) return;
+        var found = null;
+        for (var i = 0; i < CFG.classLinks.length; i++) if (CFG.classLinks[i].id === pl.id) found = CFG.classLinks[i];
+        if (found) Object.keys(pl).forEach(function (k) { found[k] = pl[k]; });
+        else CFG.classLinks.push(deepClone(pl));
+      });
+    }
+  }
+  function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+  function deepMerge(base, over) {
+    if (!isObj(over)) return over === undefined ? base : over;
+    var out = isObj(base) ? base : {};
+    Object.keys(over).forEach(function (k) {
+      var v = over[k];
+      if (isObj(v) && isObj(out[k])) out[k] = deepMerge(out[k], v);
+      else out[k] = (isObj(v) || Array.isArray(v)) ? deepClone(v) : v;
+    });
+    return out;
+  }
+  var CFG = deepMerge(deepClone(DEFAULT_CONFIG), isObj(window.PARENT_ROOM_CONFIG) ? window.PARENT_ROOM_CONFIG : {});
+  window.PARENT_ROOM_CONFIG = CFG; /* 단일 진실 원천 — 고친 뒤 YsysParentDataAdapter.config.apply() */
+  var NOW_MS = Date.parse(CFG.meta.now) || Date.now();
+  var STUDENT_ID = CFG.student.id || 'stu-kim-doyun';
   /* 외부 링크·전화는 https: / tel: 스킴만 허용 (javascript:, data: 등 차단) */
   function safeHref(url) {
     if (typeof url !== 'string') return '';
@@ -2081,14 +2617,156 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     prep: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m13.5 5.5 3 3"/></svg>',
     pdf: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4"/><path d="M10 12h4M10 15.5h4"/></svg>'
   };
+  /* =====================================================================
+     parent_data_adapter — 알파 0080 계약(PR #59) 1:1 매핑 어댑터 (Mock ↔ 실연동)
+     · 지금은 transport.mode 'mock' — 아래 rpc 5종이 계약 응답 모양 그대로 돌려준다.
+     · YsysParentDataAdapter.configure({ endpoint, anonKey }) 만 주입하면
+       POST <endpoint>/rest/v1/rpc/<함수명> 으로 그대로 나간다 (anon 키 · JWT 없음).
+     · 응답에 family_key·class_code·birth·phone·source_drive_url 없음(계약 §3-2).
+     ===================================================================== */
+  var SESSION_KEY = 'ysys.parent.session';        /* 계약 권장 세션 저장 키 — 만료 없음 */
+  var SESSION_META_KEY = 'ysys.parent.session_meta';
+  var LOGGED_OUT_KEY = 'ysys.parent.logged_out';
+  var SUMMARY_KEY = 'ysys_parent_room_v1_summary_alarm';
+
+  function readJson(key, fallback) { try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch (e) { return fallback; } }
+  function writeJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+  function readRaw(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function writeRaw(key, v) { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, v); } catch (e) {} }
+
+  var MOCK_ACKS = {}; /* Mock notice_acks 저장(메모리) */
+  function mockChildJson(c) {
+    var gm = String(c.className).match(/\d+/);
+    var grade = gm ? parseInt(gm[0], 10) : 5;
+    return { student_id: c.id, name: c.name, student_no: 1, available: true,
+      class: { class_id: CFG.meta.classId, label: c.className, grade: grade, semester: 2, lecture_year: 2027 } };
+  }
+  function mockRpc(fn, p) {
+    var iso = new Date().toISOString();
+    if (fn === 'parent_invite_redeem') {
+      if (!p.p_token || String(p.p_token).length < 4) return { ok: false, code: 'invalid_invite', message: '초대 링크를 다시 확인해 주세요.' };
+      var alias = (state && state.alias) || '보호자';
+      return { ok: true, schema_version: '0080', session_token: 'mock-session-' + String(p.p_token).slice(0, 8),
+        session_id: 'sess-mock-0001', guardian_label: alias, active_student_id: activeChildren()[0].id,
+        children: activeChildren().map(mockChildJson), server_time: iso };
+    }
+    if (fn === 'parent_logout') {
+      return { ok: true, schema_version: '0080', session_id: 'sess-mock-0001', revoked: true, already_revoked: false, revoked_at: iso };
+    }
+    if (fn === 'parent_switch_child') {
+      var c = activeChildren().filter(function (x) { return x.id === p.p_student_id; })[0];
+      if (!c) return { ok: false, code: 'child_not_linked', message: '연결된 자녀만 볼 수 있어요.' };
+      return { ok: true, schema_version: '0080', active_student_id: c.id, active_child: mockChildJson(c), children: activeChildren().map(mockChildJson) };
+    }
+    if (fn === 'parent_get_overview') {
+      var list = activeChildren();
+      var act = list.filter(function (x) { return x.id === (p.p_student_id || state.childId); })[0] || list[0];
+      return { ok: true, schema_version: '0080', guardian: { label: state.alias || '보호자' }, children: list.map(mockChildJson),
+        active_student_id: act.id, child: mockChildJson(act),
+        summary: { progress: [], rollups_7d: [], days_active_7d: 5, last_activity_at: iso },
+        feedback: [], tasks: [],
+        notices: visibleNotices().map(function (n) {
+          return { notice_id: n.id, title: n.title, body: n.body, category: n.important ? 'important' : 'general',
+            is_important: !!n.important, published_at: n.publishedAt || null, updated_at: n.updatedAt || null,
+            expires_at: n.expiresAt || null, acked: isNoticeAcked(n), acked_at: ackAtOf(n), acked_by_label: ackByOf(n) };
+        }),
+        weekly_guide: null, server_time: iso };
+    }
+    if (fn === 'parent_ack_notice') {
+      var n = noticeById(p.p_notice_id);
+      if (!n) return { ok: false, code: 'notice_not_found', message: '공지를 찾을 수 없어요.' };
+      /* Mock notice_acks(공지 id + 개정번호) — 가정 기준 1명 완료: 두 번째 호출은 already_acked:true + 먼저 확인 시각·별칭 */
+      var mkey = p.p_notice_id + '@r' + (n.revisionNo || 1);
+      var prev = MOCK_ACKS[mkey];
+      if (prev) return { ok: true, schema_version: '0080', notice_id: p.p_notice_id, acked: true, already_acked: true, acked_at: prev.acked_at, acked_by_label: prev.label };
+      MOCK_ACKS[mkey] = { acked_at: iso, label: state.alias || '보호자' };
+      return { ok: true, schema_version: '0080', notice_id: p.p_notice_id, acked: true, already_acked: false,
+        acked_at: iso, acked_by_label: state.alias || '보호자' };
+    }
+    return { ok: false, code: 'unknown_method', message: fn };
+  }
+
+  var ParentDataAdapter = {
+    schema_version: '0080',
+    transport: { mode: 'mock', endpoint: null, anonKey: null },
+    configure: function (opts) {
+      opts = opts || {};
+      if (opts.mode) this.transport.mode = opts.mode;
+      if (opts.endpoint) this.transport.endpoint = String(opts.endpoint).replace(/\/+$/, '');
+      if (opts.anonKey) this.transport.anonKey = String(opts.anonKey);
+      if (this.transport.endpoint && !opts.mode) this.transport.mode = 'live';
+      return this.transport;
+    },
+    call: function (fn, params) {
+      if (this.transport.mode === 'live' && this.transport.endpoint) {
+        return fetch(this.transport.endpoint + '/rest/v1/rpc/' + fn, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: this.transport.anonKey || '', Authorization: 'Bearer ' + (this.transport.anonKey || '') },
+          body: JSON.stringify(params || {})
+        }).then(function (r) { return r.json(); });
+      }
+      return Promise.resolve(mockRpc(fn, params || {}));
+    },
+    rpc: {
+      parent_invite_redeem: function (p_token, p_device_label, p_platform) {
+        return ParentDataAdapter.call('parent_invite_redeem', { p_token: p_token, p_device_label: p_device_label || null, p_platform: p_platform || null });
+      },
+      parent_logout: function (p_session) {
+        return ParentDataAdapter.call('parent_logout', { p_session: p_session });
+      },
+      parent_switch_child: function (p_session, p_student_id) {
+        return ParentDataAdapter.call('parent_switch_child', { p_session: p_session, p_student_id: p_student_id });
+      },
+      parent_get_overview: function (p_session, p_student_id) {
+        var body = { p_session: p_session };
+        if (p_student_id) body.p_student_id = p_student_id;
+        return ParentDataAdapter.call('parent_get_overview', body);
+      },
+      parent_ack_notice: function (p_session, p_notice_id) {
+        return ParentDataAdapter.call('parent_ack_notice', { p_session: p_session, p_notice_id: p_notice_id });
+      }
+    },
+    config: {
+      get: function () { return CFG; },
+      set: function (patch) { applyConfigPatch(patch || {}); refreshFromConfig(); return CFG; },
+      apply: function () { refreshFromConfig(); return CFG; },
+      reset: function () {
+        var d = deepClone(DEFAULT_CONFIG);
+        Object.keys(CFG).forEach(function (k) { delete CFG[k]; });
+        Object.keys(d).forEach(function (k) { CFG[k] = d[k]; });
+        refreshFromConfig();
+        return CFG;
+      }
+    },
+    session: {
+      get: function () { return readRaw(SESSION_KEY); },
+      meta: function () { return readJson(SESSION_META_KEY, {}); },
+      save: function (token, meta) { writeRaw(SESSION_KEY, token); writeJson(SESSION_META_KEY, meta || {}); writeRaw(LOGGED_OUT_KEY, null); },
+      clear: function () { writeRaw(SESSION_KEY, null); writeRaw(SESSION_META_KEY, null); writeRaw(LOGGED_OUT_KEY, '1'); }
+    }
+  };
+  window.YsysParentDataAdapter = ParentDataAdapter;
+  window.parent_data_adapter = ParentDataAdapter;
+
   window.YSYS_PARENT_ADAPTER = {
-    version: 5,
+    version: 6,
     STUDENT_ID: STUDENT_ID,
-    CLASS_SETTINGS: CLASS_SETTINGS,
-    CLASS_LINKS: CLASS_LINKS,
     teacher_ref_links: [], /* 교사 개인 참고 링크 — 학부모실 미노출 (class_links와 분리) */
-    weeklyLearningGuides: WEEKLY_GUIDES,
-    safeHref: safeHref
+    safeHref: safeHref,
+    CONFIG: CFG,
+    parent_data_adapter: ParentDataAdapter
+  };
+  Object.defineProperty(window.YSYS_PARENT_ADAPTER, 'CLASS_SETTINGS', { get: function () { return CFG.content.schoolInfo; }, enumerable: true });
+  Object.defineProperty(window.YSYS_PARENT_ADAPTER, 'CLASS_LINKS', { get: function () { return CFG.classLinks; }, enumerable: true });
+  Object.defineProperty(window.YSYS_PARENT_ADAPTER, 'weeklyLearningGuides', { get: function () { return CFG.content.weeklyLearning; }, enumerable: true });
+
+  /* 데모·검증 훅 (실사용 UI 아님) */
+  window.YSYS_PARENT_DEMO = {
+    setChildren: function (n) { CFG.student.demoChildren = (n >= 2) ? 2 : 1; state.childId = activeChildren()[0].id; refreshFromConfig(); return activeChildren().map(function (c) { return c.name; }); },
+    setConfig: function (patch) { return ParentDataAdapter.config.set(patch); },
+    applyConfig: function () { return ParentDataAdapter.config.apply(); },
+    resetConfig: function () { return ParentDataAdapter.config.reset(); },
+    getState: function () { return { childId: state.childId, alias: state.alias, tab: state.tab, summaryAlarm: summaryAlarmOn() }; }
   };
 
   /* ---------- 교과 · 단원 · 세부 개념 (가상 데이터) ---------- */
@@ -2263,36 +2941,55 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
      V5 스키마: revisionNo(현재 개정 번호) · updatedAt(개정 시각) · ackedRevision(Mock 초기 이전 확인 버전)
      nt-01은 revisionNo 2, ackedRevision 1 → ‘수정됨 · 다시 확인’ 배지 시연용 ---------- */
   var NOTICES = [
-    { id: 'nt-01', date: '1.1(금)', dateKey: '2027-01-01', title: '겨울방학 안전 안내', important: true, popup: true, audience: 'parent',
+    { id: 'nt-01', classId: 'cls-ayajin-5-2', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T09:30:00+09:00', expiresAt: null,
+      title: '겨울방학 안전 안내', important: true, popup: true, audience: 'parent',
       revisionNo: 2, updatedAt: '2027-01-01T09:30:00+09:00', ackedRevision: 1,
       body: '겨울방학 동안 물놀이·눈길 안전 수칙을 꼭 지켜 주세요.\n방학 중에도 매일 30분씩 배움 지도를 이어 가요.\n겨울방학 기간(1월 11일~1월 31일)에는 급식이 운영되지 않아요.\n개학은 3월 2일(화)입니다.' },
-    { id: 'nt-02', date: '12.30(수)', dateKey: '2026-12-30', title: '실내화·개인물병 챙겨 주세요', important: false, popup: false, audience: 'parent',
+    { id: 'nt-02', classId: 'cls-ayajin-5-2', hidden: false, date: '12.30(수)', dateKey: '2026-12-30', publishedAt: '2026-12-30T08:30:00+09:00', expiresAt: null,
+      title: '실내화·개인물병 챙겨 주세요', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-30T08:30:00+09:00', ackedRevision: 0,
       body: '겨울방학 전 마지막 주입니다. 실내화와 개인 물병을 꼭 챙겨 보내 주세요.' },
-    { id: 'nt-03', date: '12.24(목)', dateKey: '2026-12-24', title: '2학기 성장 앨범 공개 안내', important: false, popup: false, audience: 'parent',
+    { id: 'nt-03', classId: 'cls-ayajin-5-2', hidden: false, date: '12.24(목)', dateKey: '2026-12-24', publishedAt: '2026-12-24T09:00:00+09:00', expiresAt: null,
+      title: '2학기 성장 앨범 공개 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-24T09:00:00+09:00', ackedRevision: 0,
       body: '학기 결산 탭에서 아이의 2학기 성장 앨범을 함께 보실 수 있어요. 가족과 함께 보며 한마디 건네 주세요.' },
-    { id: 'nt-08', date: '12.22(화)', dateKey: '2026-12-22', title: '겨울방학식 일정 안내', important: true, popup: false, audience: 'both',
+    { id: 'nt-08', classId: 'cls-ayajin-5-2', hidden: false, date: '12.22(화)', dateKey: '2026-12-22', publishedAt: '2026-12-22T09:00:00+09:00', expiresAt: null,
+      title: '겨울방학식 일정 안내', important: true, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-12-22T09:00:00+09:00', ackedRevision: 0,
       body: '1월 8일(금) 겨울방학식을 합니다. 이날은 4교시 후 12시 40분에 하교해요.' },
-    { id: 'nt-04', date: '12.18(금)', dateKey: '2026-12-18', title: '겨울 계절학교 신청 안내', important: false, popup: false, audience: 'parent',
+    { id: 'nt-04', classId: 'cls-ayajin-5-2', hidden: false, date: '12.18(금)', dateKey: '2026-12-18', publishedAt: '2026-12-18T09:00:00+09:00', expiresAt: '2027-01-31T23:59:59+09:00',
+      title: '겨울 계절학교 신청 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-18T09:00:00+09:00', ackedRevision: 0,
       body: '겨울 계절학교 참가 신청을 12월 23일(수)까지 받아요. 신청서는 학교 홈페이지 공지에서 내려받을 수 있어요.' },
-    { id: 'nt-06', date: '12.14(월)', dateKey: '2026-12-14', title: '겨울방학 배움 지도 도전장', important: false, popup: false, audience: 'both',
+    { id: 'nt-06', classId: 'cls-ayajin-5-2', hidden: false, date: '12.14(월)', dateKey: '2026-12-14', publishedAt: '2026-12-14T09:00:00+09:00', expiresAt: null,
+      title: '겨울방학 배움 지도 도전장', important: false, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-12-14T09:00:00+09:00', ackedRevision: 0,
       body: '도윤이와 함께 방학 동안 배움 지도 1단원을 끝내 보세요. 아이가 직접 오늘의 목표를 고를 수 있어요.' },
-    { id: 'nt-05', date: '12.11(금)', dateKey: '2026-12-11', title: '학부모 상담 주간 안내', important: false, popup: false, audience: 'parent',
+    { id: 'nt-05', classId: 'cls-ayajin-5-2', hidden: false, date: '12.11(금)', dateKey: '2026-12-11', publishedAt: '2026-12-11T09:00:00+09:00', expiresAt: null,
+      title: '학부모 상담 주간 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-12-11T09:00:00+09:00', ackedRevision: 0,
       body: '12월 14일(월)~18일(금) 학부모 상담 주간이에요. 원하시는 날짜를 담임 선생님께 알려 주세요.' },
-    { id: 'nt-07', date: '12.7(월)', dateKey: '2026-12-07', title: '학급 독서 마라톤 시작', important: false, popup: false, audience: 'both',
+    { id: 'nt-07', classId: 'cls-ayajin-5-2', hidden: false, date: '12.7(월)', dateKey: '2026-12-07', publishedAt: '2026-12-07T09:00:00+09:00', expiresAt: null,
+      title: '학급 독서 마라톤 시작', important: false, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-12-07T09:00:00+09:00', ackedRevision: 0,
       body: '12월 한 달 동안 학급 독서 마라톤을 해요. 읽은 책을 3권 이상 기록하면 독서 배지가 쌓여요.' },
-    { id: 'nt-09', date: '11.27(금)', dateKey: '2026-11-27', title: '학부모 공개 수업 안내', important: false, popup: false, audience: 'parent',
+    { id: 'nt-09', classId: 'cls-ayajin-5-2', hidden: false, date: '11.27(금)', dateKey: '2026-11-27', publishedAt: '2026-11-27T09:00:00+09:00', expiresAt: '2027-02-28T23:59:59+09:00',
+      title: '학부모 공개 수업 안내', important: false, popup: false, audience: 'parent',
       revisionNo: 1, updatedAt: '2026-11-27T09:00:00+09:00', ackedRevision: 0,
       body: '11월 30일(월) 3교시에 학부모 공개 수업이 있어요. 교실 뒷문으로 편하게 들어오세요.' },
-    { id: 'nt-10', date: '11.13(금)', dateKey: '2026-11-13', title: '현장체험학습 안내', important: false, popup: false, audience: 'both',
+    { id: 'nt-10', classId: 'cls-ayajin-5-2', hidden: false, date: '11.13(금)', dateKey: '2026-11-13', publishedAt: '2026-11-13T09:00:00+09:00', expiresAt: '2027-06-30T23:59:59+09:00',
+      title: '현장체험학습 안내', important: false, popup: false, audience: 'both',
       revisionNo: 1, updatedAt: '2026-11-13T09:00:00+09:00', ackedRevision: 0,
-      body: '11월 20일(금) 현장체험학습을 다녀와요. 도시락과 물병, 편한 복장을 준비해 주세요.' }
+      body: '11월 20일(금) 현장체험학습을 다녀와요. 도시락과 물병, 편한 복장을 준비해 주세요.' },
+    /* V6 계약 필터 시연용 — hidden:true 와 classId 불일치는 학부모실에 절대 렌더하지 않는다 (노출 10건 유지) */
+    { id: 'nt-11', classId: 'cls-ayajin-5-2', hidden: true, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T08:00:00+09:00', expiresAt: null,
+      title: '겨울방학 돌봄 신청 안내 (숨김)', important: false, popup: false, audience: 'parent',
+      revisionNo: 1, updatedAt: '2027-01-01T08:00:00+09:00', ackedRevision: 0,
+      body: '선생님이 숨김 처리한 공지입니다. 학부모실에 보이면 안 돼요.' },
+    { id: 'nt-12', classId: 'cls-ayajin-5-1', hidden: false, date: '1.1(금)', dateKey: '2027-01-01', publishedAt: '2027-01-01T08:00:00+09:00', expiresAt: null,
+      title: '다른 학급 공지 (노출 금지)', important: true, popup: true, audience: 'parent',
+      revisionNo: 1, updatedAt: '2027-01-01T08:00:00+09:00', ackedRevision: 0,
+      body: '다른 학급(classId 불일치) 공지입니다. 이 학부모실에 보이면 안 돼요.' }
   ];
 
   /* ---------- 급식 (Mock · NEIS 연동 예정) — V5 단일 소스: MEALS_BY_DATE + getMealSummary(dateKey) ----------
@@ -2386,20 +3083,26 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       text: '[교사 내부 메모] 2학기 생활기록부 초안 검토 필요.' }
   ];
 
-  /* ---------- 평가 결과 (선생님이 학부모 공개한 결과만 화면에 렌더) ---------- */
+  /* ---------- Y 테스트 — 선생님이 학부모 공개한 결과만 렌더.
+     V6 상태 4필드(베타 P0-3): recalled(다시 확인 중·점수 숨김) · revisionNo>1(수정된 결과) · retried/retryCorrect(틀린 문제 다시 풀어 N개 맞힘) · 정상 ---------- */
   var ASSESSMENTS = [
-    { id: 'ev-01', vis: 'parent', subj: 'eng', title: '5단원 단어 시험', kind: '영어 · 단어 시험',
-      dateLabel: '12월 30일', score: 18, total: 20, pct: 90,
+    { id: 'ev-01', vis: 'parent', released: true, recalled: false, revisionNo: 1, retried: false, retryCorrect: 0,
+      subj: 'eng', title: '5단원 단어 시험', kind: '영어 · 단어 시험', dateLabel: '12월 30일', score: 18, total: 20, pct: 90,
       wrong: ['3번 · “hospital” 철자에서 h를 빠뜨림', '14번 · “usually”를 문장 끝에 씀'],
       feedback: '단어를 꼼꼼히 외웠어요. 철자가 헷갈리는 단어는 소리 내어 쓰며 익혀 보면 좋겠어요.' },
-    { id: 'ev-02', vis: 'parent', subj: 'math', title: '약분과 통분 단원 평가', kind: '수학 · 단원 평가',
-      dateLabel: '12월 24일', score: 16, total: 20, pct: 80,
+    { id: 'ev-02', vis: 'parent', released: true, recalled: false, revisionNo: 1, retried: true, retryCorrect: 1,
+      subj: 'math', title: '약분과 통분 단원 평가', kind: '수학 · 단원 평가', dateLabel: '12월 24일', score: 16, total: 20, pct: 80,
       wrong: ['5번 · 기약분수로 끝까지 나누지 않고 멈춤', '12번 · 두 분모를 그냥 곱해 통분함', '18번 · 통분한 뒤 분모까지 더함'],
       feedback: '통분은 아주 잘해요. 약분은 더 이상 나눌 수 없을 때까지 확인하는 연습이 필요해요.' },
-    { id: 'ev-03', vis: 'parent', subj: 'kor', title: '4단원 글의 요약 평가', kind: '국어 · 단원 평가',
-      dateLabel: '12월 17일', score: 19, total: 20, pct: 95,
+    { id: 'ev-03', vis: 'parent', released: true, recalled: false, revisionNo: 2, retried: false, retryCorrect: 0,
+      updatedAt: '2027-01-01T10:20:00+09:00',
+      subj: 'kor', title: '4단원 글의 요약 평가', kind: '국어 · 단원 평가', dateLabel: '12월 17일', score: 19, total: 20, pct: 95,
       wrong: ['7번 · 중심 문장은 찾았지만 뒷받침 문장을 고르지 못함', '7번 · 요약에서 꼭 필요한 내용을 빠뜨림'],
       feedback: '중심 생각을 찾아 짧게 요약하는 힘이 좋아졌어요. 근거 문장을 함께 찾는 연습만 더 해 보세요.' },
+    { id: 'ev-04', vis: 'parent', released: true, recalled: true, revisionNo: 1, retried: false, retryCorrect: 0,
+      subj: 'sci', title: '3단원 태양계 관찰 기록', kind: '과학 · 단원 평가', dateLabel: '12월 29일', score: 17, total: 20, pct: 85,
+      wrong: ['4번 · 행성의 크기 순서를 거리 순서로 바꿔 씀'],
+      feedback: '선생님이 채점을 다시 확인하고 있어요. 확인이 끝나면 결과를 알려 드려요.' },
     { id: 'ev-memo-1', vis: 'teacher', subj: 'math', title: '3월 진단 평가 (비공개)',
       dateLabel: '12월 28일', score: 12, total: 20, pct: 60,
       wrong: ['[교사 내부 메모] 3월 상담 때 약분 집중 지도 예정.'],
@@ -2457,17 +3160,32 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   var VIRTUE_ST = { '성실': 'done', '근성': 'doing', '호기심': 'none' };
 
   /* ---------- 상태 & 저장 ----------
-     V5 확인 기록: localStorage ysys_parent_room_v1_ack = { [itemId]: { studentId, itemId, revisionNo, ackAt } }
-     DB 분리 규격: notice_acks · feedback_acks · assessment_acks (itemId 접두로 구분)
-     · nt-* → notice_acks (revisionNo = 공지 revisionNo) · fb-* → feedback_acks · ev-* → assessment_acks ---------- */
+     V6 확인 기록: localStorage ysys_parent_room_v1_ack = { [key]: { studentId, itemId, revisionNo, ackAt } }
+     · 공지 ack 키는 `nt-01@r2` (공지 id @ r + 개정번호) — 개정되면 새 키가 필요해 다시 확인(리셋)된다. 영구 저장 · 토글 삭제 금지.
+     · fb-* → feedback_acks · ev-* → assessment_acks (itemId 접두로 구분) ---------- */
   var STORE_KEY = 'ysys_parent_room_v1_ack';
   var POPUP_KEY = 'ysys_parent_room_v1_popup_dismiss';
   var ALLERGY_KEY = 'ysys_parent_room_v1_allergy';
-  var ALLERGY_DEFAULT = ['13']; /* 초기 예시: 13 닭고기 1개 — 저장이 없으면 기본값으로만 사용(기록 안 함) */
+  function allergyDefault() { return (CFG.student.allergyCodes || ['13']).map(String); }
   var state = { tab: 'overview', period: 'week', subject: 'all', hwFilter: 'all', ack: loadAck(), assessId: null,
     noticeFilter: 'all', mealView: 'today', mealKey: null, popupId: null,
-    allergy: loadAllergy(), allergyDraft: null };
+    allergy: loadAllergy(), allergyDraft: null,
+    childId: (CFG.student.id || 'stu-kim-doyun'), alias: '보호자', fullKind: null,
+    inviteToken: null, landingMode: null };
   var taste = { idx: 0, picks: [], picked: null, done: false };
+
+  /* V6 자녀 스위처 — 1명이면 [김도윤]만, 2명 이상이면 [도윤][지수] 실제 전환 */
+  function activeChildren() {
+    return (CFG.student.demoChildren >= 2) ? [CHILDREN[0], CHILDREN[1]] : [CHILDREN[0]];
+  }
+  function activeChild() {
+    var list = activeChildren();
+    for (var i = 0; i < list.length; i++) if (list[i].id === state.childId) return list[i];
+    state.childId = list[0].id;
+    return list[0];
+  }
+  function childMinutesFactor() { return activeChild().minutesFactor || 1; }
+  function scaledNum(v) { return Math.round(v * childMinutesFactor()); }
 
   function normalizeAckEntry(id, v) {
     if (!v) return null;
@@ -2492,22 +3210,32 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   function saveAck() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state.ack)); } catch (e) {}
   }
-  function makeAckEntry(id, revisionNo) {
-    return { studentId: STUDENT_ID, itemId: id, revisionNo: revisionNo, ackAt: new Date().toISOString() };
+  function makeAckEntry(itemId, revisionNo, ackAt) {
+    return { studentId: STUDENT_ID, itemId: itemId, revisionNo: revisionNo, ackAt: ackAt || new Date().toISOString() };
   }
   function loadAllergy() {
     try {
       var raw = localStorage.getItem(ALLERGY_KEY);
-      if (raw === null) return ALLERGY_DEFAULT.slice();
+      if (raw === null) return allergyDefault();
       var arr = JSON.parse(raw);
       if (Array.isArray(arr)) {
         return arr.map(String).filter(function (x) { return /^(?:[1-9]|1[0-9])$/.test(x); });
       }
     } catch (e) {}
-    return ALLERGY_DEFAULT.slice();
+    return allergyDefault();
   }
   function saveAllergy(arr) {
     try { localStorage.setItem(ALLERGY_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+
+  /* ---------- V6 설정·세션 도우미 ---------- */
+  function summaryAlarmOn() { return readRaw(SUMMARY_KEY) === '1'; }
+  function setSummaryAlarm(on) { writeRaw(SUMMARY_KEY, on ? '1' : null); renderSettings(); }
+  function currentSession() { return readRaw(SESSION_KEY); }
+  function loadAlias() {
+    var meta = currentSession() ? readJson(SESSION_META_KEY, {}) : {};
+    state.alias = (meta && meta.guardianLabel) ? String(meta.guardianLabel) : '보호자';
+    return state.alias;
   }
 
   /* ---------- 도우미 ---------- */
@@ -2579,11 +3307,17 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   /* =====================================================================
      렌더링
      ===================================================================== */
-  /* ---------- V5: 어댑터 렌더 — 학교 바로가기(class_links) · 주간 학습 안내(weekly_learning_guides) ---------- */
+  /* ---------- V6: 설정(PARENT_ROOM_CONFIG) 렌더 — 학교 바로가기 · 주간 학습 · 시간표 · 학사 일정 · 자녀 스위처 ---------- */
+  function activeClassLinks() {
+    return (CFG.classLinks || []).filter(function (l) { return l && l.enabled !== false; })
+      .map(function (l, i) { return { l: l, i: i }; })
+      .sort(function (a, b) { return (a.l.order == null ? a.i : a.l.order) - (b.l.order == null ? b.i : b.l.order); })
+      .map(function (x) { return x.l; });
+  }
   function renderClassLinks() {
     var grid = $('#schoolLinkGrid');
     if (grid) {
-      grid.innerHTML = CLASS_LINKS.map(function (l) {
+      grid.innerHTML = activeClassLinks().map(function (l) {
         var href = safeHref(l.href);
         if (!href) return '';
         return '<a class="sg-tile" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(l.name) + ' (새 창, 예시 링크)">' +
@@ -2592,10 +3326,11 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       }).join('');
     }
     var telBox = $('#schoolTelBox');
+    var info = CFG.content.schoolInfo || {};
     if (telBox) {
-      var telHref = safeHref('tel:' + CLASS_SETTINGS.phone);
-      telBox.innerHTML = telHref ? '<a class="sg-tel" href="' + esc(telHref) + '" aria-label="' + esc(CLASS_SETTINGS.phoneLabel) + ' ' + esc(CLASS_SETTINGS.phone) + '">' +
-        LINK_IC.phone + esc(CLASS_SETTINGS.phoneLabel) + ' · <b>' + esc(CLASS_SETTINGS.phone) + '</b></a>' : '';
+      var telHref = safeHref('tel:' + (info.phone || ''));
+      telBox.innerHTML = telHref ? '<a class="sg-tel" href="' + esc(telHref) + '" aria-label="' + esc(info.phoneLabel || '전화 걸기') + ' ' + esc(info.phone) + '">' +
+        LINK_IC.phone + esc(info.phoneLabel || '전화 걸기') + ' · <b>' + esc(info.phone) + '</b></a>' : '';
     }
   }
   function wlTableHtml(rows, aria) {
@@ -2606,16 +3341,120 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   }
   /* 주간 학습 안내 — weekly_learning_guides(파싱된 표 데이터)만 렌더. 교사 Drive 원본 직링크 0 */
   function renderWeeklyGuide() {
-    var g = WEEKLY_GUIDES.current, pg = WEEKLY_GUIDES.previous;
-    $('#weekRange').textContent = g.range;
-    $('#wlCurWrap').innerHTML = wlTableHtml(g.rows, '이번 주 요일별 학습 안내');
-    $('#wlPrep').innerHTML = LINK_IC.prep + '준비물 · ' + esc(g.prep);
-    $('#wlPrevTitle').textContent = '지난주 · ' + pg.range;
-    $('#wlPrevWrap').innerHTML = wlTableHtml(pg.rows, '지난주 요일별 학습 안내');
+    var wl = CFG.content.weeklyLearning || {};
+    var g = wl.current || { range: '', rows: [], prep: '' }, pg = wl.previous || { range: '', rows: [] };
+    $('#weekRange').textContent = g.range || '';
+    $('#wlCurWrap').innerHTML = wlTableHtml(g.rows || [], '이번 주 요일별 학습 안내');
+    $('#wlPrep').innerHTML = LINK_IC.prep + '준비물 · ' + esc(g.prep || '없음');
+    $('#wlPrevTitle').textContent = '지난주 · ' + (pg.range || '');
+    $('#wlPrevWrap').innerHTML = wlTableHtml(pg.rows || [], '지난주 요일별 학습 안내');
     /* 선택 사항: 공개용 안내문 PDF(publicSummaryPdfUrl)가 있을 때만 활성 링크. 없으면 아무 버튼도 두지 않는다 */
     var box = $('#weekOriginBox');
     var pdf = safeHref(g.publicSummaryPdfUrl || '');
     box.innerHTML = pdf ? '<a class="wl-origin" href="' + esc(pdf) + '" target="_blank" rel="noopener noreferrer" aria-label="공개 안내문 보기 (새 창)">' + LINK_IC.pdf + '공개 안내문 보기</a>' : '';
+  }
+  /* 우리 반 시간표 — content.timetable(요일·오늘 열·교시 행)에서 렌더 */
+  function ttTableHtml(big) {
+    var t = CFG.content.timetable || {};
+    var days = t.days || [], rows = t.rows || [], todayIdx = (typeof t.todayIndex === 'number') ? t.todayIndex : -1;
+    var head = '<tr><th class="tt-corner" scope="col" aria-label="교시"></th>' + days.map(function (d, i) {
+      return i === todayIdx ? '<th scope="col" class="today"><span>' + esc(d) + '</span><small>오늘</small></th>' : '<th scope="col">' + esc(d) + '</th>';
+    }).join('') + '</tr>';
+    var body = rows.map(function (r, ri) {
+      return '<tr><th scope="row">' + (ri + 1) + '</th>' + (r || []).map(function (s, i) {
+        return '<td' + (i === todayIdx ? ' class="today"' : '') + '>' + esc(s) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<table class="tt-table' + (big ? ' tt-big' : '') + '" aria-label="우리 반 주간 시간표"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  }
+  function renderTimetable() {
+    var wrap = $('#ttTableWrap');
+    if (wrap) wrap.innerHTML = ttTableHtml(false);
+    var headR = $('#ttHeadR');
+    if (headR) headR.textContent = activeChild().className;
+  }
+  /* 다가오는 학사 일정 — content.academicCalendar에서 렌더 (D-day는 meta.now 기준) */
+  function ddayOf(dateKey) {
+    var d = Date.parse(dateKey + 'T00:00:00+09:00');
+    if (isNaN(d)) return '';
+    var n = Math.ceil((d - NOW_MS) / 86400000);
+    if (n < 0) return '';
+    if (n === 0) return 'D-DAY';
+    return 'D-' + n;
+  }
+  function calendarItems() {
+    return (CFG.content.academicCalendar || []).filter(function (e) { return e && e.date && ddayOf(e.date) !== ''; })
+      .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  }
+  function renderCalendar() {
+    var list = calendarItems();
+    var el = $('#schedList');
+    if (!el) return;
+    el.innerHTML = list.map(function (e, i) {
+      return '<li class="sc-item' + (i === 0 ? ' next' : '') + '">' +
+        '<span class="sc-date">' + esc(e.dateLabel || e.date) + '</span>' +
+        '<span class="sc-name">' + esc(e.name) + '</span>' +
+        '<span class="sc-dday">' + esc(ddayOf(e.date)) + '</span></li>';
+    }).join('');
+  }
+  /* 자녀 스위처 — 1명: 정직한 라벨(우리 집 · 1명) / 2명+: [도윤 ● │ 지수] 실제 전환 */
+  function renderChildSwitch() {
+    var box = $('#childSwitch');
+    if (!box) return;
+    var list = activeChildren();
+    if (list.length <= 1) {
+      box.innerHTML = '<span class="cs-solo" aria-label="우리 집 · 자녀 1명">우리 집 · 1명</span>';
+      return;
+    }
+    var act = activeChild();
+    box.innerHTML = '<div class="cs-seg" role="group" aria-label="자녀 전환">' + list.map(function (c, i) {
+      var on = c.id === act.id;
+      return (i ? '<span class="cs-div" aria-hidden="true"></span>' : '') +
+        '<button type="button" class="cs-btn' + (on ? ' on' : '') + '" data-child="' + esc(c.id) + '" aria-pressed="' + on + '" aria-label="' + esc(c.name + ' · ' + c.className) + '">' +
+        esc(c.short) + '<i class="cs-dot" aria-hidden="true"></i></button>';
+    }).join('') + '</div>';
+  }
+  function renderChildIdentity() {
+    var c = activeChild();
+    var setText = function (sel, txt) { var el = $(sel); if (el) el.textContent = txt; };
+    setText('#heroName', c.name);
+    setText('#heroClass', c.className);
+    var hero = $('#heroCard'); if (hero) hero.setAttribute('aria-label', '우리 아이 ' + c.name + ' ' + c.className);
+    var roomImg = $('#roomBgImg'); if (roomImg) roomImg.setAttribute('alt', c.name + '의 아바타룸 미리보기');
+    setText('#roomTag', c.name + '의 아바타룸 · 겨울');
+    setText('#reportDate', '2026학년도 2학기 · ' + c.name);
+    setText('#classPageDate', c.className + ' · 2027. 1. 1.(금)');
+    setText('#setChild', c.name + ' · ' + c.className);
+    setText('#inviteChild', c.name);
+    var schoolName = (CFG.content.schoolInfo || {}).schoolName || '';
+    setText('#inviteChildClass', c.className + ' · ' + schoolName);
+    setText('#inviteMeta', schoolName + ' · ' + c.className);
+  }
+  /* sections 스위치 9종 → 실제 DOM 표시/숨김 (noticePopup는 maybeShowNoticePopup에서 확인) */
+  var SECTION_MAP = {
+    meal: ['#homeMealChip', '#mealCard'],
+    evals: ['#evalsSection'],
+    tasteQuiz: ['#tasteCard'],
+    album: ['#albumSection'],
+    schoolLinks: ['#schoolLinksSection'],
+    weeklyGuide: ['#weekCard'],
+    timetable: ['#ttCard'],
+    calendar: ['#schedCard']
+  };
+  function applySections() {
+    var sec = CFG.sections || {};
+    Object.keys(SECTION_MAP).forEach(function (k) {
+      var on = sec[k] !== false;
+      SECTION_MAP[k].forEach(function (sel) { var el = $(sel); if (el) el.hidden = !on; });
+    });
+  }
+  function renderSettings() {
+    var sw = $('#summaryAlarm');
+    if (sw) sw.setAttribute('aria-checked', summaryAlarmOn() ? 'true' : 'false');
+    var note = $('#summaryAlarmNote');
+    if (note) note.textContent = summaryAlarmOn() ? '켜짐 · 직접 끄실 때까지 이 기기에서 유지돼요' : '꺼짐 (기본) · 직접 켜실 때만 알려 드려요';
+    var g = $('#setGuardian');
+    if (g) g.textContent = state.alias || '보호자';
   }
 
   function renderTopbar() {
@@ -2632,17 +3471,22 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     }).join('');
   }
 
+  function childChartValues(p) {
+    var f = childMinutesFactor();
+    return p.chart.values.map(function (v) { return Math.round(v * f); });
+  }
   function renderOverview() {
     var p = PERIODS[state.period];
     var hw = homeworkFor(state.period);
     var done = hw.filter(function (h) { return h.status === 'done'; }).length;
     var hwPct = Math.round(done / hw.length * 100);
-    var minPct = Math.min(100, Math.round(p.kpi.minutes / (state.period === 'week' ? 260 : (state.period === 'month' ? 860 : 3800)) * 100));
+    var minutes = scaledNum(p.kpi.minutes), dailyAvg = scaledNum(p.kpi.dailyAvg);
+    var minPct = Math.min(100, Math.round(minutes / (state.period === 'week' ? 260 : (state.period === 'month' ? 860 : 3800)) * 100));
     renderHero();
 
     var stats = [
-      { wide: true, label: '접속 시간', value: p.kpi.minutes.toLocaleString('ko-KR'), unit: '분', sub: p.kpi.minutesSub, bar: minPct },
-      { wide: false, label: '매일 보낸 시간', value: p.kpi.dailyAvg, unit: '분', sub: '하루 평균', bar: null },
+      { wide: true, label: '접속 시간', value: minutes.toLocaleString('ko-KR'), unit: '분', sub: p.kpi.minutesSub, bar: minPct },
+      { wide: false, label: '매일 보낸 시간', value: dailyAvg, unit: '분', sub: '하루 평균', bar: null },
       { wide: false, label: '과제율', value: hwPct, unit: '%', sub: '과제 ' + hw.length + '건 중 ' + done + '건 완료', bar: hwPct }
     ];
     $('#stats').innerHTML = stats.map(function (s) {
@@ -2684,10 +3528,12 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     renderTeacherCard();
   }
 
-  /* 홈 히어로 카드: 기간에 맞춰 근상 문구·요약·칭호가 자연스럽게 바뀐다 */
+  /* 홈 히어로 카드: 기간·자녀에 맞춰 문구·요약·칭호가 바뀐다 */
   function renderHero() {
     var h = PERIODS[state.period].hero;
-    $('#heroLine').textContent = h.line;
+    var c = activeChild();
+    var childIga = c.short + josa(c.short, '이', ''); /* 도윤 → 도윤이 / 지수 → 지수 */
+    $('#heroLine').textContent = h.line.replace('도윤이가', childIga + '가').replace('도윤이', c.short);
     $('#heroChip').textContent = h.chip;
     $('#heroSumLabel').textContent = h.sumLabel;
     $('#heroSumValue').textContent = h.sumValue;
@@ -2696,10 +3542,11 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   /* 일별 차트 설명: 하드코딩 대신 실제 data 배열에서 최댓값 라벨·값을 계산 */
   function chartNote(p) {
     var c = p.chart;
+    var values = childChartValues(p);
     var maxI = 0;
-    for (var i = 1; i < c.values.length; i++) if (c.values[i] > c.values[maxI]) maxI = i;
+    for (var i = 1; i < values.length; i++) if (values[i] > values[maxI]) maxI = i;
     var label = c.labels[maxI] + (c.noteSuffix || '');
-    return '하루 평균 ' + p.kpi.dailyAvg + '분 · ' + c.maxPhrase.replace('{label}', label).replace('{value}', c.values[maxI]);
+    return '하루 평균 ' + scaledNum(p.kpi.dailyAvg) + '분 · ' + c.maxPhrase.replace('{label}', label).replace('{value}', values[maxI]);
   }
 
   function renderTeacherCard() {
@@ -2722,15 +3569,36 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       (acked && showTime ? '<span class="ack-time">' + esc(fmtAck(when)) + ' 확인</span>' : '');
   }
 
-  /* ---------- 선생님 공지 · 공지 보관함 · 중요 공지 1회 팝업 ---------- */
+  /* ---------- 선생님 공지 · 공지 보관함 · 중요 공지 1회 팝업 — V6 계약 정렬(0078·0080)
+     · 필터: hidden !== true && classId === CFG.meta.classId && 노출 기간(publishedAt ≤ now < expiresAt)
+     · 원격 제어: CFG.notices.overrides[id] 로 popup/important/revisionNo/hidden/기간을 즉시 바꾼다
+     · 팝업 게이트: (c.popup || c.important) · sections.noticePopup 스위치
+     · ack 영구 저장(토글 삭제 금지) · 키 = id + '@r' + revisionNo → 개정되면 리셋되어 다시 확인 ---------- */
+  function mergedNotice(raw) {
+    var ov = (CFG.notices && CFG.notices.overrides && CFG.notices.overrides[raw.id]) || {};
+    var n = {};
+    Object.keys(raw).forEach(function (k) { n[k] = raw[k]; });
+    Object.keys(ov).forEach(function (k) { n[k] = ov[k]; });
+    return n;
+  }
+  function visibleNotices() {
+    var classId = CFG.meta.classId;
+    return NOTICES.map(mergedNotice).filter(function (n) {
+      if (n.hidden === true) return false;
+      if (n.classId !== classId) return false;
+      if (n.publishedAt && Date.parse(n.publishedAt) > NOW_MS) return false;
+      if (n.expiresAt && Date.parse(n.expiresAt) <= NOW_MS) return false;
+      return true;
+    });
+  }
   function noticeById(id) {
-    for (var i = 0; i < NOTICES.length; i++) if (NOTICES[i].id === id) return NOTICES[i];
+    var list = visibleNotices();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
-  /* 공지 재수정(revisionNo) — 이전 확인 버전을 현재 개정 번호와 비교한다.
-     확인 기록이 없으면 Mock 초기값 n.ackedRevision(이전 확인 버전)을 사용한다. */
+  function noticeAckKey(n) { return n.id + '@r' + (n.revisionNo || 1); }
   function noticeAckRev(n) {
-    var e = state.ack[n.id];
+    var e = state.ack[noticeAckKey(n)];
     if (e && typeof e === 'object' && typeof e.revisionNo === 'number') return e.revisionNo;
     if (n.ackedRevision != null) return n.ackedRevision;
     return 0;
@@ -2740,6 +3608,8 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     var rev = n.revisionNo || 1, acked = noticeAckRev(n);
     return rev > acked && acked > 0;
   }
+  function ackAtOf(n) { var e = state.ack[noticeAckKey(n)]; return (e && e.ackAt) || ''; }
+  function ackByOf(n) { return state.alias || '보호자'; }
   function revBadge(n) {
     return isNoticeRevised(n) ? '<span class="nt-rev">수정됨 · 다시 확인</span>' : '';
   }
@@ -2751,17 +3621,17 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   function renderHomeNewsBadge() {
     var el = $('#homeNews');
     if (!el) return;
-    var unacked = 0;
-    for (var i = 0; i < NOTICES.length; i++) {
-      var n = NOTICES[i];
-      /* V5: 팝업 공지뿐 아니라 중요 공지도 미확인(ackedRevision < revisionNo)이면 센다 */
-      if ((n.popup || n.important) && !isNoticeAcked(n)) unacked++;
+    var list = visibleNotices(), unacked = 0;
+    for (var i = 0; i < list.length; i++) {
+      /* 팝업·중요 공지 중 미확인(ackedRevision < revisionNo) 건수 — V6 라벨 '새 공지 N' */
+      if ((list[i].popup || list[i].important) && !isNoticeAcked(list[i])) unacked++;
     }
     el.hidden = unacked === 0;
-    el.innerHTML = '<i></i>필독 ' + unacked;
+    el.innerHTML = '<i></i>새 공지 ' + unacked;
   }
   function renderNotices() {
-    var latest = NOTICES.slice(0, 2);
+    var all = visibleNotices();
+    var latest = all.slice(0, 2);
     $('#noticeLatest').innerHTML = latest.length ? latest.map(function (n) {
       return '<div class="nt-item" data-notice="' + esc(n.id) + '">' +
         '<div class="nt-main">' +
@@ -2770,8 +3640,8 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
           '<span class="nt-date">' + esc(n.date) + '</span>' +
         '</div>' + noticeAckBtn(n) + '</div>';
     }).join('') : '<div class="nt-empty">아직 올라온 공지가 없어요</div>';
-    $('#noticeHeadR').textContent = NOTICES.length ? ('최근 ' + latest.length + '건 · 전체 ' + NOTICES.length + '건') : '아직 공지가 없어요';
-    $('#noticeTotal').textContent = NOTICES.length;
+    $('#noticeHeadR').textContent = all.length ? ('최근 ' + latest.length + '건 · 전체 ' + all.length + '건') : '아직 공지가 없어요';
+    $('#noticeTotal').textContent = all.length;
     renderHomeNewsBadge();
     renderNoticeArchive();
   }
@@ -2784,14 +3654,16 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     { id: 'both', name: '공동(학생+학부모)' }
   ];
   function noticesByFilter(f) {
-    if (f === 'important') return NOTICES.filter(function (n) { return n.important; });
-    if (f === 'parent') return NOTICES.filter(function (n) { return n.audience === 'parent'; });
-    if (f === 'both') return NOTICES.filter(function (n) { return n.audience === 'both'; });
-    return NOTICES;
+    var all = visibleNotices();
+    if (f === 'important') return all.filter(function (n) { return n.important; });
+    if (f === 'parent') return all.filter(function (n) { return n.audience === 'parent'; });
+    if (f === 'both') return all.filter(function (n) { return n.audience === 'both'; });
+    return all;
   }
   function renderNoticeArchive() {
     var fl = state.noticeFilter;
     if (!$('#noticeFilters')) return;
+    var total = visibleNotices().length;
     $('#noticeFilters').innerHTML = NOTICE_FILTERS.map(function (f) {
       var on = fl === f.id;
       return '<button type="button" class="ntf' + (on ? ' on' : '') + '" data-ntf="' + f.id + '" aria-pressed="' + on + '">' +
@@ -2811,14 +3683,14 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
         '<p class="nta-body">' + esc(n.body || '') + '</p>' +
         '<div class="nta-foot">' + noticeAckBtn(n) + '</div>' +
       '</article>';
-    }).join('') : '<div class="nta-empty">' + (NOTICES.length ? '해당하는 공지가 없어요.' : '아직 올라온 공지가 없어요') + '</div>';
+    }).join('') : '<div class="nta-empty">' + (total ? '해당하는 공지가 없어요.' : '아직 올라온 공지가 없어요') + '</div>';
   }
   function todayStr() {
-    var d = new Date();
+    var d = new Date(NOW_MS);
     var m = d.getMonth() + 1, day = d.getDate();
     return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
   }
-  /* V5: 팝업 닫기(오늘 하루)는 공지 ID + 개정 번호별 맵으로 저장 — 같은 날 다른 긴급/재수정 공지가 차단되지 않는다 */
+  /* 팝업 닫기(오늘 하루)는 공지 ID + 개정 번호별 맵으로 저장 — 같은 날 다른 긴급/재수정 공지가 차단되지 않는다 */
   function popupKeyOf(n) { return n.id + '@r' + (n.revisionNo || 1); }
   function loadPopupMap() {
     try {
@@ -2827,39 +3699,45 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
     } catch (e) { return {}; }
   }
-  function savePopupMap(m) {
-    try { localStorage.setItem(POPUP_KEY, JSON.stringify(m)); } catch (e) {}
-  }
+  function savePopupMap(m) { try { localStorage.setItem(POPUP_KEY, JSON.stringify(m)); } catch (e) {} }
   function isPopupDismissed(n) { return loadPopupMap()[popupKeyOf(n)] === todayStr(); }
   function dismissNoticePopup() {
-    var n = noticeById(state.popupId || 'nt-01');
+    var n = noticeById(state.popupId || '');
     if (n) { var m = loadPopupMap(); m[popupKeyOf(n)] = todayStr(); savePopupMap(m); }
     state.popupId = null;
     closeSheet('#noticePopup');
   }
-  function ackNoticePopup() {
-    var n = noticeById(state.popupId || 'nt-01');
-    if (n) {
-      state.ack[n.id] = makeAckEntry(n.id, n.revisionNo || 1);
+  /* 공지 '확인했어요' — parent_ack_notice RPC(계약 0080 · 가정 기준 1명 완료). 이미 확인했으면 아무것도 하지 않는다(토글 삭제 금지) */
+  function ackNotice(n) {
+    if (!n || isNoticeAcked(n)) return;
+    var key = noticeAckKey(n);
+    ParentDataAdapter.rpc.parent_ack_notice(currentSession() || 'demo-session', n.id).then(function (res) {
+      if (!res || res.ok === false) return;
+      state.ack[key] = makeAckEntry(n.id, n.revisionNo || 1, res.acked_at);
       saveAck();
       renderNotices();
-      if (!$('#assessSheet').hidden) renderAssessSheet();
-    }
+      if (!$('#noticeSheet').hidden) renderNoticeArchive();
+    });
+  }
+  function ackNoticePopup() {
+    var n = noticeById(state.popupId || '');
     state.popupId = null;
     closeSheet('#noticePopup');
+    if (n) ackNotice(n);
   }
   function maybeShowNoticePopup() {
-    var n = null, i;
-    for (i = 0; i < NOTICES.length; i++) {
-      var c = NOTICES[i];
-      if (!c.popup) continue;
+    if ((CFG.sections || {}).noticePopup === false) return;
+    var list = visibleNotices(), n = null;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!(c.popup || c.important)) continue; /* V6 계약 매핑: popup || important */
       if (isNoticeAcked(c)) continue;
       if (isPopupDismissed(c)) continue;
       n = c; break;
     }
     if (!n) return;
     state.popupId = n.id;
-    $('#popMeta').textContent = '중요 공지 · 선생님 · ' + n.date;
+    $('#popMeta').textContent = (n.important ? '중요 공지' : '공지') + ' · 선생님 · ' + n.date;
     $('#popTitle').textContent = n.title;
     $('#popBody').textContent = n.body;
     var popRev = $('#popRev');
@@ -2905,7 +3783,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       base.preview = pv;
       base.summary = pv[0] + ' · ' + pv[1] + ' 외 ' + (m.dishes.length - 2) + '가지';
       base.headline = base.dateLabel + ' · 중식';
-      base.offBadge = ''; base.emptyTitle = ''; base.emptyTag = ''; base.emptySub = '';
+      base.offBadge = ''; base.monthBadge = ''; base.emptyTitle = ''; base.emptyTag = ''; base.emptySub = '';
       base.nextMealKey = nextMealKeyAfter(key);
       return base;
     }
@@ -2916,6 +3794,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       base.summary = '오늘은 급식이 없어요';
       base.headline = base.dateLabel + ' · ' + hol;
       base.offBadge = hol + '·휴일';
+      base.monthBadge = hol; /* 월간 셀 배지 단문(신정) — 360px 7열에서도 11px 유지 */
       base.emptyTitle = '오늘은 급식이 없어요'; base.emptyTag = hol;
       base.nextMealKey = nextMealKeyAfter(key);
       base.emptySub = (base.nextMealKey ? '다음 급식은 ' + fullDate(base.nextMealKey) + '부터예요.' : '급식 일정은 개학 후에 안내해 드려요.');
@@ -2926,6 +3805,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       base.summary = '겨울방학 중이에요';
       base.headline = base.dateLabel + ' · ' + vac;
       base.offBadge = vac;
+      base.monthBadge = '방학';
       base.emptyTitle = '겨울방학 중이에요'; base.emptyTag = vac;
       base.nextMealKey = nextMealKeyAfter(key);
       base.emptySub = '겨울방학 기간에는 급식을 운영하지 않아요.';
@@ -2935,13 +3815,24 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     base.summary = '오늘은 급식이 없어요';
     base.headline = base.dateLabel + ' · 급식 없음';
     base.offBadge = '급식 없음';
+    base.monthBadge = '없음';
     base.emptyTitle = '오늘은 급식이 없어요'; base.emptyTag = '급식 없음';
     base.nextMealKey = nextMealKeyAfter(key);
     base.emptySub = '이 날은 급식이 운영되지 않아요.';
     return base;
   }
+  /* V6 P0-1: 홈 급식 칩 단문 축약 — 잘림(…) 없이 한 줄에 들어가는 문구만 돌려준다
+     서빙일: '불고기 · 미소국 외 4가지' (+ ' · 우리 아이 주의') / 휴일: '신정 · 급식 없음' / 방학: '겨울방학 · 급식 없음' */
+  function getMealChipText(dateKey) {
+    var s = getMealSummary(dateKey);
+    if (s.served) return s.summary + (warnNumbersIn(s.meal).length ? ' · 우리 아이 주의' : '');
+    if (s.status === 'holiday') return s.emptyTag + ' · 급식 없음';
+    if (s.status === 'vacation') return '겨울방학 · 급식 없음';
+    return '급식 없음';
+  }
   window.YSYS_PARENT_MEAL_SOURCE = {
-    MEALS_BY_DATE: MEALS_BY_DATE, MEAL_ALLERGENS: MEAL_ALLERGENS, getMealSummary: getMealSummary
+    MEALS_BY_DATE: MEALS_BY_DATE, MEAL_ALLERGENS: MEAL_ALLERGENS, getMealSummary: getMealSummary,
+    getMealChipText: getMealChipText
   };
 
   /* ---------- 알레르기 helpers ---------- */
@@ -2991,12 +3882,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   function renderHomeMeal() {
     var el = $('#homeMealMenu');
     if (!el) return;
-    var s = getMealSummary(MEAL_TODAY_KEY);
-    if (s.served) {
-      el.textContent = s.summary + (warnNumbersIn(s.meal).length ? ' · 우리 아이 주의' : '');
-    } else {
-      el.textContent = s.emptyTitle + ' · ' + s.emptyTag;
-    }
+    el.textContent = getMealChipText(MEAL_TODAY_KEY);
   }
 
   function mealEmptyHtml(s, extraCls) {
@@ -3039,19 +3925,18 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     $('#mealWeek').hidden = view !== 'week';
     $('#mealMonth').hidden = view !== 'month';
     renderAllergyStatus();
+    /* V6: 알레르기 저장·설정 변경 뒤 숨겨진 패널에도 옛 강조가 남지 않도록 세 패널을 항상 다시 그린다 */
+    renderMealToday(); renderMealWeek(); renderMealMonth();
     if (view === 'today') {
       var s = getMealSummary(MEAL_TODAY_KEY);
       $('#mealTitle').textContent = '오늘의 급식';
       $('#mealHeadR').textContent = s.headline;
-      renderMealToday();
     } else if (view === 'week') {
       $('#mealTitle').textContent = '이번 주 급식';
       $('#mealHeadR').textContent = '12월 28일 ~ 1월 1일 · 중식';
-      renderMealWeek();
     } else {
       $('#mealTitle').textContent = '1월 급식표';
       $('#mealHeadR').textContent = '2027년 1월 · 중식';
-      renderMealMonth();
     }
     if (state.mealKey && !$('#mealDaySheet').hidden) renderMealDaySheet();
   }
@@ -3118,12 +4003,12 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       } else {
         html += '<button type="button" class="' + cls + (today ? ' today' : '') + '" data-meal-key="' + esc(key) + '" aria-label="' + esc(s.dateLabel) + ' ' + esc(s.offBadge) + ' (급식 없음)">' +
           '<span class="mc-num">' + dayNum + '</span>' +
-          '<span class="mc-badge ' + (s.status === 'holiday' ? 'hol' : 'vac') + '">' + esc(s.offBadge) + '</span>' +
+          '<span class="mc-badge ' + (s.status === 'holiday' ? 'hol' : 'vac') + '">' + esc(s.monthBadge || s.offBadge) + '</span>' +
         '</button>';
       }
     }
     html += '</div>';
-    html += '<p class="meal-month-foot">1월 1일(금) 신정 · 1월 11일(월)부터 겨울방학이에요 · 방학 중에는 급식을 운영하지 않아요 · 급식 일정은 예시 데이터예요.</p>';
+    html += '<p class="meal-month-foot">1월 1일(금) 신정 · 1월 11일(월)~29일(금) 겨울방학이에요 · 방학 중에는 급식을 운영하지 않아요 · 급식 일정은 예시 데이터예요.</p>';
     $('#mealMonth').innerHTML = html;
   }
 
@@ -3228,17 +4113,41 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
 
   /* ---------- 평가 결과 (학부모 공개만) ---------- */
   function visibleAssessments() {
-    return ASSESSMENTS.filter(function (a) { return a.vis === 'parent'; });
+    var hidden = ((CFG.student || {}).evalRelease || {}).hiddenIds || [];
+    return ASSESSMENTS.filter(function (a) {
+      return a.vis === 'parent' && a.released !== false && hidden.indexOf(a.id) < 0;
+    });
+  }
+  function assessBadges(a) {
+    var out = '<span class="ev-badge">선생님 공개</span>';
+    if (a.revisionNo > 1) out += '<span class="ev-badge rev">수정된 결과가 있어요</span>';
+    if (a.recalled) out += '<span class="ev-badge recall">다시 확인 중</span>';
+    return out;
+  }
+  function assessRetryLine(a) {
+    if (a.recalled || !a.retried) return '';
+    var n = typeof a.retryCorrect === 'number' ? a.retryCorrect : 0;
+    return '<span class="ev-retry-line">틀린 문제 다시 풀어 ' + n + '개 맞힘</span>';
   }
   function renderAssessments() {
     var list = visibleAssessments();
     $('#evCount').textContent = '선생님 공개 ' + list.length + '건';
     $('#evList').innerHTML = list.map(function (a) {
       var lv = levelOf(a.pct);
+      if (a.recalled) {
+        return '<button type="button" class="ev-card recalled" data-assess="' + esc(a.id) + '" aria-haspopup="dialog">' +
+          '<span class="ev-main">' +
+            '<span class="ev-top">' + assessBadges(a) +
+              '<span class="ev-title">' + esc(a.title) + '</span></span>' +
+            '<span class="ev-meta">' + esc(a.dateLabel) + ' · ' + esc(subjName(a.subj)) + '</span>' +
+            '<span class="ev-recall-msg">선생님이 다시 확인하고 있어요</span>' +
+          '</span>' + IC.chev + '</button>';
+      }
       return '<button type="button" class="ev-card" data-assess="' + esc(a.id) + '" aria-haspopup="dialog">' +
         '<span class="ev-main">' +
-          '<span class="ev-top"><span class="subj">' + esc(subjName(a.subj)) + '</span><span class="ev-title">' + esc(a.title) + '</span><span class="ev-badge">선생님 공개</span></span>' +
+          '<span class="ev-top">' + assessBadges(a) + '<span class="ev-title">' + esc(a.title) + '</span></span>' +
           '<span class="ev-meta">' + esc(a.dateLabel) + ' · ' + a.total + '문제 중 ' + a.score + '개 맞힘</span>' +
+          assessRetryLine(a) +
         '</span>' +
         '<span class="ev-score"><b class="tnum">' + a.score + '<small>/ ' + a.total + '</small></b><em class="' + lv + ' tnum">' + a.pct + '%</em></span>' +
         IC.chev + '</button>';
@@ -3256,12 +4165,21 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     if (!a) return;
     var lv = levelOf(a.pct);
     var acked = !!state.ack[a.id];
-    $('#assessMeta').textContent = a.kind;
+    $('#assessMeta').textContent = a.kind + (a.revisionNo > 1 ? ' · 개정 ' + a.revisionNo : '');
     $('#assessTitle').textContent = a.title;
+    if (a.recalled) {
+      $('#assessBody').innerHTML =
+        '<div class="ev-sh-top">' + assessBadges(a) + '<span class="ev-sh-date">' + esc(a.dateLabel) + '</span></div>' +
+        '<div class="ev-recall-box">선생님이 다시 확인하고 있어요.<br>채점을 다시 살펴본 뒤 결과를 공개하면 여기에서 볼 수 있어요.</div>' +
+        '<p class="ev-sh-note">공식 성적이 아닌 학급 참고 평가예요.</p>';
+      return;
+    }
     $('#assessBody').innerHTML =
-      '<div class="ev-sh-top"><span class="ev-badge">선생님 공개</span><span class="ev-sh-date">' + esc(a.dateLabel) + '</span></div>' +
+      '<div class="ev-sh-top">' + assessBadges(a) + '<span class="ev-sh-date">' + esc(a.dateLabel) + '</span></div>' +
       '<div class="ev-sh-score"><b class="tnum">' + a.score + '<small>/ ' + a.total + '</small></b><span class="ev-sh-pct ' + lv + ' tnum">' + a.pct + '%</span></div>' +
       '<div class="sh-bar"><i class="' + lv + '" style="width:' + a.pct + '%"></i></div>' +
+      assessRetryLine(a) +
+      (a.revisionNo > 1 ? '<p class="ev-updated-note">선생님이 결과를 한 번 더 확인해서 고친 뒤 다시 올렸어요.</p>' : '') +
       '<div class="sh-block"><h3 class="sh-h">틀린 문제와 유형</h3><ul class="sh-wrong">' +
         a.wrong.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') +
       '</ul></div>' +
@@ -3310,7 +4228,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
         '<div class="tq-res">' +
           '<div class="tq-score tnum">' + n + '<small>/ 3</small></div>' +
           '<h3 class="tq-res-title">' + (n === 3 ? '3문제를 모두 맞히셨어요!' : '3문제 중 ' + n + '개 맞히셨어요!') + '</h3>' +
-          '<p class="tq-res-line">어른도 꽤 헷갈리죠? 도윤이는 ‘통분’에서 ' + tongbunAcc() + '% 맞혔어요.</p>' +
+          '<p class="tq-res-line">어른도 꽤 헷갈리죠? ' + esc(activeChild().short + josa(activeChild().short, '이는', '는')) + ' ‘통분’에서 ' + tongbunAcc() + '% 맞혔어요.</p>' +
           '<p class="tq-res-note">이 체험은 어디에도 저장되지 않아요.</p>' +
           '<div class="tq-foot"><button type="button" class="btn primary" data-taste-retry>다시 해보기</button><button type="button" class="btn soft" data-close="taste">닫기</button></div>' +
         '</div>';
@@ -3539,7 +4457,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       var lx = cx + Math.cos(ang[m]) * 114;
       var ly = cy + Math.sin(ang[m]) * 114 + 4;
       var anchor = Math.abs(Math.cos(ang[m])) < 0.2 ? 'middle' : (Math.cos(ang[m]) > 0 ? 'start' : 'end');
-      s += '<text x="' + f1(lx) + '" y="' + f1(ly) + '" text-anchor="' + anchor + '" font-size="12.5" font-weight="700" fill="#111827">' +
+      s += '<text x="' + f1(lx) + '" y="' + f1(ly) + '" text-anchor="' + anchor + '" font-size="' + (PC_WIDE ? 14 : 12.5) + '" font-weight="700" fill="#111827">' +
         SUBJECTS[m].name + ' <tspan style="fill:var(--tab-strong)">' + vals[m] + '%</tspan></text>';
     }
     s += '</svg>';
@@ -3557,9 +4475,9 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
           '<line x1="52" y1="77" x2="108" y2="77" stroke="#1D4ED8" stroke-width="3.5" stroke-linecap="round"/>' +
           '<text x="80" y="112" font-size="32" fill="#1D4ED8">18</text>' +
           '<text x="120" y="96" font-size="28" fill="#2563EB">→</text>' +
-          '<text x="162" y="66" font-size="32" fill="#009B84">2</text>' +
-          '<line x1="140" y1="77" x2="184" y2="77" stroke="#009B84" stroke-width="3.5" stroke-linecap="round"/>' +
-          '<text x="162" y="112" font-size="32" fill="#009B84">3</text>' +
+          '<text x="162" y="66" font-size="32" fill="#047857">2</text>' +
+          '<line x1="140" y1="77" x2="184" y2="77" stroke="#047857" stroke-width="3.5" stroke-linecap="round"/>' +
+          '<text x="162" y="112" font-size="32" fill="#047857">3</text>' +
         '</g>' +
         '<circle cx="206" cy="44" r="16" fill="#00B493"/>' +
         '<path d="m198 44 5.5 5.5 10-11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -3591,7 +4509,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     if (W < 60) return;
     var acc = tabColor('--tab', '#2563EB'), accS = tabColor('--tab-strong', '#1D4ED8');
     var d = PERIODS[state.period].chart;
-    var values = d.values, labels = d.labels, n = values.length;
+    var values = childChartValues(PERIODS[state.period]), labels = d.labels, n = values.length;
     var H = 150, padT = 22, padB = 22, padL = 4, padR = 4;
     var max = Math.max.apply(null, values);
     var top = niceTop(max);
@@ -3611,8 +4529,8 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
       s += '<path d="M' + f1(x) + ',' + f1(base) + ' L' + f1(x) + ',' + f1(y + r) + ' Q' + f1(x) + ',' + f1(y) + ' ' + f1(x + r) + ',' + f1(y) +
         ' L' + f1(x + bw - r) + ',' + f1(y) + ' Q' + f1(x + bw) + ',' + f1(y) + ' ' + f1(x + bw) + ',' + f1(y + r) +
         ' L' + f1(x + bw) + ',' + f1(base) + ' Z" ' + fillAttr + '/>';
-      s += '<text x="' + f1(cx) + '" y="' + f1(y - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + (last ? accS : '#334155') + '">' + v + '</text>';
-      s += '<text x="' + f1(cx) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11.5" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#64748B') + '">' + labels[i] + '</text>';
+      s += '<text x="' + f1(cx) + '" y="' + f1(y - 6) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 12) + '" font-weight="700" fill="' + (last ? accS : '#334155') + '">' + v + '</text>';
+      s += '<text x="' + f1(cx) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 11.5) + '" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#475569') + '">' + labels[i] + '</text>';
     }
     s += '</svg>';
     el.innerHTML = s;
@@ -3648,8 +4566,8 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     for (var i = 0; i < n; i++) {
       var p = pts[i], last = i === n - 1;
       s += '<circle cx="' + f1(p.x) + '" cy="' + f1(p.y) + '" r="' + (last ? 5 : 4) + '" fill="' + (last ? acc : '#FFFFFF') + '" stroke="' + acc + '" stroke-width="2.2"/>';
-      s += '<text x="' + f1(p.x) + '" y="' + f1(p.y - 12) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="' + (last ? accS : '#111827') + '">' + p.v + '%</text>';
-      s += '<text x="' + f1(p.x) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11.5" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#64748B') + '">' + labels[i] + '</text>';
+      s += '<text x="' + f1(p.x) + '" y="' + f1(p.y - 12) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13.5 : 12.5) + '" font-weight="700" fill="' + (last ? accS : '#111827') + '">' + p.v + '%</text>';
+      s += '<text x="' + f1(p.x) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="' + (PC_WIDE ? 13 : 11.5) + '" font-weight="' + (last ? 800 : 600) + '" fill="' + (last ? acc : '#475569') + '">' + labels[i] + '</text>';
     }
     s += '</svg>';
     el.innerHTML = s;
@@ -3662,7 +4580,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
 
   /* ---------- 시트 ---------- */
   var sheetReturnFocus = null;
-  var SHEET_SELS = ['#conceptSheet', '#albumSheet', '#periodSheet', '#assessSheet', '#tasteSheet', '#noticePopup', '#noticeSheet', '#allergySheet', '#mealDaySheet'];
+  var SHEET_SELS = ['#conceptSheet', '#albumSheet', '#periodSheet', '#assessSheet', '#tasteSheet', '#noticePopup', '#noticeSheet', '#allergySheet', '#mealDaySheet', '#fullSheet', '#settingsSheet'];
   function anySheetOpen() {
     for (var i = 0; i < SHEET_SELS.length; i++) if (!$(SHEET_SELS[i]).hidden) return true;
     return false;
@@ -3744,34 +4662,204 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     renderAll();
   }
 
+  /* 확인했어요 — 영구 저장(토글 삭제 금지). 공지는 parent_ack_notice RPC, 피드백·Y 테스트는 로컬 확인 기록 */
   function toggleAck(id) {
     if (!id) return;
     var n = noticeById(id);
-    if (n) {
-      if (isNoticeAcked(n)) delete state.ack[id];
-      else state.ack[id] = makeAckEntry(id, n.revisionNo || 1);
-    } else if (state.ack[id]) {
-      delete state.ack[id];
-    } else {
-      state.ack[id] = makeAckEntry(id, 1);
-    }
+    if (n) { ackNotice(n); return; }
+    if (state.ack[id]) return; /* 이미 확인 — 해제 없음 */
+    state.ack[id] = makeAckEntry(id, 1);
     saveAck();
     renderFeedback();
     renderTeacherCard();
-    renderNotices();
     if (!$('#assessSheet').hidden) renderAssessSheet();
+  }
+
+  /* ---------- V6: 자녀 전환 (parent_switch_child 계약 0080) ---------- */
+  function switchChild(studentId) {
+    if (!studentId || studentId === state.childId) return;
+    ParentDataAdapter.rpc.parent_switch_child(currentSession() || 'demo-session', studentId).then(function (res) {
+      if (!res || res.ok === false) return;
+      state.childId = res.active_student_id;
+      renderAll();
+      requestAnimationFrame(function () { drawCharts(); });
+    });
+  }
+
+  /* ---------- V6: 전체 화면 확대(⤢) 4종 — .sheet.full 재사용 ---------- */
+  var FULL_SUBS = {
+    weekly: { sub: '주간 학습 안내 · 큰 글씨로 보기', title: '이번 주 학습 안내' },
+    timetable: { sub: '우리 반 시간표 · 큰 글씨로 보기', title: '우리 반 시간표' },
+    mealmonth: { sub: '2027년 1월 · 중식 · 큰 글씨로 보기', title: '1월 급식표' },
+    calendar: { sub: '다가오는 학사 일정 · 큰 글씨로 보기', title: '학사 일정' }
+  };
+  function fullWeeklyHtml() {
+    var wl = CFG.content.weeklyLearning || {};
+    var g = wl.current || { rows: [], range: '', prep: '' }, pg = wl.previous || { rows: [], range: '' };
+    var h = '<p class="full-sub-note">' + esc(g.range || '') + '</p>' + wlTableHtml(g.rows || [], '이번 주 요일별 학습 안내');
+    h += '<div class="full-prep-row"><span class="wl-prep">' + LINK_IC.prep + '준비물 · ' + esc(g.prep || '없음') + '</span></div>';
+    var pdf = safeHref(g.publicSummaryPdfUrl || '');
+    if (pdf) h += '<div class="full-prep-row"><a class="wl-origin" href="' + esc(pdf) + '" target="_blank" rel="noopener noreferrer" aria-label="공개 안내문 보기 (새 창)">' + LINK_IC.pdf + '공개 안내문 보기</a></div>';
+    h += '<h3 class="full-sec-title">지난주 · ' + esc(pg.range || '') + '</h3>' + wlTableHtml(pg.rows || [], '지난주 요일별 학습 안내');
+    return h;
+  }
+  function fullMealMonthHtml() {
+    var items = [], vac = null;
+    for (var d = 1; d <= MEAL_MONTH_DAYS; d++) {
+      var key = MEAL_MONTH_YEAR + '-' + pad2(MEAL_MONTH_NO) + '-' + pad2(d);
+      var dw = dowOf(key);
+      if (dw === '일' || dw === '토') continue;
+      var s = getMealSummary(key);
+      if (s.status === 'vacation') {
+        if (!vac) vac = { from: key, to: key }; else vac.to = key;
+        continue;
+      }
+      if (vac) { items.push({ type: 'vac', from: vac.from, to: vac.to }); vac = null; }
+      items.push({ type: s.status, s: s });
+    }
+    if (vac) items.push({ type: 'vac', from: vac.from, to: vac.to });
+    return '<ul class="fm-list">' + items.map(function (it) {
+      if (it.type === 'vac') {
+        return '<li class="fm-item off"><div class="fm-top"><span class="fm-date">' + esc(fullDate(it.from)) + ' ~ ' + esc(fullDate(it.to)) + '</span>' +
+          '<span class="fm-badge vac">겨울방학</span></div><p class="fm-dishes">방학 중에는 급식을 운영하지 않아요.</p></li>';
+      }
+      var s = it.s, m = s.meal;
+      if (s.served) {
+        var warns = warnNamesIn(m);
+        var dishes = m.dishes.map(function (x) {
+          return dishWarn(x) ? '<span class="aler">' + esc(x.n) + '</span>' : esc(x.n);
+        }).join(' · ');
+        return '<li class="fm-item"><div class="fm-top"><span class="fm-date">' + esc(s.dateLabel) + '</span>' +
+          '<span class="fm-kcal">' + esc(m.kcal) + ' kcal</span></div>' +
+          '<p class="fm-dishes">' + dishes + '</p>' +
+          (warns.length ? '<p class="fm-warn">우리 아이 주의 · ' + esc(warns.join(' · ')) + '</p>' : '') + '</li>';
+      }
+      return '<li class="fm-item off"><div class="fm-top"><span class="fm-date">' + esc(s.dateLabel) + '</span>' +
+        '<span class="fm-badge">' + esc(s.emptyTag) + '</span></div><p class="fm-dishes">급식이 없어요.</p></li>';
+    }).join('') + '</ul>' +
+      '<p class="full-note">' + esc(MEAL_LEGEND) + '</p>' +
+      '<p class="full-note">급식 일정은 예시 데이터예요 · NEIS 나이스 자동 연동 예정</p>';
+  }
+  function fullCalendarHtml() {
+    var list = calendarItems();
+    if (!list.length) return '<p class="full-note">다가오는 학사 일정이 없어요.</p>';
+    return '<ul class="sc-list sc-big">' + list.map(function (e, i) {
+      return '<li class="sc-item' + (i === 0 ? ' next' : '') + '">' +
+        '<span class="sc-date">' + esc(e.dateLabel || e.date) + '</span>' +
+        '<span class="sc-main"><span class="sc-name">' + esc(e.name) + '</span>' + (e.note ? '<small class="sc-note">' + esc(e.note) + '</small>' : '') + '</span>' +
+        '<span class="sc-dday">' + esc(ddayOf(e.date)) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function renderFull() {
+    var kind = state.fullKind;
+    if (!kind || !FULL_SUBS[kind]) return;
+    $('#fullSub').textContent = FULL_SUBS[kind].sub;
+    $('#fullTitle').textContent = FULL_SUBS[kind].title;
+    var body = '';
+    if (kind === 'weekly') body = fullWeeklyHtml();
+    else if (kind === 'timetable') body = ttTableHtml(true);
+    else if (kind === 'mealmonth') body = fullMealMonthHtml();
+    else if (kind === 'calendar') body = fullCalendarHtml();
+    $('#fullBody').innerHTML = body;
+  }
+  function openFull(kind) {
+    if (!FULL_SUBS[kind]) return;
+    state.fullKind = kind;
+    renderFull();
+    openSheet('#fullSheet');
+    var panel = $('#fullSheet .full-panel');
+    if (panel) panel.scrollTop = 0;
+  }
+
+  /* ---------- V6: 설정 시트 (요약 알림 토글 1곳 · 기본 OFF, 사용자가 직접 켠 경우에만 ON) ---------- */
+  function openSettings() { renderSettings(); openSheet('#settingsSheet'); }
+  function doLogout() {
+    var sess = currentSession();
+    ParentDataAdapter.rpc.parent_logout(sess || 'demo-session').then(function () {
+      ParentDataAdapter.session.clear(); /* 세션 토큰 삭제 + logged_out 표시 */
+      state.alias = '보호자';
+      closeSheet('#settingsSheet');
+      showLanding('loggedout');
+    });
+  }
+
+  /* ---------- V6: 초대 랜딩 (?invite=<토큰>) · 로그아웃 화면 ---------- */
+  function renderAliasButtons() {
+    $$('.alias-btn').forEach(function (b) {
+      var on = b.getAttribute('data-alias') === state.alias;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function showLanding(mode) {
+    state.landingMode = mode;
+    var el = $('#inviteLanding');
+    if (!el) return;
+    el.hidden = false;
+    var loggedOut = mode === 'loggedout';
+    $('#inviteTitle').textContent = loggedOut ? '로그아웃했어요' : '학부모실 초대장이 도착했어요';
+    $('#inviteLead').innerHTML = loggedOut
+      ? '이 기기의 로그인을 해제했어요. 다시 들어오시려면 <b>선생님이 보내 주신 초대 링크</b>를 열어 주세요.'
+      : '선생님이 보내 주신 초대 링크예요. <b>보호자 별칭을 고르고</b> 아래 버튼을 누르면 바로 입장해요. 따로 가입하거나 로그인하지 않아도 돼요.';
+    $('#inviteKid').hidden = loggedOut;
+    $('#aliasField').hidden = loggedOut;
+    $('#inviteAccept').hidden = loggedOut;
+    $('#inviteDemoBtn').hidden = !loggedOut;
+    $('#inviteFoot').hidden = loggedOut;
+    renderChildIdentity();
+    renderAliasButtons();
+  }
+  function hideLanding() { var el = $('#inviteLanding'); if (el) el.hidden = true; state.landingMode = null; }
+  function acceptInvite() {
+    var token = state.inviteToken || ('demo-invite');
+    ParentDataAdapter.rpc.parent_invite_redeem(token, '이 기기', 'web').then(function (res) {
+      if (!res || res.ok === false) {
+        $('#inviteLead').textContent = '초대 링크를 확인하지 못했어요. 선생님께 새 링크를 받아 주세요.';
+        return;
+      }
+      state.alias = res.guardian_label || state.alias || '보호자';
+      ParentDataAdapter.session.save(res.session_token, { guardianLabel: state.alias, sessionId: res.session_id, deviceLabel: '이 기기' });
+      var list = activeChildren();
+      if (res.active_student_id) {
+        for (var i = 0; i < list.length; i++) if (list[i].id === res.active_student_id) state.childId = res.active_student_id;
+      }
+      /* 주소창에서 ?invite= 토큰 제거 */
+      try { if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+      state.inviteToken = null;
+      hideLanding();
+      refreshFromConfig();
+      maybeShowNoticePopup();
+    });
+  }
+
+  /* ---------- V6: 설정 변경 즉시 반영 ---------- */
+  function refreshFromConfig() {
+    NOW_MS = Date.parse(CFG.meta.now) || NOW_MS;
+    if (readRaw(ALLERGY_KEY) === null) state.allergy = allergyDefault();
+    var list = activeChildren();
+    var okChild = false;
+    for (var i = 0; i < list.length; i++) if (list[i].id === state.childId) okChild = true;
+    if (!okChild) state.childId = list[0].id;
+    renderAll();
   }
 
   function renderAll() {
     renderTopbar();
+    applySections();
+    renderChildIdentity();
+    renderChildSwitch();
     renderClassLinks();
     renderWeeklyGuide();
+    renderTimetable();
+    renderCalendar();
     renderOverview();
     renderLearning();
     renderNotices();
     renderMeal();
     renderHomeMeal();
     renderReport();
+    renderSettings();
+    if (!$('#fullSheet').hidden) renderFull();
   }
 
   /* ---------- 이벤트 ---------- */
@@ -3785,10 +4873,28 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     if ((el = t.closest('[data-close]'))) {
       var which = el.dataset.close;
       if (which === 'noticepop') { dismissNoticePopup(); return; }
-      var MAP = { concept: '#conceptSheet', album: '#albumSheet', period: '#periodSheet', assess: '#assessSheet', taste: '#tasteSheet', notices: '#noticeSheet', allergy: '#allergySheet', mealday: '#mealDaySheet' };
+      var MAP = { concept: '#conceptSheet', album: '#albumSheet', period: '#periodSheet', assess: '#assessSheet',
+        taste: '#tasteSheet', notices: '#noticeSheet', allergy: '#allergySheet', mealday: '#mealDaySheet',
+        full: '#fullSheet', settings: '#settingsSheet' };
       closeSheet(MAP[which] || '#periodSheet');
       return;
     }
+    if ((el = t.closest('[data-child]'))) { switchChild(el.getAttribute('data-child')); return; }
+    if ((el = t.closest('#settingsBtn'))) { openSettings(); return; }
+    if ((el = t.closest('[data-full]'))) { openFull(el.getAttribute('data-full')); return; }
+    if ((el = t.closest('#summaryAlarm'))) { setSummaryAlarm(!summaryAlarmOn()); return; }
+    if ((el = t.closest('#logoutBtn'))) { doLogout(); return; }
+    if ((el = t.closest('#schoolLinksToggle'))) {
+      var sec = $('#schoolLinksSection'), open = !sec.classList.contains('open');
+      sec.classList.toggle('open', open);
+      el.setAttribute('aria-expanded', open ? 'true' : 'false');
+      el.setAttribute('aria-label', open ? '학교 바로가기 접기' : '학교 바로가기 펼치기');
+      var lbl = $('#schoolLinksToggleLabel'); if (lbl) lbl.textContent = open ? '접기' : '펼치기';
+      return;
+    }
+    if ((el = t.closest('[data-alias]'))) { state.alias = el.getAttribute('data-alias'); renderAliasButtons(); return; }
+    if ((el = t.closest('#inviteAccept'))) { acceptInvite(); return; }
+    if ((el = t.closest('#inviteDemoBtn'))) { writeRaw(LOGGED_OUT_KEY, null); hideLanding(); renderSettings(); return; }
     if ((el = t.closest('#allergyBtn'))) { openAllergy(); return; }
     if ((el = t.closest('[data-allergy]'))) { toggleAllergyDraft(el.getAttribute('data-allergy')); return; }
     if ((el = t.closest('#allergyClear'))) { clearAllergyDraft(); return; }
@@ -3797,7 +4903,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
     if ((el = t.closest('#popAck'))) { ackNoticePopup(); return; }
     if ((el = t.closest('#noticeArchiveBtn'))) {
       state.noticeFilter = 'all';
-      $('#noticeSheetMeta').textContent = '선생님 공지 · 누적 ' + NOTICES.length + '건';
+      $('#noticeSheetMeta').textContent = '선생님 공지 · 누적 ' + visibleNotices().length + '건';
       renderNoticeArchive();
       openSheet('#noticeSheet');
       return;
@@ -3848,6 +4954,8 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       if (!$('#noticePopup').hidden) dismissNoticePopup();
+      else if (!$('#fullSheet').hidden) closeSheet('#fullSheet');
+      else if (!$('#settingsSheet').hidden) closeSheet('#settingsSheet');
       else if (!$('#noticeSheet').hidden) closeSheet('#noticeSheet');
       else if (!$('#allergySheet').hidden) closeSheet('#allergySheet');
       else if (!$('#mealDaySheet').hidden) closeSheet('#mealDaySheet');
@@ -3862,7 +4970,7 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   var roTimer = null;
   function onResize() {
     if (roTimer) cancelAnimationFrame(roTimer);
-    roTimer = requestAnimationFrame(function () { drawCharts(); });
+    roTimer = requestAnimationFrame(function () { PC_WIDE = window.innerWidth >= 901; drawCharts(); });
   }
   window.addEventListener('resize', onResize);
   if (typeof ResizeObserver !== 'undefined') {
@@ -3873,15 +4981,12 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
 
   /* ---------- 모바일 가로 스와이프 탭 이동 ---------- */
   (function initTabSwipe() {
-    var SHEET_IDS = ['#noticePopup', '#noticeSheet', '#allergySheet', '#mealDaySheet', '#conceptSheet', '#albumSheet', '#assessSheet', '#tasteSheet', '#periodSheet'];
     var startX = 0, startY = 0, startT = 0, tracking = false;
 
     function anyOverlayOpen() {
-      for (var i = 0; i < SHEET_IDS.length; i++) {
-        var el = $(SHEET_IDS[i]);
-        if (el && !el.hidden) return true;
-      }
-      return false;
+      if (anySheetOpen()) return true;
+      var land = $('#inviteLanding');
+      return !!(land && !land.hidden);
     }
 
     function insideScrollableX(node) {
@@ -3928,10 +5033,28 @@ a.wl-origin:hover { background: var(--tab); border-color: var(--tab); color: #ff
   })();
 
   /* ---------- 시작 ---------- */
-  renderAll();
-  maybeShowNoticePopup();
-  requestAnimationFrame(function () { drawCharts(); });
+  (function initV6() {
+    var qs = {};
+    try { qs = new URLSearchParams(location.search || ''); } catch (e) {}
+    var invite = qs.get('invite');
+    loadAlias(); /* 세션 meta의 guardianLabel (없으면 보호자) */
+    var hasSession = !!currentSession();
+    var loggedOut = readRaw(LOGGED_OUT_KEY) === '1';
+    renderAll();
+    if (invite && !hasSession) {
+      state.inviteToken = invite;
+      showLanding('invite');
+    } else if (loggedOut && !hasSession) {
+      showLanding('loggedout');
+    } else {
+      maybeShowNoticePopup();
+    }
+    /* 계약 0080: 앱을 다시 열면 parent_get_overview(session)만 부른다 (만료 없음) */
+    ParentDataAdapter.rpc.parent_get_overview(currentSession() || 'demo-session').then(function (res) { window.__parentLastOverview = res; });
+    requestAnimationFrame(function () { drawCharts(); });
+  })();
 })();
+
 </script>
 </body>
 </html>
