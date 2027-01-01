@@ -2789,11 +2789,19 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     },
     call: function (fn, params) {
       if (this.transport.mode === 'live' && this.transport.endpoint) {
+        var key = this.transport.anonKey || '';
         return fetch(this.transport.endpoint + '/rest/v1/rpc/' + fn, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: this.transport.anonKey || '', Authorization: 'Bearer ' + (this.transport.anonKey || '') },
+          headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
           body: JSON.stringify(params || {})
-        }).then(function (r) { return r.json(); });
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (j) {
+            if (j && typeof j === 'object') return j;
+            return { ok: false, code: (r && r.ok ? 'invalid_response' : ('http_' + (r ? r.status : 0))), message: '서버 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+          });
+        }).catch(function () {
+          return { ok: false, code: 'network_error', message: '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+        });
       }
       return Promise.resolve(mockRpc(fn, params || {}));
     },
@@ -2837,6 +2845,141 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   };
   window.YsysParentDataAdapter = ParentDataAdapter;
   window.parent_data_adapter = ParentDataAdapter;
+
+  /* =====================================================================
+     V6.2 실서버 배선 — 운영 Supabase 0080 (anon RPC 5종 · 자동 로그인 유지)
+     · 진입이 ?invite=<토큰> 이거나 저장된 세션(ysys.parent.session)이 있으면 live 모드로 전환한다.
+     · 세션·초대가 없는 일반 데모 진입은 기존처럼 mock 모드(예시 데이터)로 동작한다.
+     · 응답에 config 블록 등 Mock 과 다른 필드가 없어도 크래시 없이 안전 fallback(빈 목록·기본값).
+     ===================================================================== */
+  var LIVE_CFG = {
+    endpoint: 'https://pdfqtkybbpfknyuiahlg.supabase.co',
+    anonKey: 'sb_publishable_gJ33qGMDqOxNTGsWArx7Tw_G9tY8LCO'
+  };
+  function liveModeOn() { return ParentDataAdapter.transport.mode === 'live'; }
+  function enableLive() {
+    ParentDataAdapter.configure({ endpoint: LIVE_CFG.endpoint, anonKey: LIVE_CFG.anonKey, mode: 'live' });
+    return liveModeOn();
+  }
+  function disableLive() { ParentDataAdapter.transport.mode = 'mock'; }
+  var LIVE = { overview: null, children: [], notices: [], feedback: [], tasks: [], weekly: null, guardianLabel: '', ackBy: {}, lastError: null };
+  function resetLive() { LIVE.overview = null; LIVE.children = []; LIVE.notices = []; LIVE.feedback = []; LIVE.tasks = []; LIVE.weekly = null; LIVE.guardianLabel = ''; LIVE.ackBy = {}; LIVE.lastError = null; }
+  function liveClassLabel(cls) {
+    if (!cls) return '';
+    var label = String(cls.label == null ? '' : cls.label).trim();
+    if (/^\d+\s*-\s*\d+$/.test(label)) {
+      var parts = label.split('-');
+      return (cls.grade || parts[0]) + '학년 ' + String(parts[1]).trim() + '반';
+    }
+    if (/^\d+$/.test(String(cls.grade == null ? '' : cls.grade)) && /^\d+$/.test(label)) return cls.grade + '학년 ' + label + '반';
+    return label || (cls.grade ? cls.grade + '학년' : '');
+  }
+  function liveChildMap(c) {
+    if (!c) return null;
+    var cls = c.class || {};
+    var name = String(c.name || '우리 아이');
+    return { id: String(c.student_id || ''), name: name, short: name, className: liveClassLabel(cls) || '우리 반',
+      classId: String(cls.class_id || ''), minutesFactor: 1, studentNo: c.student_no || 0, available: c.available !== false };
+  }
+  function liveNoticeDate(iso) {
+    var d = new Date(iso || '');
+    if (isNaN(d.getTime())) return '';
+    try {
+      var s = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(d).replace(/\s/g, '');
+      var dow = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(d);
+      return s + (dow ? '(' + dow + ')' : '');
+    } catch (e) { return ''; }
+  }
+  function liveNoticeMap(n, classId) {
+    var imp = !!(n && (n.is_important || n.category === 'important'));
+    var aud = n && n.category === 'shared' ? 'both' : 'parent';
+    var pd = (n && (n.published_at || n.created_at)) || null;
+    return { id: String(n && n.notice_id), classId: classId || '', hidden: false, date: liveNoticeDate(pd),
+      dateKey: pd ? String(pd).slice(0, 10) : '', publishedAt: pd, expiresAt: (n && n.expires_at) || null,
+      title: (n && n.title) || '', important: imp, popup: false, audience: aud,
+      revisionNo: 1, updatedAt: (n && n.updated_at) || pd, ackedRevision: (n && n.acked) ? 1 : 0,
+      ackedByLabel: (n && n.acked_by_label) || '', ackAtServer: (n && n.acked_at) || null, body: (n && n.body) || '' };
+  }
+  function liveFeedbackMap(f) {
+    var at = (f && f.created_at) || '';
+    var d = new Date(at), dateLabel = '';
+    if (!isNaN(d.getTime())) {
+      try { dateLabel = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }).format(d); } catch (e) { dateLabel = ''; }
+    }
+    return { id: String(f && f.feedback_id), vis: 'parent', subj: (f && f.is_pinned) ? '고정' : '전체', date: at, dateLabel: dateLabel || '최근',
+      text: (f && f.body) || '', is_pinned: !!(f && f.is_pinned) };
+  }
+  function liveTaskMap(t) {
+    var subj = ['kor', 'math', 'soc', 'sci', 'eng'].indexOf(t && t.subject) >= 0 ? t.subject : 'all';
+    var due = (t && (t.due_date || t.task_date)) || '';
+    var dueLabel = '';
+    if (due) { var p = String(due).split('-'); if (p.length === 3) dueLabel = (+p[1]) + '월 ' + (+p[2]) + '일'; }
+    var nm = subjName(subj);
+    return { id: String(t && t.task_id), scope: 'term', subj: subj, subjLabel: nm || ((t && t.kind === 'activity') ? '자율 활동' : '오늘 할 일'),
+      title: (t && t.title) || '', detail: (t && t.detail) || '', kind: (t && t.kind) || 'task',
+      due: dueLabel ? dueLabel + ' 마감' : '기한 없음', status: 'doing', task_date: (t && t.task_date) || '' };
+  }
+  function liveWeeklyMap(g) {
+    if (!g) return null;
+    var td = g.table_data || {};
+    return { id: g.guide_id || 'live-guide', week_start: g.week_start || '', title: g.title || '', note: g.note || '',
+      columns: Array.isArray(td.columns) ? td.columns : [], rows: Array.isArray(td.rows) ? td.rows : [] };
+  }
+  function saveSessionMeta(patch) {
+    try {
+      var cur = readJson(SESSION_META_KEY, {});
+      if (!cur || typeof cur !== 'object') cur = {};
+      Object.keys(patch || {}).forEach(function (k) { cur[k] = patch[k]; });
+      writeJson(SESSION_META_KEY, cur);
+    } catch (e) {}
+  }
+  function handleSessionLost(msg) {
+    ParentDataAdapter.session.clear();
+    resetLive();
+    state.alias = '보호자';
+    try { if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    renderAll();
+    showLanding('expired', msg || '');
+  }
+  function applyLiveOverview(res) {
+    if (!res || res.ok === false) {
+      LIVE.lastError = res ? (res.code || 'error') : 'error';
+      if (res && (res.code === 'invalid_session' || res.code === 'session_revoked')) handleSessionLost(res.message || '');
+      return false;
+    }
+    LIVE.lastError = null;
+    LIVE.overview = res;
+    try { window.__parentLastOverview = res; } catch (e) {}
+    var gl = (res.guardian && res.guardian.label) || '';
+    if (gl) { state.alias = String(gl); saveSessionMeta({ guardianLabel: state.alias }); }
+    LIVE.guardianLabel = state.alias || '보호자';
+    LIVE.children = (Array.isArray(res.children) ? res.children : []).map(liveChildMap).filter(function (c) { return !!(c && c.id); });
+    var actId = res.active_student_id || (res.child && res.child.student_id) || (LIVE.children[0] && LIVE.children[0].id) || '';
+    if (actId) state.childId = String(actId);
+    var childClassId = (res.child && res.child.class && res.child.class.class_id) || (activeChild() || {}).classId || '';
+    LIVE.notices = (Array.isArray(res.notices) ? res.notices : []).map(function (n) { return liveNoticeMap(n, childClassId); });
+    LIVE.feedback = (Array.isArray(res.feedback) ? res.feedback : []).map(liveFeedbackMap);
+    LIVE.tasks = (Array.isArray(res.tasks) ? res.tasks : []).map(liveTaskMap);
+    LIVE.weekly = liveWeeklyMap(res.weekly_guide);
+    LIVE.ackBy = {};
+    LIVE.notices.forEach(function (n) {
+      if (n.ackedByLabel) LIVE.ackBy[n.id] = n.ackedByLabel;
+      if (n.ackedRevision > 0) {
+        var key = noticeAckKey(n);
+        if (!state.ack[key]) state.ack[key] = makeAckEntry(n.id, 1, n.ackAtServer || new Date().toISOString());
+      }
+    });
+    saveAck();
+    state.allergy = loadAllergy(state.childId);
+    renderAll();
+    try { requestAnimationFrame(function () { drawCharts(); }); } catch (e) {}
+    return true;
+  }
+  function loadLiveOverview(studentId) {
+    var sess = currentSession();
+    if (!sess) return Promise.resolve(null);
+    return ParentDataAdapter.rpc.parent_get_overview(sess, studentId).then(function (res) { applyLiveOverview(res); return res; });
+  }
 
   window.YSYS_PARENT_ADAPTER = {
     version: 6.2,
@@ -3281,6 +3424,11 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
 
   /* V6 자녀 스위처 — 1명이면 [김도윤]만, 2명 이상이면 [도윤][지수] 실제 전환 */
   function activeChildren() {
+    if (liveModeOn()) {
+      if (LIVE.children.length) return LIVE.children;
+      /* 실서버 응답 전 잠기 프레임 — 예시 이름 대신 중립 자리표시 */
+      return [{ id: 'live-child', name: '우리 아이', short: '아이', className: '우리 반', classId: '', minutesFactor: 1 }];
+    }
     return (CFG.student.demoChildren >= 2) ? [CHILDREN[0], CHILDREN[1]] : [CHILDREN[0]];
   }
   function activeChild() {
@@ -3415,9 +3563,11 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       worst.name + '(' + worst.acc + '%)에서 ' + worstVerb + '.';
   }
   function homeworkFor(period) {
+    if (liveModeOn()) return (LIVE.tasks || []).slice();
     return HOMEWORK.filter(function (h) { return SCOPE_RANK[h.scope] >= SCOPE_RANK[period]; });
   }
   function visibleFeedback() {
+    if (liveModeOn()) return (LIVE.feedback || []).slice();
     return FEEDBACK.filter(function (f) { return f.vis === 'parent'; })
       .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
   }
@@ -3477,7 +3627,27 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       }).join('') + '</tbody></table>';
   }
   /* 주간 학습 안내 — weekly_learning_guides(파싱된 표 데이터)만 렌더. 교사 Drive 원본 직링크 0 */
+  function liveWeeklyTableHtml(g) {
+    var cols = (g && g.columns) || [], rows = (g && g.rows) || [];
+    if (!cols.length || !rows.length) return '<div class="nt-empty">이번 주 학습 안내가 아직 없어요.</div>';
+    return '<table class="wl-table" aria-label="이번 주 학습 안내"><thead><tr>' +
+      cols.map(function (c) { return '<th scope="col">' + esc(c || '') + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows.map(function (r) {
+        return '<tr>' + cols.map(function (_, i) { return '<td>' + esc((r && r[i] != null) ? r[i] : '') + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table>';
+  }
   function renderWeeklyGuide() {
+    if (liveModeOn()) {
+      var lw = LIVE.weekly;
+      $('#weekRange').textContent = lw ? (lw.title || '주간 학습 안내') + (lw.week_start ? ' · ' + lw.week_start + '~' : '') : '';
+      $('#wlCurWrap').innerHTML = lw ? liveWeeklyTableHtml(lw) : '<div class="nt-empty">이번 주 학습 안내가 아직 없어요.</div>';
+      $('#wlPrep').innerHTML = LINK_IC.prep + '준비물 · ' + esc((lw && lw.note) || '없음');
+      $('#wlPrevTitle').textContent = '';
+      $('#wlPrevWrap').innerHTML = '';
+      var lbox = $('#weekOriginBox');
+      if (lbox) lbox.innerHTML = ''; /* 원본 Drive 링크·파일명 미노출 */
+      return;
+    }
     var wl = CFG.content.weeklyLearning || {};
     var g = wl.current || { range: '', rows: [], prep: '' }, pg = wl.previous || { range: '', rows: [] };
     $('#weekRange').textContent = g.range || '';
@@ -3621,7 +3791,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     var p = PERIODS[state.period];
     var hw = homeworkFor(state.period);
     var done = hw.filter(function (h) { return h.status === 'done'; }).length;
-    var hwPct = Math.round(done / hw.length * 100);
+    var hwPct = hw.length ? Math.round(done / hw.length * 100) : 0;
     var minutes = scaledNum(p.kpi.minutes), dailyAvg = scaledNum(p.kpi.dailyAvg);
     var minPct = Math.min(100, Math.round(minutes / (state.period === 'week' ? 260 : (state.period === 'month' ? 860 : 3800)) * 100));
     renderHero();
@@ -3725,6 +3895,10 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   }
   function visibleNotices(classId) {
     var cid = classId || activeClassId();
+    if (liveModeOn()) {
+      /* 실서버 공지 — 0080 overview 가 숨김·만료·공개 전·다른 반을 이미 제외해 내려준다 */
+      return (LIVE.notices || []).map(mergedNotice);
+    }
     return NOTICES.map(mergedNotice).filter(function (n) {
       if (n.hidden === true) return false;
       if (n.classId !== cid) return false;
@@ -3751,7 +3925,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     return rev > acked && acked > 0;
   }
   function ackAtOf(n) { var e = state.ack[noticeAckKey(n)]; return (e && e.ackAt) || ''; }
-  function ackByOf(n) { return state.alias || '보호자'; }
+  function ackByOf(n) { return (liveModeOn() && n && LIVE.ackBy && LIVE.ackBy[n.id]) || (n && n.ackedByLabel) || state.alias || '보호자'; }
   function revBadge(n) {
     return isNoticeRevised(n) ? '<span class="nt-rev">수정됨 · 다시 확인</span>' : '';
   }
@@ -3858,6 +4032,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     ParentDataAdapter.rpc.parent_ack_notice(currentSession() || 'demo-session', n.id).then(function (res) {
       if (!res || res.ok === false) return;
       state.ack[key] = makeAckEntry(n.id, n.revisionNo || 1, res.acked_at);
+      if (liveModeOn() && res.acked_by_label) { LIVE.ackBy = LIVE.ackBy || {}; LIVE.ackBy[n.id] = res.acked_by_label; }
       saveAck();
       renderNotices();
       if (!$('#noticeSheet').hidden) renderNoticeArchive();
@@ -4501,7 +4676,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     $('#hwList').innerHTML = list.map(function (h) {
       return '<article class="hw-card" data-status="' + h.status + '">' +
         '<div class="hw-main">' +
-          '<div class="hw-top"><span class="subj">' + esc(subjName(h.subj)) + '</span><h3 class="hw-title">' + esc(h.title) + '</h3></div>' +
+          '<div class="hw-top"><span class="subj">' + esc(subjName(h.subj) || h.subjLabel || '전체') + '</span><h3 class="hw-title">' + esc(h.title) + '</h3></div>' +
           '<p class="hw-meta">' + esc(h.due) + ' 마감</p>' +
         '</div>' +
         '<span class="st ' + h.status + '">' + label[h.status] + '</span>' +
@@ -4862,6 +5037,17 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   /* ---------- V6: 자녀 전환 (parent_switch_child 계약 0080) ---------- */
   function switchChild(studentId) {
     if (!studentId || studentId === state.childId) return;
+    if (liveModeOn()) {
+      ParentDataAdapter.rpc.parent_switch_child(currentSession() || '', studentId).then(function (res) {
+        if (!res || res.ok === false) return;
+        state.childId = res.active_student_id || studentId;
+        state.allergy = loadAllergy(state.childId);
+        renderAll();
+        /* 전환한 자녀의 개요를 서버에서 다시 받아 화면을 갱신한다 */
+        return loadLiveOverview(state.childId);
+      });
+      return;
+    }
     ParentDataAdapter.rpc.parent_switch_child(currentSession() || 'demo-session', studentId).then(function (res) {
       if (!res || res.ok === false) return;
       state.childId = res.active_student_id;
@@ -4960,12 +5146,20 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
   function openSettings() { renderSettings(); openSheet('#settingsSheet'); }
   function doLogout() {
     var sess = currentSession();
-    ParentDataAdapter.rpc.parent_logout(sess || 'demo-session').then(function () {
+    var wasLive = liveModeOn();
+    var finish = function () {
       ParentDataAdapter.session.clear(); /* 세션 토큰 삭제 + logged_out 표시 */
+      disableLive(); resetLive();
       state.alias = '보호자';
       closeSheet('#settingsSheet');
+      renderAll();
       showLanding('loggedout');
-    });
+    };
+    if (wasLive && sess) {
+      ParentDataAdapter.rpc.parent_logout(sess).then(finish, finish);
+    } else {
+      ParentDataAdapter.rpc.parent_logout(sess || 'demo-session').then(finish);
+    }
   }
 
   /* ---------- V6: 초대 랜딩 (?invite=<토큰>) · 로그아웃 화면 ---------- */
@@ -4976,44 +5170,71 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
-  function showLanding(mode) {
+  function showLanding(mode, msg) {
     state.landingMode = mode;
     var el = $('#inviteLanding');
     if (!el) return;
     el.hidden = false;
     var loggedOut = mode === 'loggedout';
-    $('#inviteTitle').textContent = loggedOut ? '로그아웃했어요' : '학부모실 초대장이 도착했어요';
-    $('#inviteLead').innerHTML = loggedOut
-      ? '이 기기의 로그인을 해제했어요. 다시 들어오시려면 <b>선생님이 보내 주신 초대 링크</b>를 열어 주세요.'
-      : '선생님이 보내 주신 초대 링크예요. <b>보호자 별칭을 고르고</b> 아래 버튼을 누르면 바로 입장해요. 따로 가입하거나 로그인하지 않아도 돼요.';
-    $('#inviteKid').hidden = loggedOut;
-    $('#aliasField').hidden = loggedOut;
-    $('#inviteAccept').hidden = loggedOut;
-    $('#inviteDemoBtn').hidden = !loggedOut;
-    $('#inviteFoot').hidden = loggedOut;
-    renderChildIdentity();
+    var expired = mode === 'expired';
+    $('#inviteTitle').textContent = expired ? '다시 연결해 주세요' : (loggedOut ? '로그아웃했어요' : '학부모실 초대장이 도착했어요');
+    $('#inviteLead').innerHTML = expired
+      ? ((msg ? esc(msg) + '<br>' : '') + '이 기기의 연결이 해제되었거나 세션이 만료되었어요. <b>선생님이 보내 주신 새 초대 링크</b>를 열어 주세요.')
+      : (loggedOut
+        ? '이 기기의 로그인을 해제했어요. 다시 들어오시려면 <b>선생님이 보내 주신 초대 링크</b>를 열어 주세요.'
+        : '선생님이 보내 주신 초대 링크예요. <b>보호자 별칭을 고르고</b> 아래 버튼을 누르면 바로 입장해요. 따로 가입하거나 로그인하지 않아도 돼요.');
+    $('#inviteKid').hidden = loggedOut || expired;
+    $('#aliasField').hidden = loggedOut || expired;
+    $('#inviteAccept').hidden = loggedOut || expired;
+    $('#inviteDemoBtn').hidden = !(loggedOut || expired);
+    $('#inviteFoot').hidden = loggedOut || expired;
+    if (!(loggedOut || expired)) renderChildIdentity();
     renderAliasButtons();
   }
   function hideLanding() { var el = $('#inviteLanding'); if (el) el.hidden = true; state.landingMode = null; }
+  function inviteErrorText(res) {
+    var code = res && res.code;
+    if (code === 'invite_revoked') return '폐기된 초대예요. 선생님께 새 링크를 받아 주세요.';
+    if (code === 'invite_used') return '이미 사용한 초대예요. 새 기기라면 선생님께 새 링크를 받아 주세요.';
+    if (code === 'invite_expired') return '초대 사용 기간이 지났어요. 선생님께 새 링크를 받아 주세요.';
+    if (code === 'student_inactive' || code === 'class_archived') return '지금은 사용할 수 없는 초대예요. 선생님께 문의해 주세요.';
+    if (code === 'invalid_invite') return '초대 링크가 올바르지 않습니다. 선생님께 새 링크를 받아 주세요.';
+    if (code === 'network_error' || code === 'invalid_response' || /^http_/.test(String(code || ''))) return '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+    return '초대 링크를 확인하지 못했어요. 선생님께 새 링크를 받아 주세요.';
+  }
   function acceptInvite() {
-    var token = state.inviteToken || ('demo-invite');
+    var token = state.inviteToken || (liveModeOn() ? '' : 'demo-invite');
+    if (liveModeOn() && !/^[A-Za-z0-9_-]{4,64}$/.test(String(token || ''))) {
+      $('#inviteLead').textContent = inviteErrorText({ code: 'invalid_invite' });
+      return;
+    }
     ParentDataAdapter.rpc.parent_invite_redeem(token, '이 기기', 'web').then(function (res) {
       if (!res || res.ok === false) {
-        $('#inviteLead').textContent = '초대 링크를 확인하지 못했어요. 선생님께 새 링크를 받아 주세요.';
+        $('#inviteLead').textContent = inviteErrorText(res);
         return;
       }
       state.alias = res.guardian_label || state.alias || '보호자';
       ParentDataAdapter.session.save(res.session_token, { guardianLabel: state.alias, sessionId: res.session_id, deviceLabel: '이 기기' });
-      var list = activeChildren();
-      if (res.active_student_id) {
-        for (var i = 0; i < list.length; i++) if (list[i].id === res.active_student_id) state.childId = res.active_student_id;
+      if (liveModeOn()) {
+        LIVE.children = (Array.isArray(res.children) ? res.children : []).map(liveChildMap).filter(function (c) { return !!(c && c.id); });
+        if (res.active_student_id) state.childId = String(res.active_student_id);
+      } else {
+        var list = activeChildren();
+        if (res.active_student_id) {
+          for (var i = 0; i < list.length; i++) if (list[i].id === res.active_student_id) state.childId = res.active_student_id;
+        }
       }
       /* 주소창에서 ?invite= 토큰 제거 */
       try { if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
       state.inviteToken = null;
       hideLanding();
       refreshFromConfig();
-      maybeShowNoticePopup();
+      if (liveModeOn()) {
+        /* 입장 직후 서버 개요를 받아 실제 자녀 데이터로 화면을 채운다 */
+        loadLiveOverview().then(function (ov) { if (ov && ov.ok !== false) maybeShowNoticePopup(); });
+      } else {
+        maybeShowNoticePopup();
+      }
     });
   }
 
@@ -5071,7 +5292,7 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     if ((el = t.closest('#logoutBtn'))) { doLogout(); return; }
     if ((el = t.closest('[data-alias]'))) { state.alias = el.getAttribute('data-alias'); renderAliasButtons(); return; }
     if ((el = t.closest('#inviteAccept'))) { acceptInvite(); return; }
-    if ((el = t.closest('#inviteDemoBtn'))) { writeRaw(LOGGED_OUT_KEY, null); hideLanding(); renderSettings(); return; }
+    if ((el = t.closest('#inviteDemoBtn'))) { writeRaw(LOGGED_OUT_KEY, null); disableLive(); resetLive(); hideLanding(); renderAll(); return; }
     if ((el = t.closest('#allergyBtn'))) { openAllergy(); return; }
     if ((el = t.closest('[data-allergy]'))) { toggleAllergyDraft(el.getAttribute('data-allergy')); return; }
     if ((el = t.closest('#allergyClear'))) { clearAllergyDraft(); return; }
@@ -5217,6 +5438,8 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
     loadAlias(); /* 세션 meta의 guardianLabel (없으면 보호자) */
     var hasSession = !!currentSession();
     var loggedOut = readRaw(LOGGED_OUT_KEY) === '1';
+    /* 진입에 초대 토큰이나 저장된 세션이 있으면 실서버(0080) 모드 — 없으면 기존 데모(mock) */
+    if (hasSession || (invite && !hasSession)) enableLive();
     /* V6.2: 마지막으로 보던 탭·기간 복원 (새로고침에도 같은 화면) */
     loadViewState();
     if ((CFG.sections || {}).shortcutsTab === false && state.tab === 'shortcuts') state.tab = 'ourclass';
@@ -5233,10 +5456,14 @@ html[data-tabcolor="shortcuts"] { --tab: #0F766E; --tab-strong: #115E59; --tab-w
         state.inviteToken = null;
         try { if (window.history && history.replaceState) history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
       }
-      maybeShowNoticePopup();
+      /* 계약 0080: 앱을 다시 열면 parent_get_overview(session)만 부른다 (만료 없음 — 자동 로그인 유지) */
+      if (liveModeOn()) {
+        loadLiveOverview().then(function (ov) { if (ov && ov.ok !== false) maybeShowNoticePopup(); });
+      } else {
+        ParentDataAdapter.rpc.parent_get_overview(currentSession() || 'demo-session').then(function (res) { window.__parentLastOverview = res; });
+        maybeShowNoticePopup();
+      }
     }
-    /* 계약 0080: 앱을 다시 열면 parent_get_overview(session)만 부른다 (만료 없음) */
-    ParentDataAdapter.rpc.parent_get_overview(currentSession() || 'demo-session').then(function (res) { window.__parentLastOverview = res; });
     requestAnimationFrame(function () { drawCharts(); });
   })();
 })();

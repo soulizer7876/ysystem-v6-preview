@@ -1,0 +1,5968 @@
+/* =====================================================================
+   Y 시스템 교사실 v2.6 · 편의·관리 탭 · 5과목 일괄 마스터 · 마스터 권한/피클 직결 — app.js
+   탭 8개: 오늘 / 우리 반 / Y 테스트 / 교수·학습 도구 / 학생·피드백 / 수업 설정 / 편의·관리 / 학년도
+   · parent.html V5 토큰·탭 고유 포인트 컬러·우리 반 계약 1:1
+   · 인원·점수·건수는 인라인 비율(18/22명) — 세로 분수(.frac)는 수학 분수 전용
+   · v2.5: 생성형 교실(classroom_bg·desk_wood) · 밝은 뽑기 무대(picker_stage_bg) · 모둠 만들기(group_rug) · 잡설명 제거 · 가정통신문(letter_header)
+   · v2.6: 학생 3탭 서랍(활동 개요·아바타룸·피드백·보상) · 접기/펼치기 아코디언 · 3·2·1 카운트다운 리듬 · 바로가기 중복 정리 · 가정통신문 4-up 다이어트 · 마스터/AI/Y테스트 확인 안전망
+   · 목 데이터 전용 (외부 요청 0 · localStorage 0)
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var M = window.TOSS_MOCK;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* ---------- 접기 / 펼치기 아코디언 (v2.6) ---------- */
+  var FOLD_DEFAULT = { weekly: true, cal: true, reward: true, letter: true, qr: true, master: true };
+  function foldOpen(id) { return state.fold[id] !== undefined ? !!state.fold[id] : !FOLD_DEFAULT[id]; }
+  function foldBtn(id) {
+    var open = foldOpen(id);
+    return '<button type="button" class="fold-btn" data-action="fold-toggle" data-id="' + id + '" aria-expanded="' + open + '"><span>' + (open ? '접기' : '펼치기') + '</span>' + (open ? ICONS.chevUp : ICONS.chevDown) + '</button>';
+  }
+
+  var SUBJ_BY_ID = {}; M.subjects.forEach(function (s) { SUBJ_BY_ID[s.id] = s; });
+  var PUB_BY_ID = {}; M.publishers.forEach(function (p) { PUB_BY_ID[p.id] = p; });
+  var MOD_BY_KEY = {}; M.modules.forEach(function (m) { MOD_BY_KEY[m.key] = m; });
+  var CLASS_BY_ID = {}; M.classes.forEach(function (c) { CLASS_BY_ID[c.id] = c; });
+  var STUD_BY_ID = {}; M.students.forEach(function (s) { STUD_BY_ID[s.id] = s; });
+
+  var JSON_KEY = { map: 'learning_map', lt: 'little_teacher', tower: 'tower', angae: 'angae', arcade: 'arcade' };
+  var VIS_LABEL = { memo: '교사 메모', student: '학생 공개', parent: '학부모 공개' };
+  var PAGE = 20;
+
+  var TYPE_NAME = { unit: '단원 평가', word: '단어 시험', sentence: '문장 쓰기' };
+  var ST_META = {
+    open:         { label: '응시 중',   s: 'open' },
+    need_grading: { label: '채점 필요', s: 'need_grading' },
+    graded:       { label: '공개 전',   s: 'need_grading' },
+    published:    { label: '공개됨',    s: 'published' },
+    scheduled:    { label: '배정됨',    s: 'scheduled' },
+    draft:        { label: '초안',      s: 'draft' },
+    archived:     { label: '보관',      s: 'archived' }
+  };
+
+  /* 목 전용: PIN 5회 실패 조용한 알림(푸시 없음) */
+  var PIN_ALERTS = [{ studentId: 'c31-2', fails: 5, at: '1.1 21:10' }];
+  /* 보호자 확인(엄마 확인 시각) 목 시드 */
+  if (M.guardians['c31-2'] && M.guardians['c31-2'][0]) M.guardians['c31-2'][0].ackAt = '1.1 09:20';
+
+  /* ---------- 아이콘 ---------- */
+  var ICON_ATTR = 'class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  var ICONS = {
+    ourclass: '<svg ' + ICON_ATTR + '><path d="M4 20V9.5L12 4l8 5.5V20"/><path d="M9.5 20v-5h5v5"/><path d="M9 10.5h6"/></svg>',
+    today: '<svg ' + ICON_ATTR + '><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3.2v3.6M16 3.2v3.6"/><path d="M8.6 14.6l2.2 2.2 4.6-4.6"/></svg>',
+    test: '<svg ' + ICON_ATTR + '><rect x="5" y="4.2" width="14" height="16.3" rx="3.2"/><path d="M9 4.2V3.4h6v.8"/><path d="M8.8 10h6.4M8.8 13.6h6.4"/><path d="M8.8 17l1.6 1.6 3-3"/></svg>',
+    tools: '<svg ' + ICON_ATTR + '><rect x="3.4" y="7.6" width="17.2" height="12.4" rx="3"/><path d="M8.6 7.6V6.2a2 2 0 0 1 2-2h2.8a2 2 0 0 1 2 2v1.4"/><path d="M3.4 12.4h17.2M10.2 12.4v2.2h3.6v-2.2"/></svg>',
+    settings: '<svg ' + ICON_ATTR + '><path d="M4 7.5h9.5M18.5 7.5H20M4 16.5h1.5M10.5 16.5H20"/><circle cx="16" cy="7.5" r="2.3"/><circle cx="8" cy="16.5" r="2.3"/></svg>',
+    students: '<svg ' + ICON_ATTR + '><circle cx="9" cy="8.6" r="3.2"/><path d="M3.4 19.2c.7-3.1 2.8-4.8 5.6-4.8s4.9 1.7 5.6 4.8"/><circle cx="16.9" cy="9.6" r="2.4"/><path d="M15.9 14.7c2.3.1 3.9 1.4 4.5 3.7"/></svg>',
+    year: '<svg ' + ICON_ATTR + '><ellipse cx="12" cy="6.6" rx="7.6" ry="3"/><path d="M4.4 6.6v4c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3v-4"/><path d="M4.4 11v4.4c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3V11"/></svg>',
+    sparkle: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 3.6l1.7 4.7 4.7 1.7-4.7 1.7-1.7 4.7-1.7-4.7-4.7-1.7 4.7-1.7z"/><path d="M18.4 13.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/></svg>',
+    search: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>',
+    chevDown: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg>',
+    chevLeft: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg>',
+    chevRight: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>',
+    close: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+    check: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.6L19 7.8"/></svg>',
+    plus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    clip: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6l7.4-7.4"/></svg>',
+    tv: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12.4" rx="2.6"/><path d="M8.5 20.5h7M12 17.4v3.1"/></svg>',
+    seat: '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="6.4" height="6.4" rx="2"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="2"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="2"/><path d="M16.8 13.6v6.4M13.6 16.8h6.4"/></svg>',
+    done: '<svg ' + ICON_ATTR + '><circle cx="12" cy="12" r="8.2"/><path d="M8.2 12.4l2.6 2.6 5-5.2"/></svg>',
+    pick: '<svg ' + ICON_ATTR + '><path d="M4 7h4l8 10h4M20 7h-4l-1.3 1.6M4 17h4l1.3-1.6"/><path d="M17.4 4.6L20 7l-2.6 2.4M17.4 14.6L20 17l-2.6 2.4"/></svg>',
+    traffic: '<svg ' + ICON_ATTR + '><rect x="7.4" y="3.4" width="9.2" height="17.2" rx="4.6"/><circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="16" r="1.4"/></svg>',
+    poll: '<svg ' + ICON_ATTR + '><path d="M5 19.5V11M10.3 19.5V5.5M15.7 19.5v-7M21 19.5v-11"/></svg>',
+    board: '<svg ' + ICON_ATTR + '><rect x="3.6" y="4.4" width="16.8" height="13.2" rx="2.4"/><path d="M7.6 8.2h8.8M7.6 11.4h5.6M9 17.6l-1.6 2.4M15 17.6l1.6 2.4"/></svg>',
+    cloud: '<svg ' + ICON_ATTR + '><path d="M7.4 17.6h9.2a3.6 3.6 0 0 0 .5-7.2A5 5 0 0 0 7.6 9 4.2 4.2 0 0 0 7.4 17.6z"/></svg>',
+    gallery: '<svg ' + ICON_ATTR + '><rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.6"/><circle cx="8.6" cy="9.4" r="1.5"/><path d="M4.4 16.6l4.4-3.8 3.2 2.8 3.2-2.6 4.4 3.8"/></svg>',
+    slido: '<svg ' + ICON_ATTR + '><path d="M4 6.4a2.6 2.6 0 0 1 2.6-2.6h10.8A2.6 2.6 0 0 1 20 6.4v7.2a2.6 2.6 0 0 1-2.6 2.6H11l-4.4 3.4v-3.4H6.6A2.6 2.6 0 0 1 4 13.6z"/><path d="M8.4 9.4h7.2M8.4 12h4.4"/></svg>',
+    kwl: '<svg ' + ICON_ATTR + '><rect x="4" y="4.4" width="16" height="15.2" rx="3"/><path d="M8.2 9h7.6M8.2 12.4h7.6M8.2 15.8h4.2"/></svg>',
+    noise: '<svg ' + ICON_ATTR + '><path d="M4 12h1.6M8 8v8M11.6 4.6v14.8M15.2 7.4v9.2M18.8 10v4"/></svg>'
+  };
+
+  ICONS.convenience = '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M16.5 13.5v6M13.5 16.5h6"/></svg>';
+  ICONS.gift = '<svg ' + ICON_ATTR + '><rect x="4" y="9" width="16" height="11" rx="2.4"/><path d="M3.4 9h17.2M12 9v11M12 9c-1.6-3.8-4.4-4.2-5.2-2.4C6 8.8 8.8 9 12 9zm0 0c1.6-3.8 4.4-4.2 5.2-2.4C18 8.8 15.2 9 12 9z"/></svg>';
+  ICONS.bolt = '<svg ' + ICON_ATTR + '><path d="M13 3.4L5.4 13.6h5.4l-.8 7 8.6-11h-5.6z"/></svg>';
+  ICONS.clock = '<svg ' + ICON_ATTR + '><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.9"/></svg>';
+  ICONS.checklist = '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="16" height="16" rx="3.4"/><path d="M8 9.4l1.5 1.5 2.8-2.9M8 15.2l1.5 1.5 2.8-2.9M14.4 9.8h2.6M14.4 15.6h2.6"/></svg>';
+  ICONS.sound = '<svg ' + ICON_ATTR + '><path d="M4 9.6h3.2l4-3.4v11.6l-4-3.4H4z"/><path d="M14.8 9.2a4 4 0 0 1 0 5.6"/><path d="M17.4 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>';
+  ICONS.mute = '<svg ' + ICON_ATTR + '><path d="M4 9.6h3.2l4-3.4v11.6l-4-3.4H4z"/><path d="M15.4 9.4l4.6 5.2M20 9.4l-4.6 5.2"/></svg>';
+  ICONS.lock = '<svg ' + ICON_ATTR + '><rect x="5" y="10.4" width="14" height="9.6" rx="2.6"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/><path d="M12 14.4v2"/></svg>';
+  ICONS.trash = '<svg ' + ICON_ATTR + '><path d="M5 7h14M9.4 7V5.2h5.2V7M7 7l.8 12.2h8.4L17 7"/><path d="M10.4 10.6v5M13.6 10.6v5"/></svg>';
+  ICONS.chevUp = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14.5L12 9l5.5 5.5"/></svg>';
+  ICONS.save = '<svg ' + ICON_ATTR + '><path d="M5 5.6A1.6 1.6 0 0 1 6.6 4h8.2L19 8.2v10.2A1.6 1.6 0 0 1 17.4 20H6.6A1.6 1.6 0 0 1 5 18.4z"/><path d="M8.4 4v5h6.2V4M8.4 20v-5.6h7.2V20"/></svg>';
+  ICONS.copy = '<svg ' + ICON_ATTR + '><rect x="8.4" y="8.4" width="11" height="11" rx="2.4"/><path d="M15.6 8.4V6.8a2.4 2.4 0 0 0-2.4-2.4H6.8a2.4 2.4 0 0 0-2.4 2.4v6.4a2.4 2.4 0 0 0 2.4 2.4h1.6"/></svg>';
+  ICONS.spot = '<svg ' + ICON_ATTR + '><path d="M8.4 3.4h7.2l-1.4 4.4 3 2.6v6.4a3.2 3.2 0 0 1-3.2 3.2H10a3.2 3.2 0 0 1-3.2-3.2v-6.4l3-2.6z"/><path d="M9.4 14h5.2"/></svg>';
+  ICONS.arrowUp = '<svg ' + ICON_ATTR + '><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/></svg>';
+
+  /* 8탭 확정 IA (v2.3) — 편의·관리 신설(학년도 바로 앞) · 모바일 라벨은 교수·학습 도구 → 도구 · 하단 탭바는 가로 스와이프 */
+  var TABS = [
+    { id: 'today', label: '오늘', icon: 'today' },
+    { id: 'ourclass', label: '우리 반', icon: 'ourclass' },
+    { id: 'test', label: 'Y 테스트', icon: 'test' },
+    { id: 'tools', label: '교수·학습 도구', short: '도구', icon: 'tools' },
+    { id: 'students', label: '학생·피드백', icon: 'students' },
+    { id: 'settings', label: '수업 설정', short: '설정', icon: 'settings' },
+    { id: 'convenience', label: '편의·관리', short: '관리', icon: 'convenience' },
+    { id: 'archive', label: '학년도', icon: 'year' }
+  ];
+  /* 8탭 고유 포인트 컬러 (parent.html V5와 짝 맞춤 + 편의·관리 바이올렛) — html[data-tabcolor]로 전환 */
+  var TAB_COLOR = {
+    today: '#2563EB', ourclass: '#4F46E5', test: '#059669', tools: '#D97706',
+    students: '#E11D48', settings: '#0891B2', convenience: '#7C3AED', archive: '#475569'
+  };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* ---------- 상태 ---------- */
+  var configs = {};
+  var state = {
+    tab: 'today',
+    subject: 'math',
+    classId: 'c31',
+    neisDemo: null,
+    today: { filter: 'all' },
+    test: {
+      view: 'list', assessmentId: null, seg: 'student', statusFilter: 'all',
+      wrongOnly: false, createOpen: false, createDraft: null,
+      resultStudent: null, nowDismissed: false, explNo: null, itemMsg: {}
+    },
+    tools: {
+      seg: 'class', sub: 'timer', tvOpen: false, tvChrome: true, tvNames: true, tvScene: 'timer', openCard: null,
+      sfx: true, seatOptsOpen: false,
+      timer: { total: 300, left: 300, running: false, done: false, sound: true, deadline: 0 }
+    },
+    ourClass: {
+      noticeForm: false, editId: null,
+      draft: { title: '', body: '', audience: 'parent', important: false },
+      ttPick: null, ttSheet: false, weeklyMode: 'direct', driveStep: 0, driveFile: null, calAdded: 0
+    },
+    guardianOpen: false,
+    letterOpen: false, letterClassId: 'c31', letterSid: '', letterCompact: false, letterBW: false,
+    fold: {},
+    accountOpen: false,
+    settings: { classId: 'c31', draft: null, banners: {}, devOpen: false, flashAll: 0, masterSel: {}, masterUndo: null },
+    students: { q: '', selected: 'c31-2', drawer: null, tab: 'overview' },
+    convenience: { sid: null },
+    reward: { sel: {}, type: 'energy', reason: '' },
+    master: { preview: null, confirm: false, pwCond: '', pwReward: 'energy3', presets: {} },
+    sheet: null,
+    drafts: {},
+    ui: { classSheet: false, aiOpen: false, aiPreview: null, aiError: '', qrOpen: false, qrTab: 'student', qrSubject: 'math', resetOpen: false, confirm: null, ttSheet: false },
+    archive: { year: M.year, step1: false, step2: false, step2At: null, typed: '' }
+  };
+
+  /* ---------- v2.3 마스터 권한 & 피클 직결 (class_id별 독립) ----------
+     · PROMISES[clsId]: 예약·조건 보상 — 아이들 화면 표시명 '선생님의 약속 선물'
+     · MASTER_STATE[clsId]: 방 넓히기·특별 테마/성좌 일괄 해제 플래그
+     · REWARDS[clsId][sid]: 행동력·코인·칭찬 아이템 누적 (가벼운 보상 + 마스터 지급)
+     · AUDIT[clsId]: 공통 실행 로그 master_audit_log — 교사 직접 / 🤖 피클 실행 + 되돌리기 */
+  var PROMISES = {
+    c31: [
+      { id: 'pw-1', cond: '수학 1단원 완료', reward: 'energy', amount: 3, auto: true, on: true },
+      { id: 'pw-2', cond: '월요일 08:30 전원', reward: 'coin', amount: 50, auto: false, on: true }
+    ],
+    c42: [
+      { id: 'pw-42-1', cond: '영어 Unit 2 완료', reward: 'energy', amount: 3, auto: true, on: true }
+    ],
+    cp1: []
+  };
+  var MASTER_STATE = {
+    c31: { roomUnlock: false, themeUnlock: false, constellationUnlock: false },
+    c42: { roomUnlock: false, themeUnlock: false, constellationUnlock: false },
+    cp1: { roomUnlock: false, themeUnlock: false, constellationUnlock: false }
+  };
+  var REWARDS = {};
+  var AUDIT = {
+    c31: [
+      { id: 'au-0', at: '1.1 09:05', actor: 'pickle', action: '방 넓히기 일괄 해제', detail: '3학년 2반 22명 · Y님 지시로 피클이 실행', undoable: false, undone: false }
+    ],
+    c42: [], cp1: []
+  };
+  var REWARD_META = {
+    energy: { label: '행동력', short: '행동력 +5', field: 'energy', amount: 5 },
+    coin: { label: '코인', short: '코인 +50', field: 'coin', amount: 50 },
+    item: { label: '칭찬 아이템', short: '칭찬 아이템', field: 'item', amount: 1 }
+  };
+  var PROMISE_REWARDS = {
+    energy3: { label: '행동력 +3 · 매일 자동 지급', reward: 'energy', amount: 3, auto: true },
+    coin50: { label: '코인 +50', reward: 'coin', amount: 50, auto: false },
+    item: { label: '칭찬 아이템', reward: 'item', amount: 1, auto: false }
+  };
+  var MASTER_ACTS = {
+    room: { title: '방 넓히기 일괄 해제', icon: 'ourclass', desc: '잠긴 방 넓히기를 이 학급 전원에게 열어 줘요' },
+    theme: { title: '특별 테마·성좌 일괄 해제', icon: 'sparkle', desc: '특별 테마와 성좌 잠금을 이 학급 전원에게 열어 줘요' },
+    reward: { title: '전원 보상 일괄 지급', icon: 'gift', desc: '이 학급 전원에게 행동력 +5를 한 번에 드려요' }
+  };
+  function rewardsOf(clsId, sid) {
+    if (!REWARDS[clsId]) REWARDS[clsId] = {};
+    if (!REWARDS[clsId][sid]) REWARDS[clsId][sid] = { energy: 0, coin: 0, item: 0 };
+    return REWARDS[clsId][sid];
+  }
+  function masterStateOf(clsId) {
+    if (!MASTER_STATE[clsId]) MASTER_STATE[clsId] = { roomUnlock: false, themeUnlock: false, constellationUnlock: false };
+    return MASTER_STATE[clsId];
+  }
+  function auditOf(clsId) {
+    if (!AUDIT[clsId]) AUDIT[clsId] = [];
+    return AUDIT[clsId];
+  }
+  function promisesOf(clsId) {
+    if (!PROMISES[clsId]) PROMISES[clsId] = [];
+    return PROMISES[clsId];
+  }
+  function nowShort() {
+    try {
+      var p = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }).format(new Date());
+      var d = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Seoul' }).format(new Date());
+      return d.replace(/\s/g, '') + ' ' + p;
+    } catch (e) { return '1.1 13:00'; }
+  }
+  function promiseText(p) {
+    var rw;
+    if (p.reward === 'energy') rw = '행동력 +' + (p.amount || 3) + ' 매일 자동 지급';
+    else if (p.reward === 'coin') rw = '코인 +' + (p.amount || 50);
+    else rw = '칭찬 아이템';
+    return p.cond + ' → ' + rw;
+  }
+
+  var PUB_DEFAULT = {
+    c31: { kor: 'icream', math: 'icream', soc: 'chunjae', sci: 'chunjae', eng: 'common' },
+    c42: { kor: 'chunjae', math: 'chunjae', soc: 'icream', sci: 'icream', eng: 'common' },
+    c51: { kor: 'icream', math: 'icream', soc: 'common', sci: 'chunjae', eng: 'chunjae' },
+    c63: { kor: 'common', math: 'chunjae', soc: 'icream', sci: 'icream', eng: 'chunjae' },
+    cp1: { kor: 'common', math: 'common', soc: 'common', sci: 'common', eng: 'common' }
+  };
+  var ANGAE_OPEN = M.angaeOpen;
+  var ANGAE_BANDS = M.angaeBands;
+  var ANGAE_NUM = { constellationMax: { min: 1, max: 8 }, dailyEntries: { min: 1, max: 10 } };
+  function angaeOpenName(id) { var o = ANGAE_OPEN.filter(function (x) { return x.id === id; })[0]; return o ? o.name : id; }
+  function angaeBandName(id) { return id === '3-4' ? '3~4학년' : '5~6학년'; }
+
+  function defaultModules(subject, grade) {
+    var mods = {};
+    M.modules.forEach(function (m) {
+      if (m.key === 'angae') {
+        var a = M.angaeDefault(grade);
+        mods.angae = { enabled: true, gradeBand: a.gradeBand, openMode: a.openMode, constellationMax: a.constellationMax, startDate: a.startDate, dailyEntries: a.dailyEntries };
+        return;
+      }
+      var def = M.moduleDefault(subject, m.key);
+      var o = { enabled: true, unitIdx: null };
+      Object.keys(def).forEach(function (k) { o[k] = def[k]; });
+      mods[m.key] = o;
+    });
+    return mods;
+  }
+  function buildConfigs() {
+    M.classes.forEach(function (c) {
+      configs[c.id] = {};
+      M.subjects.forEach(function (sb) {
+        configs[c.id][sb.id] = {
+          global: { grade: c.grade, semester: scopeOf(c.id).semesters[0], unitIdx: 0, publisher: (PUB_DEFAULT[c.id] && PUB_DEFAULT[c.id][sb.id]) || 'icream' },
+          modules: defaultModules(sb.id, c.grade)
+        };
+      });
+    });
+  }
+
+  /* ---------- class_id 최상위 레이어: 학급별 진도 범위(학기·단원) ---------- */
+  var SCOPE_FALLBACK = { semesters: [1, 2], unitLimit: 'all' };
+  function scopeOf(clsId) {
+    var c = CLASS_BY_ID[clsId];
+    return (c && c.curriculum) ? c.curriculum : SCOPE_FALLBACK;
+  }
+  function semestersOf(clsId) { return scopeOf(clsId).semesters; }
+  function semesterAllowed(clsId, sem) { return scopeOf(clsId).semesters.indexOf(Number(sem)) >= 0; }
+  function unitsOfSemester(subj, grade, semester) {
+    var s1 = (M.units[subj] && M.units[subj][String(grade)]) || [];
+    if (Number(semester) === 2 && M.unitsS2 && M.unitsS2[subj] && M.unitsS2[subj][String(grade)]) return M.unitsS2[subj][String(grade)];
+    return s1;
+  }
+  function unitsForClass(clsId, subj, semester) {
+    var cls = CLASS_BY_ID[clsId] || M.classes[0];
+    var sc = scopeOf(cls.id);
+    var sem = semester || sc.semesters[0];
+    var list = unitsOfSemester(subj, cls.grade, sem);
+    if (sc.unitLimit !== 'all') list = list.slice(0, Number(sc.unitLimit));
+    return list;
+  }
+  function scopeLabel(clsId) {
+    var cls = CLASS_BY_ID[clsId] || M.classes[0];
+    var sc = scopeOf(cls.id);
+    if (sc.semesters.length > 1) return cls.grade + '학년 1·2학기 전체';
+    return cls.grade + '학년 ' + sc.semesters[0] + '학기 ' + (sc.unitLimit === 'all' ? '전 단원' : (Number(sc.unitLimit) + '단원까지'));
+  }
+
+  /* ---------- 파생 계산 (v3 유지) ---------- */
+  function classCount(id) { return M.students.filter(function (s) { return s.classId === id; }).length; }
+  function scopeStudents() { return M.students.filter(function (s) { return s.classId === state.classId; }); }
+  function pubName(id) { return PUB_BY_ID[id] ? PUB_BY_ID[id].name : id; }
+  function unitsOf(subj, grade) { return M.units[subj][String(grade)]; }
+  function enabledKeys(cfg) { return M.modules.filter(function (m) { return cfg.modules[m.key].enabled; }).map(function (m) { return m.key; }); }
+  function settingsClassId() { return CLASS_BY_ID[state.classId] ? state.classId : (state.settings.classId || M.classes[0].id); }
+  function isPilotClass(id) { var c = CLASS_BY_ID[id || state.classId]; return !!(c && c.count === 1); }
+  function curClass() { return CLASS_BY_ID[state.classId] || M.classes[0]; }
+  function curClassName() {
+    var c = CLASS_BY_ID[state.classId] || M.classes[0];
+    return c.fullName || c.name;
+  }
+
+  function moduleEff(clsId, cfg, subj, key) {
+    var g = cfg.global, m = cfg.modules[key];
+    if (key === 'angae') {
+      return { enabled: m.enabled, unitIdx: 0, unitName: '', publisher: '', grade: g.grade, semester: g.semester, self: true };
+    }
+    var units = unitsForClass(clsId, subj, g.semester);
+    var gIdx = Math.max(0, Math.min(g.unitIdx, units.length - 1));
+    var uIdx = m.unitIdx == null ? gIdx : Math.max(0, Math.min(m.unitIdx, units.length - 1));
+    return { enabled: m.enabled, unitIdx: uIdx, unitName: units[uIdx], publisher: g.publisher, grade: g.grade, semester: g.semester, self: false };
+  }
+  function moduleIsCustom(clsId, cfg, subj, key) {
+    if (key === 'angae') return false;
+    var g = cfg.global, m = cfg.modules[key];
+    var units = unitsForClass(clsId, subj, g.semester);
+    var gIdx = Math.max(0, Math.min(g.unitIdx, units.length - 1));
+    if (m.unitIdx != null) {
+      var u = Math.max(0, Math.min(m.unitIdx, units.length - 1));
+      if (u !== gIdx) return true;
+    }
+    var def = M.moduleDefault(subj, key);
+    return Object.keys(def).some(function (k) { return m[k] !== def[k]; });
+  }
+  function moduleTotal(cfg, key) {
+    var m = cfg.modules[key];
+    if (key === 'map') return m.daily;
+    if (key === 'lt') return 4;
+    if (key === 'tower') return m.floors;
+    if (key === 'angae') return m.dailyEntries;
+    return 1;
+  }
+  function cellInfo(s, subj, key, cfg) {
+    var c = s.subjects[subj][key];
+    var total = moduleTotal(cfg, key);
+    var done;
+    if (c.state === 'done') done = total;
+    else if (c.state === 'todo') done = 0;
+    else {
+      done = Math.max(1, Math.min(total, Math.round(c.ratio * total)));
+      if (done >= total) done = total - 1;
+      if (done < 0) done = 0;
+    }
+    return { state: c.state, done: done, total: total };
+  }
+  function studentStat(s, subj, cfg) {
+    var keys = enabledKeys(cfg);
+    var cells = s.subjects[subj];
+    var doneCount = 0, started = false, anyTodo = false, anyProg = false;
+    keys.forEach(function (k) {
+      var st = cells[k].state;
+      if (st === 'done') { doneCount++; started = true; }
+      else if (st === 'progress') { started = true; anyProg = true; }
+      else anyTodo = true;
+    });
+    var allDone = keys.length > 0 && doneCount === keys.length;
+    var cat = allDone ? 'done' : (started ? 'progress' : 'need');
+    return { cat: cat, doneCount: doneCount, totalEnabled: keys.length, anyTodo: anyTodo, anyProg: anyProg };
+  }
+  function loadText(cfg) {
+    var mods = cfg.modules, q = 0, parts = [];
+    if (mods.map.enabled) q += mods.map.daily;
+    if (mods.lt.enabled) q += 4;
+    if (q > 0) parts.push('문항 ' + q);
+    if (mods.tower.enabled) parts.push(mods.tower.floors + '층');
+    if (mods.angae.enabled) parts.push(mods.angae.dailyEntries + '관문');
+    if (mods.arcade.enabled) parts.push('1판');
+    return parts.length ? parts.join(' · ') : '—';
+  }
+  function statsFor(list, subj) {
+    var out = { total: list.length, done: 0, progress: 0, need: 0, todoAny: 0 };
+    list.forEach(function (s) {
+      var cfg = configs[s.classId][subj];
+      var st = studentStat(s, subj, cfg);
+      out[st.cat]++;
+      if (st.anyTodo) out.todoAny++;
+    });
+    return out;
+  }
+  function dateLabel() {
+    try {
+      return new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Seoul' }).format(new Date());
+    } catch (e) { return ''; }
+  }
+  function nowClock() {
+    try {
+      var p = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }).format(new Date());
+      var d = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Seoul' }).format(new Date());
+      return d.replace(/\s/g, '') + ' ' + p;
+    } catch (e) { return '1.1 09:00'; }
+  }
+  function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
+
+  /* ---------- 세로 분수 컴포넌트 (§2.2) ---------- */
+  function fracHTML(n, d, label) {
+    var lab = label || (String(d) + '분의 ' + String(n));
+    return '<span class="frac" role="math" aria-label="' + esc(lab) + '"><span class="num">' + esc(n) + '</span><span class="bar" aria-hidden="true"></span><span class="den">' + esc(d) + '</span></span>';
+  }
+  function fracVal(v) {
+    if (!v) return '';
+    if (v.kind === 'mixed') {
+      return '<span class="mixed" role="math" aria-label="' + esc(v.w + '와 ' + v.d + '분의 ' + v.n) + '">' + esc(v.w) +
+        '<span class="frac" role="math" aria-label="' + esc(v.d + '분의 ' + v.n) + '"><span class="num">' + esc(v.n) + '</span><span class="bar" aria-hidden="true"></span><span class="den">' + esc(v.d) + '</span></span></span>';
+    }
+    if (v.kind === 'frac') return fracHTML(v.n, v.d);
+    return esc(v.raw || '');
+  }
+
+  /* ---------- 인원·점수·건수 인라인 비율 (v2.2) ----------
+     `18/22명` · `17.6/20점` · `6/12개` + aria-label="22명 중 18명".
+     .frac/.mixed 세로 분수는 실제 수학 분수 문항·해설에만 쓴다. */
+  function countRatio(n, d, unit, aria) {
+    var u = unit || '명';
+    var lab = aria || (u === '명' ? (d + '명 중 ' + n + '명') : u === '점' ? (d + '점 중 ' + n + '점') : (d + u + ' 중 ' + n + u));
+    return '<span class="ratio tnum" role="text" aria-label="' + esc(lab) + '">' + esc(n) + '/' + esc(d) + '<small>' + esc(u) + '</small></span>';
+  }
+  function scoreRatio(n, d) { return countRatio(n, d, '점'); }
+  function avgRatio(n, d) { return countRatio(n, d, '점', d + '점 만점 평균 ' + n + '점'); }
+
+  /* ---------- 외부 링크 · 전화 안전 스킴 (https: / tel: 만) ---------- */
+  function safeHref(url) {
+    if (typeof url !== 'string') return '';
+    var u = url.trim();
+    if (/^tel:[0-9+\-(). ]+$/.test(u)) return u;
+    try { var parsed = new URL(u); if (parsed.protocol === 'https:') return u; } catch (e) {}
+    return '';
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function isoLabel(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    var dow = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+    return Number(m[2]) + '.' + Number(m[3]) + '(' + WD[dow] + ') ' + m[4] + ':' + m[5];
+  }
+  function nowIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':00+09:00';
+  }
+  /* ---------- 급식 (NEIS 목) — parent.html V5와 같은 단일 소스 ---------- */
+  function mealDateLabel(key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+    if (!m) return key || '';
+    var dow = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+    return Number(m[2]) + '.' + Number(m[3]) + '(' + WD[dow] + ')';
+  }
+  function mealOf(key) {
+    var ML = M.meals;
+    if (ML.holidays[key]) return { state: 'holiday', text: ML.holidays[key] + ' · 급식 없음', rec: null };
+    var v = ML.vacations.filter(function (x) { return key >= x.from && key <= x.to; })[0];
+    if (v) return { state: 'vacation', text: v.label + ' · 급식 없음', rec: null };
+    if (ML.byDate[key]) return { state: 'ok', text: ML.byDate[key].dishes.map(function (d) { return d.n; }).join(' · '), rec: ML.byDate[key] };
+    return { state: 'none', text: '급식 없음', rec: null };
+  }
+  var LINK_IC = {
+    band: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>',
+    school: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9.5L12 4l8 5.5V20"/><path d="M9.5 20v-5h5v5"/><path d="M9 10.5h6"/></svg>',
+    compass: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15 9-1.8 4.2L9 15l1.8-4.2Z"/></svg>',
+    doc: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4"/><path d="M10 12h4M10 15.5h4"/></svg>',
+    clock: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    people: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 19a4.6 4.6 0 0 1 5-3.6"/></svg>',
+    phone: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5C9.8 19.4 4.6 14.2 4.5 6.1A1.5 1.5 0 0 1 5 4.5Z"/></svg>',
+    prep: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="m13.5 5.5 3 3"/></svg>'
+  };
+
+  /* ---------- 보호자 N:M 헬퍼 ---------- */
+  function guardiansOf(sid) { return M.guardians[sid] || []; }
+  function approvedG(sid) { return guardiansOf(sid).filter(function (g) { return g.state === 'approved'; }); }
+  function pendingG(sid) { return guardiansOf(sid).filter(function (g) { return g.state === 'pending'; }); }
+  function guardianLine(sid) {
+    var gp = approvedG(sid);
+    if (!gp.length) return '보호자 미연결';
+    return gp.map(function (g) { return g.relation + (g.ackAt ? ' 확인' : ' 미확인'); }).join(' · ');
+  }
+  function familyDone(sid) { return approvedG(sid).some(function (g) { return !!g.ackAt; }); }
+  function ackChipText(r, sid) {
+    if (!r) return '';
+    var gp = approvedG(sid);
+    if (!gp.length) return '보호자 미연결';
+    return gp.map(function (g) { return g.relation + ((r.acks && r.acks[g.relation]) ? ' ✓' : ' —'); }).join(' · ');
+  }
+  function pendingCountInScope() {
+    var ids = {}; scopeStudents().forEach(function (s) { ids[s.id] = 1; });
+    var n = 0;
+    Object.keys(M.guardians).forEach(function (sid) { if (ids[sid]) n += pendingG(sid).length; });
+    return n;
+  }
+  function pinAlertInScope() {
+    var ids = {}; scopeStudents().forEach(function (s) { ids[s.id] = 1; });
+    return PIN_ALERTS.filter(function (a) { return ids[a.studentId]; });
+  }
+
+  /* ---------- 학급별 독립 '우리 반' 허브 (급식·공지·시간표·주간학습·학사일정·링크) ----------
+     parent.html V5 계약 1:1 — weekly.current{range,prep,rows[{day,date,subj,cont}]},
+     classLinks[{id,name,href,icon}] + classSettings.phone, classCalendar = class_calendar_items */
+  var hubCache = {};
+  function noticesOf(clsId) { return M.notices.filter(function (n) { return n.classId === clsId; }); }
+  function visibleNotices(clsId) {
+    return noticesOf(clsId).filter(function (n) { return !n.hidden; })
+      .slice().sort(function (x, y) { return String(y.updatedAt).localeCompare(String(x.updatedAt)); });
+  }
+  function hubOf(clsId) {
+    if (!hubCache[clsId]) {
+      var h = {
+        timetable: clone(M.timetable), weekly: clone(M.weeklyLearning),
+        calendar: clone(M.classCalendar.items), teacherSchedule: clone(M.teacherSchedule),
+        links: clone(M.classLinks), settings: clone(M.classSettings)
+      };
+      if (clsId === 'cp1') {
+        h.weekly.current.range = '12월 28일 ~ 1월 3일 · 파일럿';
+        h.weekly.current.prep = '연필, 공책';
+        h.weekly.current.rows = [
+          { day: '월', date: '12.28', subj: '과학', cont: '1단원 동물의 생활 관찰하기' },
+          { day: '수', date: '12.30', subj: '수학', cont: '2학기 1단원 곱셈 미리 보기' },
+          { day: '금', date: '1.1', subj: '국어', cont: '낱말 카드 만들기' }
+        ];
+        h.calendar = [{ id: 'cal-p1', date: '2027-01-03', dateLabel: '1월 3일(일)', title: '파일럿 1회전 점검', dday: 'D-2' }];
+        h.timetable.cells[0][0] = '과학';
+        h.timetable.cells[4] = ['수학', '국어', '과학', '미술', '체육', '', ''];
+      }
+      hubCache[clsId] = h;
+    }
+    return hubCache[clsId];
+  }
+
+  /* ---------- 평가 헬퍼 ---------- */
+  function scopeAssessments() {
+    return M.assessments.filter(function (a) { return a.classId === state.classId; });
+  }
+  function curAssessment() {
+    var id = state.test.assessmentId;
+    if (!id) return null;
+    return M.assessments.filter(function (a) { return a.id === id; })[0] || null;
+  }
+  function avgTxt(n) { var v = Math.round(n * 10) / 10; return String(v); }
+  function statA(a) {
+    var subs = (a.results || []).filter(function (r) { return r.submitted; });
+    var gradedN = subs.filter(function (r) { return r.graded && r.manualPending === 0; }).length;
+    var manual = subs.reduce(function (n, r) { return n + (r.manualPending || 0); }, 0);
+    var sum = subs.reduce(function (n, r) { return n + (r.score || 0); }, 0);
+    var ack = subs.filter(function (r) { return r.acks && (r.acks['엄마'] || r.acks['아빠']); }).length;
+    return {
+      size: a.size, submitted: subs.length, graded: gradedN, manual: manual,
+      avg: subs.length ? sum / subs.length : 0, ack: ack, unsub: Math.max(0, a.size - subs.length)
+    };
+  }
+  function itemWrongCount(a, no) {
+    return (a.results || []).filter(function (r) { return r.submitted && r.wrongNos.indexOf(no) >= 0; }).length;
+  }
+  function worstOf(a) {
+    return a.items.map(function (it) { return { no: it.no, wrong: itemWrongCount(a, it.no) }; })
+      .sort(function (x, y) { return y.wrong - x.wrong; });
+  }
+  function mostWrongNos(a) {
+    return worstOf(a).filter(function (x) { return x.wrong > 0; }).slice(0, 3).map(function (x) { return x.no; });
+  }
+  function canTogglePublish(r) { return !!(r && r.submitted && r.graded && r.manualPending === 0); }
+  function canPublish(a) {
+    var subs = (a.results || []).filter(function (r) { return r.submitted; });
+    return subs.length > 0 && subs.every(function (r) { return r.graded && r.manualPending === 0; }) && subs.some(function (r) { return !r.published; });
+  }
+  function curResult() {
+    var a = curAssessment();
+    if (!a || !state.test.resultStudent) return null;
+    return a.results.filter(function (r) { return r.studentId === state.test.resultStudent; })[0] || null;
+  }
+  function stChip(status) {
+    var m = ST_META[status] || { label: status, s: 'draft' };
+    return '<span class="st-chip" data-s="' + m.s + '">' + esc(m.label) + '</span>';
+  }
+  function subjectName(id) { return SUBJ_BY_ID[id] ? SUBJ_BY_ID[id].name : id; }
+
+  /* =====================================================================
+     CHROME (사이드바 · 상단바 · 하단 탭)
+     ===================================================================== */
+  function launcherLinksHTML(cls) {
+    return M.launchers.map(function (l) {
+      return '<a class="' + cls + '" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(l.name) + ' (새 탭)">' + esc(l.short) + '</a>';
+    }).join('');
+  }
+  function renderChrome() {
+    document.documentElement.setAttribute('data-tabcolor', state.tab);
+    var sb = '<div class="brand"><div class="brand-mark">Y</div><div class="brand-name">교사실</div></div><nav class="nav" aria-label="교사실 메뉴">';
+    sb += TABS.map(function (t) {
+      return '<button type="button" class="nav-item' + (state.tab === t.id ? ' on' : '') + '" data-tab="' + t.id + '"' + (state.tab === t.id ? ' aria-current="page"' : '') + '>' + ICONS[t.icon] + '<span>' + t.label + '</span></button>';
+    }).join('');
+    sb += '</nav>';
+    $('#sidebar').innerHTML = '<div class="sidebar-in">' + sb + '</div>';
+
+    var tb = $('#tabbar');
+    tb.innerHTML = TABS.map(function (t) {
+      return '<button type="button" class="tab-item' + (state.tab === t.id ? ' on' : '') + '" data-tab="' + t.id + '"' + (state.tab === t.id ? ' aria-current="page"' : '') + '>' + ICONS[t.icon] + '<span class="tab-label">' + (t.short || t.label) + '</span></button>';
+    }).join('');
+    /* 모바일: 활성 탭이 가로 스와이프 레일 안에서 보이도록 가운데 정렬 */
+    try {
+      var act = tb.querySelector('.tab-item.on');
+      if (act && tb.scrollWidth > tb.clientWidth) {
+        tb.scrollLeft = Math.max(0, act.offsetLeft - (tb.clientWidth - act.offsetWidth) / 2);
+      }
+    } catch (e) {}
+
+    var pills = '<div class="class-pills" aria-label="학급">';
+    M.classes.forEach(function (c) {
+      pills += '<button type="button" class="class-pill' + (state.classId === c.id ? ' on' : '') + '" data-class="' + c.id + '" title="' + esc(scopeLabel(c.id)) + '">' + esc(c.name) + '<span class="cnt">' + classCount(c.id) + '명</span></button>';
+    });
+    pills += '</div>';
+
+    var curC = CLASS_BY_ID[state.classId] || M.classes[0];
+    var curName = curC.fullName || curC.name;
+    var curCnt = classCount(curC.id) + '명';
+    var classBtn = '<button type="button" class="class-btn" data-action="class-open"><b>' + esc(curName) + '</b><span>' + curCnt + '</span>' + ICONS.chevDown + '</button>';
+
+    var t = M.teacher;
+    $('#topbar').innerHTML = classBtn + pills +
+      '<div class="top-actions">' +
+      '<button type="button" class="account" data-action="account-open" aria-label="계정 메뉴"><span class="avatar" aria-hidden="true">' + esc(t.name.charAt(0)) + '</span><span class="account-name">' + esc(t.name) + '</span><span class="role">' + esc(t.role) + '</span></button>' +
+      '<button type="button" class="ai-btn" data-action="ai-open">' + ICONS.sparkle + '<span>AI 한마디</span></button>' +
+      '</div>';
+  }
+
+  /* =====================================================================
+     ① 오늘 — '오늘의 개요'만 (다이어트)
+     · 핵심 요약 3카드 · 지금 확인할 것 2~3줄 · 바로가기 칩 · 오늘 한눈에 보기(상위 5명)
+     · 급식·런처·우리 반 안내·학생 22명 명단은 각자의 탭으로 이사
+     ===================================================================== */
+  function subjectSegHTML() {
+    return '<div class="subject-seg" role="tablist" aria-label="과목">' + M.subjects.map(function (sb) {
+      var on = sb.id === state.subject;
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-subject="' + sb.id + '">' + sb.name + '</button>';
+    }).join('') + '</div>';
+  }
+  function openNowAssessment() {
+    return scopeAssessments().filter(function (a) { return a.status === 'open'; })[0] || null;
+  }
+  function pilotTodayHTML() {
+    var list = scopeStudents();
+    var s = list[0];
+    var a = M.assessments.filter(function (x) { return x.classId === state.classId; })[0];
+    var wrong = a && a.results[0] ? a.results[0].wrongCount : 0;
+    return '<div class="card pilot-card">' +
+      '<div class="pilot-kicker">1인 파일럿 · 간편 모드</div>' +
+      '<h2 class="pilot-title">' + esc(s ? s.name : '학생') + '</h2>' +
+      '<div class="pilot-chips"><span class="chip-static">오늘 1회전</span><span class="chip-static">틀린 문제 ' + wrong + '개</span><span class="chip-static">틀린 문제만 다시 풀기</span></div>' +
+      '<div class="pilot-acts"><button type="button" class="btn primary" data-action="pilot-start">시작</button>' +
+      '<button type="button" class="btn soft" data-action="pilot-retry">틀린 문제만 다시 풀기</button></div>' +
+      '</div>';
+  }
+  function confirmItems() {
+    var items = [];
+    var a = openNowAssessment();
+    if (a) {
+      var st = statA(a);
+      items.push({ tone: 'blue', html: '지금 응시 중 · ' + esc(a.className + ' ' + subjectName(a.subject) + ' ' + a.unit) + ' · 제출 ' + countRatio(st.submitted, st.size, '명'), btn: '보기', act: 'test-open-now' });
+    }
+    var pend = pendingCountInScope();
+    var pins = pinAlertInScope();
+    if (pend > 0 || pins.length) {
+      var bits = [];
+      if (pend > 0) bits.push('새 보호자 연결 요청 ' + pend + '건');
+      if (pins.length) bits.push('PIN 5회 실패 ' + pins.length + '명 (' + pins.map(function (x) { var s = STUD_BY_ID[x.studentId]; return s ? s.name : x.studentId; }).join(', ') + ')');
+      items.push({ tone: 'red', html: esc(bits.join(' · ')) + ' <em class="cf-quiet">푸시 없음 · 조용한 알림</em>', btn: '보호자·QR 관리', act: 'guardian-open' });
+    }
+    var latest = visibleNotices(state.classId)[0];
+    if (latest) {
+      items.push({ tone: 'indigo', html: '새 공지 · ' + esc(latest.title) + (latest.revisionNo > 1 ? ' <span class="tag rev">r' + latest.revisionNo + ' 수정됨</span>' : '') + ' · <span class="cf-time">' + esc(isoLabel(latest.updatedAt)) + '</span>', btn: '우리 반', act: 'go-ourclass' });
+    }
+    return items;
+  }
+  function glanceTop(list) {
+    var order = { need: 0, progress: 1, done: 2 };
+    return list.map(function (s) {
+      var st = studentStat(s, state.subject, configs[s.classId][state.subject]);
+      return { s: s, st: st };
+    }).sort(function (x, y) {
+      var d = order[x.st.cat] - order[y.st.cat];
+      return d !== 0 ? d : x.s.num - y.s.num;
+    }).slice(0, 5);
+  }
+  /* ---------- 오늘 하단: 오늘 급식 1줄 · 이번 주 학습 안내 요약 · 다가오는 학사 일정 (v2.3) ---------- */
+  function todayMealHTML() {
+    var key = M.meals.todayKey;
+    var m = mealOf(key);
+    var main = m.state === 'ok' ? (m.rec.kcal + ' kcal · ' + m.text) : m.text;
+    return '<section class="card flow-card today-meal" data-flow="meal">' +
+      ocHead('오늘 급식', 'NEIS', '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">급식표 →</button>') +
+      '<div class="tm-line ' + m.state + '"><b class="tm-date tnum">' + mealDateLabel(key) + '</b><span class="tm-text">' + esc(main) + '</span></div></section>';
+  }
+
+  function todayWeeklyHTML() {
+    var cur = hubOf(state.classId).weekly.current;
+    var open = foldOpen('weekly');
+    var body;
+    if (open) {
+      body = '<div class="tw-prep">' + LINK_IC.prep + '준비물 · ' + esc(cur.prep) + '</div>' + weeklyTableHTML(cur.rows);
+    } else {
+      var first = cur.rows && cur.rows[0];
+      body = '<div class="fold-sum">' + LINK_IC.prep + '준비물 · ' + esc(cur.prep) +
+        (first ? ' <i>·</i> ' + esc(first.day) + ' ' + esc(first.subj) + ' ' + esc(first.cont) + (cur.rows.length > 1 ? ' 외 ' + (cur.rows.length - 1) + '일' : '') : '') + '</div>';
+    }
+    return '<section class="card flow-card today-weekly' + (open ? '' : ' folded') + '" data-flow="weekly">' +
+      '<div class="oc-head"><h2>이번 주 학습 안내</h2><span class="oc-meta">' + esc(cur.range) + '</span>' +
+      '<span class="oc-head-r">' + foldBtn('weekly') + '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">우리 반 →</button></span></div>' +
+      body + '</section>';
+  }
+
+  function todayCalHTML() {
+    var todayKey = M.meals.todayKey;
+    var items = hubOf(state.classId).calendar.filter(function (c) { return String(c.date || '') >= todayKey; })
+      .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).slice(0, 3);
+    var open = foldOpen('cal');
+    var rows = items.length ? items.map(function (c) {
+      return '<li class="cal-item"><span class="cal-date">' + esc(c.dateLabel) + '</span><span class="cal-name">' + esc(c.title) + '</span><span class="cal-dday tnum">' + esc(c.dday) + '</span></li>';
+    }).join('') : '<li class="oc-empty">다가오는 학사 일정이 없어요</li>';
+    var sum = items.length
+      ? '<div class="fold-sum"><span class="cal-date">' + esc(items[0].dateLabel) + '</span> ' + esc(items[0].title) + ' <b class="tnum">' + esc(items[0].dday) + '</b>' + (items.length > 1 ? ' <i>·</i> 외 ' + (items.length - 1) + '개' : '') + '</div>'
+      : '<div class="fold-sum muted">다가오는 학사 일정이 없어요</div>';
+    return '<section class="card flow-card today-cal' + (open ? '' : ' folded') + '" data-flow="cal">' +
+      ocHead('다가오는 학사 일정', '학교 학사일정', '<span class="oc-head-r">' + foldBtn('cal') + '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">학사 일정 →</button></span>') +
+      (open ? '<ul class="cal-list">' + rows + '</ul>' : sum) + '</section>';
+  }
+  function viewToday() {
+    var pilot = isPilotClass();
+    var head = '<div class="page-head"><div class="ph-left"><h1>오늘</h1><span class="page-date">' + esc(dateLabel()) + '</span></div>' + subjectSegHTML() + '</div>';
+    var list = scopeStudents();
+    var st = statsFor(list, state.subject);
+    var rate = st.total ? Math.round(st.done / st.total * 100) : 0;
+
+    var statsHTML = '<div class="stats">' +
+      '<div class="stat"><div class="stat-label">오늘 완료율</div><div class="stat-value tnum">' + rate + '<small>%</small></div><div class="stat-sub tnum">' + st.total + '명 중 ' + st.done + '명</div><div class="stat-bar"><i style="width:' + rate + '%"></i></div></div>' +
+      '<div class="stat"><div class="stat-label">진행 중</div><div class="stat-value tnum">' + st.progress + '<small>명</small></div><div class="stat-sub">시작은 했어요</div></div>' +
+      '<div class="stat danger"><div class="stat-label">확인 필요</div><div class="stat-value tnum">' + st.need + '<small>명</small></div><div class="stat-sub">아직 시작 전</div></div>' +
+      '</div>';
+
+    var items = confirmItems();
+    var confirmHTML = '<section class="card confirm-card"><div class="oc-head"><h2>지금 확인할 것</h2><span class="oc-meta tnum">' + items.length + '건</span></div>' +
+      (items.length ? '<div class="confirm-list">' + items.map(function (it) {
+        return '<div class="confirm-row"><span class="cf-dot ' + it.tone + '" aria-hidden="true"></span><span class="cf-text">' + it.html + '</span><button type="button" class="btn soft sm cf-btn" data-action="' + it.act + '">' + it.btn + '</button></div>';
+      }).join('') + '</div>' : '<div class="oc-empty">지금 바로 처리할 일이 없어요</div>') +
+      '<div class="quick-links" aria-label="바로가기">' +
+      [['ourclass', '우리 반'], ['test', 'Y 테스트'], ['students', '학생·피드백'], ['tools', '교수·학습 도구']].map(function (q) {
+        return '<button type="button" class="ql-chip" data-tab="' + q[0] + '">' + q[1] + '</button>';
+      }).join('') + '</div></section>';
+
+    var top = glanceTop(list);
+    var gchips = '';
+    if (!pilot) {
+      gchips = '<div class="glance-chips" aria-label="오늘 현황 요약">' +
+        '<span class="gchip">전체 <b class="tnum">' + st.total + '</b></span>' +
+        '<span class="gchip">안 했음 있음 <b class="tnum">' + st.todoAny + '</b></span>' +
+        '<span class="gchip">진행 중 <b class="tnum">' + st.progress + '</b></span>' +
+        '<span class="gchip">다 했음 <b class="tnum">' + st.done + '</b></span></div>';
+    }
+    var CAT_LABEL = { need: '안 했음', progress: '진행 중', done: '다 했음' };
+    var CAT_KEY = { need: 'todo', progress: 'prog', done: 'done' };
+    var rowsHTML = top.map(function (x) {
+      return '<button type="button" class="glance-row" data-student="' + x.s.id + '">' +
+        '<span class="snum">' + x.s.num + '</span><span class="glance-name">' + esc(x.s.name) + '</span>' +
+        '<span class="st ' + CAT_KEY[x.st.cat] + '"><i></i>' + CAT_LABEL[x.st.cat] + '</span>' +
+        '<span class="glance-prog">오늘 ' + countRatio(x.st.doneCount, x.st.totalEnabled, '개') + '</span></button>';
+    }).join('');
+    var glanceHTML = '<section class="card glance-card"><div class="oc-head"><h2>오늘 한눈에 보기</h2><span class="oc-meta">' + esc(subjectName(state.subject)) + ' · ' + esc(curClassName()) + '</span></div>' +
+      gchips +
+      '<div class="glance-list">' + rowsHTML + '</div>' +
+      '<button type="button" class="btn soft glance-all" data-tab="students">전체 명단 보기 →</button></section>';
+
+    var flowHTML = '<div class="today-flow">' + todayMealHTML() + todayWeeklyHTML() + todayCalHTML() + '</div>';
+
+    return '<section class="page page-today' + (pilot ? ' is-pilot' : '') + '">' + head + statsHTML + (pilot ? pilotTodayHTML() : '') + confirmHTML + glanceHTML + flowHTML + '</section>';
+  }
+
+  /* =====================================================================
+     ② 우리 반 — parent.html V5 '우리 반'과 1:1 대칭 (독립 탭)
+     급식표 · 우리 반 시간표 · 선생님 공지 · 주간 학습 안내 · 학사 일정 · 학교 바로가기 + 대표전화
+     ===================================================================== */
+  function ocHead(title, meta, extra) {
+    return '<div class="oc-head"><h2>' + esc(title) + '</h2>' + (meta ? '<span class="oc-meta">' + meta + '</span>' : '') + (extra || '') + '</div>';
+  }
+  function mealCardHTML() {
+    var ML = M.meals, today = ML.todayKey;
+    var t = mealOf(today);
+    var week = ML.weekKeys.map(function (k) {
+      var m = mealOf(k);
+      return '<div class="meal-day' + (k === today ? ' today' : '') + '" data-meal-key="' + k + '">' +
+        '<div class="md-top"><b>' + mealDateLabel(k) + '</b>' + (m.state === 'ok' ? '<span class="md-kcal tnum">' + m.rec.kcal + ' kcal</span>' : '') + '</div>' +
+        (m.state === 'ok' ? '<div class="md-menu">' + esc(m.text) + '</div>' : '<div class="md-empty">' + esc(m.text) + '</div>') + '</div>';
+    }).join('');
+    var todayHTML = '<div class="meal-now' + (t.state === 'ok' ? '' : ' empty') + '">' +
+      '<div class="mn-top"><span class="mn-date">' + mealDateLabel(today) + '</span><span class="mn-tag">' + esc(ML.tag) + '</span></div>' +
+      '<div class="mn-main">' + (t.state === 'ok'
+        ? '<b class="mn-kcal tnum">' + t.rec.kcal + ' kcal</b><span class="mn-menu">' + esc(t.text) + '</span>'
+        : '<span class="mn-none">' + esc(t.text) + '</span>') + '</div></div>';
+    return '<section class="card oc-card meal-card" data-table="neis_meals">' + ocHead('급식표', 'NEIS · ' + mealDateLabel(today)) + todayHTML +
+      '<div class="meal-week" aria-label="이번 주 급식표">' + week + '</div>' +
+      '<p class="oc-note-line">1.11(월)부터 겨울방학 · 급식 없음</p></section>';
+  }
+  function noticesCardHTML() {
+    var oc = state.ourClass;
+    var all = noticesOf(state.classId);
+    var visible = visibleNotices(state.classId);
+    var hiddenN = all.filter(function (n) { return n.hidden; }).length;
+    var form = '';
+    if (oc.noticeForm) {
+      var d = oc.draft;
+      form = '<div class="oc-form">' +
+        '<input class="oc-in" type="text" data-oc-field="title" maxlength="40" placeholder="제목 (40자 이내)" value="' + esc(d.title) + '" aria-label="공지 제목">' +
+        '<textarea class="oc-in oc-ta" data-oc-field="body" rows="3" placeholder="본문" aria-label="공지 본문">' + esc(d.body) + '</textarea>' +
+        '<div class="oc-row"><div class="seg oc-aud" role="radiogroup" aria-label="공개 대상"><button type="button" role="radio" aria-checked="' + (d.audience === 'parent') + '" class="' + (d.audience === 'parent' ? 'on' : '') + '" data-oc-aud="parent">학부모</button><button type="button" role="radio" aria-checked="' + (d.audience === 'both') + '" class="' + (d.audience === 'both' ? 'on' : '') + '" data-oc-aud="both">공동(학생+학부모)</button></div>' +
+        '<button type="button" class="oc-imp' + (d.important ? ' on' : '') + '" data-action="oc-important" role="switch" aria-checked="' + d.important + '"><i></i>중요 팝업</button></div>' +
+        '<div class="oc-row oc-form-acts"><button type="button" class="mini-btn" data-action="oc-notice-cancel">취소</button><button type="button" class="btn primary sm oc-save" data-action="oc-notice-save">' + (oc.editId ? '수정 올리기' : '올리기') + '</button></div></div>';
+    }
+    var listHTML = visible.length ? visible.map(function (n) {
+      return '<article class="oc-note" data-nid="' + n.id + '" data-iso="' + esc(n.updatedAt) + '">' +
+        '<div class="ocn-top"><b>' + esc(n.title) + '</b>' +
+        (n.important ? '<span class="tag imp">중요 팝업</span>' : '') +
+        '<span class="tag">' + (n.audience === 'both' ? '공동' : '학부모') + '</span>' +
+        (n.revisionNo > 1 ? '<span class="tag rev">r' + n.revisionNo + ' 수정됨</span>' : '') + '</div>' +
+        '<p class="ocn-body">' + esc(n.body).replace(/\n/g, '<br>') + '</p>' +
+        '<div class="ocn-foot"><time class="ocn-time" datetime="' + esc(n.updatedAt) + '">' + esc(isoLabel(n.updatedAt)) + '</time>' +
+        '<span class="ocn-acts"><button type="button" data-action="oc-notice-edit" data-id="' + n.id + '">수정</button><button type="button" data-action="oc-notice-hide" data-id="' + n.id + '">숨김</button></span></div></article>';
+    }).join('') : '<div class="oc-empty">아직 올라온 공지가 없어요</div>';
+    return '<section class="card oc-card notice-card" data-table="class_notices">' + ocHead('선생님 공지', visible.length + '건', '<button type="button" class="btn soft sm oc-head-btn" data-action="oc-notice-new">' + ICONS.plus + '새 공지</button>') +
+
+      form + '<div class="oc-list">' + listHTML + '</div>' +
+      (hiddenN ? '<div class="oc-hidden-line">숨긴 공지 ' + hiddenN + '건 — 학부모 화면에 보이지 않아요</div>' : '') + '</section>';
+  }
+  function timetableCardHTML() {
+    var hub = hubOf(state.classId);
+    var tt = hub.timetable, oc = state.ourClass;
+    var grid = '<div class="tt-grid" role="grid" aria-label="우리 반 시간표"><div class="tt-h" role="columnheader"></div>' + tt.days.map(function (d) { return '<div class="tt-h" role="columnheader">' + d + '</div>'; }).join('');
+    for (var p = 0; p < tt.periods; p++) {
+      grid += '<div class="tt-p">' + (p + 1) + '</div>';
+      for (var dI = 0; dI < tt.days.length; dI++) {
+        var val = tt.cells[dI][p] || '';
+        var on = oc.ttPick && oc.ttPick.d === dI && oc.ttPick.p === p;
+        grid += '<button type="button" class="tt-cell' + (on ? ' on' : '') + (val ? '' : ' empty') + '" data-tt-cell="' + dI + '-' + p + '" aria-label="' + tt.days[dI] + '요일 ' + (p + 1) + '교시 ' + (val || '비어 있음') + '">' + esc(val || '+') + '</button>';
+      }
+    }
+    grid += '</div>';
+    var pal = '<div class="tt-palette">' + M.ttSubjects.map(function (s) {
+      return '<button type="button" class="pal-btn" data-tt-subj="' + esc(s.label) + '">' + esc(s.label) + '</button>';
+    }).join('') + '<button type="button" class="pal-btn" data-tt-subj="">지우기</button></div>';
+    return '<section class="card oc-card tt-card" data-table="class_timetable">' + ocHead('우리 반 시간표', '월~금 · 7교시') + grid +
+      (oc.ttPick ? '<div class="tt-pal-label">' + tt.days[oc.ttPick.d] + '요일 ' + (oc.ttPick.p + 1) + '교시 → 과목 선택</div>' + pal : '<div class="tt-pal-label muted">칸을 누르면 과목을 고칠 수 있어요</div>') +
+      '<div class="oc-foot-row"><button type="button" class="btn soft" data-action="oc-tt-copy">지난 시간표 복사</button><button type="button" class="btn primary" data-action="oc-tt-save">저장</button></div></section>';
+  }
+  function ttSheetHTML() {
+    if (!state.ourClass.ttSheet || !state.ourClass.ttPick) return '';
+    var tt = hubOf(state.classId).timetable, pick = state.ourClass.ttPick;
+    var cur = tt.cells[pick.d][pick.p] || '';
+    var btns = M.ttSubjects.map(function (s) {
+      var on = cur === s.label;
+      return '<button type="button" class="tt-sh-btn' + (on ? ' on' : '') + '" data-tt-subj="' + esc(s.label) + '">' + esc(s.label) + '</button>';
+    }).join('') + '<button type="button" class="tt-sh-btn clear' + (cur ? '' : ' on') + '" data-tt-subj="">지우기</button>';
+    return '<div class="sheet tt-sheet" data-overlay="tt"><div class="backdrop" data-action="tt-sheet-close"></div>' +
+      '<aside class="sheet-panel tt-sh-panel" role="dialog" aria-modal="true" aria-label="과목 선택">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div><div class="sheet-sub">' + tt.days[pick.d] + '요일 ' + (pick.p + 1) + '교시' + (cur ? ' · 지금 ' + esc(cur) : ' · 비어 있음') + '</div><h2 class="sheet-name">무슨 과목을 넣을까요?</h2></div>' +
+      '<button type="button" class="icon-btn" data-action="tt-sheet-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="tt-sh-grid">' + btns + '</div>' +
+      '</aside></div>';
+  }
+  function weeklyTableHTML(rows) {
+    return '<table class="wl-table" aria-label="주간 학습 안내 표"><thead><tr><th scope="col">요일</th><th scope="col">과목</th><th scope="col">학습 내용</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><th scope="row"><b>' + esc(r.day) + '</b><small>' + esc(r.date) + '</small></th><td><span class="subj">' + esc(r.subj) + '</span></td><td class="wl-cont">' + esc(r.cont) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function weeklyCardHTML() {
+    var oc = state.ourClass, wl = hubOf(state.classId).weekly;
+    var cur = wl.current;
+    var pub = '<div class="wl-pub" aria-label="학부모 공개 표"><div class="wl-range"><b>' + esc(cur.range) + '</b><span class="wl-prep">' + LINK_IC.prep + '준비물 · ' + esc(cur.prep) + '</span></div>' + weeklyTableHTML(cur.rows) + '</div>';
+    var modeSeg = '<div class="seg wl-mode" role="tablist" aria-label="주간 학습 입력 방식"><button type="button" role="tab" aria-selected="' + (oc.weeklyMode === 'direct') + '" class="' + (oc.weeklyMode === 'direct' ? 'on' : '') + '" data-weekly-mode="direct">직접 입력</button><button type="button" role="tab" aria-selected="' + (oc.weeklyMode === 'drive') + '" class="' + (oc.weeklyMode === 'drive' ? 'on' : '') + '" data-weekly-mode="drive">Drive에서 가져오기</button></div>';
+    var body;
+    if (oc.weeklyMode === 'drive') {
+      var files = wl.driveFiles.map(function (f) {
+        return '<button type="button" class="drive-file' + (oc.driveFile === f.id ? ' on' : '') + '" data-drive-file="' + f.id + '"><span>' + esc(f.name) + '</span><span class="df-meta">' + esc(f.meta) + '</span></button>';
+      }).join('');
+      var conv = '';
+      if (oc.driveFile) {
+        conv = '<div class="conv-preview"><div class="conv-title">변환 미리보기 · HWPX/PDF → 표 데이터 (행 5)</div>' +
+          '<table class="conv-table"><thead><tr><th>요일</th><th>과목</th><th>학습 내용</th></tr></thead><tbody>' +
+          wl.converted.map(function (c) { return '<tr><td>' + esc(c.day) + '</td><td>' + esc(c.subj) + '</td><td>' + esc(c.cont) + '</td></tr>'; }).join('') +
+          '</tbody></table><button type="button" class="btn primary sm" data-action="oc-drive-apply">이 표로 반영</button></div>';
+      }
+      body = '<div class="drive-box"><div class="drive-folder">📁 지정 폴더 · ' + esc(wl.driveFolder) + ' <em class="drive-only">교사 전용</em></div>' + files + conv + '</div>';
+    } else {
+      var editRows = cur.rows.map(function (r, i) {
+        return '<div class="wl-row"><span class="wl-day">' + esc(r.day) + '</span><span class="wl-date">' + esc(r.date) + '</span>' +
+          '<input class="wl-subj-in" type="text" data-wl-cell="' + i + ':subj" value="' + esc(r.subj) + '" aria-label="' + esc(r.day) + '요일 과목">' +
+          '<input class="wl-line" type="text" data-wl-cell="' + i + ':cont" value="' + esc(r.cont) + '" aria-label="' + esc(r.day) + '요일 학습 내용"></div>';
+      }).join('');
+      body = '<div class="wl-edit">' + editRows + '<div class="oc-foot-row"><button type="button" class="btn soft" data-action="oc-wl-copy">지난주 복사</button><button type="button" class="btn primary" data-action="oc-wl-save">저장</button></div></div>';
+    }
+    return '<section class="card oc-card weekly-card" data-table="weekly_learning_guides">' + ocHead('주간 학습 안내', '이번 주 · ' + esc(cur.range)) +
+      pub +
+      '<div class="wl-edit-head">교사 편집</div>' + modeSeg + body +
+      '</section>';
+  }
+  function calendarCardHTML() {
+    var hub = hubOf(state.classId);
+    var items = hub.calendar.map(function (c) {
+      return '<li class="cal-item"><span class="cal-date">' + esc(c.dateLabel) + '</span><span class="cal-name">' + esc(c.title) + '</span><span class="cal-dday">' + esc(c.dday) + '</span></li>';
+    }).join('');
+    var ts = hub.teacherSchedule.map(function (s) { return '<div class="oc-sched"><b>' + esc(s.date) + '</b><span>' + esc(s.title) + '</span></div>'; }).join('');
+    return '<section class="card oc-card cal-card" data-table="class_calendar_items">' + ocHead('학사 일정', '학교 학사일정', '<button type="button" class="btn soft sm oc-head-btn" data-action="oc-cal-add">+ 일정 추가</button>') +
+      '<ul class="cal-list">' + items + '</ul>' +
+      '<div class="oc-sec-h"><span>교사 개인 일정 — 학사 일정과 분리</span></div><div class="oc-scheds">' + ts + '</div></section>';
+  }
+
+  function linksCardHTML() {
+    /* v2.6: 학교·학급 바로가기와 외부 업무 바로가기의 중복(밴드·나이스 학부모)을 한 곳으로 합침 · 없는 에듀파인만 편입 */
+    var hub = hubOf(state.classId);
+    var seen = {}, items = [];
+    function push(key, name, href, icon, tag) {
+      if (seen[key]) return;
+      var h = safeHref(href);
+      if (!h) return;
+      seen[key] = 1;
+      items.push({ key: key, name: name, href: h, icon: icon, tag: tag });
+    }
+    hub.links.forEach(function (l) {
+      var key = l.id === 'band' ? 'band' : (l.id === 'neis' ? 'neis-parent' : ('link-' + l.id));
+      push(key, l.name, l.href, l.icon, '학급·학교');
+    });
+    var licon = { neis: 'school', edupine: 'doc' };
+    M.launchers.forEach(function (l) {
+      var key = l.id;
+      push(key, l.name, l.url, licon[l.id] || 'doc', '업무');
+    });
+    var tiles = items.map(function (it) {
+      return '<a class="sg-tile" href="' + esc(it.href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(it.name) + ' (새 창)" data-link-key="' + esc(it.key) + '">' +
+        '<span class="sg-ico" aria-hidden="true">' + (LINK_IC[it.icon] || LINK_IC.doc) + '</span><span class="sg-name">' + esc(it.name) + '</span></a>';
+    }).join('');
+    var telHref = safeHref('tel:' + hub.settings.phone);
+    var tel = telHref ? '<a class="sg-tel" href="' + esc(telHref) + '" aria-label="' + esc(hub.settings.phoneLabel) + ' ' + esc(hub.settings.phone) + '">' + LINK_IC.phone + esc(hub.settings.phoneLabel) + ' · <b>' + esc(hub.settings.phone) + '</b></a>' : '';
+    return '<section class="card oc-card links-card" data-table="class_links">' + ocHead('학교·업무 바로가기', items.length + '개') +
+      '<div class="sg-grid">' + tiles + '</div>' + tel + '</section>';
+  }
+  function viewOurClass() {
+    /* v2.3: 공지 최상단 → 주간 학습 안내 → 급식표 → 시간표 → 학사 일정 (학교 바로가기·외부 업무는 편의·관리로 이동) */
+    return '<section class="page page-ourclass">' +
+      '<div class="page-head"><div class="ph-left"><h1>우리 반</h1><span class="page-date">' + esc(curClassName()) + '</span></div></div>' +
+      noticesCardHTML() + weeklyCardHTML() + mealCardHTML() + timetableCardHTML() + calendarCardHTML() +
+      '</section>';
+  }
+
+  /* =====================================================================
+     ② Y 테스트 — 목록 · 출제 시트 · 상세 · 학생 결과 시트
+     ===================================================================== */
+  function typeTilesHTML(active) {
+    var tiles = [
+      { id: 'unit', label: '단원·차시 평가', sub: '5과목 · 단원' },
+      { id: 'word', label: '영어 단어 시험', sub: '영타 · 10~20문항' },
+      { id: 'sentence', label: '영어 문장 쓰기 시험', sub: '문장 5~10문항' }
+    ];
+    return '<div class="type-tiles" role="radiogroup" aria-label="평가 유형">' + tiles.map(function (t) {
+      return '<button type="button" role="radio" aria-checked="' + (active === t.id) + '" class="type-tile' + (active === t.id ? ' on' : '') + '" data-type-tile="' + t.id + '"><b>' + t.label + '</b><span>' + t.sub + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  function testListCardHTML(a) {
+    var cls = CLASS_BY_ID[a.classId];
+    var pilot = !!(cls && cls.count === 1);
+    var st = statA(a);
+    var meta;
+    if (pilot && st.submitted > 0) {
+      var r0 = a.results[0];
+      meta = '오늘 1회전 · 틀린 문제 ' + (r0 ? r0.wrongCount : 0) + '개';
+    } else if (st.submitted > 0) {
+      meta = '응시 ' + countRatio(st.submitted, a.size, '명') + ' · 평균 ' + avgRatio(avgTxt(st.avg), a.questions) + ' · 확인 ' + countRatio(st.ack, a.size, '명') + ' <span class="tc-basis">(가정 기준)</span>';
+    } else {
+      meta = a.questions + '문항 · ' + a.minutes + '분 · ' + esc(pubName(a.publisher)) + (a.status === 'scheduled' && a.openAt ? ' · ' + esc(a.openAt) + ' 배정' : '');
+    }
+    return '<article class="test-card" data-action="test-open" data-aid="' + a.id + '" role="button" tabindex="0">' +
+      '<div class="tc-top"><span class="tc-ctx">' + esc(subjectName(a.subject) + ' · ' + TYPE_NAME[a.type]) + '</span>' + stChip(a.status) + '</div>' +
+      '<h3 class="tc-title">' + esc(a.title) + '</h3>' +
+      '<div class="tc-meta">' + meta + '</div>' +
+      '</article>';
+  }
+
+  function viewTestList() {
+    var all = scopeAssessments();
+    var filters = [
+      { id: 'all', label: '전체' },
+      { id: 'open', label: '응시 중' },
+      { id: 'need_grading', label: '채점 필요' },
+      { id: 'published', label: '공개됨' },
+      { id: 'draft', label: '초안' }
+    ];
+    var counts = {};
+    filters.forEach(function (f) { counts[f.id] = f.id === 'all' ? all.length : all.filter(function (a) { return a.status === f.id; }).length; });
+    var fchips = filters.map(function (f) {
+      return '<button type="button" class="chip' + (state.test.statusFilter === f.id ? ' on' : '') + '" data-test-filter="' + f.id + '">' + f.label + '<span class="cnt">' + counts[f.id] + '</span></button>';
+    }).join('');
+    var list = all.filter(function (a) { return state.test.statusFilter === 'all' || a.status === state.test.statusFilter; });
+    var order = { open: 0, need_grading: 1, published: 2, scheduled: 3, draft: 4, archived: 5 };
+    list = list.slice().sort(function (x, y) { var ox = order[x.status] == null ? 9 : order[x.status], oy = order[y.status] == null ? 9 : order[y.status]; return ox - oy; });
+    var manualTotal = all.reduce(function (n, a) { return n + statA(a).manual; }, 0);
+
+    var nowA = openNowAssessment();
+    var nowHTML = '';
+    if (nowA && !state.test.nowDismissed) {
+      var nst = statA(nowA);
+      nowHTML = '<div class="test-now"><span class="tnb-dot" aria-hidden="true"></span>' +
+        '<span class="test-now-text"><b>응시 중</b> · ' + esc(nowA.className + ' ' + subjectName(nowA.subject) + ' ' + nowA.unit) + ' · 남은 ' + nowA.remainingMin + '분 · 제출 ' + countRatio(nst.submitted, nst.size, '명') + '</span>' +
+        '<button type="button" class="btn soft sm" data-action="test-open" data-aid="' + nowA.id + '">결과 보기</button>' +
+        '<button type="button" class="btn soft sm" data-action="test-now-dismiss">닫기</button></div>';
+    }
+    var lu = M.lastUnit;
+    var quickChip = '<button type="button" class="quick-chip" data-action="test-quick-create">' +
+      '<span class="qc-ico" aria-hidden="true">↻</span><span>방금 끝낸 단원: ' + esc(subjectName(lu.subject) + ' ' + lu.unit) + ' → 바로 출제</span></button>';
+    var tiles = '<div class="quick-create">' + typeTilesHTML(null) + '</div>';
+    var cards = list.length ? list.map(testListCardHTML).join('') : '<div class="card empty">아직 평가가 없어요</div>';
+    var ref = '<div class="ref-card"><button type="button" class="ref-slot" disabled title="교사 로그인 후 열려요">📎 참고 문제지 열기</button>' +
+      '<span class="ref-note">교사 로그인 후에 열 수 있어요</span></div>';
+
+    return '<section class="page page-test">' +
+      '<div class="page-head"><div class="ph-left"><h1>Y 테스트</h1></div>' +
+      '<div class="ph-acts"><button type="button" class="btn primary sm test-new-btn" data-action="test-create-open">' + ICONS.plus + '새 평가</button></div></div>' +
+      nowHTML +
+      '<div class="chips test-filters">' + fchips + '</div>' +
+      quickChip + tiles +
+      '<div class="sec-row"><h2>최근 평가</h2><span class="sec-count tnum">채점 필요 ' + manualTotal + ' · ' + list.length + '개</span></div>' +
+      '<div class="test-list">' + cards + '</div>' +
+      ref +
+      '</section>';
+  }
+
+  /* ---------- 출제 시트 (1시트 3스텝) ---------- */
+  function autoTitle(d) {
+    var cls = CLASS_BY_ID[d.classId] || M.classes[0];
+    var units = unitsForClass(d.classId, d.subject, d.semester);
+    var uIdx = Math.min(d.unitIdx || 0, Math.max(0, units.length - 1));
+    var u = units[uIdx] || '';
+    var cname = cls.name;
+    if (d.type === 'word') return cname + ' ' + subjectName(d.subject) + ' ' + u + ' 단어 시험';
+    if (d.type === 'sentence') return cname + ' ' + subjectName(d.subject) + ' ' + u + ' 문장 쓰기';
+    return cname + ' ' + subjectName(d.subject) + ' ' + (uIdx + 1) + '단원 ' + u + ' 평가';
+  }
+  function makeDraft(type, prefill) {
+    prefill = prefill || {};
+    var cls = CLASS_BY_ID[prefill.classId] || CLASS_BY_ID[state.classId] || M.classes[0];
+    var subject = prefill.subject || (type === 'word' || type === 'sentence' ? 'eng' : state.subject);
+    var sem = scopeOf(cls.id).semesters[0];
+    var d = {
+      type: type, classId: cls.id, subject: subject, semester: sem,
+      publisher: (PUB_DEFAULT[cls.id] && PUB_DEFAULT[cls.id][subject]) || 'icream',
+      unitIdx: prefill.unitIdx == null ? 0 : prefill.unitIdx,
+      minutes: type === 'word' ? 10 : type === 'sentence' ? 15 : 20,
+      qcount: type === 'word' ? 15 : type === 'sentence' ? 5 : 20,
+      period: 'today', showNow: true, pickMode: 'auto', title: '', titleTouched: false
+    };
+    var ul = unitsForClass(cls.id, subject, sem);
+    if (d.unitIdx >= ul.length) d.unitIdx = 0;
+    d.title = autoTitle(d);
+    return d;
+  }
+  function createModalHTML() {
+    var d = state.test.createDraft;
+    if (!d) return '';
+    var cls = CLASS_BY_ID[d.classId] || M.classes[0];
+    var units = unitsForClass(d.classId, d.subject, d.semester);
+    var semOpts = semestersOf(d.classId).map(function (s) { return '<option value="' + s + '"' + (Number(d.semester) === s ? ' selected' : '') + '>' + s + '학기</option>'; }).join('');
+    var classesOpts = M.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === d.classId ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('');
+    var subjOpts = M.subjects.map(function (s) { return '<option value="' + s.id + '"' + (s.id === d.subject ? ' selected' : '') + '>' + s.name + '</option>'; }).join('');
+    var pubOpts = M.publishers.map(function (p) { return '<option value="' + p.id + '"' + (p.id === d.publisher ? ' selected' : '') + '>' + p.name + '</option>'; }).join('');
+    var unitOpts = units.map(function (u, i) { return '<option value="' + i + '"' + (i === d.unitIdx ? ' selected' : '') + '>' + (i + 1) + '단원 · ' + esc(u) + '</option>'; }).join('');
+    var pickSeg = [
+      { id: 'auto', label: '자동 ' + d.qcount + '문항' },
+      { id: 'pick', label: '직접 고르기' },
+      { id: 'copy', label: '지난 평가 복제' }
+    ].map(function (o) { return '<button type="button" class="' + (d.pickMode === o.id ? 'on' : '') + '" data-cr-seg="pickMode" data-val="' + o.id + '">' + o.label + '</button>'; }).join('');
+    return '<div class="overlay" data-overlay="create"><div class="backdrop" data-action="create-close"></div>' +
+      '<div class="modal create-modal" role="dialog" aria-modal="true" aria-label="새 평가">' +
+      '<div class="modal-head"><h2 class="modal-title">' + ICONS.plus + '<span>새 평가</span></h2><button type="button" class="icon-btn" data-action="create-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="cr-step"><div class="cr-step-title"><span class="cr-num">1</span>유형</div>' + typeTilesHTML(d.type) + '</div>' +
+      '<div class="cr-step"><div class="cr-step-title"><span class="cr-num">2</span>기본</div>' +
+      '<div class="cr-grid">' +
+      '<label class="cr-field"><span>반</span><span class="sel-wrap"><select class="sel" data-cr="classId" aria-label="반">' + classesOpts + '</select></span></label>' +
+      '<label class="cr-field"><span>과목</span><span class="sel-wrap"><select class="sel" data-cr="subject" aria-label="과목">' + subjOpts + '</select></span></label>' +
+      '<label class="cr-field"><span>출판사</span><span class="sel-wrap"><select class="sel" data-cr="publisher" aria-label="출판사">' + pubOpts + '</select></span></label>' +
+      '<label class="cr-field"><span>학기</span><span class="sel-wrap"><select class="sel" data-cr="semester" aria-label="학기">' + semOpts + '</select></span></label>' +
+      '<label class="cr-field"><span>단원</span><span class="sel-wrap"><select class="sel" data-cr="unitIdx" aria-label="단원">' + unitOpts + '</select></span></label>' +
+      '</div>' +
+      '<div class="cr-unit-row"><button type="button" class="ref-inline" disabled title="교사 로그인 후 열려요">📎 참고 문제지 열기</button>' +
+      '<span class="ref-inline-note">교사 로그인 후에 열 수 있어요</span></div>' +
+      '<label class="cr-field cr-title-field"><span>제목</span><input class="cr-title-in" type="text" data-cr="title" maxlength="60" value="' + esc(d.title) + '" aria-label="제목"></label>' +
+      '<div class="cr-seg-label">출제</div><div class="seg cr-pick-seg">' + pickSeg + '</div>' +
+      '<div class="cr-hint">풀에서 자동 ' + d.qcount + '문항</div>' +
+      '</div>' +
+      '<div class="cr-step"><div class="cr-step-title"><span class="cr-num">3</span>응시</div>' +
+      '<div class="cr-row"><span class="cr-lab">시간</span><div class="stepper cr-time"><button type="button" data-action="create-min-dn" aria-label="시간 줄이기">−</button><b class="tnum">' + d.minutes + '분</b><button type="button" data-action="create-min-up" aria-label="시간 늘리기">+</button></div></div>' +
+      '<div class="cr-row"><span class="cr-lab">응시 기간</span><span class="sel-wrap cr-period"><select class="sel" data-cr="period" aria-label="응시 기간"><option value="today"' + (d.period === 'today' ? ' selected' : '') + '>오늘 수업 시간</option><option value="custom"' + (d.period === 'custom' ? ' selected' : '') + '>직접 지정</option></select></span></div>' +
+      '<div class="cr-switch-row"><div><div class="cr-switch-label">결과 즉시 보여주기</div><span class="cr-switch-sub">끄면 채점 확정 후 학생에게 보여요</span></div><button type="button" class="switch" role="switch" aria-checked="' + d.showNow + '" data-action="create-toggle" data-k="showNow" aria-label="결과 즉시 보여주기"></button></div>' +
+      '<div class="cr-switch-row"><div><div class="cr-switch-label">학부모 공개</div><span class="cr-switch-sub">채점 확정 후</span></div><button type="button" class="switch" role="switch" aria-checked="false" disabled title="채점을 확정하면 공개할 수 있어요" aria-label="학부모 공개"></button></div>' +
+      '<div class="quick30"><b>30초 출제</b><span>지난번 기본값: ' + d.minutes + '분 · ' + d.qcount + '문항 · ' + esc(pubName(d.publisher)) + '</span></div>' +
+      '</div>' +
+      '<div class="cr-foot"><button type="button" class="btn soft" data-action="create-save-draft">초안 저장</button><button type="button" class="btn primary" data-action="create-assign">배정하기</button></div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 평가 상세 ---------- */
+  function wrongOnlyFiltered(a, list) {
+    if (!state.test.wrongOnly) return list;
+    return list.filter(function (r) { return r.submitted && (r.wrongCount > 0 || r.manualPending > 0); });
+  }
+  function studentRowHTML(a, r) {
+    var s = STUD_BY_ID[r.studentId] || { name: r.name, num: r.num };
+    var scoreHTML = r.submitted ? scoreRatio(r.score, r.total) : '<span class="muted">—</span>';
+    var gradedHTML = !r.submitted ? '<span class="muted">—</span>'
+      : (r.graded && r.manualPending === 0) ? '<span class="ok-dot" title="채점 확정">✓</span>'
+      : '<span class="warn-chip">확인 필요 ' + r.manualPending + '</span>';
+    var pubHTML = !r.submitted ? '<span class="muted">—</span>' : (r.published ? '<span class="pub-dot on" title="학부모 공개"></span>' : '<span class="pub-dot" title="비공개"></span>');
+    var ack = r.submitted ? ackChipText(r, r.studentId) : '미응시';
+    var ackCls = r.submitted && r.acks && (r.acks['엄마'] || r.acks['아빠']) ? 'ack-chip done' : 'ack-chip';
+    return '<tr class="td-row" data-tsheet="' + r.studentId + '">' +
+      '<td class="td-num tnum">' + r.num + '</td>' +
+      '<td class="td-name">' + esc(s.name) + (r.submitted ? '' : ' <span class="warn-chip">미응시</span>') + '</td>' +
+      '<td class="td-score tnum">' + scoreHTML + '</td>' +
+      '<td class="tnum">' + (r.submitted ? ('맞음 ' + r.score + ' · 틀림 ' + r.wrongCount) : '—') + '</td>' +
+      '<td>' + gradedHTML + '</td>' +
+      '<td>' + pubHTML + '</td>' +
+      '<td><span class="' + ackCls + '">' + esc(ack) + '</span></td>' +
+      '<td class="c-chev">' + ICONS.chevRight + '</td></tr>';
+  }
+  function studentCardHTML(a, r) {
+    var s = STUD_BY_ID[r.studentId] || { name: r.name, num: r.num };
+    var ack = r.submitted ? ackChipText(r, r.studentId) : '미응시';
+    var ackCls = r.submitted && r.acks && (r.acks['엄마'] || r.acks['아빠']) ? 'ack-chip done' : 'ack-chip';
+    var gradedHTML = !r.submitted ? '<span class="muted">미응시</span>'
+      : (r.graded && r.manualPending === 0) ? '<span class="ok-dot">✓</span>'
+      : '<span class="warn-chip">확인 필요 ' + r.manualPending + '</span>';
+    return '<button type="button" class="td-card" data-tsheet="' + r.studentId + '">' +
+      '<div class="tdc-top"><span class="tdc-name"><span class="snum">' + r.num + '</span>' + esc(s.name) + '</span>' +
+      '<span class="tdc-score tnum">' + (r.submitted ? scoreRatio(r.score, r.total) : '—') + '</span></div>' +
+      '<div class="tdc-chips">' + gradedHTML + '<span class="' + ackCls + '">' + esc(ack) + '</span>' + (r.published ? '<span class="ack-chip done">공개</span>' : '') + '</div>' +
+      '</button>';
+  }
+  function qrowHTML(a, it) {
+    var wrong = itemWrongCount(a, it.no);
+    var subs = statA(a).submitted || 1;
+    var rate = Math.max(0, Math.round((subs - wrong) / subs * 100));
+    var promptHTML = it.prompt || '';
+    var ansHTML = it.answerHTML || esc(it.answerText || '');
+    var acc = a._accepted && a._accepted[it.no];
+    var openExpl = state.test.explNo === it.no;
+    return '<article class="qrow' + (acc ? ' accepted' : '') + '" data-qno="' + it.no + '">' +
+      '<div class="qr-top"><span class="qr-no tnum">' + it.no + '</span><span class="qr-type">' + esc(it.typeLabel) + '</span>' +
+      '<span class="qr-rate" title="정답률"><span class="qr-bar"><i style="width:' + rate + '%"></i></span><b class="tnum">' + rate + '%</b></span></div>' +
+      '<div class="qr-prompt">' + promptHTML + '</div>' +
+      '<div class="qr-meta"><span class="qr-tag">개념: ' + esc(it.concept) + '</span><span class="qr-ans">정답 ' + ansHTML + '</span>' +
+      '<span class="qr-acts"><button type="button" class="mini-btn" data-action="test-item-expl" data-no="' + it.no + '">해설</button>' +
+      '<button type="button" class="mini-btn' + (acc ? ' on' : '') + '" data-action="test-item-accept" data-no="' + it.no + '">' + (acc ? '정답 처리됨' : '정답 처리') + '</button>' +
+      '<button type="button" class="mini-btn" data-action="test-item-edit" data-no="' + it.no + '">수정</button></span></div>' +
+      (openExpl ? '<div class="qr-expl">해설: ' + esc(it.expl || '') + '</div>' : '') +
+      '</article>';
+  }
+  function viewTestDetail() {
+    var a = curAssessment();
+    if (!a) return viewTestList();
+    var cls = CLASS_BY_ID[a.classId];
+    var pilot = !!(cls && cls.count === 1);
+    var st = statA(a);
+    var mw = mostWrongNos(a);
+    var strip;
+    if (pilot) {
+      var r0 = a.results[0];
+      strip = '<div class="result-strip pilot">' +
+        '<div class="rs-cell"><div class="rs-label">응시</div><div class="rs-value"><b>1/1명</b></div></div>' +
+        '<div class="rs-cell"><div class="rs-label">점수</div><div class="rs-value"><b>' + (r0 && r0.submitted ? (r0.score + '/' + r0.total) : '—') + '</b></div></div>' +
+        '<div class="rs-cell"><div class="rs-label">채점 확정</div><div class="rs-value"><b>' + (r0 && r0.graded ? '1/1' : '0/1') + '</b></div></div>' +
+        '</div>';
+    } else {
+      strip = '<div class="result-strip">' +
+        '<div class="rs-cell"><div class="rs-label">응시</div><div class="rs-value">' + countRatio(st.submitted, st.size, '명') + '</div><div class="rs-sub">' + st.size + '명 중 ' + st.submitted + '명</div></div>' +
+        '<div class="rs-cell"><div class="rs-label">평균</div><div class="rs-value">' + avgRatio(avgTxt(st.avg), a.questions) + '</div><div class="rs-sub">' + a.questions + '문항 만점</div></div>' +
+        '<div class="rs-cell"><div class="rs-label">채점 확정</div><div class="rs-value">' + countRatio(st.graded, st.size, '명') + '</div><div class="rs-sub">확인 필요 ' + st.manual + '</div></div>' +
+        '</div>';
+    }
+    var rows = wrongOnlyFiltered(a, a.results || []);
+    var tcnt = testCounts(a);
+    var bodyHTML;
+    if (!a.results || !a.results.length) {
+      bodyHTML = '<div class="card empty">아직 응시 결과가 없어요</div>';
+    } else if (state.test.seg === 'student') {
+      var table = '<div class="card td-table-card"><table class="td-table"><thead><tr>' +
+        '<th class="td-num">번호</th><th class="td-name">이름</th><th>점수</th><th>맞음 · 틀림</th><th>채점확정</th><th>학부모 공개</th><th>확인</th><th class="c-chev"></th>' +
+        '</tr></thead><tbody>' + (rows.length ? rows.map(function (r) { return studentRowHTML(a, r); }).join('') : '<tr><td colspan="8"><div class="empty">해당하는 학생이 없어요</div></td></tr>') + '</tbody></table></div>';
+      var cards = '<div class="td-cards">' + (rows.length ? rows.map(function (r) { return studentCardHTML(a, r); }).join('') : '<div class="card empty">해당하는 학생이 없어요</div>') + '</div>';
+      bodyHTML = table + cards;
+    } else {
+      var items = state.test.wrongOnly ? a.items.filter(function (it) { return itemWrongCount(a, it.no) > 0; }) : a.items;
+      var mwHTML = mw.length ? '<div class="most-wrong"><span class="mw-label">가장 많이 틀린 3문제</span><span class="mw-list">' + mw.map(function (n) { return n + '번'; }).join(' · ') + '</span>' +
+        '<button type="button" class="btn soft sm" data-action="tv-explain">수업 1분 해설 모드</button></div>' : '';
+      bodyHTML = mwHTML + '<div class="qlist">' + items.map(function (it) { return qrowHTML(a, it); }).join('') + '</div>';
+    }
+    var bottom;
+    if (pilot) {
+      bottom = '<div class="td-bottom pilot-bar"><button type="button" class="btn primary" data-action="test-publish-all"' + (canPublish(a) ? '' : ' disabled') + '>학부모 공개</button></div>';
+    } else {
+      bottom = '<div class="td-bottom">' +
+        '<button type="button" class="btn soft" data-action="test-remind"' + (st.unsub > 0 ? '' : ' disabled') + '>미응시자 다시 알리기' + (st.unsub ? ' ' + st.unsub + '명' : '') + '</button>' +
+        '<button type="button" class="btn primary" data-action="test-publish-all"' + (canPublish(a) ? '' : ' disabled') + '>일괄 학부모 공개</button>' +
+        '</div>';
+    }
+    return '<section class="page page-test-detail">' +
+      '<button type="button" class="td-back" data-action="test-back">' + ICONS.chevLeft + '<span>뒤로</span></button>' +
+      '<div class="td-head"><div class="td-head-main">' +
+      '<div class="td-sub">' + esc(a.className) + ' · ' + esc(subjectName(a.subject)) + ' · ' + esc(TYPE_NAME[a.type]) + ' ' + stChip(a.status) + '</div>' +
+      '<h1 class="td-title">' + esc(a.title) + '</h1>' +
+      '<div class="td-meta">' + a.questions + '문항 · ' + a.minutes + '분 · ' + esc(pubName(a.publisher)) + '</div>' +
+      '</div><button type="button" class="ref-slot td-ref" disabled title="교사 로그인 후 열려요">📎 참고 문제지 열기</button></div>' +
+      strip +
+      '<div class="seg td-seg" role="tablist" aria-label="결과 보기"><button type="button" role="tab" aria-selected="' + (state.test.seg === 'student') + '" class="' + (state.test.seg === 'student' ? 'on' : '') + '" data-test-seg="student">학생별</button><button type="button" role="tab" aria-selected="' + (state.test.seg === 'item') + '" class="' + (state.test.seg === 'item' ? 'on' : '') + '" data-test-seg="item">문항별</button></div>' +
+      '<div class="td-tools">' +
+      '<button type="button" class="chip' + (state.test.wrongOnly ? ' on' : '') + '" data-action="test-wrong-only" aria-pressed="' + state.test.wrongOnly + '">오답만 보기</button>' +
+      (pilot ? '' : '<button type="button" class="chip" data-action="test-confirm-all"' + (tcnt.pendingRows ? '' : ' disabled') + '>확인 필요 ' + tcnt.pendingRows + '건 확정</button>') +
+      (tcnt.pub ? '<button type="button" class="chip chip-danger" data-action="test-recall-all">일괄 회수 ' + tcnt.pub + '명</button>' : '') +
+      '<span class="td-count tnum">' + (state.test.seg === 'student' ? ('학생 ' + rows.length + '명') : ('문항 ' + (state.test.wrongOnly ? a.items.filter(function (it) { return itemWrongCount(a, it.no) > 0; }).length : a.items.length) + '개')) + '</span>' +
+      '</div>' +
+      bodyHTML + bottom +
+      '</section>';
+  }
+
+  /* ---------- 학생 결과 시트 ---------- */
+  function wrongAnswerHTML(r, it) {
+    if (it.kind === 'math_num') {
+      if (r.studentId === 'c31-2' && it.no === 7) return fracHTML(2, 4);
+      if (it.answerValue && it.answerValue.kind === 'frac') return fracHTML(it.answerValue.n + 1, it.answerValue.d);
+      if (it.answerValue && it.answerValue.kind === 'mixed') return fracValue({ kind: 'mixed', w: it.answerValue.w, n: it.answerValue.n + 1, d: it.answerValue.d });
+      return '5';
+    }
+    if (it.kind === 'mc') return '③';
+    if (it.kind === 'ox') return (it.answerText === 'O') ? 'X' : 'O';
+    if (it.kind === 'essay') return '잘 모르겠어요.';
+    if (it.kind === 'sentence') return 'I like apple.';
+    if (it.typeLabel && it.typeLabel.indexOf('단어') >= 0) return 'aple';
+    return '모르겠어요';
+  }
+  function resultSheetHTML() {
+    var a = curAssessment(), r = curResult();
+    if (!a || !r) return '';
+    var s = STUD_BY_ID[r.studentId] || { name: r.name, num: r.num, className: a.className };
+    var canT = canTogglePublish(r);
+    var wrongItems = [];
+    (r.wrongNos || []).forEach(function (no) {
+      var it = a.items.filter(function (x) { return x.no === no; })[0];
+      if (it) wrongItems.push(it);
+    });
+    var wrongHTML = wrongItems.length ? wrongItems.map(function (it) {
+      var corr = r.corrected && r.corrected[it.no];
+      return '<div class="rw-item">' +
+        '<div class="rw-head"><span class="rw-no tnum">' + it.no + '</span><span class="rw-type">' + esc(it.typeLabel) + '</span><span class="rw-verdict">● 틀림</span></div>' +
+        '<div class="rw-ans">내 답 ' + wrongAnswerHTML(r, it) + '<span class="rw-arrow">→</span> 정답 <b>' + (it.answerHTML || esc(it.answerText || '')) + '</b>' +
+        '<span class="rw-acts"><button type="button" class="mini-btn' + (corr ? ' on' : '') + '" data-action="rw-correct" data-no="' + it.no + '"' + (corr ? ' disabled' : '') + '>' + (corr ? '정답 처리됨' : '정답 처리') + '</button>' +
+        '<button type="button" class="mini-btn" data-action="rw-partial" data-no="' + it.no + '">부분 점수</button></span></div>' +
+        '<div class="rw-concept">개념: ' + esc(it.concept) + ' · 해설: ' + esc(it.expl || '') + '</div>' +
+        '</div>';
+    }).join('') : '<div class="rw-none">틀린 문항이 없어요</div>';
+
+    var chips = M.feedbackChips.map(function (t) {
+      return '<button type="button" class="fb-chip" data-action="fb-chip" data-text="' + esc(t) + '">' + esc(t) + '</button>';
+    }).join('');
+
+    var statusHTML;
+    if (!canT) statusHTML = '채점을 확정하면 공개할 수 있어요';
+    else if (r.published) statusHTML = '공개 ' + esc(a.publishedAt || '1.1 09:12') + ' (r' + r.revisionNo + ') · 확인 ' + esc(ackChipText(r, r.studentId));
+    else if (r.recalled) statusHTML = '회수됨 · 학부모 화면: 선생님이 다시 확인하고 있어요';
+    else statusHTML = '아직 공개 전';
+    var revBadge = r.revisionNo > 1 ? '<div class="rs-rev">수정된 결과가 있어요 · r' + r.revisionNo + '</div>' : '';
+    var pubActs = '';
+    if (!canT && r.submitted) pubActs += '<button type="button" class="mini-btn" data-action="rs-confirm" data-sid="' + r.studentId + '">채점 확정</button>';
+    if (r.published) pubActs += '<button type="button" class="mini-btn" data-action="rs-recall" data-sid="' + r.studentId + '">회수 (24시간 남음)</button>';
+    if (!r.published && (r.recalled || r.revisionNo > 1)) pubActs += '<button type="button" class="mini-btn" data-action="rs-republish" data-sid="' + r.studentId + '">다시 공개</button>';
+
+    return '<div class="sheet result-sheet" data-overlay="result">' +
+      '<div class="backdrop" data-action="result-close"></div>' +
+      '<aside class="sheet-panel result-panel" role="dialog" aria-modal="true" aria-label="' + esc(s.name) + ' 결과">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div><div class="sheet-sub">' + esc(a.className) + ' · ' + r.num + '번 · ' + esc(s.name) + '</div>' +
+      '<div class="rs-name">' + esc(s.name) + ' 결과</div></div>' +
+      '<div class="rs-score">' + (r.submitted ? scoreRatio(r.score, r.total) : '—') + '</div></div>' +
+      '<div class="rs-chips"><span class="rs-chip">틀린 문항 ' + wrongItems.length + '</span><span class="rs-chip on">다시 푼 기록 ' + (r.retried || 0) + '</span></div>' +
+      '<div class="rs-retry">다시 풀어 맞힌 개수 <b>' + (r.retryCorrect || 0) + '</b></div>' +
+      '<div class="rs-sec-title">틀린 문항 · 쉬운 해설</div>' +
+      '<div class="rw-list">' + wrongHTML + '</div>' +
+      '<div class="rs-pub">' +
+      '<div class="rs-pub-row"><span class="rs-pub-title">학부모 공개</span><button type="button" class="switch" role="switch" aria-checked="' + (!!r.published) + '" data-action="rs-publish-toggle" data-sid="' + r.studentId + '"' + (canT ? '' : ' disabled') + ' title="' + (canT ? (r.published ? '회수' : '공개') : '채점을 확정하면 공개할 수 있어요') + '" aria-label="학부모 공개"></button></div>' +
+      '<div class="rs-pub-status">' + statusHTML + '</div>' + revBadge +
+      (pubActs ? '<div class="rs-pub-acts">' + pubActs + '</div>' : '') +
+      '</div>' +
+      '<div class="rs-fb"><div class="card-h">교사 피드백</div>' +
+      '<div class="fb-chips">' + chips + '</div>' +
+      '<textarea class="fb-input rs-fb-input" data-fb-eval="' + r.studentId + '" rows="3" placeholder="피드백을 입력하세요">' + esc(r.comment || '') + '</textarea>' +
+      '<button type="button" class="btn primary sm rs-fb-send" data-action="eval-send" data-sid="' + r.studentId + '"' + ((r.comment || '').trim() ? '' : ' disabled') + '>보내기</button>' +
+      '</div>' +
+      '<button type="button" class="icon-btn rs-close" data-action="result-close" aria-label="닫기">' + ICONS.close + '</button>' +
+      '</aside></div>';
+  }
+
+  /* =====================================================================
+     ③ 교수·학습 도구 — 타이머 · 자리 바꾸기 · 랜덤 뽑기 · 체크리스트 · 우리 반 보드 · 전자칠판
+     v2.3: 1순위 3종 라이브 무대 실구현
+       · 실제 32×32 픽셀 아바타(../assets/our_v2/chars) + 이름표·악세서리·파스텔 바탕으로 22명 모두 개성 있게
+       · 자리 바꾸기: 배열 4종 + 비밀 옵션 + FLIP 곡선 이동 + 반짝이 + 오늘의 미션
+       · 랜덤 뽑기: 어두운 무대 · 스포트라이트 스캔(가속→감속) · 컨페티 · 공정성 기억
+       · 체크리스트: 전자칠판 큰 카드 · 탄성 체크 · 진행률 · 전체 완료 축하
+       · Web Audio 가벼운 효과음 + 머리말 음소거 토글
+     ===================================================================== */
+  var TOOL_SEGS = [
+    { id: 'class', label: '수업 도구' },
+    { id: 'board', label: '우리 반 보드' },
+    { id: 'tv', label: '전자칠판' }
+  ];
+  var TOOL_SUBS = [
+    { id: 'timer', label: '타이머', icon: 'clock' },
+    { id: 'seat', label: '자리 바꾸기', icon: 'seat' },
+    { id: 'pick', label: '랜덤 뽑기', icon: 'pick' },
+    { id: 'check', label: '체크리스트', icon: 'checklist' }
+  ];
+  var RING_C = 578.05;
+
+  /* ---------- 아바타: 실제 픽셀 캐릭터 재사용 (ysystem-v6-preview/assets/our_v2/chars) ---------- */
+  var AV_BASES = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'];
+  var AV_ACC = ['', '🎀', '⭐', '🌸', '🎧', '🧢', '🍀', '💎', '❄️', '🌟', '🐱', '🦋', '🍭'];
+  var AV_TINTS = ['#FFE8CC', '#DDEEFF', '#E6E0FF', '#D9F5EA', '#FFE0EC', '#FFF4C2', '#E3F1FF', '#FFE3D6', '#E8F3D6', '#F0E4FF', '#D8F3F7', '#FDE7F3'];
+  function avLook(s) {
+    var i = Math.max(0, (s && s.num ? s.num : 1) - 1);
+    return {
+      base: AV_BASES[i % AV_BASES.length],
+      acc: AV_ACC[(i * 5) % AV_ACC.length],
+      tint: AV_TINTS[(i * 7) % AV_TINTS.length]
+    };
+  }
+  function avatarHTML(s, extraCls, attrs) {
+    var lk = avLook(s);
+    return '<span class="av ' + (extraCls || '') + '"' + (attrs || '') + ' style="--av-tint:' + lk.tint + '">' +
+      '<span class="av-sprite av-' + lk.base + '" aria-hidden="true"></span>' +
+      (lk.acc ? '<span class="av-acc" aria-hidden="true">' + lk.acc + '</span>' : '') +
+      '</span>';
+  }
+  function studentsOfClass(clsId) {
+    return M.students.filter(function (s) { return s.classId === clsId; }).sort(function (a, b) { return a.num - b.num; });
+  }
+  function randInt(n) { return Math.floor(Math.random() * n); }
+  function shuffleArr(arr) {
+    for (var i = arr.length - 1; i > 0; i--) { var j = randInt(i + 1); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+
+  /* ---------- Web Audio 가벼운 효과음 (머리말 음소거 토글) ---------- */
+  var SFX = (function () {
+    var ac = null;
+    function ctx() {
+      if (!state.tools.sfx) return null;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ac) ac = new AC();
+        if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+        return ac;
+      } catch (e) { return null; }
+    }
+    function tone(freq, start, dur, type, vol, endFreq) {
+      var c = ctx(); if (!c) return;
+      try {
+        var t0 = c.currentTime + start;
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t0);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(t0); o.stop(t0 + dur + 0.03);
+      } catch (e) {}
+    }
+    return {
+      tick: function () { tone(760, 0, 0.045, 'square', 0.032); },
+      /* 자리 바꾸기 3·2·1 “따-안” — 낮게 울리는 두 박자 (마지막 1은 한 옥타브 위 “따-안!”) */
+      beat: function (n) {
+        var c = ctx(); if (!c) return;
+        if (n > 0) {
+          tone(196, 0, 0.16, 'triangle', 0.17, 98);
+          tone(146.8, 0.22, 0.32, 'triangle', 0.19, 73.4);
+          tone(392, 0.22, 0.09, 'square', 0.035);
+        } else {
+          tone(261.6, 0, 0.2, 'triangle', 0.19, 130.8);
+          tone(392, 0.2, 0.42, 'triangle', 0.18);
+          tone(587.3, 0.28, 0.5, 'sine', 0.12);
+        }
+      },
+      pop: function () { tone(420, 0, 0.16, 'sine', 0.11, 780); },
+      check: function () { tone(660, 0, 0.1, 'sine', 0.12); tone(990, 0.07, 0.17, 'sine', 0.12); },
+      uncheck: function () { tone(520, 0, 0.1, 'sine', 0.06, 360); },
+      whoosh: function () {
+        var c = ctx(); if (!c) return;
+        try {
+          var len = Math.floor(c.sampleRate * 0.36);
+          var buf = c.createBuffer(1, len, c.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          var src = c.createBufferSource(); src.buffer = buf;
+          var flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.Q.value = 0.9;
+          flt.frequency.setValueAtTime(620, c.currentTime);
+          flt.frequency.exponentialRampToValueAtTime(2400, c.currentTime + 0.3);
+          var g = c.createGain();
+          g.gain.setValueAtTime(0.0001, c.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.11, c.currentTime + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.34);
+          src.connect(flt); flt.connect(g); g.connect(c.destination); src.start();
+        } catch (e) {}
+      },
+      win: function () {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, i * 0.09, 0.34, 'triangle', 0.13); });
+        tone(1568, 0.36, 0.5, 'sine', 0.07);
+      },
+      fanfare: function () {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { tone(f, i * 0.1, 0.42, 'triangle', 0.13); });
+      }
+    };
+  })();
+
+  /* ---------- 반짝이 · 컨페티 (DOM 파티클) ---------- */
+  var FX_COLS = ['#F59E0B', '#EF4444', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#FDE047'];
+  function fxLayer(host) {
+    var layer = document.createElement('div');
+    layer.className = 'fx-layer'; layer.setAttribute('aria-hidden', 'true');
+    host.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3000);
+    return layer;
+  }
+  function burstConfetti(host, n) {
+    if (!host) return;
+    var layer = fxLayer(host);
+    var h = host.clientHeight || 320;
+    for (var i = 0; i < (n || 30); i++) {
+      var p = document.createElement('i');
+      p.className = 'confetti' + (i % 4 === 0 ? ' round' : '');
+      p.style.left = (6 + Math.random() * 88) + '%';
+      p.style.background = FX_COLS[i % FX_COLS.length];
+      p.style.setProperty('--dx', (Math.random() * 2 - 1) * 90 + 'px');
+      p.style.setProperty('--dy', (h + 40) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 720 - 360).toFixed(0) + 'deg');
+      p.style.animationDelay = (Math.random() * 0.28).toFixed(2) + 's';
+      p.style.animationDuration = (1.15 + Math.random() * 0.85).toFixed(2) + 's';
+      layer.appendChild(p);
+    }
+  }
+  function burstSparkles(host, n) {
+    if (!host) return;
+    var layer = fxLayer(host);
+    var w = host.clientWidth || 300, h = host.clientHeight || 200;
+    for (var i = 0; i < (n || 12); i++) {
+      var sp = document.createElement('i');
+      sp.className = 'spark';
+      sp.style.left = (10 + Math.random() * 80) + '%';
+      sp.style.top = (12 + Math.random() * 76) + '%';
+      sp.style.setProperty('--sx', (Math.random() * 60 - 30) + 'px');
+      sp.style.setProperty('--sy', (-14 - Math.random() * 46) + 'px');
+      sp.style.animationDelay = (Math.random() * 0.25).toFixed(2) + 's';
+      sp.style.animationDuration = (0.7 + Math.random() * 0.5).toFixed(2) + 's';
+      sp.style.background = i % 3 === 0 ? '#fff' : '#FDE047';
+      layer.appendChild(sp);
+    }
+  }
+  function spawnSparkAt(el, n, origin) {
+    if (!el) return;
+    var layer = fxLayer(el);
+    var base = origin || el;
+    var er = el.getBoundingClientRect(), br = base.getBoundingClientRect();
+    var cx = br.left - er.left + br.width / 2, cy = br.top - er.top + br.height / 2;
+    for (var i = 0; i < (n || 6); i++) {
+      var sp = document.createElement('i');
+      sp.className = 'spark';
+      sp.style.left = cx + 'px'; sp.style.top = cy + 'px';
+      var ang = (Math.PI * 2 * i) / (n || 6) + Math.random() * 0.5;
+      sp.style.setProperty('--sx', (Math.cos(ang) * (22 + Math.random() * 26)).toFixed(0) + 'px');
+      sp.style.setProperty('--sy', (Math.sin(ang) * (22 + Math.random() * 20) - 8).toFixed(0) + 'px');
+      sp.style.animationDuration = (0.6 + Math.random() * 0.35).toFixed(2) + 's';
+      sp.style.background = i % 2 ? '#fff' : '#FBBF24';
+      layer.appendChild(sp);
+    }
+  }
+
+  /* =====================================================================
+     🪑 살아 움직이는 아바타 짝·자리 바꾸기
+     ===================================================================== */
+  var SEAT_LAYOUTS = [
+    { id: 'pair', name: '짝꿍', sub: '2인 짝' },
+    { id: 'row', name: '분단', sub: '4줄 분단' },
+    { id: 'group', name: '모둠', sub: '4인 모둠' },
+    { id: 'exam', name: '시험', sub: '개인 간격' }
+  ];
+  var GROUP_COLORS = ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6', '#14B8A6', '#EF4444', '#6366F1', '#F97316', '#0EA5E9', '#84CC16', '#D946EF'];
+  var SEAT_MISSIONS = {
+    pair: [
+      '오늘 배운 내용으로 서로 퀴즈 1개씩 내고 맞혀 보기',
+      '짝과 함께 오늘의 목표 한 가지를 정해 보기',
+      '교과서 한 쪽을 번갈아 소리 내어 읽어 보기',
+      '짝의 좋은 점 한 가지를 말해 주고 칭찬해 주기'
+    ],
+    row: [
+      '분단끼리 오늘 배운 낱말 3개를 가장 많이 말해 보기',
+      '분단 대표가 칠판에 답을 쓰고 함께 확인하기',
+      '분단끼리 서로의 공책을 30초 동안 칭찬해 주기'
+    ],
+    group: [
+      '모둠 이름을 멋지게 정하고 리더·기록·발표를 나눠 맡기',
+      '오늘 배운 내용으로 모둠 퀴즈 3개를 만들어 다른 모둠에 내기',
+      '모둠이 함께 칠판에 답을 쓰고 이유를 설명하기',
+      '모둠원 모두가 한 번씩 말하게 해서 발표하기'
+    ],
+    exam: [
+      '책상을 정리하고 연필·지우개만 꺼내 놓기',
+      '이름·번호를 먼저 쓰고 문제를 끝까지 읽기',
+      '다 풀면 조용히 책을 읽으며 기다리기'
+    ]
+  };
+  var SEAT = {};   /* classId → 자리 상태 (메모리 유지 · 추후 DB class_seat_layouts 대비) */
+
+  function seatState(clsId) {
+    if (!SEAT[clsId]) {
+      SEAT[clsId] = {
+        layout: 'pair', assign: null, phase: 'idle', count: 0,
+        opts: { avoid: true, fixed: [], sepA: '', sepB: '' },
+        lastPairs: null, seq: 0, mission: '', saved: null, relaxNote: '', _token: 0,
+        /* v2.4 — 15/30초 장난꾸러기 셔플 · 자유 책상 배치 편집(저장 고정) */
+        mode: 15, edit: false, editLayout: null, custom: null, selDesk: null, anim: null
+      };
+    }
+    return SEAT[clsId];
+  }
+  function seatLayoutMeta(id) {
+    return SEAT_LAYOUTS.filter(function (l) { return l.id === id; })[0] || SEAT_LAYOUTS[0];
+  }
+  function seatGeometry(layoutId, n) {
+    n = Math.max(1, n);
+    var seats = [], cols = 4, rows = 1, groupCount = 0, groupRows = 0, cap = n, i, r, c;
+    if (layoutId === 'exam') {
+      cols = (n <= 2) ? n : 5; rows = (n <= 2) ? 1 : Math.ceil(n / 5);
+      cap = (n <= 2) ? n : rows * 5;
+      for (i = 0; i < cap; i++) { r = Math.floor(i / cols); c = i % cols; seats.push({ idx: i, r: r, c: c, partner: null, group: 0, active: i < n }); }
+      return { layout: layoutId, cols: cols, rows: rows, cap: cap, seats: seats, groupCount: 0, groupRows: 0 };
+    }
+    if (layoutId === 'group') {
+      groupCount = Math.max(1, Math.ceil(n / 4));
+      groupRows = Math.ceil(groupCount / 2);
+      cols = (n <= 2) ? n : 4; rows = (n <= 2) ? 1 : groupRows * 2;
+      cap = (n <= 2) ? n : groupCount * 4;
+      var base = Math.floor(n / groupCount), extra = n % groupCount;
+      var idx = 0;
+      for (var k = 0; k < groupCount; k++) {
+        var gy = Math.floor(k / 2) * 2, gx = (k % 2) * 2;
+        var cells = [[gy, gx], [gy, gx + 1], [gy + 1, gx], [gy + 1, gx + 1]];
+        var gsize = base + (k < extra ? 1 : 0);   /* 22명 → 4·4·4·4·3·3 고르게 */
+        for (var q = 0; q < 4; q++) {
+          if (idx >= cap) break;
+          seats.push({ idx: idx, r: cells[q][0], c: cells[q][1], partner: 'G' + (k + 1), group: k + 1, active: q < gsize });
+          idx++;
+        }
+      }
+      return { layout: layoutId, cols: cols, rows: rows, cap: cap, seats: seats, groupCount: groupCount, groupRows: groupRows };
+    }
+    /* pair · row */
+    cols = (n <= 2) ? n : 4; rows = (n <= 2) ? 1 : Math.ceil(n / 4);
+    cap = (n <= 2) ? n : rows * 4;
+    var per = (n <= 2) ? n : 4;
+    for (i = 0; i < cap; i++) {
+      r = Math.floor(i / per); c = i % per;
+      var partner = (layoutId === 'pair' && n > 2) ? ('P' + (r * 2 + (c < 2 ? 0 : 1) + 1)) : null;
+      seats.push({ idx: i, r: r, c: c, partner: partner, group: 0, active: i < n });
+    }
+    return { layout: layoutId, cols: cols, rows: rows, cap: cap, seats: seats, groupCount: 0, groupRows: 0 };
+  }
+  function frontSeatCount(layoutId, n) {
+    var geo = seatGeometry(layoutId, n);
+    return Math.max(1, geo.seats.filter(function (g) { return g.r === 0 && g.active; }).length);
+  }
+  function frontSeatCountOf(geo) {
+    var minR = Infinity;
+    geo.seats.forEach(function (g) { if (g.r < minR) minR = g.r; });
+    return Math.max(1, geo.seats.filter(function (g) { return g.r === minR; }).length);
+  }
+  /* ---------- v2.4 자유 책상 배치 (그리드 스냅 12×8) ---------- */
+  var DESK_COLS = 12, DESK_ROWS = 8;
+  var deskSeq = 0;
+  function desksFromTemplate(layoutId, n) {
+    var geo = seatGeometry(layoutId, Math.max(1, n));
+    var desks = [];
+    geo.seats.forEach(function (g) {
+      var gx, gy;
+      if (layoutId === 'exam') { gx = 1 + g.c * 2; gy = 1 + g.r; }
+      else if (layoutId === 'group') {
+        var grp = g.group ? (g.group - 1) : Math.floor(g.idx / 4);
+        var baseX = 1 + (grp % 2) * 5, baseY = 1 + Math.floor(grp / 2) * 3;
+        var local = g.idx % 4;
+        gx = baseX + (local % 2); gy = baseY + Math.floor(local / 2);
+      } else { gx = 2 + g.c * 2; gy = 1 + g.r * 1; }
+      gx = Math.max(0, Math.min(DESK_COLS - 1, gx));
+      gy = Math.max(0, Math.min(DESK_ROWS - 1, gy));
+      desks.push({ id: 'dk' + (++deskSeq), gx: gx, gy: gy });
+    });
+    return { cols: DESK_COLS, rows: DESK_ROWS, desks: desks };
+  }
+  function geoFromDesks(desks, cols, rows, n) {
+    var seats = desks.map(function (d, i) {
+      return { idx: i, r: d.gy, c: d.gx, partner: null, group: 0, active: i < n };
+    });
+    return { layout: 'custom', cols: cols, rows: rows, cap: seats.length, seats: seats, groupCount: 0, groupRows: 0 };
+  }
+  function seatGeoOf(clsId) {
+    var S = seatState(clsId);
+    var n = studentsOfClass(clsId).length;
+    if (S.layout === 'custom' && S.custom) return geoFromDesks(S.custom.desks, S.custom.cols, S.custom.rows, n);
+    return seatGeometry(S.layout, n);
+  }
+  function deskFreeCell(L) {
+    var used = {};
+    L.desks.forEach(function (d) { used[d.gx + ',' + d.gy] = 1; });
+    /* 가장 앞쪽 줄부터, 기존 책상 근처에서 빈 칸 찾기 */
+    var best = null;
+    for (var gy = 1; gy < L.rows; gy++) {
+      for (var gx = 0; gx < L.cols; gx++) {
+        if (used[gx + ',' + gy]) continue;
+        var dist = 999;
+        L.desks.forEach(function (d) { var dd = Math.abs(d.gx - gx) + Math.abs(d.gy - gy); if (dd < dist) dist = dd; });
+        if (!best || dist < best.dist) best = { gx: gx, gy: gy, dist: dist };
+      }
+    }
+    return best || { gx: 0, gy: 0 };
+  }
+  function seatEditToggle() {
+    var clsId = state.classId, S = seatState(clsId);
+    if (S.phase === 'count' || S.phase === 'shuffle') seatCancelShuffle(clsId);
+    if (S.edit) {
+      S.edit = false; S.editLayout = null; S.selDesk = null; S.editMsg = '';
+      render(); toast('책상 배치 편집을 닫았어요');
+      return;
+    }
+    var n = studentsOfClass(clsId).length;
+    S.edit = true; S.selDesk = null; S.editMsg = '';
+    S.editLayout = (S.layout === 'custom' && S.custom) ? clone(S.custom) : desksFromTemplate(S.layout, n);
+    render(); SFX.pop();
+  }
+  function seatDeskAdd() {
+    var S = seatState(state.classId);
+    if (!S.edit || !S.editLayout) return;
+    var c = deskFreeCell(S.editLayout);
+    S.editLayout.desks.push({ id: 'dk' + (++deskSeq), gx: c.gx, gy: c.gy });
+    S.editMsg = '책상을 추가했어요 · 모두 ' + S.editLayout.desks.length + '개';
+    render(); SFX.tick();
+  }
+  function seatDeskDel(id) {
+    var S = seatState(state.classId);
+    if (!S.edit || !S.editLayout) return;
+    var L = S.editLayout;
+    var i = -1;
+    L.desks.forEach(function (d, k) { if (d.id === id) i = k; });
+    if (i < 0) return;
+    L.desks.splice(i, 1);
+    if (S.selDesk === id) S.selDesk = null;
+    S.editMsg = '책상을 지웠어요 · 모두 ' + L.desks.length + '개';
+    render(); SFX.tick();
+  }
+  function seatDeskMoveTo(gx, gy) {
+    var S = seatState(state.classId);
+    if (!S.edit || !S.editLayout || !S.selDesk) return false;
+    var L = S.editLayout;
+    gx = Math.max(0, Math.min(L.cols - 1, gx)); gy = Math.max(0, Math.min(L.rows - 1, gy));
+    var occ = L.desks.filter(function (d) { return d.id !== S.selDesk && d.gx === gx && d.gy === gy; })[0];
+    if (occ) { S.editMsg = '그 칸에는 이미 책상이 있어요'; render(); return false; }
+    var d = L.desks.filter(function (x) { return x.id === S.selDesk; })[0];
+    if (!d) return false;
+    d.gx = gx; d.gy = gy;
+    render(); SFX.tick();
+    return true;
+  }
+  function seatEditSave() {
+    var clsId = state.classId, S = seatState(clsId);
+    if (!S.edit || !S.editLayout) return;
+    var L = S.editLayout;
+    var n = studentsOfClass(clsId).length;
+    /* 학생 수보다 책상이 적으면 빈 칸에 자동 보충 */
+    var guard = 0;
+    while (L.desks.length < n && guard < 40) {
+      var c = deskFreeCell(L);
+      if (L.desks.some(function (d) { return d.gx === c.gx && d.gy === c.gy; })) break;
+      L.desks.push({ id: 'dk' + (++deskSeq), gx: c.gx, gy: c.gy });
+      guard++;
+    }
+    S.custom = { cols: L.cols, rows: L.rows, desks: clone(L.desks) };
+    S.layout = 'custom'; S.edit = false; S.editLayout = null; S.selDesk = null;
+    S.assign = null; S.phase = 'idle'; S.lastPairs = null; S.mission = ''; S.relaxNote = '';
+    S.opts.fixed = (S.opts.fixed || []).slice(0, frontSeatCountOf(seatGeoOf(clsId)));
+    render(); SFX.pop();
+    toast('책상 배치를 저장(고정)했어요 · 이 책상 위에서 자리를 섞어요');
+  }
+  function seatCustomBack() {
+    var S = seatState(state.classId);
+    if (!S.custom) return;
+    if (S.edit) { S.edit = false; S.editLayout = null; S.selDesk = null; }
+    if (S.layout === 'custom') { render(); return; }
+    S.layout = 'custom'; S.assign = null; S.phase = 'idle'; S.lastPairs = null; S.mission = ''; S.relaxNote = '';
+    render(); SFX.pop(); toast('내 책상 배치로 돌아왔어요');
+  }
+  function seatPlan(clsId) {
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var geo = seatGeoOf(clsId);
+    var order = list.map(function (s) { return s.id; }).join(',');
+    var ok = S.assign && S.assign.layout === S.layout && S.assign.classId === clsId &&
+      S.assign.order === order && S.assign.seats.length === geo.seats.length;
+    if (!ok) {
+      var ids = list.map(function (s) { return s.id; });
+      var k = 0;
+      var seats = geo.seats.map(function (g) { return g.active ? (ids[k++] || null) : null; });
+      S.assign = { layout: S.layout, classId: clsId, order: order, seats: seats };
+    }
+    return { geo: geo, assign: S.assign, list: list };
+  }
+  function pairCombos(geo, seats) {
+    /* 같은 짝(파트너 키) 조합을 "a|b" 문자열 배열로 */
+    var map = {};
+    geo.seats.forEach(function (g) { if (g.partner && seats[g.idx]) (map[g.partner] = map[g.partner] || []).push(seats[g.idx]); });
+    var out = [];
+    Object.keys(map).forEach(function (k) {
+      var arr = map[k];
+      for (var i = 0; i < arr.length; i++) for (var j = i + 1; j < arr.length; j++) out.push([arr[i], arr[j]].sort().join('|'));
+    });
+    return out;
+  }
+  function seatAdjacent(geo, seats, a, b) {
+    var ia = seats.indexOf(a), ib = seats.indexOf(b);
+    if (ia < 0 || ib < 0) return false;
+    var ga = geo.seats[ia], gb = geo.seats[ib];
+    if (!ga || !gb) return false;
+    if (ga.group && ga.group === gb.group) return true;
+    return Math.abs(ga.r - gb.r) <= 1 && Math.abs(ga.c - gb.c) <= 1 && !(ga.r === gb.r && ga.c === gb.c);
+  }
+  function computeSeatShuffle(clsId) {
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var n = list.length;
+    var geo = seatGeoOf(clsId);
+    var ids = list.map(function (s) { return s.id; });
+    var prev = S.assign && S.assign.layout === S.layout ? S.assign.seats : null;
+    var prevKey = prev ? prev.join('|') : '';
+
+    var activeIdx = geo.seats.filter(function (g) { return g.active; }).map(function (g) { return g.idx; });
+    var minRow = Infinity;
+    geo.seats.forEach(function (g) { if (g.r < minRow) minRow = g.r; });
+    var frontActive = activeIdx.filter(function (i) { return geo.seats[i].r === minRow; });
+    var hasPair = !!geo.seats[0].partner && n > 2;
+    var fixed = (S.opts.fixed || []).filter(function (id) { return ids.indexOf(id) >= 0; }).slice(0, Math.max(1, frontActive.length));
+    var sepA = S.opts.sepA, sepB = S.opts.sepB;
+    var wantSep = !!(sepA && sepB && sepA !== sepB && ids.indexOf(sepA) >= 0 && ids.indexOf(sepB) >= 0);
+    var lastSet = {};
+    (S.lastPairs || []).forEach(function (k) { lastSet[k] = 1; });
+    var wantAvoid = !!(hasPair && S.opts.avoid && S.lastPairs && S.lastPairs.length);
+
+    function attempt(useAvoid, useSep) {
+      var free = ids.filter(function (id) { return fixed.indexOf(id) < 0; });
+      shuffleArr(free);
+      var seats = new Array(geo.seats.length);
+      for (var z = 0; z < seats.length; z++) seats[z] = null;
+      fixed.forEach(function (id, k) { seats[frontActive[k]] = id; });
+      var fi = 0;
+      for (var a = 0; a < activeIdx.length; a++) {
+        var si = activeIdx[a];
+        if (!seats[si] && fi < free.length) seats[si] = free[fi++];
+      }
+      if (useSep && seatAdjacent(geo, seats, sepA, sepB)) return null;
+      if (useAvoid) {
+        var combos = pairCombos(geo, seats);
+        for (var j = 0; j < combos.length; j++) if (lastSet[combos[j]]) return null;
+      }
+      if (seats.join('|') === prevKey) return null;   /* 자리가 하나도 안 바뀌면 다시 */
+      return seats;
+    }
+    var notes = [];
+    var seats = null;
+    for (var a = 0; a < 450 && !seats; a++) seats = attempt(wantAvoid, wantSep);
+    if (!seats && wantAvoid) {
+      for (var b = 0; b < 260 && !seats; b++) seats = attempt(false, wantSep);
+      if (seats) notes.push('지난번 짝 조건을 풀고 섞었어요');
+    }
+    if (!seats && wantSep) {
+      for (var c = 0; c < 160 && !seats; c++) seats = attempt(wantAvoid, false);
+      if (seats) notes.push('서로 띄우기 조건을 풀고 섞었어요');
+    }
+    if (!seats) {
+      for (var d = 0; d < 200 && !seats; d++) seats = attempt(false, false);
+      if (seats && (wantAvoid || wantSep)) notes.push('조건을 풀고 골고루 섞었어요');
+    }
+    if (!seats) seats = prev ? prev.slice() : (function () { var k2 = 0; return geo.seats.map(function (g) { return g.active ? (ids[k2++] || null) : null; }); })();
+    return {
+      assign: { layout: S.layout, classId: clsId, order: ids.join(','), seats: seats },
+      lastPairs: pairCombos(geo, seats),
+      relaxNote: notes.join(' · ')
+    };
+  }
+  function missionKicker(layout, n) {
+    if (n <= 1) return '오늘의 혼자 미션';
+    return layout === 'group' ? '오늘의 모둠 미션' : layout === 'pair' ? '오늘의 짝 미션' : layout === 'row' ? '오늘의 분단 미션' : '시험 준비 안내';
+  }
+  function missionText(clsId) {
+    var S = seatState(clsId);
+    if (S.mission) return S.mission;
+    return '';
+  }
+  function nextMission(layout, seq, n) {
+    if (n <= 1) return '선생님 도우미로 칠판에 오늘 날짜와 날씨를 써 보자';
+    var arr = SEAT_MISSIONS[layout] || SEAT_MISSIONS.pair;
+    return arr[seq % arr.length];
+  }
+
+  function seatFloorHTML(clsId, mode) {
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var isTv = mode === 'tv';
+    var showName = !isTv || state.tools.tvNames;
+    var editing = !!(S.edit && S.editLayout);
+    var geo, seats;
+    if (editing) {
+      var EL = S.editLayout;
+      geo = geoFromDesks(EL.desks, EL.cols, EL.rows, list.length);
+      seats = list.map(function (s) { return s.id; });
+      while (seats.length < EL.desks.length) seats.push(null);
+    } else {
+      var plan = seatPlan(clsId);
+      geo = plan.geo; seats = plan.assign.seats;
+    }
+    var cells = {};
+    geo.seats.forEach(function (g) { cells[g.r + ':' + g.c] = g; });
+    var shuffling = S.phase === 'shuffle';
+
+    function seatInner(g) {
+      var sid = seats[g.idx];
+      var s = sid ? STUD_BY_ID[sid] : null;
+      var nm = s ? (showName ? s.name : (s.num + '번')) : '';
+      if (!s) {
+        return '<span class="seat-av vacant-dot" aria-hidden="true"></span><span class="seat-name">빈 자리</span><span class="desk" aria-hidden="true"></span>';
+      }
+      return '<span class="seat-av" data-sid="' + s.id + '">' + avatarHTML(s) + '<span class="seat-name">' + esc(nm) + '</span>' +
+        '<span class="seat-bubble" data-bubble hidden aria-hidden="true"></span></span>' +
+        '<span class="desk" aria-hidden="true"></span>';
+    }
+    function seatHTML(g) {
+      var sid = seats[g.idx];
+      var attrs = ' data-r="' + g.r + '" data-c="' + g.c + '"' + (g.group ? ' data-g="' + g.group + '"' : '');
+      if (!sid) {
+        return '<div class="seat vacant"' + attrs + '>' + seatInner(g) + '</div>';
+      }
+      return '<div class="seat"' + attrs + ' data-seat="' + g.idx + '">' + seatInner(g) + '</div>';
+    }
+
+    var rowsHTML = '';
+    var customStage = '';
+    if (editing || geo.layout === 'custom') {
+      var C = editing ? S.editLayout : S.custom;
+      var cols = C.cols, rows = C.rows;
+      var cw = (100 / cols), ch = (100 / rows);
+      var posStyle = function (d) {
+        return 'left:' + (d.gx * cw).toFixed(3) + '%;top:' + (d.gy * ch).toFixed(3) + '%;width:' + cw.toFixed(3) + '%;height:' + ch.toFixed(3) + '%';
+      };
+      if (editing) {
+        for (var gy = 0; gy < rows; gy++) {
+          for (var gx = 0; gx < cols; gx++) {
+            customStage += '<button type="button" class="desk-cell" data-desk-cell="' + gx + ',' + gy + '" style="' + posStyle({ gx: gx, gy: gy }) + '" aria-label="' + (gx + 1) + '열 ' + (gy + 1) + '행 칸"></button>';
+          }
+        }
+      }
+      C.desks.forEach(function (d, i) {
+        var g = geo.seats[i];
+        var sid = seats[i];
+        var sel = editing && S.selDesk === d.id;
+        customStage += '<div class="seat desk-pos' + (sid ? '' : ' vacant') + (sel ? ' sel' : '') + '" data-seat="' + i + '" data-desk-id="' + d.id + '" data-gx="' + d.gx + '" data-gy="' + d.gy + '" data-r="' + g.r + '" data-c="' + g.c + '" style="' + posStyle(d) + '">' +
+          seatInner(g) +
+          (editing ? '<button type="button" class="desk-del" data-action="desk-del" data-desk-id="' + d.id + '" aria-label="책상 삭제">−</button>' : '') +
+          '</div>';
+      });
+      rowsHTML = '<div class="desk-canvas' + (editing ? ' editing' : '') + '" data-canvas style="--cols:' + cols + ';--rows:' + rows + '">' + customStage + '</div>';
+    } else if (geo.layout === 'group' && list.length > 2) {
+      for (var gr = 0; gr < geo.groupRows; gr++) {
+        var blocks = '';
+        for (var gi = 0; gi < 2; gi++) {
+          var k = gr * 2 + gi;
+          if (k >= geo.groupCount) { blocks += '<div class="group-block ghost" aria-hidden="true"></div>'; continue; }
+          var gseats = geo.seats.filter(function (x) { return x.group === k + 1; });
+          blocks += '<div class="group-block" style="--gc:' + GROUP_COLORS[k % GROUP_COLORS.length] + '" data-group="' + (k + 1) + '">' +
+            '<div class="group-head"><b>G' + (k + 1) + '</b><span>' + (k + 1) + '모둠</span></div>' +
+            '<div class="g-seats">' + gseats.map(seatHTML).join('') + '</div></div>';
+        }
+        rowsHTML += '<div class="grow">' + blocks + '</div>';
+      }
+    } else if (geo.layout === 'pair' && list.length > 2) {
+      for (var pr = 0; pr < geo.rows; pr++) {
+        var pb = '';
+        [0, 1].forEach(function (p) {
+          var a = cells[pr + ':' + (p * 2)], b = cells[pr + ':' + (p * 2 + 1)];
+          pb += '<div class="pair-block">' + (a ? seatHTML(a) : '') + (b ? seatHTML(b) : '') + '</div>';
+        });
+        rowsHTML += '<div class="srow">' + pb + '</div>';
+      }
+    } else {
+      for (var rr = 0; rr < geo.rows; rr++) {
+        var rs = '';
+        for (var cc = 0; cc < geo.cols; cc++) { var g2 = cells[rr + ':' + cc]; if (g2) rs += seatHTML(g2); }
+        rowsHTML += '<div class="srow ' + geo.layout + '">' + rs + '</div>';
+      }
+    }
+
+    var solo = list.length <= 1 ? '<div class="seat-solo-note">👋 ' + esc(list[0] ? list[0].name : '친구') + ' 혼자서도 씩씩하게! 오늘도 최고의 자리야 ✨</div>' : '';
+    var countDown = S.phase === 'count' ? '<div class="seat-count' + (S.count <= 1 ? ' final' : '') + '" data-count="' + S.count + '"><span class="sc-ring" aria-hidden="true"></span><b>' + S.count + '</b><i class="sc-lyric">' + (S.count <= 1 ? '따-안!' : '따-안…') + '</i></div>' : '';
+    var moveTag = ''; /* v2.4: 셔플 HUD(.seat-shuffle-hud)가 단계·남은 시간을 대신 보여줘요 */
+    var hud = '';
+    if (shuffling) {
+      var A = S.anim;
+      var leftSec = A ? Math.max(0, Math.ceil((A.totalMs - (Date.now() - A.t0)) / 100) / 10) : 0;
+      hud = '<div class="seat-shuffle-hud" data-shuffle-hud>' +
+        '<div class="ssh-row"><span class="ssh-stage" data-seat-stage>와글와글!</span><span class="ssh-left"><b class="tnum" data-seat-left>' + leftSec.toFixed(1) + '</b>초</span></div>' +
+        '<div class="ssh-gauge" role="progressbar" aria-label="남은 시간"><i data-seat-gauge style="width:0%"></i></div>' +
+        '<button type="button" class="seat-skip" data-action="seat-skip">⏭ 바로 결과 보기</button>' +
+        '</div>' +
+        '<div class="seat-banner" data-seat-banner hidden></div>';
+    }
+    var subCount = list.length <= 1 ? '1명' : (geo.layout === 'group' ? geo.groupCount + '모둠' : (geo.layout === 'custom' ? geo.seats.length + '책상' : geo.rows + '줄'));
+    var cls = 'seat-floor layout-' + geo.layout + (isTv ? ' tv-floor' : '') +
+      (S.phase === 'count' ? ' counting' : '') + (shuffling ? ' moving shuffling' : '') +
+      (editing ? ' editing' : '') + (list.length <= 1 ? ' solo' : '');
+
+    return '<div class="' + cls + '" data-floor data-layout="' + geo.layout + '" data-count="' + subCount + '"' + (editing ? ' data-editing="1"' : '') + '>' +
+      solo +
+      '<div class="floor-grid">' + rowsHTML + '</div>' +
+      countDown + moveTag + hud +
+      '</div>';
+  }
+
+  function seatOptSummary(S) {
+    var bits = [];
+    if (S.opts.avoid) bits.push('지난번 짝 피하기');
+    if (S.opts.fixed.length) bits.push('앞자리 고정 ' + S.opts.fixed.length + '명');
+    if (S.opts.sepA && S.opts.sepB && S.opts.sepA !== S.opts.sepB) bits.push('서로 띄우기 1쌍');
+    return bits;
+  }
+
+  function seatToolHTML() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var busy = S.phase === 'count' || S.phase === 'shuffle';
+    var editing = !!S.edit;
+    var nOpts = seatOptSummary(S).length;
+    var layouts = SEAT_LAYOUTS.map(function (l) {
+      var on = !editing && S.layout === l.id;
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="seat-layout" data-layout="' + l.id + '"><b>' + l.name + '</b><small>' + l.sub + '</small></button>';
+    }).join('');
+    if (S.custom) {
+      var onC = !editing && S.layout === 'custom';
+      layouts += '<button type="button" role="tab" aria-selected="' + onC + '" class="' + (onC ? 'on' : '') + '" data-action="seat-custom-back"><b>내 배치</b><small>' + S.custom.desks.length + '책상</small></button>';
+    }
+    var mission = missionText(clsId);
+    var kicker = missionKicker(S.layout, list.length);
+    var missionHTML = mission ?
+      '<div class="seat-mission"><span class="sm-kicker">' + esc(kicker) + '</span><p>' + esc(mission) + '</p>' +
+      '<button type="button" class="sm-copy" data-action="seat-mission-copy" aria-label="오늘의 미션 복사">📋 복사</button></div>' : '';
+    var note = S.relaxNote ? '<div class="seat-note">💡 ' + esc(S.relaxNote) + '</div>' : '';
+    var saved = S.saved && S.saved.layout === S.layout ?
+      '<span class="seat-saved">💾 저장됨 · ' + esc(S.saved.at) + '</span>' :
+      '<span class="seat-saved off">아직 저장 전</span>';
+    var btnLabel = S.phase === 'count' ? '자리를 섞는 중… ' + S.count :
+      S.phase === 'shuffle' ? '🎲 와글와글 섞는 중…' :
+      editing ? '✏️ 배치 저장(고정) 후 자리 바꾸기' : '🎲 자리 바꾸기!';
+    var editBar = editing ?
+      '<div class="desk-edit-bar" data-desk-edit>' +
+      '<span class="deb-title">✏️ 책상 배치 편집 <b class="tnum">' + S.editLayout.desks.length + '</b>개</span>' +
+      '<div class="deb-acts">' +
+      '<button type="button" class="btn soft sm deb-btn" data-action="desk-add">＋ 책상 추가</button>' +
+      '<button type="button" class="btn primary sm deb-btn" data-action="seat-edit-save">💾 배치 저장(고정)</button>' +
+      '<button type="button" class="btn soft sm deb-btn" data-action="seat-edit-toggle">닫기</button>' +
+      '</div>' +
+      '<div class="deb-note" role="status" aria-live="polite">' + esc(S.editMsg || '책상을 끌어 옮기고, 빨간 − 로 지워요 · ＋ 책상 추가로 더 놓을 수 있어요') + '</div>' +
+      '</div>' : '';
+    var modeRow = '<div class="seat-mode-row">' +
+      '<div class="seg seat-mode-seg" role="radiogroup" aria-label="셔플 연출 시간">' +
+      [15, 30].map(function (m) {
+        var on = Number(S.mode) === m;
+        return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-action="seat-mode" data-mode="' + m + '"' + (busy ? ' disabled' : '') + '>' + (m === 15 ? '⚡ 15초' : '🎉 30초') + '</button>';
+      }).join('') + '</div>' +
+      (S.phase === 'shuffle' ? '<button type="button" class="seat-skip-mini" data-action="seat-skip">⏭ 바로 결과 보기</button>' : '') +
+      '</div>';
+    return '<section class="card seat-card" data-seat-card>' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">🪑 살아 움직이는 짝·자리 바꾸기</h2>' +
+      '<span class="tool-sub">' + list.length + '명</span></div>' +
+      '<div class="seat-head-chips">' +
+      '<button type="button" class="tool-chip' + (editing ? ' on' : '') + '" data-action="seat-edit-toggle" aria-pressed="' + editing + '">✏️ 책상 배치</button>' +
+      '<button type="button" class="tool-chip" data-action="seat-opt-open" aria-label="자리 바꾸기 비밀 옵션">' + ICONS.lock + '<span>비밀 옵션</span>' + (nOpts ? '<i>' + nOpts + '</i>' : '') + '</button>' +
+      '</div></div>' +
+      '<div class="seat-layouts" role="tablist" aria-label="자리 배열">' + layouts + '</div>' +
+      editBar +
+      '<div class="seat-stage-wrap">' + seatFloorHTML(clsId, 'teacher') + '</div>' +
+      note + missionHTML +
+      '<div class="seat-actions">' +
+      '<button type="button" class="big-go seat-go" data-action="seat-shuffle"' + ((busy || editing) ? ' disabled' : '') + (busy ? ' aria-busy="true"' : '') + '>' + btnLabel + '</button>' +
+      modeRow +
+      '<button type="button" class="mini2" data-action="seat-save">' + ICONS.save + '<span>자리 저장</span></button>' +
+      '<button type="button" class="mini2" data-action="seat-tv-open">' + ICONS.tv + '<span>TV로 보기</span></button>' +
+      '</div>' +
+      '<div class="seat-saved-row">' + saved + '<span class="seat-count-note">' + esc(S.layout === 'custom' ? '내 책상 배치' : seatLayoutMeta(S.layout).name + ' 배열') + ' · ' + esc(list.length <= 1 ? '혼자' : (S.layout === 'custom' ? S.custom.desks.length + '책상' : seatLayoutMeta(S.layout).id === 'group' ? Math.ceil(list.length / 4) + '모둠' : Math.ceil(list.length / (S.layout === 'exam' ? 5 : 4)) + '줄')) + '</span></div>' +
+      '</section>';
+  }
+
+  function seatOptsSheetHTML() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var geo = seatGeoOf(clsId);
+    var hasPair = !!geo.seats[0].partner && list.length > 2;
+    var frontMax = frontSeatCountOf(geo);
+    var fixed = S.opts.fixed || [];
+    var fixedGrid = list.map(function (s) {
+      var on = fixed.indexOf(s.id) >= 0;
+      var dis = !on && fixed.length >= frontMax;
+      return '<button type="button" class="so-fix' + (on ? ' on' : '') + '" data-action="seat-opt-fixed" data-sid="' + s.id + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' +
+        avatarHTML(s, 'so-mini') + '<span>' + esc(s.name) + '</span></button>';
+    }).join('');
+    var optA = '<option value="">친구 A</option>' + list.map(function (s) {
+      return '<option value="' + s.id + '"' + (S.opts.sepA === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+    }).join('');
+    var optB = '<option value="">친구 B</option>' + list.map(function (s) {
+      return '<option value="' + s.id + '"' + (S.opts.sepB === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+    }).join('');
+    var sepOn = S.opts.sepA && S.opts.sepB && S.opts.sepA !== S.opts.sepB;
+    var avoidNote = hasPair ? (S.layout === 'group' ? '직전 모둠원과 다시 같은 모둠이 되지 않아요' : '직전에 짝이었던 친구와 다시 짝이 되지 않아요')
+      : (list.length <= 1 ? '1명이라 짝 옵션은 쓰지 않아요' : '이 배열은 짝이 없어 적용되지 않아요');
+    return '<div class="sheet seat-sheet" data-overlay="seatopt">' +
+      '<div class="backdrop" data-action="seat-opt-close"></div>' +
+      '<aside class="sheet-panel seat-opt-panel" role="dialog" aria-modal="true" aria-label="자리 바꾸기 비밀 옵션">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div><div class="sheet-sub">선생님만 보는 비밀 옵션</div><div class="sheet-name">자리 바꾸기 비밀 옵션</div></div>' +
+      '<button type="button" class="icon-btn" data-action="seat-opt-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<p class="so-secret">🔒 학생 화면(TV·무대)에는 보이지 않아요.</p>' +
+      '<div class="so-row"><div class="so-txt"><b>지난번 짝 피하기</b><span>' + esc(avoidNote) + '</span></div>' +
+      '<button type="button" class="switch" role="switch" aria-checked="' + (!!S.opts.avoid) + '" data-action="seat-opt-avoid" aria-label="지난번 짝 피하기"' + (hasPair ? '' : ' disabled') + '></button></div>' +
+      '<div class="so-sec"><div class="so-sec-head"><b>앞자리 고정</b><span class="tnum">' + fixed.length + '/' + frontMax + '명</span></div>' +
+      '<div class="so-fixed-grid">' + fixedGrid + '</div></div>' +
+      '<div class="so-sec"><div class="so-sec-head"><b>서로 띄우기 (분리)</b>' + (sepOn ? '<button type="button" class="so-clear" data-action="seat-opt-sep-clear">해제</button>' : '') + '</div>' +
+      '<div class="so-sep"><select class="sel" data-seat-sep="a" aria-label="분리할 첫 번째 친구">' + optA + '</select><span class="so-sep-x">↔</span><select class="sel" data-seat-sep="b" aria-label="분리할 두 번째 친구">' + optB + '</select></div></div>' +
+      '<button type="button" class="btn primary so-done" data-action="seat-opt-close">확인</button>' +
+      '</aside></div>';
+  }
+
+  function captureAvRects() {
+    var out = {};
+    var root = (state.tools.tvOpen && state.tools.tvScene === 'seat') ? '.tv .seat-floor' : '#view .seat-floor';
+    $$(root + ' .seat-av[data-sid]').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      out[el.getAttribute('data-sid')] = { l: r.left, t: r.top };
+    });
+    return out;
+  }
+  function seatSetLayout(id) {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    if (S.phase === 'count' || S.phase === 'shuffle') return;
+    if (S.edit && S.editLayout) {
+      /* 편집 모드: 빠른 시작 템플릿으로 책상 다시 놓기 */
+      if (SEAT_LAYOUTS.some(function (l) { return l.id === id; })) {
+        S.editLayout = desksFromTemplate(id, studentsOfClass(clsId).length);
+        S.selDesk = null;
+        render(); SFX.pop();
+        toast(seatLayoutMeta(id).name + ' 템플릿으로 책상을 놓았어요 · 저장(고정)하면 그 위에서 섞어요');
+      }
+      return;
+    }
+    if (id === 'custom') { seatCustomBack(); return; }
+    if (S.layout === id) return;
+    S.layout = id; S.assign = null; S.phase = 'idle'; S.lastPairs = null; S.mission = ''; S.relaxNote = '';
+    S.opts.fixed = (S.opts.fixed || []).slice(0, frontSeatCountOf(seatGeoOf(clsId)));
+    render();
+    SFX.pop();
+    toast(seatLayoutMeta(id).name + ' 배열로 바꿨어요');
+  }
+  function seatCancelShuffle(clsId) {
+    var S = seatState(clsId);
+    if (!S) return;
+    if (S.anim) {
+      (S.anim.timers || []).forEach(function (t) { clearTimeout(t); });
+      if (S.anim.raf) { try { cancelAnimationFrame(S.anim.raf); } catch (e) {} }
+      S.anim = null;
+    }
+    S._token = (S._token || 0) + 1;
+    state.tools._seatAnimStart = false;
+    state.tools._seatLand = null;
+  }
+
+  function seatShuffleStart() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    if (S.phase === 'count' || S.phase === 'shuffle') return;
+    if (S.edit) { toast('책상 배치를 저장(고정)하면 그 위에서 자리를 섞어요'); return; }
+    var list = studentsOfClass(clsId);
+    if (list.length <= 1) {
+      S.phase = 'done'; S.seq++; S.relaxNote = '';
+      S.mission = nextMission(S.layout, S.seq, list.length);
+      render();
+      SFX.pop();
+      toast('1명이라 자리는 그대로예요 · 오늘도 최고 자리!');
+      return;
+    }
+    /* 3 · 2 · 1 — 한 박자 900ms의 묵직한 “따-안…” 리듬 (숫자 스케일 탄성 + 소리 싱크) */
+    S.phase = 'count'; S.count = 3; S.relaxNote = ''; S.countAt = Date.now(); S.countTotal = 3;
+    S._token = (S._token || 0) + 1;
+    var token = S._token;
+    render();
+    SFX.beat(3);
+    var BEAT = 900;
+    var stepTimer = setInterval(function () {
+      if (state.classId !== clsId || S._token !== token || S.phase !== 'count') { clearInterval(stepTimer); return; }
+      S.count--;
+      if (S.count > 0) { S.countAt = Date.now(); render(); SFX.beat(S.count); return; }
+      clearInterval(stepTimer);
+      SFX.beat(0);
+      seatShuffleBegin(clsId, token);
+    }, BEAT);
+  }
+  function seatShuffleBegin(clsId, token) {
+    var S = seatState(clsId);
+    if (state.classId !== clsId || S._token !== token) return;
+    var res = computeSeatShuffle(clsId);
+    var mode = Number(S.mode) === 30 ? 30 : 15;
+    var total = mode * 1000;
+    S.phase = 'shuffle';
+    S.anim = { token: token, mode: mode, totalMs: total, t0: Date.now(), stage: 'warm', stageLabel: '와글와글!',
+      final: res, timers: [], raf: 0, pairs: 0, meetPlan: [], started: false, plan: null };
+    state.tools._seatAnimStart = true;
+    render();
+    SFX.tick();
+  }
+  /* ---------- 장난꾸러기 셔플 연출 엔진 (v2.4) ----------
+     15초: 와글와글 2.5s → 가짜 자리 훼이크 2회 10.5s → 뾱! 최종 착지 2s
+     30초: 초반 장난·인사 4.5s → 훼이크 4~5회 22.5s(중간 "어? 끝났나?" 1.2s 가짜 정지 → "에이~ 한 번 더!") → 순차 착지+팡파르 3s */
+  function seatAnimRoot() {
+    return (state.tools.tvOpen && state.tools.tvScene === 'seat') ? '.tv .seat-floor' : '#view .seat-floor';
+  }
+  function seatAnimEnv() {
+    var floor = document.querySelector(seatAnimRoot());
+    if (!floor) return null;
+    var fr = floor.getBoundingClientRect();
+    var slots = [];
+    $$('.seat', floor).forEach(function (seatEl) {
+      if (seatEl.classList.contains('desk-cell')) return;
+      var idx = Number(seatEl.getAttribute('data-seat'));
+      if (isNaN(idx)) return;
+      var av = seatEl.querySelector('.seat-av');
+      var ar = (av || seatEl).getBoundingClientRect();
+      slots[idx] = { cx: ar.left - fr.left + ar.width / 2, cy: ar.top - fr.top + ar.height / 2, seatEl: seatEl };
+    });
+    var avs = {}, order = [];
+    $$('.seat-av[data-sid]', floor).forEach(function (el) {
+      var sid = el.getAttribute('data-sid');
+      var seatEl = el.closest ? el.closest('.seat') : null;
+      if (!seatEl || !sid) return;
+      var home = Number(seatEl.getAttribute('data-seat'));
+      if (isNaN(home) || !slots[home]) return;
+      var o = { sid: sid, el: el, homeSlot: home, curSlot: home, x: 0, y: 0, idx: order.length };
+      avs[sid] = o; order.push(o);
+    });
+    return { floor: floor, fr: fr, slots: slots, avs: avs, order: order };
+  }
+  function seatAnimLater(env, fn, ms) {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var A = S && S.anim;
+    if (!A) return;
+    var id = setTimeout(function () {
+      var S2 = seatState(clsId);
+      if (state.classId !== clsId || !S2.anim || S2.anim !== A || S2.phase !== 'shuffle') return;
+      try { fn(); } catch (e) {}
+    }, Math.max(0, ms));
+    A.timers.push(id);
+  }
+  function avMoveTo(env, av, slotIdx, ms, opt) {
+    var slot = env.slots[slotIdx], home = env.slots[av.homeSlot];
+    if (!slot || !home) return;
+    opt = opt || {};
+    var tx = slot.cx - home.cx + (opt.dx || 0), ty = slot.cy - home.cy + (opt.dy || 0);
+    var rot = opt.rot != null ? opt.rot : (Math.random() * 16 - 8);
+    var scale = opt.scale != null ? opt.scale : 1;
+    var dur = ms || 620;
+    av.el.style.transition = 'transform ' + dur + 'ms cubic-bezier(.3,.9,.4,1)';
+    av.x = tx; av.y = ty; av.curSlot = slotIdx;
+    av.el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + (ty - 6).toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + (scale * .97).toFixed(2) + ')';
+    av.el.classList.add('moving');
+    seatAnimLater(env, function () {
+      av.el.classList.remove('moving');
+      av.el.style.transition = 'transform 170ms cubic-bezier(.34,1.56,.64,1)';
+      av.el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) rotate(0deg) scale(' + scale + ')';
+    }, dur - 20);
+    if (opt.puff !== false) { seatPuff(env, slotIdx, 'land'); }
+  }
+  function avBackHome(env, av, ms) { avMoveTo(env, av, av.homeSlot, ms || 420, { rot: 0, puff: false }); }
+  function avWiggle(env, av, kind) {
+    var x = av.x, y = av.y;
+    var el = av.el;
+    el.style.transition = 'transform 250ms cubic-bezier(.34,1.56,.64,1)';
+    if (kind === 'jump') el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 13).toFixed(1) + 'px) rotate(' + (Math.random() * 18 - 9).toFixed(1) + 'deg) scale(1.07)';
+    else if (kind === 'sway') el.style.transform = 'translate(' + (x + (Math.random() * 16 - 8)).toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + ((Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 8)).toFixed(1) + 'deg)';
+    else el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 4).toFixed(1) + 'px) rotate(' + (Math.random() < .5 ? -360 : 360) + 'deg) scale(1.02)';
+    seatAnimLater(env, function () {
+      el.style.transition = 'transform 230ms ease';
+      el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(0deg) scale(1)';
+    }, 240);
+  }
+  function avBubble(env, sid, text, ms, cls) {
+    var av = env.avs[sid]; if (!av) return;
+    var b = av.el.querySelector('.seat-bubble'); if (!b) return;
+    b.textContent = text;
+    b.className = 'seat-bubble show' + (cls ? ' ' + cls : '');
+    b.hidden = false;
+    var mark = text;
+    seatAnimLater(env, function () {
+      if (b.textContent === mark) { b.classList.remove('show'); b.hidden = true; }
+    }, ms || 620);
+  }
+  function seatPuff(env, slotIdx, kind) {
+    var sl = env.slots[slotIdx]; if (!sl) return;
+    var i = document.createElement('i');
+    i.className = 'seat-puff ' + (kind || '');
+    i.style.left = sl.cx.toFixed(0) + 'px'; i.style.top = (sl.cy + 18).toFixed(0) + 'px';
+    env.floor.appendChild(i);
+    setTimeout(function () { if (i.parentNode) i.parentNode.removeChild(i); }, 850);
+  }
+  function seatSparkSlot(env, slotIdx) {
+    var sl = env.slots[slotIdx]; if (!sl) return;
+    for (var k = 0; k < 5; k++) {
+      var sp = document.createElement('i');
+      sp.className = 'seat-pop';
+      sp.style.left = sl.cx.toFixed(0) + 'px'; sp.style.top = (sl.cy - 8).toFixed(0) + 'px';
+      sp.style.setProperty('--sx', (Math.random() * 44 - 22).toFixed(0) + 'px');
+      sp.style.setProperty('--sy', (-14 - Math.random() * 26).toFixed(0) + 'px');
+      env.floor.appendChild(sp);
+      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700); })(sp);
+    }
+  }
+  function avFakeSit(env, av, slotIdx) {
+    var slot = env.slots[slotIdx], home = env.slots[av.homeSlot];
+    if (!slot || !home) return;
+    var tx = slot.cx - home.cx, ty = slot.cy - home.cy;
+    av.x = tx; av.y = ty;
+    var el = av.el;
+    /* 살짝 앉으려는 척 */
+    el.style.transition = 'transform 230ms ease-in';
+    el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + (ty + 9).toFixed(1) + 'px) scale(1.03,.83)';
+    seatAnimLater(env, function () {
+      /* 앗! 펄쩍 */
+      avBubble(env, av.sid, '앗!', 560, 'alert');
+      el.style.transition = 'transform 270ms cubic-bezier(.34,1.7,.64,1)';
+      el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + (ty - 24).toFixed(1) + 'px) scale(1.1,.96) rotate(' + (Math.random() * 20 - 10).toFixed(1) + 'deg)';
+      seatPuff(env, slotIdx, 'up');
+      SFX.pop();
+    }, 250);
+    seatAnimLater(env, function () {
+      el.style.transition = 'transform 200ms ease';
+      el.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) rotate(0deg) scale(1)';
+    }, 540);
+  }
+  function seatRandomSlot(env, avoid) {
+    var keys = [];
+    for (var i = 0; i < env.slots.length; i++) if (env.slots[i]) keys.push(i);
+    if (!keys.length) return 0;
+    var k = keys[randInt(keys.length)], tries = 0;
+    while (avoid && avoid.indexOf(k) >= 0 && tries < 14) { k = keys[randInt(keys.length)]; tries++; }
+    return k;
+  }
+  function scheduleFakeCycle(env, av, tStart, cycleMs, hops) {
+    var t = tStart;
+    var hopMs = Math.min(680, Math.max(420, Math.round(cycleMs / (hops.length + 1.8))));
+    var stand = Math.round(hopMs * .55), lean = 250, hit = 300;
+    var wig = Math.max(240, Math.round(cycleMs - hops.length * (hopMs + stand + lean + hit + 420)));
+    hops.forEach(function (slot, k) {
+      var tt = t;
+      seatAnimLater(env, function () { avMoveTo(env, av, slot, hopMs); }, tt);
+      tt += hopMs + 40;
+      var look = k % 2 ? '🤔' : '?';
+      seatAnimLater(env, function () { avBubble(env, av.sid, look, 420); }, tt);
+      tt += stand;
+      seatAnimLater(env, function () { avFakeSit(env, av, slot); }, tt);
+      tt += lean + hit + 120;
+      seatAnimLater(env, function () { avWiggle(env, av, ['jump', 'sway', 'spin'][randInt(3)]); }, tt);
+      tt += Math.round(wig / hops.length);
+      t = tt;
+    });
+    seatAnimLater(env, function () { avWiggle(env, av, 'sway'); }, tStart + Math.max(0, cycleMs - 340));
+  }
+  function seatAnimRun(clsId, token) {
+    var S = seatState(clsId);
+    if (!S.anim || S.anim.token !== token || S.phase !== 'shuffle') return;
+    var A = S.anim;
+    var env = seatAnimEnv();
+    if (!env || !env.order.length) { seatShuffleReveal(clsId, token, true); return; }
+    var mode = A.mode, total = A.totalMs;
+    var warm = mode === 30 ? 4500 : 2500;
+    var finalMs = mode === 30 ? 3000 : 2000;
+    var fakeStart = warm, fakeEnd = total - finalMs, fakeMs = fakeEnd - fakeStart;
+    A.plan = { warm: warm, fake: fakeMs, final: finalMs };
+
+    /* --- 1단계: 초반 장난·인사 (점프·좌우 흔들·빙글 + 말풍선) --- */
+    var warmBeats = mode === 30 ? 5 : 3;
+    var beatMs = Math.round(warm / (warmBeats + .6));
+    env.order.forEach(function (av, i) {
+      var off = (i % 7) * (beatMs * 0.09);
+      for (var b = 0; b < warmBeats; b++) {
+        (function (bb) {
+          seatAnimLater(env, function () { avWiggle(env, av, ['jump', 'sway', 'spin', 'jump', 'sway'][(bb + av.idx) % 5]); }, off + bb * beatMs);
+        })(b);
+      }
+    });
+    var warmEmoji = ['?!', '😆', '✨', '💨', '🎵', '😲', '🤭', '!'];
+    var bubN = mode === 30 ? 11 : 6;
+    for (var bi = 0; bi < bubN; bi++) {
+      (function (k) {
+        var t = 180 + Math.round((warm - 560) * (k / bubN));
+        var av = env.order[(k * 5 + 3) % env.order.length];
+        var txt = warmEmoji[k % warmEmoji.length];
+        seatAnimLater(env, function () { avBubble(env, av.sid, txt, 560); }, t);
+      })(bi);
+    }
+    seatAnimLater(env, function () { setSeatStage('와글와글! 친구들이 들썩들썩'); }, 0);
+
+    /* --- 2단계: '갈 듯 말 듯' 훼이크 이동 --- */
+    seatAnimLater(env, function () { setSeatStage('갈 듯 말 듯… 훼이크 작전!'); SFX.whoosh(); }, fakeStart);
+    var stopAt = null, resumeAt = null;
+    if (mode === 30) {
+      stopAt = fakeStart + Math.round(fakeMs * 0.45);
+      resumeAt = stopAt + 460 + 1200 + 880;
+    }
+    env.order.forEach(function (av, i) {
+      var stagger = (i % 6) * 90 + (i % 2 ? 60 : 0);
+      if (mode === 15) {
+        for (var c = 0; c < 2; c++) {
+          var t0 = fakeStart + stagger + Math.round(c * (fakeMs / 2));
+          var hopT = Math.round(fakeMs / 2) - 100;
+          scheduleFakeCycle(env, av, t0, hopT, [seatRandomSlot(env, [av.homeSlot]), seatRandomSlot(env, [av.homeSlot])]);
+        }
+      } else {
+        var aLen = stopAt - fakeStart;
+        for (var ca = 0; ca < 2; ca++) {
+          var tA = fakeStart + stagger + Math.round(ca * (aLen / 2));
+          scheduleFakeCycle(env, av, tA, Math.round(aLen / 2) - 120, [seatRandomSlot(env, [av.homeSlot]), seatRandomSlot(env, [av.homeSlot])]);
+        }
+        var bLen = fakeEnd - resumeAt;
+        var bCycles = (i % 2 === 0) ? 2 : 3;
+        for (var cb = 0; cb < bCycles; cb++) {
+          var tB = resumeAt + stagger + Math.round(cb * (bLen / bCycles)) + (cb === 0 ? 760 : 0);
+          scheduleFakeCycle(env, av, tB, Math.round(bLen / bCycles) - 120, [seatRandomSlot(env, [av.homeSlot])]);
+        }
+      }
+    });
+    if (mode === 30) {
+      seatAnimLater(env, function () {
+        env.order.forEach(function (av) { avBackHome(env, av, 460); });
+      }, stopAt);
+      seatAnimLater(env, function () {
+        setSeatStage('어? 끝났나?');
+        showSeatBanner('어? 끝났나? …');
+        env.order.forEach(function (av, i) { if (i % 2 === 0) avBubble(env, av.sid, '?', 1000); });
+        SFX.tick();
+      }, stopAt + 480);
+      seatAnimLater(env, function () {
+        setSeatStage('에이~ 한 번 더!');
+        showSeatBanner('에이~ 한 번 더! 🎉');
+        env.order.forEach(function (av, i) { if (i % 3 === 0) avBubble(env, av.sid, '😆', 820); });
+        SFX.pop();
+      }, stopAt + 480 + 1200);
+      seatAnimLater(env, function () { hideSeatBanner(); }, resumeAt + 120);
+    }
+
+    /* --- 하이파이브 · 인사 교감 (15초 3회 / 30초 5회) --- */
+    var meetN = mode === 30 ? 5 : 3;
+    var pool = env.order.slice();
+    shuffleArr(pool);
+    var meetPlan = [];
+    for (var mi = 0; mi < meetN; mi++) {
+      var avA = pool[(mi * 2) % pool.length], avB = pool[(mi * 2 + 1) % pool.length];
+      if (!avA || !avB || avA === avB) continue;
+      var tm;
+      if (mode === 30) {
+        tm = (mi < 2) ? fakeStart + 1500 + mi * 3100 : resumeAt + 1500 + (mi - 2) * 2900;
+        if (tm + 1800 > fakeEnd) tm = fakeEnd - 1900;
+      } else {
+        tm = fakeStart + 1300 + mi * 3000;
+        if (tm + 1700 > fakeEnd) tm = fakeEnd - 1800;
+      }
+      scheduleMeet(env, avA, avB, tm, mi);
+      meetPlan.push({ a: avA.sid, b: avB.sid, t: tm });
+    }
+    A.pairs = meetPlan.length;
+    A.meetPlan = meetPlan;
+
+    /* --- 3단계: 뾱! 최종 착지 --- */
+    seatAnimLater(env, function () { setSeatStage('뾱! 최종 자리로 착지!'); SFX.whoosh(); }, fakeEnd);
+    seatAnimLater(env, function () { seatShuffleReveal(clsId, token, false); }, total);
+
+    function tick() {
+      var S2 = seatState(clsId);
+      if (!S2.anim || S2.anim !== A || S2.phase !== 'shuffle') return;
+      var el = Date.now() - A.t0;
+      var left = Math.max(0, total - el);
+      var pct = Math.max(0, Math.min(100, el / total * 100));
+      var root = document.querySelector(seatAnimRoot());
+      if (root) {
+        var lEl = root.querySelector('[data-seat-left]'); if (lEl) lEl.textContent = (Math.ceil(left / 100) / 10).toFixed(1);
+        var gEl = root.querySelector('[data-seat-gauge]'); if (gEl) gEl.style.width = pct.toFixed(1) + '%';
+      }
+      A.raf = requestAnimationFrame(tick);
+    }
+    A.raf = requestAnimationFrame(tick);
+    A.started = true;
+  }
+  function setSeatStage(txt) {
+    var root = document.querySelector(seatAnimRoot());
+    if (!root) return;
+    var el = root.querySelector('[data-seat-stage]'); if (el) el.textContent = txt;
+    var S = seatState(state.classId); if (S.anim) S.anim.stageLabel = txt;
+  }
+  function showSeatBanner(txt) {
+    var root = document.querySelector(seatAnimRoot());
+    if (!root) return;
+    var b = root.querySelector('[data-seat-banner]');
+    if (b) { b.textContent = txt; b.hidden = false; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
+  }
+  function hideSeatBanner() {
+    var root = document.querySelector(seatAnimRoot());
+    if (!root) return;
+    var b = root.querySelector('[data-seat-banner]');
+    if (b) { b.classList.remove('show'); b.hidden = true; }
+  }
+  function scheduleMeet(env, avA, avB, t, idx) {
+    var slot = seatRandomSlot(env, [avA.homeSlot, avB.homeSlot]);
+    seatAnimLater(env, function () {
+      avMoveTo(env, avA, slot, 480, { rot: -6 });
+      avMoveTo(env, avB, slot, 480, { rot: 6, dx: 11 });
+    }, t);
+    seatAnimLater(env, function () {
+      avBubble(env, avA.sid, '🙌', 760, 'hi');
+      avBubble(env, avB.sid, '👋', 760, 'hi');
+      seatSparkSlot(env, slot);
+      SFX.pop();
+    }, t + 500);
+    seatAnimLater(env, function () {
+      var sA = seatRandomSlot(env, [slot, avA.homeSlot]);
+      var sB = seatRandomSlot(env, [slot, avB.homeSlot, sA]);
+      avMoveTo(env, avA, sA, 520);
+      avMoveTo(env, avB, sB, 520);
+    }, t + 1320);
+  }
+  function seatShuffleSkip() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    if (S.phase !== 'shuffle') return;
+    seatShuffleReveal(clsId, S._token, true);
+  }
+  function seatShuffleReveal(clsId, token, skipped) {
+    var S = seatState(clsId);
+    if (!S.anim || S.anim.token !== token) return;
+    var res = S.anim.final, mode = S.anim.mode;
+    (S.anim.timers || []).forEach(function (t) { clearTimeout(t); });
+    if (S.anim.raf) { try { cancelAnimationFrame(S.anim.raf); } catch (e) {} }
+    S.anim = null;
+    S.assign = res.assign;
+    S.lastPairs = res.lastPairs;
+    S.relaxNote = res.relaxNote || '';
+    S.seq++;
+    S.mission = nextMission(S.layout, S.seq - 1, studentsOfClass(clsId).length);
+    S.phase = 'done';
+    state.tools._seatLand = { clsId: clsId, mode: mode, skip: !!skipped };
+    render();
+    if (skipped) toast('바로 결과 자리로 착지!');
+  }
+  function seatSave() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var plan = seatPlan(clsId);
+    S.saved = { layout: S.layout, seats: plan.assign.seats.slice(), at: nowClock(), groups: groupMapOf(plan.geo, plan.assign.seats) };
+    render();
+    SFX.pop();
+    toast('자리를 저장했어요 · 오늘 자리로 기억할게요');
+  }
+  function groupMapOf(geo, seats) {
+    var out = {};
+    geo.seats.forEach(function (g) { if (g.group && seats[g.idx]) (out['G' + g.group] = out['G' + g.group] || []).push(seats[g.idx]); });
+    return out;
+  }
+  function seatCopyMission() {
+    var clsId = state.classId, S = seatState(clsId);
+    var text = S.mission ? (missionKicker(S.layout, studentsOfClass(clsId).length) + ': ' + S.mission) : '';
+    if (!text) { toast('먼저 자리 바꾸기를 눌러 주세요'); return; }
+    var ok = function () { toast('오늘의 미션을 복사했어요'); };
+    var fail = function () { toast(text); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, fail); return; }
+    } catch (e) {}
+    fail();
+  }
+  function seatOptAvoid() {
+    var S = seatState(state.classId);
+    S.opts.avoid = !S.opts.avoid;
+    render(); SFX.tick();
+  }
+  function seatOptFixed(sid) {
+    var S = seatState(state.classId);
+    var list = studentsOfClass(state.classId);
+    var frontMax = frontSeatCountOf(seatGeoOf(state.classId));
+    var cur = S.opts.fixed || [];
+    var i = cur.indexOf(sid);
+    if (i >= 0) cur.splice(i, 1);
+    else if (cur.length < frontMax) cur.push(sid);
+    S.opts.fixed = cur;
+    render(); SFX.tick();
+  }
+
+  /* =====================================================================
+     🔦 아바타 스포트라이트 랜덤 뽑기
+     ===================================================================== */
+  var PICK = {};
+  function pickState(clsId) {
+    if (!PICK[clsId]) PICK[clsId] = { exclude: true, weight: true, count: 1, picked: [], hist: {}, stage: 'idle', winners: [], seq: 0, at: '', scanIdx: -1, _token: 0, mode: 'pick', groupSize: 4, groups: [] };
+    return PICK[clsId];
+  }
+  function pickInfo(clsId) {
+    var P = pickState(clsId);
+    var list = studentsOfClass(clsId);
+    var pool = P.exclude ? list.filter(function (s) { return P.picked.indexOf(s.id) < 0; }) : list.slice();
+    return { P: P, list: list, pool: pool, total: list.length };
+  }
+  function pickWeight(P, sid) {
+    if (!P.weight) return 1;
+    return Math.pow(0.45, P.hist[sid] || 0);
+  }
+  function pickSample(clsId, k) {
+    var info = pickInfo(clsId);
+    var pool = info.pool.slice();
+    var winners = [];
+    k = Math.min(k, pool.length);
+    for (var n = 0; n < k; n++) {
+      var total = 0; pool.forEach(function (s) { total += pickWeight(info.P, s.id); });
+      var r = Math.random() * total, acc = 0, chosen = 0;
+      for (var i = 0; i < pool.length; i++) { acc += pickWeight(info.P, pool[i].id); chosen = i; if (r <= acc) break; }
+      winners.push(pool[chosen].id);
+      pool.splice(chosen, 1);
+    }
+    return winners;
+  }
+  function pickRootFor() {
+    var inTv = state.tools.tvOpen && state.tools.tvScene === 'pick';
+    return document.querySelector(inTv ? '.tv .pick-stage' : '#view .pick-stage');
+  }
+  function pickMoveSpot(root, cell) {
+    if (!root || !cell) return;
+    var rr = root.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+    var x = cr.left - rr.left + cr.width / 2, y = cr.top - rr.top + cr.height / 2;
+    root.style.setProperty('--bx', x.toFixed(1) + 'px');
+    root.style.setProperty('--by', y.toFixed(1) + 'px');
+    var prev = root.querySelector('.pick-cell.scan');
+    if (prev && prev !== cell) prev.classList.remove('scan');
+    cell.classList.add('scan');
+  }
+  function pickStart() {
+    var clsId = state.classId;
+    var P = pickState(clsId);
+    if (P.stage === 'scan') return;
+    if (P.mode === 'group') { pickGroupMake(); return; }
+    var info = pickInfo(clsId);
+    if (!info.pool.length) { toast('오늘은 모두 뽑혔어요 · 기록 초기화를 눌러 주세요'); return; }
+    P.winners = pickSample(clsId, Math.min(P.count, info.pool.length));
+    P.stage = 'scan';
+    P.scanIdx = -1;
+    P._token = (P._token || 0) + 1;
+    var token = P._token;
+    render();
+    SFX.tick();
+    setTimeout(function () { pickScanTick(clsId, token, (window.performance && performance.now) ? performance.now() : Date.now()); }, 70);
+  }
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function pickScanTick(clsId, token, t0) {
+    var P = pickState(clsId);
+    if (P._token !== token || P.stage !== 'scan' || state.classId !== clsId) return;
+    if (!(state.tools.tvOpen && state.tools.tvScene === 'pick') && !(state.tab === 'tools' && state.tools.seg === 'class' && state.tools.sub === 'pick')) {
+      P.stage = 'idle'; return;
+    }
+    var root = pickRootFor();
+    if (!root) { P.stage = 'idle'; return; }
+    var cells = Array.prototype.slice.call(root.querySelectorAll('[data-pcell]'));
+    if (!cells.length) { P.stage = 'idle'; return; }
+    var el = nowMs() - t0;
+    var TOTAL = 1500;
+    if (el >= TOTAL) { pickReveal(clsId, token); return; }
+    var p = el / TOTAL;
+    P.scanIdx = (P.scanIdx + 1) % cells.length;
+    pickMoveSpot(root, cells[P.scanIdx]);
+    SFX.tick();
+    var delay = 52 + Math.round(184 * Math.pow(p, 2.3));
+    P._timer = setTimeout(function () { pickScanTick(clsId, token, t0); }, delay);
+  }
+  function pickReveal(clsId, token) {
+    var P = pickState(clsId);
+    if (P._token !== token || state.classId !== clsId) return;
+    P.stage = 'done';
+    P.seq++;
+    P.at = nowClock();
+    P.winners.forEach(function (sid) {
+      if (P.picked.indexOf(sid) < 0) P.picked.push(sid);
+      P.hist[sid] = (P.hist[sid] || 0) + 1;
+    });
+    render();
+    var root = pickRootFor();
+    if (root) {
+      burstConfetti(root, 44);
+      burstSparkles(root, 16);
+      var w = root.querySelector('.pick-cell.win');
+      if (w) pickMoveSpot(root, w);
+    }
+    SFX.win();
+  }
+  function pickReset() {
+    var P = pickState(state.classId);
+    P._token = (P._token || 0) + 1;
+    try { clearTimeout(P._timer); } catch (e) {}
+    P.picked = []; P.hist = {}; P.winners = []; P.groups = []; P.stage = 'idle'; P.seq = 0; P.at = '';
+    render();
+    SFX.pop();
+    toast('뽑기 기록을 초기화했어요');
+  }
+
+  /* ---------- 🧩 모둠 만들기 (3·4·5·6명) — 남은 인원 자동 균등 분배 ---------- */
+  var GROUP_SIZES = [3, 4, 5, 6];
+  var G_POS = {
+    1: [[50, 52]],
+    2: [[33, 54], [67, 54]],
+    3: [[50, 36], [31, 67], [69, 67]],
+    4: [[33, 40], [67, 40], [33, 69], [67, 69]],
+    5: [[32, 24], [68, 24], [32, 52], [68, 52], [50, 79]],
+    6: [[32, 26], [68, 26], [32, 53], [68, 53], [32, 80], [68, 80]]
+  };
+  var RUG_HUES = [0, 148, 205, 276, 34, 318, 88, 236, 176, 52, 348, 120];
+  function pickGroupSizes(n, size) {
+    var g = Math.max(1, Math.ceil(n / size));
+    var base = Math.floor(n / g), extra = n % g;
+    var out = [];
+    for (var i = 0; i < g; i++) out.push(base + (i < extra ? 1 : 0));
+    return out;
+  }
+  function pickGroupPlan(clsId) {
+    var P = pickState(clsId);
+    var info = pickInfo(clsId);
+    var n = info.pool.length;
+    var sizes = pickGroupSizes(n, P.groupSize);
+    var order = pickSample(clsId, n);
+    var groups = [], k = 0;
+    sizes.forEach(function (cnt) { groups.push(order.slice(k, k + cnt)); k += cnt; });
+    return groups;
+  }
+  function pickGroupMake() {
+    var clsId = state.classId, P = pickState(clsId);
+    if (P.stage === 'scan') return;
+    var info = pickInfo(clsId);
+    if (!info.pool.length) { toast('오늘은 모두 뽑혔어요 · 기록 초기화를 눌러 주세요'); return; }
+    if (info.pool.length < 2) { toast('모둠을 만들려면 친구가 2명 이상 필요해요'); return; }
+    P.mode = 'group';
+    P.groups = pickGroupPlan(clsId);
+    P.winners = [];
+    P.groups.forEach(function (g) { g.forEach(function (id) { P.winners.push(id); }); });
+    P.stage = 'scan'; P.scanIdx = -1;
+    P._token = (P._token || 0) + 1;
+    var token = P._token;
+    render(); SFX.tick();
+    setTimeout(function () {
+      var P2 = pickState(clsId);
+      if (state.classId !== clsId || P2._token !== token || P2.stage !== 'scan') return;
+      pickGroupReveal(clsId, token);
+    }, 1500);
+  }
+  function pickGroupReveal(clsId, token) {
+    var P = pickState(clsId);
+    if (P._token !== token || state.classId !== clsId) return;
+    P.stage = 'done'; P.seq++; P.at = nowClock();
+    P.winners.forEach(function (sid) {
+      if (P.picked.indexOf(sid) < 0) P.picked.push(sid);
+      P.hist[sid] = (P.hist[sid] || 0) + 1;
+    });
+    render();
+    var root = pickRootFor();
+    if (root) { burstConfetti(root, 54); burstSparkles(root, 20); }
+    SFX.fanfare();
+  }
+  function groupBoardHTML(clsId, mode) {
+    var info = pickInfo(clsId), P = info.P;
+    var isTv = mode === 'tv';
+    var showName = !isTv || state.tools.tvNames;
+    var gn = P.groups.length;
+    var mobile = window.matchMedia('(max-width: 900px)').matches;
+    var cols = isTv ? (gn <= 4 ? gn : (gn <= 6 ? 3 : 4)) : (mobile ? (gn <= 6 ? 2 : 3) : (gn <= 3 ? gn : (gn <= 4 ? 2 : (gn <= 6 ? 3 : 4))));
+    var rugs = P.groups.map(function (ids, gi) {
+      var members = ids.map(function (sid) { return STUD_BY_ID[sid]; }).filter(Boolean);
+      var pos = G_POS[members.length] || G_POS[6];
+      var avs = members.map(function (s, i) {
+        var p = pos[i % pos.length];
+        return '<span class="g-av" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--i:' + i + '">' +
+          avatarHTML(s, 'g-avatar') +
+          '<span class="g-nm">' + esc(showName ? s.name : (s.num + '번')) + '</span></span>';
+      }).join('');
+      return '<div class="g-rug" data-group="' + (gi + 1) + '" style="--d:' + (gi * 0.12).toFixed(2) + 's;--hue:' + RUG_HUES[gi % RUG_HUES.length] + 'deg">' +
+        '<span class="g-rug-img" aria-hidden="true"></span>' +
+        '<span class="g-rug-badge"><b>' + (gi + 1) + '모둠</b> <small>' + members.length + '명</small></span>' +
+        '<span class="g-rug-avs">' + avs + '</span>' +
+        '</div>';
+    }).join('');
+    return '<div class="pick-stage group-stage revealed mode-group' + (isTv ? ' tv-pick tv-group' : '') + '" data-pick-stage data-group-stage>' +
+      '<div class="pick-label on">🎉 짜잔! 우리 모둠 완성</div>' +
+      '<div class="group-board" style="--gcols:' + cols + '">' + rugs + '</div>' +
+      '</div>';
+  }
+  function tvNameOf(s) {
+    if (!s) return '';
+    return state.tools.tvNames ? s.name : (s.num + '번');
+  }
+  function pickStageHTML(clsId, mode) {
+    var info = pickInfo(clsId), P = info.P;
+    var isTv = mode === 'tv';
+    var showName = !isTv || state.tools.tvNames;
+    var group = P.mode === 'group';
+    if (group && P.stage === 'done' && P.groups.length) return groupBoardHTML(clsId, mode);
+    var cells = info.list.map(function (s) {
+      var winIdx = !group && P.stage === 'done' ? P.winners.indexOf(s.id) : -1;
+      var isWin = winIdx >= 0;
+      var isUsed = P.exclude && P.picked.indexOf(s.id) >= 0 && !isWin;
+      var cls = 'pick-cell' + (isWin ? ' win' : '') + (isUsed ? ' used' : '') + (!group && P.stage === 'done' && !isWin && P.winners.length ? ' lose' : '');
+      return '<div class="' + cls + '" data-pcell="' + s.id + '"' + (isWin ? ' style="--d:' + (winIdx * 0.24).toFixed(2) + 's"' : '') + '>' +
+        avatarHTML(s, 'pick-av') +
+        '<span class="pick-nm">' + esc(showName ? s.name : (s.num + '번')) + '</span>' +
+        (isWin ? '<span class="pick-crown" aria-hidden="true">👑</span>' : '') +
+        '</div>';
+    }).join('');
+    var scanning = P.stage === 'scan';
+    var label = scanning ? (group ? '✨ 두구두구… 모둠 짜는 중' : '✨ 두구두구… 뽑는 중')
+      : (P.stage === 'done' && P.winners.length ? '🎉 짜잔! 오늘의 주인공' : (group ? '✨ 모둠 만들 준비 완료' : '✨ 무대에 오를 친구를 골라요'));
+    return '<div class="pick-stage' + (scanning ? ' scanning' : '') + (P.stage === 'done' && P.winners.length ? ' revealed' : '') + (isTv ? ' tv-pick' : '') + (group ? ' mode-group' : '') + '" data-pick-stage' + (group ? ' data-group-stage' : '') + '>' +
+      '<div class="pick-beam" aria-hidden="true"></div>' +
+      '<div class="pick-curtain" aria-hidden="true"></div>' +
+      '<div class="pick-label' + (scanning ? ' on' : '') + '">' + label + '</div>' +
+      '<div class="pick-grid">' + cells + '</div>' +
+      '</div>';
+  }
+  function pickResultHTML(clsId) {
+    var info = pickInfo(clsId), P = info.P;
+    var group = P.mode === 'group';
+    if (P.stage === 'scan') return '<div class="pick-result scanning"><span class="pr-kicker">✨ ' + (group ? '모둠 짜는 중' : '뽑는 중') + '</span><b>두구두구 두구두구…</b></div>';
+    if (group && P.stage === 'done' && P.groups.length) {
+      var sizes = P.groups.map(function (g) { return g.length + '명'; });
+      return '<div class="pick-result win group"><span class="pr-kicker">🎉 ' + P.groups.length + '모둠 완성</span><b>' + esc(sizes.join(' · ')) + '</b><span class="pr-meta">' + esc(P.at || nowClock()) + ' · ' + P.winners.length + '명</span></div>';
+    }
+    if (!group && P.stage === 'done' && P.winners.length) {
+      var names = P.winners.map(function (sid) { var s = STUD_BY_ID[sid]; return s ? s.name : sid; });
+      return '<div class="pick-result win"><span class="pr-kicker">🎉 오늘의 주인공</span><b>' + esc(names.join(' · ')) + '</b><span class="pr-meta">' + esc(P.at || nowClock()) + ' · ' + names.length + '명</span></div>';
+    }
+    return '<div class="pick-result empty"><span class="pr-kicker">' + (group ? '🧩 아직 모둠 전' : '✨ 아직 뽑지 않았어요') + '</span><b>' + (group ? '모둠 나누기! 를 눌러 주세요' : '아래 뽑기 버튼을 눌러 주세요') + '</b></div>';
+  }
+  function pickToolHTML() {
+    var clsId = state.classId;
+    var info = pickInfo(clsId), P = info.P;
+    var scanning = P.stage === 'scan';
+    var group = P.mode === 'group';
+    var modes = [
+      { id: 'pick', n: 1, label: '1명 뽑기' }, { id: 'pick', n: 2, label: '2명 뽑기' },
+      { id: 'pick', n: 3, label: '3명 뽑기' }, { id: 'group', n: 0, label: '모둠 만들기' }
+    ].map(function (m) {
+      var on = m.id === 'group' ? group : (!group && P.count === m.n);
+      var tooFew = m.id === 'group' && info.total < 2;
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="pick-mode" data-mode="' + m.id + '" data-n="' + m.n + '"' + (scanning || tooFew ? ' disabled title="' + (tooFew ? '모둠은 2명 이상부터 만들 수 있어요' : '') + '"' : '') + '>' + m.label + '</button>';
+    }).join('');
+    var sizes = GROUP_SIZES.map(function (n) {
+      return '<button type="button" role="radio" aria-checked="' + (P.groupSize === n) + '" class="' + (P.groupSize === n ? 'on' : '') + '" data-action="pick-size" data-n="' + n + '"' + (scanning ? ' disabled' : '') + '>' + n + '명</button>';
+    }).join('');
+    var planSizes = pickGroupSizes(info.pool.length, P.groupSize);
+    var planTxt = info.pool.length ? (info.pool.length + '명 → ' + planSizes.length + '모둠') : '0모둠';
+    var groupRow = group ? '<div class="pick-group-row"><div class="pick-size-seg" role="radiogroup" aria-label="모둠 인원">' + sizes + '</div>' +
+      '<span class="pick-plan">' + esc(planTxt) + '</span></div>' : '';
+    var empty = !info.pool.length;
+    var btnLabel = scanning ? (group ? '✨ 모둠 짜는 중…' : '✨ 뽑는 중…') : (group ? '🧩 모둠 나누기!' : '✨ 뽑기!');
+    return '<section class="card pick-card" data-pick-card>' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">✨ 아바타 랜덤 뽑기</h2>' +
+      '<span class="tool-sub">' + info.total + '명</span></div>' +
+      '<span class="pick-remain" aria-label="뽑을 수 있는 친구 ' + info.pool.length + '명 / ' + info.total + '명">남은 <b class="tnum">' + info.pool.length + '/' + info.total + '</b>명</span></div>' +
+      '<div class="pick-mode-seg" role="tablist" aria-label="뽑기 방식">' + modes + '</div>' +
+      groupRow +
+      '<div class="pick-opts">' +
+      '<div class="pick-opt-row"><div class="po-txt"><b>이미 뽑힌 친구 제외</b></div>' +
+      '<button type="button" class="switch" role="switch" aria-checked="' + (!!P.exclude) + '" data-action="pick-exclude" aria-label="오늘 이미 뽑힌 친구 제외"' + (scanning ? ' disabled' : '') + '></button></div>' +
+      '<div class="pick-opt-row"><div class="po-txt"><b>덜 뽑힌 친구 가중치</b></div>' +
+      '<button type="button" class="switch" role="switch" aria-checked="' + (!!P.weight) + '" data-action="pick-weight" aria-label="최근 덜 뽑힌 친구 가중치"' + (scanning ? ' disabled' : '') + '></button></div>' +
+      '</div>' +
+      '<div class="pick-count-row">' +
+      '<button type="button" class="pick-reset" data-action="pick-reset"' + (scanning ? ' disabled' : '') + '>↺ 기록 초기화</button></div>' +
+      (empty ? '<div class="pick-empty-note">모두 뽑았어요 · <b>기록 초기화</b>로 처음부터</div>' : '') +
+      pickStageHTML(clsId, 'teacher') +
+      '<div class="pick-actions">' +
+      '<button type="button" class="big-go pick-go" data-action="pick-go"' + (scanning || empty ? ' disabled aria-busy="' + scanning + '"' : '') + '>' + btnLabel + '</button>' +
+      '<button type="button" class="mini2" data-action="pick-tv-open">' + ICONS.tv + '<span>TV로 보기</span></button>' +
+      '</div>' +
+      pickResultHTML(clsId) +
+      '</section>';
+  }
+
+  /* =====================================================================
+     ✅ 교실 체크리스트 (전자칠판용 큰 카드)
+     ===================================================================== */
+  var CHECK_PRESETS = {
+    morning: { name: '아침 준비', icon: '🌤', items: ['가방 정리하고 필통 꺼내기', '물통·공책 자리에 놓기', '칠판에 오늘 날짜와 날씨 쓰기', '아침 독서 10분', '오늘의 목표 한 줄 쓰기'] },
+    wrap: { name: '수업 마무리', icon: '📚', items: ['오늘 배운 것 한 문장으로 말하기', '배움 노트에 핵심 정리 쓰기', '내 자리 주변 정리하기', '내일 준비물 가방에 넣기'] },
+    gohome: { name: '청소·하교', icon: '🧹', items: ['내 책상·서랍 정리하기', '맡은 청소 구역 청소하기', '의자 위에 올려놓기', '불·창문 끄고 나가기', '선생님께 인사하고 하교하기'] }
+  };
+  var CHECK_ORDER = ['morning', 'wrap', 'gohome'];
+  var CHECK = {};
+  function checkApplyPreset(clsId, key) {
+    var C = CHECK[clsId];
+    var P = CHECK_PRESETS[key] || CHECK_PRESETS.morning;
+    C.preset = key;
+    C.seq = 0;
+    C.items = P.items.map(function (t) { C.seq++; return { id: 'chk-' + clsId + '-' + C.seq, text: t, done: false }; });
+    C.celebrated = false;
+  }
+  function checkState(clsId) {
+    if (!CHECK[clsId]) {
+      CHECK[clsId] = { preset: null, items: [], editing: false, celebrated: false, seq: 0 };
+      checkApplyPreset(clsId, 'morning');
+    }
+    return CHECK[clsId];
+  }
+  function checkDoneCount(clsId) {
+    var C = checkState(clsId);
+    var d = C.items.filter(function (i) { return i.done; }).length;
+    return d + '/' + C.items.length;
+  }
+  function cheerAvatars(clsId) {
+    var list = studentsOfClass(clsId);
+    if (!list.length) return '';
+    var picks = [];
+    var seed = list.length > 3 ? [0, Math.min(1, list.length - 1), Math.min(2, list.length - 1), list.length - 1] : list.map(function (_, i) { return i; });
+    seed.forEach(function (i) { if (list[i] && picks.indexOf(list[i]) < 0) picks.push(list[i]); });
+    return picks.slice(0, 4).map(function (s) { return avatarHTML(s, 'cheer'); }).join('');
+  }
+  function checkListHTML(clsId, mode) {
+    var C = checkState(clsId);
+    var total = C.items.length;
+    var doneN = C.items.filter(function (i) { return i.done; }).length;
+    var pct = total ? Math.round(doneN / total * 100) : 0;
+    var isTv = mode === 'tv';
+    var allDone = total > 0 && doneN === total;
+    var items = C.items.map(function (it, i) {
+      return '<button type="button" class="chk-item' + (it.done ? ' done' : '') + (isTv ? ' tv-chk' : '') + '" data-action="check-toggle" data-id="' + it.id + '" data-chk-id="' + it.id + '" aria-pressed="' + it.done + '">' +
+        '<span class="chk-box" aria-hidden="true">' + ICONS.check + '</span>' +
+        '<span class="chk-text">' + esc(it.text) + '</span>' +
+        '<span class="chk-num tnum" aria-hidden="true">' + (i + 1) + '</span>' +
+        '</button>';
+    }).join('');
+    var banner = allDone ? '<div class="chk-win"><div class="chk-win-avs" aria-hidden="true">' + cheerAvatars(clsId) + '</div>' +
+      '<div class="chk-win-txt"><b>모두 완료! 최고야!</b><span>' + total + '개 할 일을 다 해냈어요 🎉</span></div></div>' : '';
+    return '<div class="check-stage' + (allDone ? ' all-done' : '') + (isTv ? ' tv-check' : '') + '" data-check-stage="' + clsId + '">' +
+      '<div class="chk-top"><div class="chk-title"><span class="chk-emoji" aria-hidden="true">✅</span><b>' + (isTv ? '오늘의 할 일' : '오늘의 할 일') + '</b></div>' +
+      '<div class="chk-prog-txt tnum">' + doneN + '/' + total + ' 완료</div></div>' +
+      '<div class="chk-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="체크리스트 진행률"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="chk-list">' + (items || '<div class="chk-empty">아직 할 일이 없어요 · 준비 프리셋을 고르거나 할 일을 추가해 보세요</div>') + '</div>' +
+      banner +
+      '</div>';
+  }
+  function checkToolHTML() {
+    var clsId = state.classId;
+    var C = checkState(clsId);
+    var presets = CHECK_ORDER.map(function (k) {
+      var p = CHECK_PRESETS[k];
+      return '<button type="button" class="chk-preset' + (C.preset === k ? ' on' : '') + '" data-action="check-preset" data-preset="' + k + '" aria-pressed="' + (C.preset === k) + '">' + p.icon + ' ' + p.name + '</button>';
+    }).join('');
+    var editor = C.editing ? '<div class="chk-edit">' +
+      (C.items.length ? C.items.map(function (it, i) {
+        return '<div class="chk-erow"><span class="chk-etxt">' + esc(it.text) + '</span>' +
+          '<button type="button" class="chk-ebtn" data-action="check-move" data-id="' + it.id + '" data-dir="-1" aria-label="위로"' + (i === 0 ? ' disabled' : '') + '>' + ICONS.chevUp + '</button>' +
+          '<button type="button" class="chk-ebtn" data-action="check-move" data-id="' + it.id + '" data-dir="1" aria-label="아래로"' + (i === C.items.length - 1 ? ' disabled' : '') + '>' + ICONS.chevDown + '</button>' +
+          '<button type="button" class="chk-ebtn danger" data-action="check-del" data-id="' + it.id + '" aria-label="삭제">' + ICONS.trash + '</button></div>';
+      }).join('') : '<div class="chk-empty small">할 일이 없어요 · 아래에서 추가해 보세요</div>') +
+      '<div class="chk-add"><input id="checkInput" class="chk-input" type="text" maxlength="48" placeholder="할 일을 입력하고 추가 (예: 물통 채우기)" aria-label="새 할 일" autocomplete="off"><button type="button" class="btn primary chk-add-btn" data-action="check-add">추가</button></div>' +
+      '</div>' : '';
+    return '<section class="card check-card" data-check-card>' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">✅ 교실 체크리스트</h2>' +
+      '<span class="tool-sub">' + studentsOfClass(clsId).length + '명</span></div>' +
+      '<button type="button" class="tool-chip" data-action="check-edit" aria-pressed="' + C.editing + '">✏️ ' + (C.editing ? '편집 닫기' : '할 일 편집') + '</button></div>' +
+      '<div class="chk-presets">' + presets + '<button type="button" class="chk-reset" data-action="check-reset">↺ 체크 지우기</button></div>' +
+      checkListHTML(clsId, 'teacher') +
+      editor +
+      '<div class="seat-actions check-actions">' +
+      '<button type="button" class="big-go check-go" data-action="check-tv-open">📺 TV로 크게 보기</button>' +
+      '</div>' +
+      '</section>';
+  }
+  function checkAdd() {
+    var input = document.querySelector('#checkInput');
+    var text = ((input && input.value) || '').trim();
+    if (!text) { if (input) input.focus(); return; }
+    var C = checkState(state.classId);
+    C.seq++;
+    C.items.push({ id: 'chk-' + state.classId + '-' + C.seq, text: text.slice(0, 48), done: false });
+    C.celebrated = false;
+    state.tools._focusCheck = true;
+    render();
+    SFX.pop();
+    toast('할 일을 추가했어요');
+  }
+  function checkToggle(id) {
+    var clsId = state.classId, C = checkState(clsId);
+    var it = C.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    it.done = !it.done;
+    if (it.done) SFX.check(); else SFX.uncheck();
+    var allDone = C.items.length > 0 && C.items.every(function (x) { return x.done; });
+    if (allDone && !C.celebrated) {
+      C.celebrated = true;
+      state.tools._celebrate = clsId;
+      render();
+      SFX.fanfare();
+      return;
+    }
+    if (!it.done) C.celebrated = false;
+    if (it.done) state.tools._spark = { id: id, cls: clsId };
+    render();
+  }
+  function checkDel(id) {
+    var C = checkState(state.classId);
+    C.items = C.items.filter(function (x) { return x.id !== id; });
+    C.celebrated = false;
+    render(); SFX.uncheck();
+  }
+  function checkMove(id, dir) {
+    var C = checkState(state.classId);
+    var i = C.items.map(function (x) { return x.id; }).indexOf(id);
+    var j = i + (dir < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= C.items.length) return;
+    var tmp = C.items[i]; C.items[i] = C.items[j]; C.items[j] = tmp;
+    render(); SFX.tick();
+  }
+  function checkReset() {
+    var C = checkState(state.classId);
+    C.items.forEach(function (i) { i.done = false; });
+    C.celebrated = false;
+    render(); SFX.pop();
+    toast('체크를 모두 지웠어요');
+  }
+
+  /* ---------- 도구 공통: 학급 전환 · 렌더 후 처리 ---------- */
+  function toolsCancelTransient() {
+    Object.keys(PICK).forEach(function (k) {
+      var P = PICK[k];
+      if (P.stage === 'scan') { P._token = (P._token || 0) + 1; try { clearTimeout(P._timer); } catch (e) {} P.stage = 'idle'; }
+    });
+    Object.keys(SEAT).forEach(function (k) {
+      var S = SEAT[k];
+      if (S.phase === 'count' || S.phase === 'shuffle') { seatCancelShuffle(k); S.phase = 'idle'; }
+    });
+    state.tools._flip = null;
+    state.tools._spark = null;
+    state.tools._celebrate = null;
+    state.tools._focusCheck = false;
+    state.tools._seatAnimStart = false;
+    state.tools._seatLand = null;
+  }
+  function tvFitScene() {
+    /* TV 16:9 무대 안에 무대(자리표·체크리스트)가 넘치지 않게 비율 맞춤 (zoom = 레이아웃 반영) */
+    if (!state.tools.tvOpen) return;
+    var center = document.querySelector('.tv .tv-fit-center');
+    var fit = center && center.querySelector('.tv-fit');
+    if (!center || !fit) return;
+    fit.style.zoom = '1';
+    var avail = center.clientHeight || 0;
+    var need = fit.scrollHeight || 0;
+    if (avail > 4 && need > avail) {
+      var z = Math.max(0.45, avail / need);
+      fit.style.zoom = z.toFixed(3);
+    }
+  }
+  function toolsAfterRender() {
+    tvFitScene();
+    /* 1) 자리 바꾸기 — v2.4 15/30초 장난꾸러기 셔플 시작 · 최종 착지(순차 랜딩 + 컨페티 + 팡파르) */
+    if (state.tools._seatAnimStart) {
+      state.tools._seatAnimStart = false;
+      var Ssh = seatState(state.classId);
+      if (Ssh.phase === 'shuffle' && Ssh.anim) seatAnimRun(state.classId, Ssh.anim.token);
+    }
+    var land = state.tools._seatLand;
+    if (land) {
+      state.tools._seatLand = null;
+      if (land.clsId === state.classId) {
+        var rootSel = seatAnimRoot();
+        var host = document.querySelector(rootSel);
+        var hostWrap = host && host.parentNode ? host.parentNode : host;
+        var avEls = $$(rootSel + ' .seat-av[data-sid]');
+        var total = land.mode === 30 ? 3000 : 2000;
+        if (land.skip) total = 700;
+        var per = Math.max(40, Math.round((total * 0.72) / Math.max(1, avEls.length)));
+        avEls.forEach(function (el, i) {
+          el.style.animationDelay = (i * per) + 'ms';
+          el.classList.add('landed');
+          setTimeout(function () { el.classList.remove('landed'); }, i * per + 700);
+          if (i % 2 === 0) setTimeout(function () { if (el.parentNode) spawnSparkAt(el, 4); }, i * per + 300);
+        });
+        if (host) burstSparkles(host, 18);
+        burstConfetti(hostWrap || host, land.mode === 30 ? 54 : 30);
+        SFX.whoosh();
+        setTimeout(function () { if (land.mode === 30) SFX.fanfare(); else SFX.win(); }, Math.max(120, total - 1100));
+        setTimeout(function () { SFX.pop(); }, Math.max(60, Math.round(per * Math.min(6, avEls.length / 3))));
+      }
+    }
+    /* 2) 체크리스트 체크 반짝이 */
+    var sp = state.tools._spark;
+    if (sp) {
+      state.tools._spark = null;
+      if (sp.cls === state.classId) {
+        var pre = (state.tools.tvOpen && state.tools.tvScene === 'check') ? '.tv ' : '#view ';
+        var el2 = document.querySelector(pre + '[data-chk-id="' + sp.id + '"]');
+        if (el2) spawnSparkAt(el2, 7, el2.querySelector('.chk-box'));
+      }
+    }
+    /* 3) 체크리스트 전체 완료 축하 */
+    var cel = state.tools._celebrate;
+    if (cel) {
+      state.tools._celebrate = null;
+      if (cel === state.classId) {
+        var host = document.querySelector((state.tools.tvOpen && state.tools.tvScene === 'check') ? '.tv .check-stage' : '#view .check-stage');
+        if (host) { burstConfetti(host, 54); burstSparkles(host, 18); }
+      }
+    }
+    /* 4) 새 할 일 입력 포커스 유지 */
+    if (state.tools._focusCheck) {
+      state.tools._focusCheck = false;
+      var inp = document.getElementById('checkInput');
+      if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    /* 5) 책상 배치 편집 — 드래그(그리드 스냅) */
+    var Sd = seatState(state.classId);
+    if (Sd.edit && Sd.editLayout && state.tools.sub === 'seat') {
+      var canv = document.querySelector((state.tools.tvOpen && state.tools.tvScene === 'seat' ? '.tv ' : '#view ') + '.desk-canvas[data-canvas]');
+      if (canv) {
+        var Ld = Sd.editLayout;
+        $$('.desk-pos', canv).forEach(function (el) {
+          el.addEventListener('pointerdown', function (ev) {
+            if (ev.target.closest && ev.target.closest('.desk-del')) return;
+            var did = el.getAttribute('data-desk-id');
+            var cr = canv.getBoundingClientRect();
+            var sx = ev.clientX, sy = ev.clientY, moved = false;
+            try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+            function mv(e2) {
+              var dx = e2.clientX - sx, dy = e2.clientY - sy;
+              if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+              moved = true; el.classList.add('dragging');
+              el.style.left = (e2.clientX - cr.left) + 'px';
+              el.style.top = (e2.clientY - cr.top) + 'px';
+            }
+            function up(e2) {
+              try { el.releasePointerCapture(ev.pointerId); } catch (e) {}
+              el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+              el.classList.remove('dragging');
+              if (!moved) return;
+              state.tools._deskDragJust = true;
+              var cw = cr.width / Ld.cols, ch = cr.height / Ld.rows;
+              var gx = Math.round((e2.clientX - cr.left) / cw - 0.5);
+              var gy = Math.round((e2.clientY - cr.top) / ch - 0.5);
+              gx = Math.max(0, Math.min(Ld.cols - 1, gx)); gy = Math.max(0, Math.min(Ld.rows - 1, gy));
+              var occ = Ld.desks.filter(function (x) { return x.id !== did && x.gx === gx && x.gy === gy; })[0];
+              if (occ) { toast('그 칸에는 이미 책상이 있어요'); render(); }
+              else {
+                var dd = Ld.desks.filter(function (x) { return x.id === did; })[0];
+                if (dd) { dd.gx = gx; dd.gy = gy; }
+                Sd.selDesk = did;
+                render();
+              }
+              setTimeout(function () { state.tools._deskDragJust = false; }, 80);
+            }
+            el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+          });
+        });
+      }
+    }
+  }
+
+  /* =====================================================================
+     타이머 (기존 유지)
+     ===================================================================== */
+  function timerRemain() {
+    var t = state.tools.timer;
+    if (!t.running) return t.left;
+    return Math.max(0, Math.ceil((t.deadline - Date.now()) / 1000));
+  }
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function timerPct() {
+    var t = state.tools.timer;
+    var left = timerRemain();
+    if (!t.total) return 0;
+    return Math.max(0, Math.min(1, left / t.total));
+  }
+  function paintTimer() {
+    var t = state.tools.timer;
+    var left = timerRemain();
+    var txt = fmtTime(left);
+    $$('[data-timer-text]').forEach(function (el) { el.textContent = txt; });
+    $$('[data-tv-timer]').forEach(function (el) { el.textContent = txt; });
+    var pct = timerPct();
+    $$('[data-timer-ring]').forEach(function (el) { el.style.strokeDashoffset = String(RING_C * (1 - pct)); });
+    $$('[data-timer-bar]').forEach(function (el) { el.style.width = Math.round(pct * 100) + '%'; });
+    $$('[data-timer-pct]').forEach(function (el) { el.textContent = Math.round(pct * 100) + '%'; });
+  }
+  function timerCardHTML() {
+    var t = state.tools.timer;
+    var left = timerRemain();
+    var pct = timerPct();
+    var presets = [60, 180, 300, 600];
+    var presetHTML = presets.map(function (sec) {
+      return '<button type="button" class="preset' + (t.total === sec && !t.running ? ' on' : '') + '" data-action="timer-preset" data-sec="' + sec + '">' + (sec / 60) + '분</button>';
+    }).join('');
+    var presetsExtra = '<button type="button" class="preset' + (t.total === 30 ? ' on' : '') + '" data-action="timer-preset" data-sec="30">30초</button>';
+    return '<section class="card timer-card' + (t.done ? ' done' : '') + (t.running ? ' running' : '') + '" data-timer-card>' +
+      '<div class="timer-head"><div><h2 class="timer-title">⏱ 타이머</h2><span class="timer-tag">기본 타이머</span></div>' +
+      '<button type="button" class="timer-mute" data-action="timer-mute" aria-pressed="' + (!t.sound) + '">' + (t.sound ? '🔔 소리 켜짐' : '🔕 음소거') + '</button></div>' +
+      '<div class="timer-face"><svg viewBox="0 0 220 220" aria-hidden="true">' +
+      '<circle class="timer-track" cx="110" cy="110" r="92" fill="none" stroke-width="14"/>' +
+      '<circle class="timer-ring" data-timer-ring cx="110" cy="110" r="92" fill="none" stroke-width="14" stroke-linecap="round" style="stroke-dasharray:' + RING_C + ';stroke-dashoffset:' + (RING_C * (1 - pct)) + '"/>' +
+      '</svg><div class="timer-center"><div class="timer-time tnum" data-timer-text>' + fmtTime(left) + '</div>' +
+      '<div class="timer-sub">' + (t.done ? '시간이 끝났어요!' : '남은 시간') + '</div></div></div>' +
+      '<div class="timer-bar"><i data-timer-bar style="width:' + Math.round(pct * 100) + '%"></i></div>' +
+      '<div class="timer-presets">' + presetHTML + presetsExtra + '</div>' +
+      '<div class="timer-controls">' +
+      '<button type="button" class="tbtn ghost" data-action="timer-step" data-dir="-1">− 1분</button>' +
+      '<button type="button" class="tbtn primary" data-action="timer-toggle">' + (t.running ? '⏸ 일시정지' : '▶ 시작') + '</button>' +
+      '<button type="button" class="tbtn ghost" data-action="timer-plus">+1분</button>' +
+      '<button type="button" class="tbtn ghost" data-action="timer-reset">↺ 리셋</button>' +
+      '</div>' +
+      '<button type="button" class="btn soft timer-tv-btn" data-action="tv-open">' + ICONS.tv + '<span>TV로 보기</span></button>' +
+      '</section>';
+  }
+  function toolTileHTML(tl) {
+    var open = state.tools.openCard === tl.id;
+    var ico = ICONS[tl.icon] || ICONS.tools;
+    return '<button type="button" class="tool-tile' + (open ? ' open' : '') + (tl.sig ? ' sig' : '') + '" data-action="tool-preview" data-tool="' + tl.id + '" aria-expanded="' + open + '">' +
+      '<span class="tt-ico">' + ico + '</span>' +
+      '<span class="tt-body"><b>' + esc(tl.name) + '</b><span class="tt-meta"><span class="tt-soon">준비 중</span>' + (tl.sig ? '<span class="tt-sig">시그니처</span>' : '') + '</span></span>' +
+      (open ? '<span class="tt-sum">' + esc(tl.summary) + '</span>' : '') +
+      '</button>';
+  }
+  function viewTools() {
+    var seg = state.tools.seg;
+    var sub = state.tools.sub;
+    var segHTML = '<div class="seg tool-seg" role="tablist" aria-label="교수·학습 도구">' + TOOL_SEGS.map(function (s) {
+      return '<button type="button" role="tab" aria-selected="' + (seg === s.id) + '" class="' + (seg === s.id ? 'on' : '') + '" data-action="tool-seg" data-seg="' + s.id + '">' + s.label + '</button>';
+    }).join('') + '</div>';
+    var body = '';
+    if (seg === 'class') {
+      var subTabs = '<div class="subtabs" role="tablist" aria-label="수업 도구">' + TOOL_SUBS.map(function (s) {
+        var on = sub === s.id;
+        return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="tool-sub" data-sub="' + s.id + '">' + ICONS[s.icon] + '<span>' + s.label + '</span></button>';
+      }).join('') + '</div>';
+      var live = sub === 'seat' ? seatToolHTML() : sub === 'pick' ? pickToolHTML() : sub === 'check' ? checkToolHTML() : timerCardHTML();
+      var rest = M.toolCatalog.filter(function (tl) { return tl.id !== 'seat' && tl.id !== 'pick'; });
+      body = subTabs + live +
+        '<div class="sec-row tool-sec-row"><h2>다른 수업 도구</h2><span class="sec-count">준비 중 ' + rest.length + '개</span></div>' +
+        '<div class="tool-grid">' + rest.map(toolTileHTML).join('') + '</div>';
+    } else if (seg === 'board') {
+      body = '<div class="card board-preview"><div class="bp-head"><h2 class="card-h">우리 반 보드</h2><span class="tt-soon">준비 중</span></div>' +
+        '<div class="board-frames">' + M.boardSamples.map(function (b) {
+          return '<div class="board-frame"><div class="bf-mat">' + esc(b.text) + '</div><div class="bf-cap"><span class="bf-dot"></span><span>' + esc(b.author) + '</span><span class="bf-time">' + esc(b.time) + '</span></div></div>';
+        }).join('') + '</div></div>';
+    } else {
+      var clsId = state.classId;
+      var sList = studentsOfClass(clsId);
+      body = '<div class="card tv-launch"><div class="tvl-badge">' + ICONS.tv + '</div>' +
+        '<h2 class="tvl-title">전자칠판 · 터치 TV 모드</h2>' +
+        '<div class="tv-chips"><span class="tv-chip-static">전체화면</span><span class="tv-chip-static">큰 글씨</span><span class="tv-chip-static">이름은 켜고 끌 수 있어요</span></div>' +
+        '<button type="button" class="btn primary tvl-open" data-action="tv-open">' + ICONS.tv + '<span>전자칠판 TV 열기</span></button></div>' +
+        '<div class="card cc-preview"><div class="card-h">TV에 지금 띄우는 것</div><div class="cc-rows">' +
+        '<div class="cc-row"><b>타이머</b><span>' + fmtTime(timerRemain()) + ' · 남은 시간</span></div>' +
+        '<div class="cc-row"><b>자리 바꾸기</b><span>' + esc(seatLayoutMeta(seatState(clsId).layout).name) + ' 배열 · ' + sList.length + '명</span></div>' +
+        '<div class="cc-row"><b>랜덤 뽑기</b><span>남은 ' + pickInfo(clsId).pool.length + '/' + sList.length + '명</span></div>' +
+        '<div class="cc-row"><b>체크리스트</b><span>' + checkDoneCount(clsId) + ' 완료</span></div>' +
+        '<div class="cc-row"><b>이름</b><span>토글 OFF (아바타만)</span></div></div></div>';
+    }
+    return '<section class="page page-tools">' +
+      '<div class="page-head"><div class="ph-left"><h1>교수·학습 도구</h1><span class="page-date">' + esc(curClassName()) + '</span></div>' +
+      '<button type="button" class="sfx-chip' + (state.tools.sfx ? ' on' : '') + '" data-action="tools-sfx" aria-pressed="' + state.tools.sfx + '">' + ICONS[state.tools.sfx ? 'sound' : 'mute'] + '<span>' + (state.tools.sfx ? '효과음 켜짐' : '효과음 음소거') + '</span></button></div>' +
+      segHTML + body +
+      '</section>';
+  }
+
+  /* =====================================================================
+     전자칠판 TV 모드 (16:9 전체화면 · 타이머 · 해설 · 자리 · 뽑기 · 체크리스트)
+     ===================================================================== */
+  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트' };
+  function tvSeatSceneHTML() {
+    var clsId = state.classId;
+    var S = seatState(clsId);
+    var list = studentsOfClass(clsId);
+    var mission = missionText(clsId);
+    return '<div class="tv-center tv-seat-center tv-fit-center"><div class="tv-fit tv-seat-fit">' +
+      seatFloorHTML(clsId, 'tv') +
+      (mission ? '<div class="tv-mission"><span class="tv-m-kicker">' + esc(missionKicker(S.layout, list.length)) + '</span><span class="tv-m-text">' + esc(mission) + '</span></div>' : '') +
+      '</div></div>';
+  }
+  function tvPickSceneHTML() {
+    var clsId = state.classId;
+    var info = pickInfo(clsId), P = info.P;
+    var scanning = P.stage === 'scan';
+    var group = P.mode === 'group';
+    var winLine = '';
+    if (group && P.stage === 'done' && P.groups.length) {
+      winLine = P.groups.length + '모둠 · ' + P.groups.map(function (g) { return g.length + '명'; }).join(' / ');
+    } else if (!group && P.stage === 'done' && P.winners.length) {
+      winLine = P.winners.map(function (sid) { return tvNameOf(STUD_BY_ID[sid]); }).join(' · ');
+    }
+    return '<div class="tv-center tv-pick-center">' +
+      pickStageHTML(clsId, 'tv') +
+      '<div class="tv-pick-foot">' +
+      (winLine ? '<span class="tv-pick-win">🎉 ' + esc(winLine) + '</span>' :
+        '<span class="tv-pick-hint">남은 친구 <b class="tnum">' + info.pool.length + '</b>/' + info.total + '명' + (info.pool.length ? '' : ' · 오늘 다 뽑았어요!') + '</span>') +
+      '<button type="button" class="tv-pick-go" data-action="pick-go"' + (scanning || !info.pool.length ? ' disabled aria-busy="' + scanning + '"' : '') + '>' + (scanning ? '✨ ' + (group ? '모둠 짜는 중…' : '뽑는 중…') : (group ? '🧩 모둠 나누기!' : '✨ 뽑기!')) + '</button>' +
+      '</div></div>';
+  }
+  function tvCheckSceneHTML() {
+    return '<div class="tv-center tv-check-center tv-fit-center"><div class="tv-fit">' + checkListHTML(state.classId, 'tv') + '</div></div>';
+  }
+  function tvModeHTML() {
+    if (!state.tools.tvOpen) return '';
+    var t = state.tools.timer;
+    var left = timerRemain();
+    var scene = state.tools.tvScene;
+    var center = '';
+    var extraActs = '';
+    if (scene === 'explain') {
+      var a = curAssessment();
+      var nos = a ? mostWrongNos(a) : [];
+      var lis = nos.map(function (no) {
+        var it = a.items.filter(function (x) { return x.no === no; })[0];
+        return '<li class="te-item"><span class="te-no tnum">' + no + '번</span><span class="te-prompt">' + (it ? it.prompt : '') + '</span></li>';
+      }).join('');
+      center = '<div class="tv-center tv-explain"><div class="tv-label">가장 많이 틀린 3문제 · 1분 해설</div><ol class="te-list">' + (lis || '<li class="te-item">해당 문항이 없어요</li>') + '</ol></div>';
+    } else if (scene === 'seat') {
+      var S = seatState(state.classId);
+      var busy = S.phase === 'count' || S.phase === 'shuffle';
+      center = tvSeatSceneHTML();
+      extraActs = (S.phase === 'shuffle' ? '<button type="button" class="tv-chip amber" data-action="seat-skip">⏭ 바로 결과 보기</button>' : '') +
+        '<button type="button" class="tv-chip amber" data-action="seat-shuffle"' + ((busy || S.edit) ? ' disabled' : '') + '>' + (busy ? '섞는 중…' : '🎲 자리 섞기') + '</button>';
+    } else if (scene === 'pick') {
+      center = tvPickSceneHTML();
+    } else if (scene === 'check') {
+      center = tvCheckSceneHTML();
+    } else {
+      center = '<div class="tv-center">' +
+        '<div class="tv-label">' + (t.done ? '시간이 끝났어요!' : '남은 시간') + '</div>' +
+        '<div class="tv-timer tnum" data-tv-timer>' + fmtTime(left) + '</div>' +
+        '<div class="tv-controls">' +
+        '<button type="button" class="tv-btn" data-action="timer-toggle">' + (t.running ? '일시정지' : '시작') + '</button>' +
+        '<button type="button" class="tv-btn ghost" data-action="timer-plus">+1분</button>' +
+        '<button type="button" class="tv-btn ghost" data-action="timer-reset">리셋</button>' +
+        '</div></div>';
+    }
+    return '<div class="tv' + (state.tools.tvChrome ? '' : ' chrome-hidden') + '" data-tv data-scene="' + scene + '">' +
+      '<div class="tv-stage" data-tv-stage>' +
+      '<div class="tv-chrome tv-top"><span class="tv-brand">전자칠판 · ' + (TV_SCENE_TITLE[scene] || '타이머') + '</span>' +
+      '<div class="tv-acts">' + extraActs + '<button type="button" class="tv-chip" data-action="tv-names" aria-pressed="' + state.tools.tvNames + '">이름 토글 ' + (state.tools.tvNames ? 'ON' : 'OFF') + '</button>' +
+      '<button type="button" class="tv-chip" data-action="tv-close">닫기</button></div></div>' +
+      center +
+      '<div class="tv-chrome tv-foot">' + (state.tools.tvNames ? '이름 표시' : '번호만 표시') + '</div>' +
+      '</div></div>';
+  }
+
+  /* =====================================================================
+     ④ 수업 설정 (v3 그대로)
+     ===================================================================== */
+  function ensureSettingsDraft() {
+    state.settings.classId = state.classId;
+    if (!CLASS_BY_ID[state.settings.classId]) state.settings.classId = M.classes[0].id;
+    if (!state.settings.draft) state.settings.draft = clone(configs[state.settings.classId][state.subject].global);
+    var d = state.settings.draft;
+    var cls = CLASS_BY_ID[state.settings.classId];
+    var sc = scopeOf(cls.id);
+    d.grade = cls.grade;
+    if (sc.semesters.indexOf(Number(d.semester)) < 0) d.semester = sc.semesters[0];
+    var units = unitsForClass(cls.id, state.subject, d.semester);
+    if (d.unitIdx == null || d.unitIdx < 0 || d.unitIdx >= units.length) d.unitIdx = 0;
+    if (!PUB_BY_ID[d.publisher]) d.publisher = M.publishers[0].id;
+    if (!(d.semester === 1 || d.semester === 2)) d.semester = sc.semesters[0];
+    return d;
+  }
+  function field(label, cls, inner) { return '<div class="field ' + cls + '"><span>' + label + '</span>' + inner + '</div>'; }
+  function selWrap(selHTML) { return '<div class="sel-wrap">' + selHTML + '</div>'; }
+
+  /* ---------- 전과목(5과목) 한 번에 설정 — 마스터 바 (v2.3) ---------- */
+  var MASTER_RANGES = [
+    { id: 'u1', label: '1단원까지' },
+    { id: 'u2', label: '2단원까지' },
+    { id: 'open', label: '전부 열기' },
+    { id: 'lock', label: '잠그기' }
+  ];
+  function masterCurrent(clsId) {
+    var gset = {}, sset = {}, pset = {};
+    M.subjects.forEach(function (sb) {
+      var g = configs[clsId][sb.id].global;
+      gset[g.grade] = 1; sset[g.semester] = 1; pset[g.publisher] = 1;
+    });
+    function pick(set) { var ks = Object.keys(set); return ks.length > 1 ? 'mix' : ks[0]; }
+    return { grade: pick(gset), semester: pick(sset), publisher: pick(pset) };
+  }
+
+  function masterBarHTML(clsId) {
+    var cur = masterCurrent(clsId);
+    var sel = state.settings.masterSel || {};
+    var cls = CLASS_BY_ID[clsId] || M.classes[0];
+    var curGrade = sel.grade != null ? sel.grade : cur.grade;
+    var curSem = sel.semester != null ? sel.semester : cur.semester;
+    var curPub = sel.publisher != null ? sel.publisher : cur.publisher;
+    var sc = scopeOf(clsId);
+    var lim = sc.unitLimit === 'all' ? 99 : Number(sc.unitLimit) || 99;
+    var gradeOpts = '';
+    if (curGrade === 'mix') gradeOpts += '<option value="mix" selected>혼합</option>';
+    gradeOpts += '<option value="' + cls.grade + '"' + (String(curGrade) === String(cls.grade) ? ' selected' : '') + '>' + cls.grade + '학년</option>';
+    var semOpts = '';
+    if (curSem === 'mix') semOpts += '<option value="mix" selected>혼합</option>';
+    [1, 2].forEach(function (v) {
+      var allowed = semesterAllowed(clsId, v);
+      semOpts += '<option value="' + v + '"' + (String(curSem) === String(v) ? ' selected' : '') + (allowed ? '' : ' disabled') + '>' + v + '학기' + (allowed ? '' : ' (이 학급 범위 밖)') + '</option>';
+    });
+    var pubOpts = '';
+    if (curPub === 'mix') pubOpts += '<option value="mix" selected>혼합</option>';
+    pubOpts += M.publishers.map(function (p) {
+      return '<option value="' + p.id + '"' + (curPub === p.id ? ' selected' : '') + '>' + p.name + '</option>';
+    }).join('');
+    var rangeBtns = MASTER_RANGES.map(function (r) {
+      var blocked = (r.id === 'u2' && lim < 2) || (r.id === 'open' && lim < 99);
+      var on = sel.range === r.id && !blocked;
+      return '<button type="button" class="mrange-btn' + (on ? ' on' : '') + '" data-master-range="' + r.id + '" aria-pressed="' + on + '"' + (blocked ? ' disabled title="이 학급은 ' + esc(scopeLabel(clsId)) + ' 까지만 열려 있어요"' : '') + '>' + r.label + '</button>';
+    }).join('');
+    var limNote = lim < 99 ? '<div class="mb-limit-note">이 학급 진도 범위는 <b>' + esc(scopeLabel(clsId)) + '</b>예요 · 그 밖의 범위 버튼은 잠겨 있어요</div>' : '';
+    return '<section class="card master-bulk-card" data-table="teacher_class_config_bulk">' +
+      '<div class="oc-head"><h2>전과목(5과목) 한 번에 설정</h2><span class="oc-meta">국·수·사·과·영 · 별빛 항해록은 자체 설정 유지</span></div>' +
+      '<div class="mb-grid">' +
+      field('학년', 'c4 mb-f', selWrap('<select class="sel" data-master-sel="grade" aria-label="전과목 학년">' + gradeOpts + '</select>')) +
+      field('학기', 'c4 mb-f', selWrap('<select class="sel" data-master-sel="semester" aria-label="전과목 학기">' + semOpts + '</select>')) +
+      field('출판사', 'c4 mb-f', selWrap('<select class="sel" data-master-sel="publisher" aria-label="전과목 출판사">' + pubOpts + '</select>')) +
+      '</div>' +
+      '<div class="mb-range-row"><span class="mb-label">범위</span><div class="mb-range" role="group" aria-label="전과목 범위">' + rangeBtns + '</div></div>' +
+      limNote +
+      '<button type="button" class="btn primary mb-apply" data-action="master-apply">5과목에 한 번에 적용</button>' +
+      '</section>';
+  }
+
+  function masterApply() {
+    var clsId = settingsClassId();
+    var cls = CLASS_BY_ID[clsId];
+    if (!cls) return;
+    var sel = state.settings.masterSel || {};
+    if (!sel.range && !sel.semester && !sel.publisher) { toast('바꿀 항목(학기·출판사·범위)을 먼저 골라 주세요'); return; }
+    var sc = scopeOf(clsId);
+    var lim = sc.unitLimit === 'all' ? 99 : Number(sc.unitLimit) || 99;
+    var locked = 0, opened = 0;
+    if (sel.range === 'lock' || sel.range === 'open') {
+      M.subjects.forEach(function (sb) {
+        M.modules.forEach(function (m) {
+          if (m.key === 'angae') return;
+          var en = configs[clsId][sb.id].modules[m.key].enabled;
+          if (sel.range === 'lock' && en) locked++;
+          if (sel.range === 'open' && !en) opened++;
+        });
+      });
+      if (sel.range === 'lock') {
+        askConfirm({
+          key: 'master-range', danger: true, okLabel: '잠그기',
+          title: '5과목 콘텐츠를 잠글까요?',
+          lines: ['대상 · ' + esc(cls.name) + ' · 국·수·사·과·영 5과목', '꺼지는 모듈 · <b>' + locked + '개</b> (켜져 있던 학습 지도·꼬마 선생님·무한의 탑·아케이드)', '별빛 항해록은 자체 설정이라 그대로예요', '적용 뒤 화면 위 <b>되돌리기 배너</b>로 언제든 되돌릴 수 있어요'],
+          note: '잠그면 아이들 화면에서 그 모듈이 보이지 않아요.'
+        });
+        return;
+      }
+      askConfirm({
+        key: 'master-range', okLabel: '전부 열기',
+        title: '5과목 콘텐츠를 전부 열까요?',
+        lines: ['대상 · ' + esc(cls.name) + ' · 5과목', '새로 켜지는 모듈 · <b>' + opened + '개</b>', '단원 범위도 마지막 단원까지 열려요', '적용 뒤 <b>되돌리기 배너</b>로 되돌릴 수 있어요']
+      });
+      return;
+    }
+    doMasterApply();
+  }
+  function doMasterApply() {
+    var clsId = settingsClassId();
+    var cls = CLASS_BY_ID[clsId];
+    if (!cls) return;
+    var sel = state.settings.masterSel || {};
+    var prev = { clsId: clsId, subs: {} };
+    M.subjects.forEach(function (sb) { prev.subs[sb.id] = clone(configs[clsId][sb.id]); });
+    var any = false;
+    M.subjects.forEach(function (sb) {
+      var cfg = configs[clsId][sb.id];
+      var g = cfg.global;
+      if (sel.semester && sel.semester !== 'mix' && semesterAllowed(clsId, sel.semester)) { g.semester = Number(sel.semester); any = true; }
+      if (sel.publisher && sel.publisher !== 'mix' && PUB_BY_ID[sel.publisher]) { g.publisher = sel.publisher; any = true; }
+      g.grade = cls.grade;
+      var units = unitsForClass(clsId, sb.id, g.semester);
+      g.unitIdx = Math.max(0, Math.min(Number(g.unitIdx) || 0, Math.max(0, units.length - 1)));
+      if (sel.range === 'u1') { g.unitIdx = 0; any = true; }
+      else if (sel.range === 'u2') { g.unitIdx = Math.min(1, Math.max(0, units.length - 1)); any = true; }
+      else if (sel.range === 'open') { g.unitIdx = Math.max(0, units.length - 1); any = true; }
+      if (sel.range) {
+        any = true;
+        M.modules.forEach(function (m) {
+          if (m.key === 'angae') return; /* 별빛 항해록 8성좌/40테마는 독립 제어 유지 */
+          var c = cfg.modules[m.key];
+          if (sel.range === 'open' || sel.range === 'lock') c.enabled = sel.range === 'open';
+          else c.unitIdx = null;
+        });
+      }
+    });
+    if (!any) { toast('바꿀 항목을 먼저 골라 주세요'); return; }
+    var changedSubj = 0, changedMods = 0, bits = [];
+    M.subjects.forEach(function (sb) {
+      var now = configs[clsId][sb.id], was = prev.subs[sb.id];
+      if (JSON.stringify(now) === JSON.stringify(was)) { bits.push({ subj: sb.name, off: true, text: sb.name + ' · 그대로' }); return; }
+      changedSubj++;
+      var m = 0;
+      M.modules.forEach(function (mm) { if (JSON.stringify(now.modules[mm.key]) !== JSON.stringify(was.modules[mm.key])) m++; });
+      changedMods += m;
+      var u = unitsForClass(clsId, sb.id, now.global.semester);
+      var un = u[Math.max(0, Math.min(u.length - 1, now.global.unitIdx))] || '';
+      bits.push({ subj: sb.name, off: false, text: sb.name + ' · ' + now.global.semester + '학기 ' + (Number(now.global.unitIdx) + 1) + '단원 ' + un + ' · ' + pubName(now.global.publisher) + ' · 모듈 ' + m + '개' });
+    });
+    if (!changedSubj) { toast('바뀐 설정이 없어요 · 범위나 학기·출판사를 확인해 주세요'); render(); return; }
+    state.settings.masterUndo = prev;
+    state.settings.masterBanner = { clsId: clsId, at: nowShort(), changedSubj: changedSubj, changedMods: changedMods, bits: bits };
+    state.settings.masterSel = {};
+    state.settings.draft = null;
+    render();
+    toastUndo('5과목에 적용 · ' + changedSubj + '과목 · 바뀐 모듈 ' + changedMods + '개', '되돌리기', undoMasterApply, 10000);
+    /* 실서버 0076 연결 지점 — 매핑된 반이면 patch_global 로 학년·학기·주과목·출판사 5종을 서버에 반영 */
+    try {
+      var SS = srv();
+      var cu = SS && SS.classUuid ? SS.classUuid(clsId) : null;
+      if (SS && cu) {
+        var pubs = {};
+        M.subjects.forEach(function (sb2) { pubs[sb2.id] = configs[clsId][sb2.id].global.publisher; });
+        var sem = Number(configs[clsId][state.subject].global.semester) || 1;
+        SS.api.applyControlCommand([cu], { type: 'patch_global', set: { grade: cls.grade, semester: sem, mainSubject: state.subject, publishers: pubs } }, 'master-' + clsId + '-' + Date.now(), '교사실 5과목 일괄 정렬', 'console', null);
+      }
+    } catch (e) {}
+  }
+
+  function undoMasterApply() {
+    var u = state.settings.masterUndo;
+    if (!u) return;
+    Object.keys(u.subs).forEach(function (sid) { configs[u.clsId][sid] = u.subs[sid]; });
+    state.settings.masterUndo = null;
+    state.settings.masterBanner = null;
+    state.settings.draft = null;
+    render();
+    toast('5과목 설정을 방금 전으로 되돌렸어요');
+  }
+
+  function viewSettings() {
+    var d = ensureSettingsDraft();
+    var clsId = settingsClassId();
+    var subj = state.subject;
+    var units = unitsForClass(clsId, subj, d.semester);
+    var cfg = configs[clsId][subj];
+    var showKlass = false;
+
+    var subjectField = field('과목', 'c4', selWrap('<select class="sel" data-bulk="subject" aria-label="과목">' + M.subjects.map(function (s) {
+      return '<option value="' + s.id + '"' + (s.id === subj ? ' selected' : '') + '>' + s.name + '</option>';
+    }).join('') + '</select>'));
+    var gradeField = field('학년', 'c4', selWrap('<select class="sel" data-bulk="grade" aria-label="학년" title="학급 학년으로 고정"><option value="' + d.grade + '">' + d.grade + '학년</option></select>'));
+    var semField = field('학기', 'c4 sem-field', '<div class="seg">' + [1, 2].map(function (v) {
+      var allowed = semesterAllowed(clsId, v);
+      return '<button type="button" class="' + (Number(d.semester) === v ? 'on' : '') + '" data-bulk-seg="semester" data-val="' + v + '"' + (allowed ? '' : ' disabled title="이 학급은 ' + esc(scopeLabel(clsId)) + ' 까지만 열려 있어요"') + '>' + v + '학기</button>';
+    }).join('') + '</div>');
+    var unitField = field('단원', 'c6', selWrap('<select class="sel" data-bulk="unitIdx" aria-label="단원">' + units.map(function (u, i) {
+      return '<option value="' + i + '"' + (Number(d.unitIdx) === i ? ' selected' : '') + '>' + (i + 1) + '단원 · ' + esc(u) + '</option>';
+    }).join('') + '</select>'));
+    var pubField = field('출판사', 'c6 half-right', '<div class="seg">' + M.publishers.map(function (p) {
+      return '<button type="button" class="' + (d.publisher === p.id ? 'on' : '') + '" data-bulk-seg="publisher" data-val="' + p.id + '">' + p.name + '</button>';
+    }).join('') + '</div>');
+
+    var banner = state.settings.banners[clsId + ':' + subj];
+    var bannerHTML = banner ? '<div class="applied"><span class="ap-ico">' + ICONS.check + '</span><span class="grow">' + esc(banner.text) + '</span><button type="button" data-action="bulk-undo">되돌리기</button></div>' : '';
+
+    var inh = 0, cust = 0, selfN = 0, off = 0;
+    M.modules.forEach(function (m) {
+      var c = cfg.modules[m.key];
+      if (!c.enabled) off++;
+      else if (m.key === 'angae') selfN++;
+      else if (moduleIsCustom(clsId, cfg, subj, m.key)) cust++;
+      else inh++;
+    });
+    var countText = '일괄 ' + inh + ' · 개별 ' + cust + (selfN ? ' · 자체 ' + selfN : '') + (off ? ' · 꺼짐 ' + off : '');
+
+    var flashAll = state.settings.flashAll && (Date.now() - state.settings.flashAll < 950);
+    var cards = M.modules.map(function (m) { return modCardHTML(clsId, subj, m.key, flashAll); }).join('');
+
+    var summaryNote = '<div class="opt-line"><b>요약 알림</b><span class="opt-state">기본 OFF</span><span class="opt-desc">학부모가 직접 켠 경우에만 밤 9시 이후 1건 · 푸시 알림 없음 · 앱에 들어와서 확인해요</span></div>';
+    var mb = state.settings.masterBanner;
+    var masterBannerHTML = (mb && mb.clsId === clsId)
+      ? '<div class="applied master-applied" data-master-banner><span class="ap-ico">' + ICONS.check + '</span><span class="grow"><b>5과목에 적용됨 · ' + esc(curClassName()) + '</b> · 바뀐 모듈 ' + mb.changedMods + '개<small>' + mb.bits.filter(function (b) { return !b.off; }).map(function (b) { return esc(b.text); }).join(' / ') + '</small></span><button type="button" data-action="master-undo">되돌리기</button></div>'
+      : '';
+    var devHTML = summaryNote + '<div class="dev"><button type="button" class="dev-toggle" data-action="toggle-dev">개발자 · DB 저장 JSON</button>' +
+      (state.settings.devOpen ? '<pre class="dev-pre">' + esc(JSON.stringify(contractJSON(clsId, subj), null, 2)) + '</pre>' : '') + '</div>';
+
+    return '<section class="page page-settings">' +
+      '<div class="page-head"><div class="ph-left"><h1>수업 설정</h1><span class="page-date">' + esc(curClassName()) + ' · 지금 과목 <b>' + esc(subjectName(subj)) + '</b></span></div>' +
+      subjectSegHTML() + '</div>' +
+      '<div class="scope-row"><span class="scope-chip">진도 범위 · ' + esc(scopeLabel(clsId)) + '</span><span class="scope-now">지금 <b>' + esc(subjectName(subj)) + '</b> 설정을 보고 있어요 — 위 과목 버튼으로 과목을 바꿔요</span></div>' +
+      masterBannerHTML +
+      masterBarHTML(clsId) +
+      '<div class="card bulk-card">' +
+      '<h2 class="sec-title">일괄 정렬 <span class="sl-subj">' + esc(subjectName(subj)) + '</span></h2>' +
+      '<div class="bulk-grid' + (showKlass ? ' has-klass' : '') + '">' + subjectField + gradeField + semField + unitField + pubField + '</div>' +
+      '<button type="button" class="btn primary bulk-btn" data-action="bulk-apply">지금 과목(' + esc(subjectName(subj)) + ')에 적용</button>' +
+      '</div>' +
+      bannerHTML +
+      '<div class="sec-row"><h2>개별 정렬</h2><span class="sec-count tnum">' + countText + '</span></div>' +
+      '<div class="mods">' + cards + '</div>' +
+      devHTML +
+      '</section>';
+  }
+
+  function modCardHTML(clsId, subj, key, flash) {
+    var m = MOD_BY_KEY[key];
+    var cfg = configs[clsId][subj];
+    var c = cfg.modules[key];
+    var eff = moduleEff(clsId, cfg, subj, key);
+    var custom = moduleIsCustom(clsId, cfg, subj, key);
+    var units = unitsForClass(clsId, subj, cfg.global.semester);
+    var isAngae = key === 'angae';
+
+    var badge;
+    if (!c.enabled) badge = '<span class="badge off">꺼짐</span>';
+    else if (isAngae) badge = '<span class="badge self">자체 설정</span>';
+    else if (custom) badge = '<span class="badge custom">개별 수정됨</span>';
+    else badge = '<span class="badge inherit">일괄 정렬</span>';
+
+    var sum, reset = '', ctrl;
+    if (isAngae) {
+      sum = angaeBandName(c.gradeBand) + ' 밴드 · ' + angaeOpenName(c.openMode) + ' · ' + c.constellationMax + '성좌 · ' + c.startDate + ' 시작';
+      var bandSeg = '<div class="mini ctl-band"><span>학년 밴드</span><div class="seg seg-sm">' + ANGAE_BANDS.map(function (b) {
+        return '<button type="button" class="' + (c.gradeBand === b.id ? 'on' : '') + '" data-mod-seg="angae" data-field="gradeBand" data-val="' + b.id + '">' + b.name + '</button>';
+      }).join('') + '</div></div>';
+      var openSeg = '<div class="mini ctl-open"><span>개방</span><div class="seg seg-sm">' + ANGAE_OPEN.map(function (o) {
+        return '<button type="button" class="' + (c.openMode === o.id ? 'on' : '') + '" data-mod-seg="angae" data-field="openMode" data-val="' + o.id + '">' + o.name + '</button>';
+      }).join('') + '</div></div>';
+      var maxStep = '<div class="mini ctl-max"><span>열린 성좌</span><div class="stepper">' +
+        '<button type="button" data-mod-step="angae" data-field="constellationMax" data-dir="-1" aria-label="열린 성좌 줄이기">−</button>' +
+        '<b class="tnum">' + c.constellationMax + '</b>' +
+        '<button type="button" data-mod-step="angae" data-field="constellationMax" data-dir="1" aria-label="열린 성좌 늘리기">+</button></div></div>';
+      var dateField = '<div class="mini ctl-date"><span>시작일</span><input class="sel tnum date-in" type="text" inputmode="numeric" maxlength="10" data-mod-date="angae" data-field="startDate" value="' + esc(c.startDate) + '" aria-label="시작일"></div>';
+      var dailyStep = '<div class="mini ctl-daily"><span>하루 관문</span><div class="stepper">' +
+        '<button type="button" data-mod-step="angae" data-field="dailyEntries" data-dir="-1" aria-label="하루 관문 줄이기">−</button>' +
+        '<b class="tnum">' + c.dailyEntries + '</b>' +
+        '<button type="button" data-mod-step="angae" data-field="dailyEntries" data-dir="1" aria-label="하루 관문 늘리기">+</button></div></div>';
+      ctrl = '<div class="mod-ctrl angae-ctrl">' + bandSeg + openSeg + maxStep + dateField + dailyStep + '</div>';
+    } else {
+      sum = eff.grade + '학년 ' + eff.semester + '학기 · ' + (eff.unitIdx + 1) + '단원 ' + eff.unitName + ' · ' + pubName(eff.publisher);
+      reset = (c.enabled && custom) ? '<button type="button" class="mod-reset" data-mod-reset="' + key + '">되돌리기</button>' : '';
+      var curUnitIdx = c.unitIdx == null ? cfg.global.unitIdx : c.unitIdx;
+      var unitSel = '<div class="mini ctl-unit"><span>단원</span>' + selWrap('<select class="sel" data-mod-unit="' + key + '" aria-label="' + esc(m.name) + ' 단원">' +
+        units.map(function (u, i) {
+          return '<option value="' + i + '"' + (Number(curUnitIdx) === i ? ' selected' : '') + '>' + (i + 1) + '단원 · ' + esc(u) + '</option>';
+        }).join('') + '</select>') + '</div>';
+      var knob = '';
+      if (m.ctl === 'stepper') {
+        knob = '<div class="mini ctl-knob"><span>' + m.ctlLabel + '</span><div class="stepper">' +
+          '<button type="button" data-mod-step="' + key + '" data-dir="-1" aria-label="' + esc(m.ctlLabel) + ' 줄이기">−</button>' +
+          '<b class="tnum">' + c[m.ctlKey] + '</b>' +
+          '<button type="button" data-mod-step="' + key + '" data-dir="1" aria-label="' + esc(m.ctlLabel) + ' 늘리기">+</button></div></div>';
+      } else if (m.ctl === 'seg') {
+        knob = '<div class="mini ctl-knob"><span>' + m.ctlLabel + '</span><div class="seg seg-sm">' + m.options.map(function (o) {
+          return '<button type="button" class="' + (c[m.ctlKey] === o.id ? 'on' : '') + '" data-mod-seg="' + key + '" data-field="' + m.ctlKey + '" data-val="' + o.id + '">' + o.name + '</button>';
+        }).join('') + '</div></div>';
+      }
+      if (key === 'arcade') {
+        var games = '<div class="arc-games">' + M.arcadeGames.map(function (g) {
+          return '<div class="arc-game"><div class="arc-no">' + g.no + '</div><div class="arc-name" title="' + esc(g.name) + '">' + esc(g.name) + '</div><span class="arc-unit" title="' + esc(eff.unitName) + '">' + esc(eff.unitName) + '</span></div>';
+        }).join('') + '</div>';
+        ctrl = '<div class="arc-row">' + unitSel + games + '</div>';
+      } else {
+        ctrl = '<div class="mod-ctrl">' + unitSel + knob + '</div>';
+      }
+    }
+
+    return '<article class="mod-card' + (isAngae ? ' self-card' : '') + (c.enabled ? '' : ' is-off') + (flash ? ' flash' : '') + '" data-mod="' + key + '">' +
+      '<div class="mod-head"><div class="mod-title"><h3>' + esc(m.name) + '</h3>' + badge + '</div>' +
+      '<button type="button" class="switch" role="switch" aria-checked="' + c.enabled + '" aria-label="' + esc(m.name) + ' 켜기" data-mod-toggle="' + key + '"></button></div>' +
+      '<div class="mod-body"><div class="mod-sum-row"><p class="mod-sum">' + esc(sum) + '</p>' + reset + '</div>' + ctrl + '</div>' +
+      '</article>';
+  }
+
+  function contractJSON(clsId, subj) {
+    var cls = CLASS_BY_ID[clsId];
+    var cfg = configs[clsId][subj];
+    var g = cfg.global;
+    var units = unitsForClass(clsId, subj, g.semester);
+    var mods = {};
+    M.modules.forEach(function (m) {
+      var c = cfg.modules[m.key];
+      if (m.key === 'angae') {
+        mods.angae = { enabled: c.enabled, gradeBand: c.gradeBand, openMode: c.openMode, constellationMax: c.constellationMax, startDate: c.startDate, dailyEntries: c.dailyEntries };
+        return;
+      }
+      var eff = moduleEff(clsId, cfg, subj, m.key);
+      var custom = moduleIsCustom(clsId, cfg, subj, m.key);
+      var o = { enabled: c.enabled, mode: custom ? 'custom' : 'inherit', unit_index: c.unitIdx == null ? null : c.unitIdx, unit: eff.unitName };
+      if (m.ctl === 'stepper' || m.ctl === 'seg') o[m.ctlKey] = c[m.ctlKey];
+      if (m.key === 'arcade') o.games = M.arcadeGames.map(function (g2) { return g2.id; });
+      mods[JSON_KEY[m.key]] = o;
+    });
+    return {
+      contract: 'ysystem.teacher.classConfig/v1',
+      table: 'teacher_class_config',
+      schema: '0075+',
+      class_id: cls.id, class_name: cls.name, subject: subj,
+      subject_enum: ['kor', 'math', 'soc', 'sci', 'eng'],
+      publisher_enum: ['icream', 'chunjae', 'common'],
+      updated_at: new Date().toISOString(),
+      curriculum_scope: scopeLabel(clsId),
+      global: { grade: g.grade, semester: g.semester, unit_index: g.unitIdx, unit: units[g.unitIdx], publisher: g.publisher },
+      modules: mods
+    };
+  }
+
+  function applyBulk() {
+    var clsId = settingsClassId(), subj = state.subject;
+    var d = ensureSettingsDraft();
+    if (!CLASS_BY_ID[clsId]) return;
+    var cfg = configs[clsId][subj];
+    var units = unitsForClass(clsId, subj, d.semester);
+    var unitIdx = Math.max(0, Math.min(units.length - 1, Number(d.unitIdx)));
+    var prev = clone(cfg);
+    var mods = defaultModules(subj, Number(d.grade));
+    mods.angae = prev.modules.angae;
+    M.modules.forEach(function (m) { mods[m.key].enabled = prev.modules[m.key].enabled; });
+    cfg.global = { grade: Number(d.grade), semester: Number(d.semester), unitIdx: unitIdx, publisher: d.publisher };
+    cfg.modules = mods;
+    state.settings.draft = clone(cfg.global);
+    state.settings.banners[clsId + ':' + subj] = {
+      text: CLASS_BY_ID[clsId].name + ' · ' + cfg.global.grade + '학년 ' + cfg.global.semester + '학기 · ' + (unitIdx + 1) + '단원 ' + units[unitIdx] + ' · ' + pubName(d.publisher) + ' — 단원 정렬 완료 (별빛 항해록은 자체 설정)',
+      prev: prev
+    };
+    state.settings.flashAll = Date.now();
+    render();
+    toast('4개 콘텐츠 정렬 완료');
+    setTimeout(function () { $$('.mod-card').forEach(function (c) { c.classList.remove('flash'); }); }, 950);
+  }
+  function undoBulk() {
+    var clsId = settingsClassId(), subj = state.subject;
+    var b = state.settings.banners[clsId + ':' + subj];
+    if (!b) return;
+    configs[clsId][subj] = b.prev;
+    delete state.settings.banners[clsId + ':' + subj];
+    state.settings.draft = clone(configs[clsId][subj].global);
+    render();
+    toast('되돌렸어요');
+  }
+  function toggleModule(key) {
+    var cfg = configs[settingsClassId()][state.subject];
+    cfg.modules[key].enabled = !cfg.modules[key].enabled;
+    render();
+  }
+  function resetModule(key) {
+    var cfg = configs[settingsClassId()][state.subject];
+    var def = defaultModules(state.subject, cfg.global.grade)[key];
+    def.enabled = cfg.modules[key].enabled;
+    cfg.modules[key] = def;
+    render();
+  }
+  function stepModule(key, dir, field) {
+    var cfg = configs[settingsClassId()][state.subject];
+    var c = cfg.modules[key];
+    var f, min, max, step;
+    if (key === 'angae') {
+      f = field; step = 1;
+      var meta = ANGAE_NUM[f];
+      if (!meta) return;
+      min = meta.min; max = meta.max;
+    } else {
+      var m = MOD_BY_KEY[key];
+      f = m.ctlKey; min = m.min; max = m.max; step = m.step;
+    }
+    c[f] = Math.max(min, Math.min(max, (Number(c[f]) || 0) + Number(dir) * step));
+    render();
+  }
+  function setModSeg(key, field, val) {
+    var cfg = configs[settingsClassId()][state.subject];
+    var m = MOD_BY_KEY[key];
+    var f = field || (m && m.ctlKey);
+    if (key === 'angae') {
+      if (f === 'gradeBand' && val !== '3-4' && val !== '5-6') return;
+      if (f === 'openMode' && !ANGAE_OPEN.some(function (o) { return o.id === val; })) return;
+    }
+    cfg.modules[key][f] = val;
+    render();
+  }
+
+  /* =====================================================================
+     ⑤ 학생·피드백 (+ 보호자 연결 · PIN · 가정통신문)
+     ===================================================================== */
+  function draftFor(sid) {
+    if (!state.drafts[sid]) state.drafts[sid] = { vis: 'student', text: '' };
+    return state.drafts[sid];
+  }
+  /* 링크 규약 — 학생 QR 은 0077 student_qr_redeem 진입(index.html?p=<토큰>), 학부모 초대는 parent.html?invite=<토큰>, 아케이드·교사실은 같은 저장소 상대 경로 */
+  function srv() { return window.YsysTeacherServer || null; }
+  function studentUrl(s) {
+    var S = srv();
+    var live = (S && S.qrTokenOf) ? S.qrTokenOf(s) : null;
+    if (S && S.urls && S.urls.student) return S.urls.student(live || s.qrToken || '');
+    return 'index.html?p=' + encodeURIComponent(live || s.qrToken || '');
+  }
+  function parentInviteUrl(s) {
+    var S = srv();
+    var live = (S && S.inviteTokenOf) ? S.inviteTokenOf(s) : null;
+    var token = live || ('demo-' + s.id);
+    if (S && S.urls && S.urls.parent) return S.urls.parent(token);
+    return 'parent.html?invite=' + encodeURIComponent(token);
+  }
+  function arcadeUrl(gameId, grade, subj) {
+    var S = srv();
+    if (S && S.urls && S.urls.arcade) return S.urls.arcade(gameId, grade, subj);
+    return 'games/' + gameId + '/?grade=' + grade + '&subject=' + subj;
+  }
+
+  function ensureSelection() {
+    var list = scopeStudents();
+    var ok = state.students.selected && STUD_BY_ID[state.students.selected] && list.some(function (s) { return s.id === state.students.selected; });
+    if (!ok) state.students.selected = list.length ? list[0].id : null;
+  }
+  function guardianSectionHTML(s) {
+    var gs = guardiansOf(s.id).filter(function (g) { return g.state !== 'revoked'; });
+    var approved = approvedG(s.id).length;
+    var rows = gs.map(function (g) {
+      if (g.state === 'pending') {
+        return '<div class="gc-row pending"><i class="gc-dot"></i><b class="gc-rel">' + esc(g.relation) + '</b><span class="gc-state">대기 · ' + esc(g.requestedAt || '') + ' 요청</span>' +
+          '<span class="gc-acts"><button type="button" class="mini-btn" data-action="g-approve" data-sid="' + s.id + '" data-gid="' + g.id + '">승인</button>' +
+          '<button type="button" class="mini-btn" data-action="g-reject" data-sid="' + s.id + '" data-gid="' + g.id + '">거절</button></span></div>';
+      }
+      return '<div class="gc-row"><i class="gc-dot ok"></i><b class="gc-rel">' + esc(g.relation) + '</b><span class="gc-state">연결됨 · 승인 · ' + (g.ackAt ? esc(g.ackAt) + ' 확인' : '미확인') + '</span>' +
+        '<span class="gc-acts"><button type="button" class="mini-btn" data-action="g-revoke" data-sid="' + s.id + '" data-gid="' + g.id + '">기기 해제</button></span></div>';
+    }).join('');
+    var revoked = guardiansOf(s.id).filter(function (g) { return g.state === 'revoked'; });
+    if (revoked.length) rows += revoked.map(function (g) {
+      return '<div class="gc-row muted"><i class="gc-dot"></i><b class="gc-rel">' + esc(g.relation) + '</b><span class="gc-state">해제됨 · 새 링크로 다시 연결</span></div>';
+    }).join('');
+    if (!rows) rows = '<div class="gc-row muted"><span class="gc-state">아직 연결된 보호자가 없어요</span></div>';
+    return '<div class="gc-head"><h3 class="card-h">보호자</h3><span class="gc-count">최대 4명 중 ' + approved + '명 연결</span></div>' +
+      '<div class="gc-list">' + rows + '</div>' +
+      '<div class="gc-foot">' +
+      '<button type="button" class="btn soft sm" data-action="g-add-link" data-sid="' + s.id + '">보호자 링크 발급</button>' +
+      '<button type="button" class="btn soft sm" data-action="g-reissue" data-sid="' + s.id + '">재발급</button>' +
+      '</div>';
+  }
+
+
+  function viewStudents() {
+    ensureSelection();
+    /* v2.6: 명단이 첫 화면 전체 — 학생을 누르면 우측 서랍(폰은 바텀시트) 3탭 [활동 개요 | 아바타룸 | 피드백·보상] */
+    return '<section class="page page-students">' +
+      '<div class="page-head stu-head"><div class="ph-left"><h1>학생·피드백</h1><span class="page-date">' + esc(curClassName()) + ' · ' + esc(subjectName(state.subject)) + ' · ' + scopeStudents().length + '명</span></div>' +
+      '<div class="roster-top"><div class="search">' + ICONS.search + '<input id="rosterSearch" type="search" autocomplete="off" placeholder="학생 이름 검색" value="' + esc(state.students.q) + '"></div>' +
+      '<span class="roster-hint">학생을 누르면 <b>활동 개요 · 아바타룸 · 피드백·보상</b>이 열려요</span></div></div>' +
+      rosterHTML() +
+      rewardCardHTML() + '</section>';
+  }
+
+
+  function rosterHTML() {
+    return '<div class="card roster-card">' +
+      '<div class="roster-list" id="rosterList">' + rosterRowsHTML() + '</div></div>';
+  }
+  var CAT_LABEL = { need: '안 했음', progress: '진행 중', done: '다 했음' };
+  var CAT_KEY = { need: 'todo', progress: 'prog', done: 'done' };
+  function studentPillHTML(st) {
+    var label = CAT_LABEL[st.cat] || '안 했음';
+    return '<span class="rstat ' + st.cat + '"><i class="rdot" aria-hidden="true"></i><b>' + label + '</b></span>';
+  }
+
+  function rosterRowsHTML() {
+    var q = state.students.q.trim().toLowerCase();
+    var list = scopeStudents().filter(function (s) { return !q || s.name.toLowerCase().indexOf(q) >= 0 || String(s.num) === q; });
+    if (!list.length) return '<div class="roster-empty">검색 결과가 없어요</div>';
+    return list.map(function (s) {
+      var cfg = configs[s.classId][state.subject];
+      var st = studentStat(s, state.subject, cfg);
+      var ctag = state.classId === 'all' ? '<span class="ctag">' + esc(s.className.replace('반', '')) + '</span>' : '';
+      var on = state.students.drawer === s.id;
+      return '<button type="button" class="rrow' + (on ? ' on' : '') + '" data-rstudent="' + s.id + '">' +
+        '<span class="rnum tnum">' + s.num + '</span>' + avatarHTML(s, 'r-av') + '<span class="rname">' + esc(s.name) + '</span>' + ctag + studentPillHTML(st) + '</button>';
+    }).join('');
+  }
+  function fbListHTML(s) {
+    if (!s.feedback || !s.feedback.length) return '';
+    return '<div class="fb-list">' + s.feedback.map(function (f) {
+      return '<div class="fb-item"><div class="fb-top"><span class="fb-vis ' + f.vis + '">' + VIS_LABEL[f.vis] + '</span><span class="fb-at">' + esc(f.at) + '</span></div><p class="fb-text">' + esc(f.text) + '</p></div>';
+    }).join('') + '</div>';
+  }
+  function composerHTML(s) {
+    var dr = draftFor(s.id);
+    return '<div class="composer">' +
+      '<div class="seg" role="radiogroup" aria-label="공개 범위">' + ['memo', 'student', 'parent'].map(function (v) {
+        return '<button type="button" role="radio" aria-checked="' + (dr.vis === v) + '" class="' + (dr.vis === v ? 'on' : '') + '" data-vis="' + v + '" data-sid="' + s.id + '">' + VIS_LABEL[v] + '</button>';
+      }).join('') + '</div>' +
+      '<textarea class="fb-input" data-fb-input="' + s.id + '" rows="3" placeholder="피드백을 입력하세요">' + esc(dr.text) + '</textarea>' +
+      '<button type="button" class="btn primary" data-action="send-feedback" data-sid="' + s.id + '"' + (dr.text.trim() ? '' : ' disabled') + '>보내기</button>' +
+      '</div>';
+  }
+  function pinRowHTML(s) {
+    return '<div class="pin-row"><button type="button" class="btn soft sm" data-action="pin-reset" data-sid="' + s.id + '">PIN 초기화</button>' +
+      (s.pinResetAt ? '<span class="pin-note">초기화됨 · ' + esc(s.pinResetAt) + '</span>' : '') + '</div>';
+  }
+  function learningRowsHTML(s) {
+    var cfg = configs[s.classId][state.subject];
+    return '<div class="sh-list">' + M.modules.map(function (m) {
+      var en = cfg.modules[m.key].enabled;
+      var ac = cfg.modules.angae;
+      var subText = m.key === 'angae'
+        ? (angaeBandName(ac.gradeBand) + ' 밴드 · ' + angaeOpenName(ac.openMode) + ' · 하루 ' + ac.dailyEntries + '관문')
+        : moduleEff(s.classId, cfg, state.subject, m.key).unitName;
+      if (!en) {
+        return '<div class="sh-row off"><div class="sh-left"><i class="dot off"></i><div class="sh-names"><b>' + esc(m.name) + '</b><span>' + esc(subText) + '</span></div></div><div class="sh-right"><span class="stlab off">꺼짐</span></div></div>';
+      }
+      var info = cellInfo(s, state.subject, m.key, cfg);
+      var stCls = info.state === 'done' ? 'done' : info.state === 'progress' ? 'prog' : 'todo';
+      var stLab = info.state === 'done' ? '했음' : info.state === 'progress' ? '진행 중' : '안 했음';
+      return '<div class="sh-row"><div class="sh-left"><i class="dot ' + stCls + '"></i><div class="sh-names"><b>' + esc(m.name) + '</b><span>' + esc(subText) + '</span></div></div>' +
+        '<div class="sh-right"><span class="sh-frac">' + countRatio(info.done, info.total, '개') + '</span><span class="stlab ' + stCls + '">' + stLab + '</span></div></div>';
+    }).join('') + '</div>';
+  }
+  /* ---------- 🚪 학생 서랍 — [활동 개요 | 아바타룸 | 피드백·보상] 3탭 (PC 우측 서랍 / 폰 바텀시트) ---------- */
+  var ROOM_THEMES = [
+    { name: '별빛 다락방', skin: 'sky', acc: ['🪟', '🪴', '⭐', '📚'] },
+    { name: '초록 온실', skin: 'green', acc: ['🪴', '🌿', '🪟', '🪑'] },
+    { name: '노을 서재', skin: 'sunset', acc: ['📚', '💡', '🪟', '🧸'] },
+    { name: '우주 관측소', skin: 'space', acc: ['🔭', '🪐', '⭐', '🛰️'] }
+  ];
+  function roomOf(s) {
+    var i = Math.max(0, (s.num || 1) - 1);
+    var th = ROOM_THEMES[i % ROOM_THEMES.length];
+    var pool = ['모자', '펫', '액자', '러그', '화분', '스탠드'];
+    var items = [];
+    var n = 2 + (i % 3);
+    for (var k = 0; k < n; k++) items.push(pool[(i * 3 + k * 2) % pool.length]);
+    return { theme: th, items: items, step: 1 + (i % 4) };
+  }
+  function roomPreviewHTML(s) {
+    var rm = roomOf(s);
+    var acc = rm.theme.acc.map(function (a, k) { return '<span class="rp-deco rp-d' + (k + 1) + '" aria-hidden="true">' + a + '</span>'; }).join('');
+    var chips = rm.items.map(function (it) { return '<span class="rp-chip">' + esc(it) + '</span>'; }).join('');
+    return '<div class="stu-pane stu-room-pane">' +
+      '<div class="room-prev skin-' + rm.theme.skin + '">' +
+      '<span class="rp-tag">🔒 읽기 전용 미리보기</span>' +
+      '<div class="rp-scene">' +
+      '<span class="rp-wall" aria-hidden="true"></span><span class="rp-floor" aria-hidden="true"></span>' +
+      acc +
+      '<span class="rp-rug" aria-hidden="true"></span>' +
+      '<span class="rp-av">' + avatarHTML(s, 'rp-avatar') + '</span>' +
+      '</div>' +
+      '<div class="rp-cap"><b>' + esc(s.name) + '의 방</b><span>' + esc(rm.theme.name) + ' · 연속 ' + rm.step + '일째 탐험 중</span></div>' +
+      '<div class="rp-items"><span class="rp-items-lab">꾸민 아이템</span>' + chips + '</div>' +
+      '</div>' +
+      '<p class="rp-note">아이가 보는 내 방 화면 그대로예요. 선생님은 구경만 할 수 있고, 아이 방은 바뀌지 않아요.</p>' +
+      '</div>';
+  }
+  function stuRewardHTML(s) {
+    var clsId = state.classId;
+    var r = rewardsOf(clsId, s.id);
+    var btns = ['energy', 'coin', 'item'].map(function (k) {
+      var m = REWARD_META[k];
+      return '<button type="button" class="stu-rw-btn k-' + k + '" data-action="stu-reward" data-sid="' + s.id + '" data-kind="' + k + '">' + m.short + '</button>';
+    }).join('');
+    return '<div class="stu-reward"><h3 class="card-h">' + ICONS.gift + '보상 주기</h3>' +
+      '<div class="stu-rw-sum">지금까지 <b>행동력 ' + r.energy + '</b> · <b>코인 ' + r.coin + '</b> · <b>칭찬 아이템 ' + r.item + '</b></div>' +
+      '<div class="stu-rw-btns">' + btns + '</div></div>';
+  }
+  function stuDrawerHTML() {
+    if (!state.students.drawer) return '';
+    var s = STUD_BY_ID[state.students.drawer];
+    if (!s) return '';
+    var tab = state.students.tab || 'overview';
+    var cfg = configs[s.classId][state.subject];
+    var st = studentStat(s, state.subject, cfg);
+    var tabs = [['overview', '활동 개요'], ['room', '아바타룸'], ['feedback', '피드백·보상']].map(function (t) {
+      var on = tab === t[0];
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-stu-tab="' + t[0] + '">' + t[1] + '</button>';
+    }).join('');
+    var body;
+    if (tab === 'room') {
+      body = roomPreviewHTML(s);
+    } else if (tab === 'feedback') {
+      body = '<div class="stu-pane"><div class="stu-fb-mini"><h3 class="card-h">피드백</h3>' + (s.feedback && s.feedback.length ? fbListHTML(s) : '<div class="oc-empty sm">아직 보낸 피드백이 없어요</div>') + '</div>' + composerHTML(s) + stuRewardHTML(s) + '</div>';
+    } else {
+      var top = s.feedback && s.feedback.length ? fbListHTML({ feedback: s.feedback.slice(0, 1) }) : '<div class="oc-empty sm">아직 보낸 피드백이 없어요</div>';
+      body = '<div class="stu-pane"><div class="det-sum-row"><span class="det-sum">오늘 ' + countRatio(st.doneCount, st.totalEnabled, '개') + ' 완료</span><span class="det-hint">' + esc(subjectName(state.subject)) + '</span></div>' +
+        learningRowsHTML(s) +
+        '<div class="stu-fb-mini"><h3 class="card-h">최근 피드백</h3>' + top + '</div>' +
+        '<div class="stu-pane-links"><button type="button" class="btn soft sm" data-stu-tab="room">아바타룸 구경</button><button type="button" class="btn soft sm" data-stu-tab="feedback">피드백·보상 주기</button></div></div>';
+    }
+    return '<div class="sheet stu-sheet" data-overlay="stu"><div class="backdrop" data-action="close-sheet"></div>' +
+      '<aside class="sheet-panel stu-panel" role="dialog" aria-modal="true" aria-label="' + esc(s.name) + ' 학생 서랍">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div class="stu-head-id">' + avatarHTML(s, 'stu-head-av') + '<div><div class="sheet-sub">' + esc(s.className) + ' · ' + s.num + '번 · ' + SUBJ_BY_ID[state.subject].name + '</div><h2 class="sheet-name">' + esc(s.name) + '</h2></div></div>' +
+      studentPillHTML(st) +
+      '<button type="button" class="icon-btn" data-action="close-sheet" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="stu-tabs" role="tablist" aria-label="학생 상세">' + tabs + '</div>' +
+      body +
+      '</aside></div>';
+  }
+  function grantOne(sid, kind) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    var m = REWARD_META[kind];
+    if (!m) return;
+    var clsId = state.classId;
+    var r = rewardsOf(clsId, sid);
+    var snap = {};
+    snap[sid] = { energy: r.energy, coin: r.coin, item: r.item };
+    r[m.field] += m.amount;
+    auditOf(clsId).unshift({ id: 'au-' + Date.now(), at: nowShort(), actor: 'teacher', action: '가벼운 보상 지급', detail: s.name + ' · ' + m.short + ' · 학생 서랍에서 바로 지급', undoable: true, undone: false, snap: snap, field: m.field });
+    render();
+    toast(s.name + '에게 ' + m.short + ' 지급 완료 · 감사 로그에 남겼어요');
+  }
+
+  function detailHTML(s) {
+    /* v2.5: 학습 현황 + 피드백만 — QR·PIN·보호자는 편의·관리 탭 */
+    var cfg = configs[s.classId][state.subject];
+    var st = studentStat(s, state.subject, cfg);
+    return '<div class="card learn-card">' +
+      '<div class="det-head"><div><div class="det-sub">' + esc(s.className) + ' · ' + s.num + '번 · ' + SUBJ_BY_ID[state.subject].name + '</div><h2 class="det-name">' + esc(s.name) + '</h2></div>' +
+      '<span class="qstate ' + st.cat + '">' + studentPillHTML(st) + '</span></div>' +
+      '<div class="det-sum-row"><span class="det-sum">오늘 ' + countRatio(st.doneCount, st.totalEnabled, '개') + ' 완료</span></div>' +
+      learningRowsHTML(s) +
+      '</div>' +
+      '<div class="card fb-card"><div class="card-head"><h3 class="card-h">피드백</h3></div>' + fbListHTML(s) + composerHTML(s) + '</div>';
+  }
+  /* ---------- 🎁 가벼운 보상 지급 (개별·선택·전체) — 지급 시 감사 로그 자동 적재 ---------- */
+  function rewardSelIds() {
+    var list = scopeStudents();
+    return list.filter(function (s) { return !!state.reward.sel[s.id]; });
+  }
+
+  function rewardCardHTML() {
+    var list = scopeStudents();
+    var selN = list.filter(function (s) { return !!state.reward.sel[s.id]; }).length;
+    var allOn = list.length > 0 && selN === list.length;
+    var open = foldOpen('reward');
+    var meta = REWARD_META[state.reward.type];
+    var head = '<div class="oc-head"><h2>' + ICONS.gift + '가벼운 보상 지급</h2><span class="oc-meta">선택 ' + selN + '명 / ' + list.length + '명' + (open ? '' : ' · ' + meta.short) + '</span>' +
+      '<span class="oc-head-r">' + foldBtn('reward') +
+      (open ? '<button type="button" class="btn soft sm oc-head-btn" data-action="reward-all">' + (allOn ? '반 전체 해제' : '반 전체 선택') + '</button>' : '') +
+      '</span></div>';
+    if (!open) {
+      return '<section class="card reward-card folded" data-table="master_audit_log">' + head +
+        '<div class="fold-sum">' + (selN ? '선택한 ' + selN + '명에게 ' + meta.short + '를 드릴 준비가 돼 있어요' : '펼치면 반 전체나 선택한 친구에게 행동력·코인·칭찬 아이템을 줄 수 있어요') + '</div></section>';
+    }
+    var chips = list.map(function (s) {
+      var on = !!state.reward.sel[s.id];
+      return '<label class="rw-chip' + (on ? ' on' : '') + '"><input type="checkbox" data-reward-pick="' + s.id + '"' + (on ? ' checked' : '') + '><span class="rw-num tnum">' + s.num + '</span><span class="rw-name">' + esc(s.name) + '</span></label>';
+    }).join('');
+    var types = ['energy', 'coin', 'item'].map(function (k) {
+      var on = state.reward.type === k;
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-reward-type="' + k + '">' + REWARD_META[k].short + '</button>';
+    }).join('');
+    return '<section class="card reward-card" data-table="master_audit_log">' + head +
+      '<div class="rw-grid">' + chips + '</div>' +
+      '<div class="rw-controls">' +
+      '<div class="seg rw-types" role="radiogroup" aria-label="보상 종류">' + types + '</div>' +
+      '<input class="rw-reason" type="text" maxlength="40" data-reward-reason placeholder="사유 한 줄 (예: 수학 1단원 완주 칭찬)" value="' + esc(state.reward.reason) + '" aria-label="보상 사유">' +
+      '<button type="button" class="btn primary rw-go" data-action="reward-grant"' + (selN ? '' : ' disabled') + '>선택한 ' + selN + '명에게 ' + meta.short + ' 지급</button>' +
+      '</div>' +
+      '</section>';
+  }
+  function grantReward() {
+    var clsId = state.classId;
+    var list = rewardSelIds();
+    if (!list.length) return;
+    var meta = REWARD_META[state.reward.type];
+    var reason = (state.reward.reason || '').trim();
+    var snap = {};
+    list.forEach(function (s) {
+      var r = rewardsOf(clsId, s.id);
+      snap[s.id] = { energy: r.energy, coin: r.coin, item: r.item };
+      r[meta.field] += meta.amount;
+    });
+    var names = list.map(function (s) { return s.name; });
+    var who = names.length > 5 ? (names.slice(0, 5).join(', ') + ' 외 ' + (names.length - 5) + '명') : names.join(', ');
+    auditOf(clsId).unshift({
+      id: 'au-' + Date.now(), at: nowShort(), actor: 'teacher', action: '가벼운 보상 지급',
+      detail: who + ' · ' + meta.short + (reason ? ' · ' + reason : ''), undoable: true, undone: false, snap: snap, field: meta.field
+    });
+    state.reward.sel = {}; state.reward.reason = '';
+    render();
+    toast(list.length + '명에게 ' + meta.short + ' 지급 완료 · 감사 로그에 남겼어요');
+  }
+  function sendFeedback(sid) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    var dr = draftFor(sid);
+    var text = dr.text.trim();
+    if (!text) return;
+    s.feedback.unshift({ id: 'fb-' + Date.now(), vis: dr.vis, text: text, at: '방금' });
+    dr.text = '';
+    render();
+    toast('피드백을 보냈어요');
+    var S = srv();
+    if (S && S.sendFeedback) S.sendFeedback(s.classId, s, { body: text, vis: dr.vis });
+  }
+  function reissueQR(sid) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    if (!s.qrIssued) {
+      s.qrIssued = true; render(); toast('QR을 발급했어요');
+      var S0 = srv();
+      if (S0 && S0.issueStudentQr) S0.issueStudentQr(s.classId, s, 'print', 'bind').then(function () { render(); });
+      return;
+    }
+    askConfirm({ key: 'qr-reissue', data: { sid: sid }, danger: true, okLabel: '재발급', title: s.name + ' 학생 QR을 재발급할까요?',
+      lines: ['지금 QR은 바로 쓸 수 없게 돼요', '새 QR을 인쇄해 다시 나눠 줘야 해요', '4자리 PIN은 그대로예요'] });
+  }
+  function doReissueQR(sid) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    var chars = 'abcdefghjkmnpqrstuvwxyz23456789', out = '';
+    for (var i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    s.qrToken = out; s.qrIssued = true;
+    toast('QR을 재발급했어요');
+    render();
+    var S = srv();
+    if (S && S.issueStudentQr) S.issueStudentQr(s.classId, s, 'print', 'bind').then(function () { render(); });
+  }
+
+  /* ---------- 보호자·QR 관리 시트 ---------- */
+  function guardianSheetHTML() {
+    if (!state.guardianOpen) return '';
+    var gcls = CLASS_BY_ID[state.classId] || M.classes[0];
+    var list = M.students.filter(function (s) { return s.classId === gcls.id; });
+    var pend = list.reduce(function (n, s) { return n + pendingG(s.id).length; }, 0);
+    var doneN = list.filter(function (s) { return familyDone(s.id); }).length;
+    var pins = PIN_ALERTS.filter(function (a) { return list.some(function (s) { return s.id === a.studentId; }); });
+    var rows = list.map(function (s) {
+      var gp = approvedG(s.id);
+      var pendG = pendingG(s.id);
+      var chips = gp.map(function (g) { return '<span class="gc-chip' + (g.ackAt ? ' ok' : '') + '">' + esc(g.relation) + ' ' + (g.ackAt ? '확인' : '미확인') + '</span>'; }).join('') +
+        pendG.map(function (g) { return '<span class="gc-chip pend">' + esc(g.relation) + ' 대기</span>'; }).join('');
+      var firstG = gp[0] || pendG[0];
+      var acts = '';
+      if (pendG.length) acts += pendG.map(function (g) {
+        return '<button type="button" class="mini-btn" data-action="g-approve" data-sid="' + s.id + '" data-gid="' + g.id + '">승인</button><button type="button" class="mini-btn" data-action="g-reject" data-sid="' + s.id + '" data-gid="' + g.id + '">거절</button>';
+      }).join('');
+      acts += '<button type="button" class="mini-btn" data-action="g-add-link" data-sid="' + s.id + '">보호자 링크 발급</button>' +
+        '<button type="button" class="mini-btn" data-action="g-reissue" data-sid="' + s.id + '">재발급</button>';
+      if (firstG && firstG.state === 'approved') acts += '<button type="button" class="mini-btn" data-action="g-revoke" data-sid="' + s.id + '" data-gid="' + firstG.id + '">기기 해제</button>';
+      acts += '<button type="button" class="mini-btn" data-action="pin-reset" data-sid="' + s.id + '">PIN 초기화</button>';
+      return '<div class="gs-row" data-gsid="' + s.id + '">' +
+        '<div class="gs-top"><b class="gs-name">' + s.num + '번 ' + esc(s.name) + '</b><span class="gs-state' + (familyDone(s.id) ? ' on' : '') + '">' + (familyDone(s.id) ? '확인 완료' : (gp.length ? '미확인' : '보호자 미연결')) + '</span></div>' +
+        '<div class="gs-line">' + esc(guardianLine(s.id)) + '</div>' +
+        '<div class="gs-chips">' + (chips || '<span class="gc-chip">보호자 미연결</span>') + '</div>' +
+        '<div class="gs-acts">' + acts + '</div>' +
+        '</div>';
+    }).join('');
+    return '<div class="sheet gsheet" data-overlay="guardian"><div class="backdrop" data-action="guardian-close"></div>' +
+      '<aside class="sheet-panel gsheet-panel" role="dialog" aria-modal="true" aria-label="보호자 · QR 관리">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div><div class="sheet-sub">' + esc(gcls.fullName || gcls.name) + ' · ' + list.length + '명</div><h2 class="sheet-name">보호자 · QR 관리</h2></div>' +
+      '<button type="button" class="icon-btn" data-action="guardian-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="gs-sum"><span class="gs-pill">가정 기준 확인 완료 ' + doneN + '</span><span class="gs-pill">승인 대기 ' + pend + '</span><span class="gs-pill">PIN 실패 ' + pins.length + '</span><span class="gs-pill">보호자 최대 4명</span></div>' +
+      '<div class="gs-list">' + rows + '</div>' +
+      '</aside></div>';
+  }
+
+  /* ---------- 가정통신문 (A4 취절형 · 학생 1번~끝번) ---------- */
+  function letterPalsHTML(clsId) {
+    var list = studentsOfClass(clsId || state.classId);
+    var out = [];
+    for (var i = 0; i < 6 && list.length; i++) out.push(list[Math.floor(i * list.length / 6)]);
+    return out.map(function (x) { return avatarHTML(x, 'lc-pal'); }).join('');
+  }
+  function letterCardHTML(s) {
+    var cls = CLASS_BY_ID[s.classId] || { name: s.className };
+    return '<article class="letter-card" data-lnum="' + s.num + '">' +
+      '<div class="lc-cut"><span>✂</span><span class="lc-cutline"></span></div>' +
+      '<div class="lc-hero"><img src="assets/teacher_v26/letter_header.webp" alt="" width="1200" height="437" loading="lazy"></div>' +
+      '<div class="lc-head">' +
+        '<div class="lc-head-txt"><span class="lc-brand">Y 시스템 · 우리 반 가정통신문</span>' +
+        '<div class="lc-title">' + esc(cls.name) + ' ' + s.num + '번 <b>' + esc(s.name) + '</b><small> 학생 · 보호자님께</small></div></div>' +
+        avatarHTML(s, 'lc-me') +
+      '</div>' +
+      '<div class="lc-soul">' +
+        '<p>점수와 등수, 친구와의 비교 대신 <b>성실함과 꾸준함</b>을 응원하는 우리 반 성장 공간이에요.</p>' +
+        '<p>아이가 매일 작은 성공을 하나씩 쌓고, 가정은 <b>가볍고 따뜻하게</b> 지켜보며 함께 소통해요.</p>' +
+        '<p>우리 반만 들어오는 <b>비공개 공간</b> — 다른 반과 비교하거나 석차를 매기지 않고, 아이 보호를 먼저 생각해요.</p>' +
+      '</div>' +
+      '<div class="lc-grid">' +
+        '<div class="lc-block lc-student">' +
+          '<div class="lc-bh"><span class="lc-badge stu">학생</span><b>' + s.num + '번 ' + esc(s.name) + '</b></div>' +
+          '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(studentUrl(s)) + '"></div>' +
+          '<div class="lc-txt"><b>학생용 QR · 4자리 PIN</b><p>처음 한 번만 QR을 찍고 내 4자리 PIN을 정해요.<br>같은 기기에서는 다음부터 바로 열려요.</p></div></div>' +
+        '</div>' +
+        '<div class="lc-block lc-parent">' +
+          '<div class="lc-bh"><span class="lc-badge par">보호자</span><b>초대 QR</b></div>' +
+          '<div class="lc-qr-row"><div class="lc-qr" data-qr data-qr-url="' + esc(parentInviteUrl(s)) + '"></div>' +
+          '<div class="lc-txt"><b>엄마 · 아빠 · 보호자 선택</b><p>한 번 연결하면 기기 해제 전까지 자동 로그인돼요.<br>홈 화면에 추가하면 원탭으로 열려요.</p></div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lc-pals"><span class="lc-pals-avs" aria-hidden="true">' + letterPalsHTML(s.classId) + '</span>' +
+      '<span class="lc-foot">재스캔은 필요 없어요 · 분실·재발급 때만 선생님께 새 QR을 받아요.</span></div>' +
+      '</article>';
+  }
+
+  function letterModalHTML() {
+    if (!state.letterOpen) return '';
+    var clsId = state.letterClassId || 'c31';
+    if (!CLASS_BY_ID[clsId]) clsId = 'c31';
+    var cls = CLASS_BY_ID[clsId];
+    var list = M.students.filter(function (s) { return s.classId === clsId; });
+    var clsOpts = M.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === clsId ? ' selected' : '') + '>' + esc(c.name) + ' · ' + classCount(c.id) + '명</option>'; }).join('');
+    var sid = state.letterSid && list.some(function (s) { return s.id === state.letterSid; }) ? state.letterSid : '';
+    var stuOpts = '<option value="">전체 ' + list.length + '장</option>' + list.map(function (s) {
+      return '<option value="' + s.id + '"' + (s.id === sid ? ' selected' : '') + '>' + s.num + '번 ' + esc(s.name) + ' · 1장</option>';
+    }).join('');
+    var shown = sid ? list.filter(function (s) { return s.id === sid; }) : list;
+    var compact = !!state.letterCompact, bw = !!state.letterBW;
+    var pages = Math.ceil(shown.length / 4);
+    return '<div class="overlay letter-overlay" data-overlay="letter"><div class="backdrop" data-action="letter-close"></div>' +
+      '<div class="modal letter-modal" role="dialog" aria-modal="true" aria-label="가정통신문 미리보기">' +
+      '<div class="modal-head letter-no-print"><div><h2 class="modal-title">가정통신문 만들기</h2><span class="letter-sub">' + esc(cls.fullName || cls.name) + ' · ' + (sid ? esc(STUD_BY_ID[sid].name) + ' 1장' : list.length + '명 · A4 4-up ' + pages + '쪽') + '</span></div>' +
+      '<button type="button" class="icon-btn" data-action="letter-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="letter-tools letter-no-print">' +
+      '<span class="sel-wrap letter-cls-wrap"><select class="sel letter-class-sel" data-letter-class aria-label="학급">' + clsOpts + '</select></span>' +
+      '<span class="sel-wrap letter-stu-wrap"><select class="sel letter-class-sel" data-letter-student aria-label="학생 선택">' + stuOpts + '</select></span>' +
+      '<button type="button" class="letter-opt' + (compact ? ' on' : '') + '" data-action="letter-opt" data-opt="letterCompact" aria-pressed="' + compact + '"><i></i>컴팩트</button>' +
+      '<button type="button" class="letter-opt' + (bw ? ' on' : '') + '" data-action="letter-opt" data-opt="letterBW" aria-pressed="' + bw + '"><i></i>흑백</button>' +
+      '<button type="button" class="btn primary letter-print-btn" data-action="letter-print">🖨 ' + (sid ? '1장 인쇄 / PDF' : 'A4 일괄 인쇄 / PDF') + '</button>' +
+      '</div>' +
+      '<div class="letter-tip letter-no-print">A4 한 장에 <b>4장(2×2)</b>이 들어가요 · ' + (sid ? '한 명만 골라 1장만 인쇄해요' : pages + '쪽') + ' · 인쇄 창에서 “1~' + pages + '쪽”만 고르면 원하는 장만 뽑아요' + (compact ? ' · 컴팩트: QR·이름만' : '') + (bw ? ' · 흑백: 토너 절약' : '') + '</div>' +
+      '<div class="letter-print' + (compact ? ' compact' : '') + (bw ? ' bw' : '') + '" id="letterPrint">' + shown.map(letterCardHTML).join('') + '</div>' +
+      '<div class="modal-foot letter-no-print"><button type="button" class="btn soft" data-action="letter-close">닫기</button><button type="button" class="btn primary" data-action="letter-print">' + (sid ? '1장 인쇄 / PDF' : 'A4 일괄 인쇄 / PDF') + '</button></div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 계정 시트 (교사 영구 로그인 안내) ---------- */
+  function accountModalHTML() {
+    if (!state.accountOpen) return '';
+    var t = M.teacher;
+    return '<div class="overlay" data-overlay="account"><div class="backdrop" data-action="account-close"></div>' +
+      '<div class="modal sm account-modal" role="dialog" aria-modal="true" aria-label="내 계정">' +
+      '<div class="modal-head"><h2 class="modal-title">내 계정</h2><button type="button" class="icon-btn" data-action="account-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="acc-card"><span class="avatar" aria-hidden="true">' + esc(t.name.charAt(0)) + '</span><div><div class="acc-name">' + esc(t.name) + '</div><div class="acc-role">' + esc(t.role) + ' · Y 시스템</div></div></div>' +
+      '<div class="auto-login-note">한 기기에서 로그인하면 로그아웃 전까지 로그인 상태가 유지돼요. <b>공용 PC에서는 직접 로그아웃</b>해 주세요.</div>' +
+      '<button type="button" class="btn soft logout-btn" data-action="logout">로그아웃</button>' +
+      '</div></div>';
+  }
+
+  /* =====================================================================
+     ⑥ 편의·관리 (v2.3 신설, 학년도 바로 앞)
+     ① 개별 가정통신문  ② 학생 QR·PIN / 보호자 초대·기기 관리  ③ 학교·외부 업무 바로가기
+     ④ ⚡ 마스터 권한 & 피클 직결 연동 — 약속 선물 · 큰 권한(2단계 확인) · 드라이런 · 실행 로그(master_audit_log) · 되돌리기 · 프리셋
+     ===================================================================== */
+  function convStudent() {
+    var list = scopeStudents();
+    var ok = function (id) { return id && list.some(function (s) { return s.id === id; }); };
+    if (!ok(state.convenience.sid)) state.convenience.sid = ok(state.students.selected) ? state.students.selected : (list[0] ? list[0].id : null);
+    return state.convenience.sid ? STUD_BY_ID[state.convenience.sid] : null;
+  }
+
+  function letterConvCardHTML(list) {
+    var open = foldOpen('letter');
+    return '<section class="card oc-card conv-card letter-conv-card' + (open ? '' : ' folded') + '" data-table="letter_templates">' +
+      '<div class="oc-head"><h2>개별 가정통신문</h2><span class="oc-meta">A4 · ' + list.length + '장</span><span class="oc-head-r">' + foldBtn('letter') + '</span></div>' +
+      (open
+        ? '<div class="conv-acts"><button type="button" class="btn primary conv-letter-btn" data-action="letter-open">가정통신문 만들기 · 미리보기</button></div>'
+        : '<div class="fold-sum">학생마다 QR이 든 A4 가정통신문 · 펼쳐서 만들고 인쇄해요</div>') +
+      '</section>';
+  }
+
+  function qrConvCardHTML(s, list, quiet) {
+    if (!s) return '<section class="card oc-card conv-card" data-table="student_qr"><div class="oc-empty">학생이 없어요</div></section>';
+    var open = foldOpen('qr');
+    var head = '<div class="oc-head"><h2>학생 QR·PIN · 보호자 초대</h2><span class="oc-meta">' + s.num + '번 ' + esc(s.name) + ' · ' + (s.qrIssued ? '발급됨' : '미발급') + '</span><span class="oc-head-r">' + foldBtn('qr') + '</span></div>';
+    if (!open) {
+      return '<section class="card oc-card conv-card conv-qr-card folded" data-table="student_qr">' + head +
+        '<div class="fold-sum">' + esc(s.name) + ' · QR ' + (s.qrIssued ? '발급됨' : '미발급') + ' · 보호자 ' + approvedG(s.id).length + '명 연결' + (pendingG(s.id).length ? ' · 대기 ' + pendingG(s.id).length : '') + '</div></section>';
+    }
+    var url = studentUrl(s);
+    var opts = list.map(function (x) { return '<option value="' + x.id + '"' + (x.id === s.id ? ' selected' : '') + '>' + x.num + '번 ' + esc(x.name) + '</option>'; }).join('');
+    return '<section class="card oc-card conv-card conv-qr-card" data-table="student_qr">' + head +
+      quiet +
+      '<div class="cq-top">' +
+      '<span class="sel-wrap cq-pick"><select class="sel" data-conv-student aria-label="학생 선택">' + opts + '</select></span>' +
+      '<button type="button" class="btn soft sm" data-action="guardian-open">보호자·QR 관리 전체</button>' +
+      '<button type="button" class="btn soft sm" data-action="qr-open" data-mode="student">학생 QR 인쇄</button>' +
+      '<button type="button" class="btn soft sm" data-action="qr-open" data-mode="arcade">아케이드 QR</button>' +
+      '</div>' +
+      '<div class="conv-pane">' +
+      '<div class="det-head"><div><div class="det-sub">' + esc(s.className) + ' · ' + s.num + '번</div><h3 class="det-name det-name-sm">' + esc(s.name) + '</h3></div>' +
+      '<span class="qstate ' + (s.qrIssued ? 'ok' : 'no') + '">' + (s.qrIssued ? '발급됨' : '미발급') + '</span></div>' +
+      '<div class="qr-row"><div class="qr-box" data-qr data-qr-url="' + esc(url) + '"></div>' +
+      '<div class="qr-info"><div class="qr-link">' + esc(url.replace(/^https?:\/\//, '')) + '</div>' +
+      '<div class="qr-acts"><button type="button" class="btn soft" data-action="qr-issue" data-sid="' + s.id + '">' + (s.qrIssued ? '재발급' : '발급') + '</button>' +
+      '<button type="button" class="btn soft" data-action="qr-open" data-mode="student">인쇄 미리보기</button></div></div></div>' +
+      pinRowHTML(s) +
+      '</div>' +
+      '<div class="conv-pane conv-guard-pane">' + guardianSectionHTML(s) + '</div>' +
+      '</section>';
+  }
+  function auditRowHTML(e) {
+    var badge = e.actor === 'pickle'
+      ? '<span class="actor-badge pickle">' + '🤖 피클 실행' + '</span>'
+      : '<span class="actor-badge teacher">교사 직접</span>';
+    var right = (e.undoable && !e.undone)
+      ? '<button type="button" class="mini-btn audit-undo" data-action="audit-undo" data-id="' + e.id + '">되돌리기</button>'
+      : '<span class="audit-done">' + (e.undone ? '되돌림' : '기록 전용') + '</span>';
+    return '<div class="audit-row' + (e.undone ? ' undone' : '') + '" data-audit-id="' + e.id + '" data-actor="' + e.actor + '">' +
+      '<div class="audit-top">' + badge + '<b class="audit-act">' + esc(e.action) + '</b><time class="audit-at tnum">' + esc(e.at) + '</time>' + right + '</div>' +
+      '<div class="audit-detail">' + esc(e.detail) + '</div></div>';
+  }
+
+  function masterCardHTML() {
+    var clsId = state.classId;
+    var ms = masterStateOf(clsId);
+    var list = promisesOf(clsId);
+    var audit = auditOf(clsId);
+    var n = scopeStudents().length;
+    var open = foldOpen('master');
+    var head = '<div class="oc-head"><h2>⚡ 마스터 권한</h2><span class="oc-meta">약속 ' + list.length + '개 · 실행 로그 ' + audit.length + '건</span>' +
+      '<span class="oc-head-r">' + foldBtn('master') + '</span></div>';
+    if (!open) {
+      return '<section class="card oc-card master-card folded" data-table="master_audit_log">' + head +
+        '<div class="fold-sum">약속 선물 ' + list.length + '개 · 큰 마스터 권한 3종 · 실행 로그 ' + audit.length + '건 — 펼치면 관리하고 되돌릴 수 있어요</div></section>';
+    }
+    var promiseRows = list.length ? list.map(function (p) {
+      return '<div class="pw-row' + (p.on ? '' : ' off') + '" data-pw-id="' + p.id + '">' +
+        '<button type="button" class="switch" role="switch" aria-checked="' + p.on + '" aria-label="' + esc(p.cond) + ' 약속 선물 켜기" data-action="promise-toggle" data-id="' + p.id + '"></button>' +
+        '<span class="pw-text"><b>' + esc(promiseText(p)) + '</b></span>' +
+        '<button type="button" class="mini-btn pw-del" data-action="promise-del" data-id="' + p.id + '" aria-label="약속 선물 삭제">삭제</button></div>';
+    }).join('') : '<div class="oc-empty">등록한 약속 선물이 없어요</div>';
+    var pwSel = '<span class="sel-wrap pw-reward-wrap"><select class="sel pw-reward-sel" data-pw-reward aria-label="약속 선물 보상">' + Object.keys(PROMISE_REWARDS).map(function (k) {
+      return '<option value="' + k + '"' + (state.master.pwReward === k ? ' selected' : '') + '>' + PROMISE_REWARDS[k].label + '</option>';
+    }).join('') + '</select></span>';
+    var acts = ['room', 'theme', 'reward'].map(function (id) {
+      var meta = MASTER_ACTS[id];
+      var stateChip = id === 'room' ? (ms.roomUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
+        id === 'theme' ? (ms.themeUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
+        '<span class="ms-chip">1회 실행</span>';
+      return '<div class="ma-row" data-master-act="' + id + '">' +
+        '<span class="ma-ico" aria-hidden="true">' + ICONS[meta.icon] + '</span>' +
+        '<span class="ma-text"><b>' + esc(meta.title) + '</b></span>' + stateChip +
+        '<button type="button" class="btn soft sm ma-go" data-action="master-preview" data-act="' + id + '">미리보기</button></div>';
+    }).join('');
+    var auditHTML = audit.length ? audit.map(auditRowHTML).join('') : '<div class="oc-empty">아직 실행 기록이 없어요</div>';
+    var preset = state.master.presets[clsId];
+    var presetHTML = preset
+      ? '<div class="preset-line"><span class="preset-txt">간편 프리셋 · ' + esc(preset.at) + ' · 5과목 · 이 반 설정 그대로</span>' +
+        '<span class="preset-acts"><button type="button" class="mini-btn preset-load" data-action="master-preset-load">불러오기</button>' +
+        '<button type="button" class="mini-btn preset-del" data-action="master-preset-del">삭제</button></span></div>'
+      : '';
+    return '<section class="card oc-card master-card" data-table="master_audit_log">' + head +
+      '<div class="master-sec"><div class="oc-sec-h"><span>약속 선물</span><span class="sec-count tnum">' + list.length + '개</span></div>' +
+      '<div class="pw-list">' + promiseRows + '</div>' +
+      '<div class="pw-add"><input class="pw-cond-in" type="text" maxlength="40" data-pw-cond placeholder="조건 · 예: 수학 1단원 완료 / 월요일 08:30 전원" value="' + esc(state.master.pwCond) + '" aria-label="약속 선물 조건">' + pwSel +
+      '<button type="button" class="btn primary sm pw-add-btn" data-action="promise-add">등록</button></div></div>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>큰 마스터 권한</span></div>' +
+      '<div class="ma-list">' + acts + '</div></div>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>실행 로그</span><button type="button" class="btn soft sm preset-btn" data-action="master-preset-save">지금 이 반 설정 그대로 저장</button></div>' +
+      presetHTML +
+      '<div class="audit-list">' + auditHTML + '</div></div>' +
+      '</section>';
+  }
+  function masterPreviewHTML() {
+    var act = state.master.preview;
+    if (!act) return '';
+    var clsId = state.classId;
+    var cls = curClass();
+    var n = scopeStudents().length;
+    var ms = masterStateOf(clsId);
+    var meta = MASTER_ACTS[act];
+    var cname = esc(cls.fullName || cls.name);
+    var lines = [];
+    if (act === 'room') {
+      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 방 넓히기 잠금 → 일괄 해제', '지금 상태 · ' + (ms.roomUnlock ? '이미 해제됨' : '잠김')];
+    } else if (act === 'theme') {
+      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 특별 테마·성좌 잠금 → 일괄 해제', '지금 상태 · ' + (ms.themeUnlock ? '이미 해제됨' : '잠김')];
+    } else {
+      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 전원 행동력 +5', '예상 합계 · 행동력 ' + (n * 5) + '개']; 
+    }
+    return '<div class="overlay" data-overlay="master"><div class="backdrop" data-action="master-close"></div>' +
+      '<div class="modal sm master-modal" role="dialog" aria-modal="true" aria-label="실행 미리보기 · 드라이런">' +
+      '<div class="modal-head"><h2 class="modal-title">실행 미리보기</h2><button type="button" class="icon-btn" data-action="master-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="dry-title">' + esc(meta.title) + '</div>' +
+      '<ul class="dry-list">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' +
+      '<label class="dry-confirm"><input type="checkbox" data-master-confirm' + (state.master.confirm ? ' checked' : '') + '><span>위 내용을 확인했어요</span></label>' +
+      '<div class="modal-acts"><button type="button" class="btn soft" data-action="master-close">취소</button>' +
+      '<button type="button" class="btn primary" data-action="master-execute" data-act="' + act + '"' + (state.master.confirm ? '' : ' disabled') + '>실행하기</button></div>' +
+      '</div></div>';
+  }
+  function viewConvenience() {
+    var list = scopeStudents();
+    var s = convStudent();
+    var pend = pendingCountInScope();
+    var pins = pinAlertInScope();
+    var quiet = '';
+    if (pend > 0 || pins.length) {
+      quiet = '<div class="quiet-row">' +
+        (pend > 0 ? '<button type="button" class="quiet-badge req" data-action="guardian-open">🔔 새 보호자 연결 요청 ' + pend + '</button>' : '') +
+        pins.map(function (a) { var st = STUD_BY_ID[a.studentId]; return '<button type="button" class="quiet-badge pin" data-action="guardian-open">PIN 5회 실패 · ' + esc(st ? st.name : a.studentId) + '</button>'; }).join('') +
+        '</div>';
+    }
+    return '<section class="page page-convenience">' +
+      '<div class="page-head"><div class="ph-left"><h1>편의·관리</h1><span class="page-date">' + esc(curClassName()) + ' · ' + list.length + '명</span></div></div>' +
+      letterConvCardHTML(list) +
+      qrConvCardHTML(s, list, quiet) +
+      linksCardHTML() +
+      masterCardHTML() +
+      '</section>';
+  }
+  function promiseToggle(id) {
+    var p = promisesOf(state.classId).filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    p.on = !p.on;
+    render();
+    toast('약속 선물 ' + (p.on ? '켜짐' : '꺼짐') + ' · ' + promiseText(p));
+  }
+  function promiseDel(id) {
+    var p = promisesOf(state.classId).filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    askConfirm({ key: 'promise-del', data: { id: id }, danger: true, okLabel: '삭제', title: '약속 선물을 삭제할까요?', lines: [esc(promiseText(p))], note: '아이들 화면의 “선생님의 약속 선물”에서도 빠져요.' });
+  }
+  function doPromiseDel(id) {
+    var list = promisesOf(state.classId);
+    var i = -1;
+    list.forEach(function (x, k) { if (x.id === id) i = k; });
+    if (i < 0) return;
+    list.splice(i, 1);
+    render();
+    toast('약속 선물을 삭제했어요');
+  }
+  function promiseAdd() {
+    var cond = (state.master.pwCond || '').trim();
+    if (!cond) { toast('조건을 먼저 적어 주세요 (예: 수학 1단원 완료)'); return; }
+    var meta = PROMISE_REWARDS[state.master.pwReward] || PROMISE_REWARDS.energy3;
+    promisesOf(state.classId).push({ id: 'pw-' + Date.now(), cond: cond.slice(0, 40), reward: meta.reward, amount: meta.amount, auto: meta.auto, on: true });
+    state.master.pwCond = '';
+    render();
+    toast('약속 선물을 등록했어요 · 아이들 화면엔 "선생님의 약속 선물"로 보여요');
+  }
+  function masterExecute() {
+    var act = state.master.preview;
+    if (!act || !state.master.confirm) return;
+    var clsId = state.classId;
+    var cls = curClass();
+    var list = scopeStudents();
+    var ms = masterStateOf(clsId);
+    var cname = cls.fullName || cls.name;
+    var entry = { id: 'au-' + Date.now(), at: nowShort(), actor: 'teacher', action: MASTER_ACTS[act].title, undoable: true, undone: false };
+    if (act === 'room') {
+      entry.flags = { roomUnlock: ms.roomUnlock };
+      ms.roomUnlock = true;
+      entry.detail = cname + ' ' + list.length + '명 · 방 넓히기 일괄 해제';
+    } else if (act === 'theme') {
+      entry.flags = { themeUnlock: ms.themeUnlock, constellationUnlock: ms.constellationUnlock };
+      ms.themeUnlock = true; ms.constellationUnlock = true;
+      entry.detail = cname + ' ' + list.length + '명 · 특별 테마·성좌 일괄 해제';
+    } else {
+      var snap = {};
+      list.forEach(function (s) { var r = rewardsOf(clsId, s.id); snap[s.id] = { energy: r.energy, coin: r.coin, item: r.item }; r.energy += 5; });
+      entry.snap = snap;
+      entry.detail = cname + ' ' + list.length + '명 · 전원 행동력 +5 (총 ' + (list.length * 5) + '개)';
+    }
+    auditOf(clsId).unshift(entry);
+    state.master.preview = null; state.master.confirm = false;
+    render();
+    toast(MASTER_ACTS[act].title + ' 실행 완료 · 로그에 남겼어요');
+  }
+  function undoAudit(id) {
+    var clsId = state.classId;
+    var e = auditOf(clsId).filter(function (x) { return x.id === id; })[0];
+    if (!e || !e.undoable || e.undone) return;
+    if (e.snap) {
+      Object.keys(e.snap).forEach(function (sid) {
+        var r = rewardsOf(clsId, sid), b = e.snap[sid];
+        r.energy = b.energy; r.coin = b.coin; r.item = b.item;
+      });
+    }
+    if (e.flags) {
+      var ms = masterStateOf(clsId);
+      Object.keys(e.flags).forEach(function (k) { ms[k] = e.flags[k]; });
+    }
+    e.undone = true;
+    render();
+    toast('실행 로그를 되돌렸어요 · ' + e.action);
+  }
+  function saveMasterPreset() {
+    var clsId = state.classId;
+    state.master.presets[clsId] = { at: nowShort(), configs: clone(configs[clsId]) };
+    render();
+    toast('지금 이 반 설정 그대로 저장했어요 · 5과목 간편 프리셋');
+  }
+  function masterPresetLoadAsk() {
+    var clsId = state.classId;
+    var p = state.master.presets[clsId];
+    if (!p) { toast('저장해 둔 프리셋이 없어요'); return; }
+    askConfirm({
+      key: 'preset-load', okLabel: '불러오기',
+      title: '저장해 둔 프리셋을 불러올까요?',
+      lines: ['저장 시각 · ' + esc(p.at) + ' · ' + esc(curClassName()) + ' 5과목', '그때의 학기·단원·출판사·모듈 설정으로 돌려놔요', '지금 설정은 덮어써요 (불러온 뒤 되돌리기 배너로 되돌릴 수 있어요)']
+    });
+  }
+  function doPresetLoad() {
+    var clsId = state.classId;
+    var p = state.master.presets[clsId];
+    if (!p) return;
+    var prev = { clsId: clsId, subs: {} };
+    M.subjects.forEach(function (sb) { prev.subs[sb.id] = clone(configs[clsId][sb.id]); });
+    M.subjects.forEach(function (sb) { if (p.configs[sb.id]) configs[clsId][sb.id] = clone(p.configs[sb.id]); });
+    state.settings.masterUndo = prev;
+    state.settings.masterBanner = { clsId: clsId, at: nowShort(), changedSubj: 5, changedMods: 0, bits: [{ subj: '프리셋', off: false, text: '프리셋 ' + p.at + ' 설정 그대로 · 5과목' }] };
+    state.settings.draft = null;
+    render();
+    toast('프리셋을 불러왔어요 · ' + p.at + ' 설정 그대로');
+  }
+  function masterPresetDelAsk() {
+    var clsId = state.classId;
+    var p = state.master.presets[clsId];
+    if (!p) return;
+    askConfirm({ key: 'preset-del', danger: true, okLabel: '삭제', title: '저장해 둔 프리셋을 삭제할까요?', lines: ['저장 시각 · ' + esc(p.at) + ' · ' + esc(curClassName()) + ' 5과목'], note: '지금 수업 설정은 그대로 남아요.' });
+  }
+  function doPresetDel() {
+    var clsId = state.classId;
+    delete state.master.presets[clsId];
+    render();
+    toast('저장해 둔 프리셋을 삭제했어요');
+  }
+
+  /* =====================================================================
+     ⑦ 학년도 (v3 그대로)
+     ===================================================================== */
+  function stepItem(num, cls, full, short) {
+    var inner = cls === 'done' ? ICONS.check : num;
+    return '<div class="step ' + cls + '"><span class="step-dot">' + inner + '</span><span class="step-label"><span class="lf">' + full + '</span><span class="ls">' + short + '</span></span></div>';
+  }
+  function viewArchive() {
+    var a = state.archive;
+    var phrase = (a.year + 1) + '학년도 시작';
+    var s1 = a.step1 ? 'done' : 'on';
+    var s2 = a.step2 ? 'done' : (a.step1 ? 'on' : '');
+    var s3 = a.step2 ? 'on' : '';
+    var fbCount = 0;
+    M.students.forEach(function (s) { fbCount += s.feedback.length; });
+
+    var stepper = '<div class="stepper3">' +
+      stepItem('1', s1, '백업 내려받기', '백업') + '<i class="step-line"></i>' +
+      stepItem('2', s2, '스냅샷 보관', '스냅샷') + '<i class="step-line"></i>' +
+      stepItem('3', s3, '새 학년도 리셋', '새 학년도') +
+      '</div>';
+
+    var step1 = '<div class="astep' + (a.step1 ? ' done' : '') + '">' +
+      '<div class="astep-main"><div class="astep-title">백업 내려받기</div><div class="astep-meta">' + (a.step1 ? 'ysystem-backup-' + a.year + '.json' : '학생 ' + M.students.length + '명 · ' + M.classes.length + '개 학급 · 피드백 ' + fbCount + '개') + '</div></div>' +
+      '<button type="button" class="btn soft' + (a.step1 ? ' done' : '') + '" data-action="arch-backup">' + (a.step1 ? ICONS.check + '내려받음' : '백업 파일 내려받기') + '</button></div>';
+
+    var step2 = '<div class="astep' + (a.step2 ? ' done' : '') + (a.step1 ? '' : ' future') + '">' +
+      '<div class="astep-main"><div class="astep-title">스냅샷 보관</div><div class="astep-meta">' + (a.step2 ? '보관됨 · 읽기 전용 · ' + esc(a.step2At || '') : a.year + '학년도 읽기 전용 스냅샷') + '</div></div>' +
+      '<button type="button" class="btn soft' + (a.step2 ? ' done' : '') + '" data-action="arch-snapshot"' + (a.step1 ? '' : ' disabled') + '>' + (a.step2 ? ICONS.check + '보관됨' : '스냅샷 보관') + '</button></div>';
+
+    var step3 = '<div class="astep astep-reset' + (a.step2 ? '' : ' future') + '">' +
+      '<div class="astep-main"><div class="astep-title">새 학년도 리셋</div><div class="astep-meta">확인 문구 <b class="phrase">' + esc(phrase) + '</b></div></div>' +
+      '<div class="reset-row"><input id="archInput" type="text" autocomplete="off" placeholder="확인 문구 입력" value="' + esc(a.typed) + '"' + (a.step2 ? '' : ' disabled') + '>' +
+      '<button type="button" class="btn danger" data-action="arch-reset-open"' + (a.step2 && a.typed.trim() === phrase ? '' : ' disabled') + '>리셋</button></div></div>';
+
+    return '<section class="page page-archive">' +
+      '<div class="page-head"><div class="ph-left"><h1>학년도</h1></div></div>' +
+      '<div class="card arch-card">' +
+      '<div class="arch-head"><div class="arch-year tnum">' + a.year + '<small>학년도</small></div><div class="arch-meta">' + M.classes.length + '개 학급 · ' + M.students.length + '명</div></div>' +
+      stepper + '<div class="asteps">' + step1 + step2 + step3 + '</div></div></section>';
+  }
+  function archBackup() {
+    var a = state.archive;
+    var payload = {
+      app: 'ysystem', kind: 'teacher-backup', year: a.year, exportedAt: new Date().toISOString(),
+      classes: M.classes.map(function (c) { return { id: c.id, name: c.name, grade: c.grade, count: classCount(c.id) }; }),
+      students: M.students.map(function (s) {
+        return { id: s.id, classId: s.classId, num: s.num, name: s.name, pin: s.pin, qrToken: s.qrToken, subjects: s.subjects, feedback: s.feedback };
+      })
+    };
+    try {
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var el = document.createElement('a');
+      el.href = url; el.download = 'ysystem-backup-' + a.year + '.json';
+      document.body.appendChild(el); el.click(); el.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    } catch (e) { /* 데모 계속 */ }
+    a.step1 = true;
+    render();
+    toast('백업 파일을 내려받았어요');
+  }
+  function archSnapshot() {
+    var a = state.archive;
+    if (!a.step1) return;
+    a.step2 = true;
+    try {
+      a.step2At = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }).format(new Date());
+    } catch (e) { a.step2At = ''; }
+    render();
+    toast('스냅샷을 보관했어요');
+  }
+  function doReset() {
+    var a = state.archive;
+    var phrase = (a.year + 1) + '학년도 시작';
+    if (!a.step2 || a.typed.trim() !== phrase) return;
+    state.ui.resetOpen = false;
+    a.year += 1; a.step1 = false; a.step2 = false; a.step2At = null; a.typed = '';
+    render();
+    toast(a.year + '학년도가 시작됐어요');
+  }
+
+  /* =====================================================================
+     오버레이 — 학생 상세 · 학급 메뉴 · AI · QR · 리셋
+     ===================================================================== */
+  function sheetHTML() {
+    if (!state.sheet) return '';
+    var s = STUD_BY_ID[state.sheet.studentId];
+    if (!s) return '';
+    return '<div class="sheet" data-overlay="sheet">' +
+      '<div class="backdrop" data-action="close-sheet"></div>' +
+      '<aside class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(s.name) + ' 상세">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div><div class="sheet-sub">' + esc(s.className) + ' · ' + s.num + '번 · ' + SUBJ_BY_ID[state.subject].name + '</div><h2 class="sheet-name">' + esc(s.name) + '</h2></div>' +
+      '<button type="button" class="icon-btn" data-action="close-sheet" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      learningRowsHTML(s) +
+      pinRowHTML(s) +
+      '<div class="sheet-fb"><h3 class="card-h">보호자</h3>' + guardianSectionHTML(s) + '</div>' +
+      '<div class="sheet-fb"><h3 class="card-h">피드백</h3>' + fbListHTML(s) + composerHTML(s) + '</div>' +
+      '</aside></div>';
+  }
+
+  function classSheetHTML() {
+    function item(c) {
+      var on = state.classId === c.id;
+      return '<button type="button" class="menu-item' + (on ? ' on' : '') + '" data-class="' + c.id + '">' +
+        '<span class="menu-name"><b>' + esc(c.fullName || c.name) + '</b><i>' + esc(scopeLabel(c.id)) + '</i></span>' +
+        '<span class="menu-cnt tnum">' + classCount(c.id) + '명</span><span class="menu-chk">' + (on ? ICONS.check : '') + '</span></button>';
+    }
+    return '<div class="overlay align-end" data-overlay="class">' +
+      '<div class="backdrop" data-action="class-close"></div>' +
+      '<div class="menu-sheet" role="dialog" aria-modal="true" aria-label="학급 선택"><div class="sheet-handle"></div><div class="menu-title">학급 — 바꾸면 8개 탭이 모두 이 학급 내용으로 바뀌어요</div>' +
+      M.classes.map(item).join('') +
+      '</div></div>';
+  }
+
+  function aiModalHTML() {
+    var ex = ['3학년 2반 1단원으로 맞춰줘', '4학년 2반 국어 1단원으로', '5학년 1반 천재 2단원'];
+    var pv = state.ui.aiPreview;
+    var body;
+    if (pv) {
+      body = '<div class="ai-preview">' +
+        '<div class="aip-head">이렇게 바꿀게요 <small>아직 바뀌지 않았어요</small></div>' +
+        '<ul class="aip-list">' + pv.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' +
+        '<div class="modal-acts"><button type="button" class="btn soft" data-action="ai-back">다시 입력</button><button type="button" class="btn primary" data-action="ai-preview-apply">적용</button></div>' +
+        '</div>';
+    } else {
+      body = '<input id="aiInput" type="text" autocomplete="off" placeholder="3학년 2반 1단원으로 맞춰줘">' +
+        '<div class="examples">' + ex.map(function (t) { return '<button type="button" class="ex" data-ai-example="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+        (state.ui.aiError ? '<div class="ai-error" role="alert">' + esc(state.ui.aiError) + '</div>' : '') +
+        '<button type="button" class="btn primary" data-action="ai-apply">미리보기</button>' +
+        '<div class="ai-help">반·과목·단원·출판사 중 알아들은 것만 바꾸고, 적용 전에 꼭 미리 보여 줘요. 못 알아들으면 아무것도 바꾸지 않아요.</div>';
+    }
+    return '<div class="overlay" data-overlay="ai"><div class="modal ai-modal" role="dialog" aria-modal="true" aria-label="AI 한마디">' +
+      '<div class="modal-head"><h2 class="modal-title">' + ICONS.sparkle + '<span>AI 한마디</span></h2><button type="button" class="icon-btn" data-action="ai-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      body +
+      '</div></div>';
+  }
+  function qrModalHTML() {
+    var ui = state.ui, tab = ui.qrTab;
+    var cls = CLASS_BY_ID[state.classId] || M.classes[0];
+    var body;
+    if (tab === 'student') {
+      var list = M.students.filter(function (s) { return s.classId === cls.id; });
+      body = '<div class="qr-context">' + esc(cls.name) + ' · ' + list.length + '명</div>' +
+        '<div class="qr-grid">' + list.map(function (s) {
+          return '<div class="qr-card"><div class="qr-mini" data-qr data-qr-url="' + esc(studentUrl(s)) + '"></div><div class="qrc-name">' + s.num + '번 ' + esc(s.name) + '</div><div class="qrc-sub">' + esc(s.className) + '</div></div>';
+        }).join('') + '</div>';
+    } else {
+      var subj = ui.qrSubject || state.subject;
+      var grade = cls.grade;
+      body = '<div class="qr-ctx-row"><div class="seg qr-subjseg">' + M.subjects.map(function (sb) {
+        return '<button type="button" class="' + (subj === sb.id ? 'on' : '') + '" data-qr-subject="' + sb.id + '">' + sb.name + '</button>';
+      }).join('') + '</div><span class="qr-context">' + grade + '학년 · ' + SUBJ_BY_ID[subj].name + '</span></div>' +
+        '<div class="qr-grid arc">' + M.arcadeGames.map(function (g) {
+          return '<div class="qr-card"><div class="arc-no">GAME ' + g.no + '</div><div class="qr-mini" data-qr data-qr-url="' + esc(arcadeUrl(g.id, grade, subj)) + '"></div><div class="qrc-name">' + esc(g.name) + '</div><div class="qrc-sub">' + grade + '학년 · ' + SUBJ_BY_ID[subj].name + '</div></div>';
+        }).join('') + '</div>';
+    }
+    return '<div class="overlay" data-overlay="qr"><div class="modal qr-modal" role="dialog" aria-modal="true" aria-label="QR 인쇄 미리보기">' +
+      '<div class="modal-head"><h2 class="modal-title">QR 인쇄 미리보기</h2><button type="button" class="icon-btn" data-action="qr-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<div class="seg qr-tabs"><button type="button" class="' + (tab === 'student' ? 'on' : '') + '" data-qr-tab="student">학생 QR</button><button type="button" class="' + (tab === 'arcade' ? 'on' : '') + '" data-qr-tab="arcade">아케이드 QR</button></div>' +
+      '<div class="qr-body">' + body + '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn soft" data-action="qr-close">닫기</button><button type="button" class="btn primary" data-action="do-print">인쇄</button></div>' +
+      '</div></div>';
+  }
+  function resetModalHTML() {
+    return '<div class="overlay" data-overlay="reset"><div class="modal sm" role="alertdialog" aria-modal="true">' +
+      '<h2 class="modal-title">' + state.archive.year + '학년도 기록을 리셋할까요?</h2>' +
+      '<div class="modal-acts"><button type="button" class="btn soft" data-action="reset-close">취소</button><button type="button" class="btn danger" data-action="reset-confirm">리셋</button></div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 공용 확인 모달 (v2.6) — 되돌릴 수 없는 조작 앞에 항상 한 번 묻는다 ---------- */
+  function askConfirm(cfg) {
+    state.ui.confirm = cfg;
+    render();
+  }
+  function confirmModalHTML() {
+    var c = state.ui.confirm;
+    if (!c) return '';
+    var lines = (c.lines || []).map(function (l) { return '<li>' + l + '</li>'; }).join('');
+    return '<div class="overlay" data-overlay="confirm"><div class="backdrop" data-action="confirm-cancel"></div>' +
+      '<div class="modal sm confirm-modal" role="alertdialog" aria-modal="true" aria-label="' + esc(c.title) + '">' +
+      '<h2 class="modal-title">' + esc(c.title) + '</h2>' +
+      (lines ? '<ul class="cf-list">' + lines + '</ul>' : '') +
+      (c.note ? '<p class="cf-note">' + esc(c.note) + '</p>' : '') +
+      '<div class="modal-acts"><button type="button" class="btn soft" data-action="confirm-cancel">취소</button>' +
+      '<button type="button" class="btn ' + (c.danger ? 'danger' : 'primary') + '" data-action="confirm-ok">' + esc(c.okLabel || '확인') + '</button></div>' +
+      '</div></div>';
+  }
+  function confirmOk() {
+    var c = state.ui.confirm;
+    state.ui.confirm = null;
+    if (!c) return;
+    var d = c.data || {};
+    switch (c.key) {
+      case 'master-range': doMasterApply(); break;
+      case 'preset-load': doPresetLoad(); break;
+      case 'preset-del': doPresetDel(); break;
+      case 'ai-apply': applyAiPreview(); break;
+      case 'test-confirm-all': doConfirmAll(); break;
+      case 'test-publish-all': doPublishAll(); break;
+      case 'test-recall-all': doRecallAll(); break;
+      case 'g-revoke': guardianAct('g-revoke', d.sid, d.gid); break;
+      case 'g-reject': guardianAct('g-reject', d.sid, d.gid); break;
+      case 'g-reissue': guardianAct('g-reissue', d.sid, d.gid); break;
+      case 'pin-reset': doPinReset(d.sid); break;
+      case 'qr-reissue': doReissueQR(d.sid); break;
+      case 'promise-del': doPromiseDel(d.id); break;
+    }
+    if (state.ui.confirm) { render(); }
+  }
+
+  /* ---------- 오버레이 렌더 ---------- */
+  var prevOverlays = {};
+  function instantize(html, key, prev) {
+    if (!html || !prev[key]) return html;
+    return html.replace(/class="([^"]*)"/, function (m, c) { return 'class="' + c + ' instant"'; });
+  }
+  function anyOverlayOpen() {
+    return !!(state.students.drawer || state.ui.classSheet || state.ui.aiOpen || state.ui.qrOpen || state.ui.resetOpen ||
+      state.test.resultStudent || state.guardianOpen || state.letterOpen || state.accountOpen ||
+      state.test.createOpen || state.tools.tvOpen || state.tools.seatOptsOpen || state.master.preview ||
+      state.ui.confirm || state.ourClass.ttSheet);
+  }
+  function renderOverlays() {
+    var cur = {
+      stu: !!state.students.drawer, 'class': state.ui.classSheet, ai: state.ui.aiOpen, qr: state.ui.qrOpen, reset: state.ui.resetOpen,
+      result: !!state.test.resultStudent, guardian: state.guardianOpen,
+      letter: state.letterOpen, account: state.accountOpen, create: state.test.createOpen,
+      seatopt: state.tools.seatOptsOpen, master: !!state.master.preview, confirm: !!state.ui.confirm
+    };
+    var html = '';
+    if (cur.stu) html += instantize(stuDrawerHTML(), 'stu', prevOverlays);
+    if (cur['class']) html += instantize(classSheetHTML(), 'class', prevOverlays);
+    if (cur.ai) html += instantize(aiModalHTML(), 'ai', prevOverlays);
+    if (cur.qr) html += instantize(qrModalHTML(), 'qr', prevOverlays);
+    if (cur.reset) html += instantize(resetModalHTML(), 'reset', prevOverlays);
+    if (cur.result) html += instantize(resultSheetHTML(), 'result', prevOverlays);
+    if (cur.guardian) html += instantize(guardianSheetHTML(), 'guardian', prevOverlays);
+    if (cur.letter) html += instantize(letterModalHTML(), 'letter', prevOverlays);
+    if (cur.account) html += instantize(accountModalHTML(), 'account', prevOverlays);
+    if (cur.create) html += instantize(createModalHTML(), 'create', prevOverlays);
+    if (cur.seatopt) html += instantize(seatOptsSheetHTML(), 'seatopt', prevOverlays);
+    if (cur.master) html += instantize(masterPreviewHTML(), 'master', prevOverlays);
+    if (cur.confirm) html += confirmModalHTML();
+    html += ttSheetHTML();
+    html += tvModeHTML();
+    prevOverlays = cur;
+    $('#overlays').innerHTML = html;
+    document.body.classList.toggle('no-scroll', anyOverlayOpen());
+  }
+
+  /* ---------- QR 그리기 ---------- */
+  var qrCache = {};
+  function qrSvg(text) {
+    if (qrCache[text]) return qrCache[text];
+    var svg;
+    try {
+      var qr = window.qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      var n = qr.getModuleCount(), pad = 2, d = '';
+      for (var r = 0; r < n; r++) {
+        for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + (c + pad) + ' ' + (r + pad) + 'h1v1h-1z';
+      }
+      var size = n + pad * 2;
+      svg = '<svg viewBox="0 0 ' + size + ' ' + size + '" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#191F28"/></svg>';
+    } catch (e) { svg = '<div class="qr-fail"></div>'; }
+    qrCache[text] = svg;
+    return svg;
+  }
+  function paintQRs() {
+    $$('[data-qr]').forEach(function (el) {
+      var url = el.getAttribute('data-qr-url');
+      if (!url) return;
+      if (el.getAttribute('data-qr-painted') === url) return;
+      el.innerHTML = qrSvg(url);
+      el.setAttribute('data-qr-painted', url);
+    });
+  }
+
+  /* ---------- 토스트 (v2.3: 1초 되돌리기 액션 버튼 지원) ---------- */
+  var toastTimer = null;
+  var toastActionFn = null;
+  function toast(msg) {
+    var t = $('#toast');
+    if (!t) return;
+    toastActionFn = null;
+    t.classList.remove('has-act');
+    t.textContent = msg;
+    t.hidden = false;
+    t.classList.remove('show');
+    void t.offsetWidth;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); t.hidden = true; }, 2400);
+  }
+  function toastUndo(msg, label, fn, ms) {
+    var t = $('#toast');
+    if (!t) return;
+    var dur = ms || 1000;
+    toastActionFn = fn;
+    t.innerHTML = '<span class="toast-msg">' + esc(msg) + '</span><button type="button" class="toast-act" data-toast-act="1">' + esc(label) + '</button>';
+    t.hidden = false;
+    t.classList.add('has-act');
+    t.classList.remove('show');
+    void t.offsetWidth;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      t.classList.remove('show'); t.hidden = true; t.classList.remove('has-act'); toastActionFn = null;
+    }, dur);
+  }
+  function hideToast() {
+    var t = $('#toast');
+    if (!t) return;
+    clearTimeout(toastTimer);
+    t.classList.remove('show'); t.hidden = true;
+    t.classList.remove('has-act');
+    toastActionFn = null;
+  }
+
+  /* ---------- 타이머 소리 (종료 1회) ---------- */
+  function beep() {
+    try {
+      if (!state.tools.timer.sound) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ac = new AC();
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.18, ac.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.9);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + 1.0);
+      setTimeout(function () { try { ac.close(); } catch (e) {} }, 1400);
+    } catch (e) { /* 소리 실패는 무시 */ }
+  }
+
+  /* ---------- 전체 렌더 ---------- */
+  function render() {
+    renderChrome();
+    var v = $('#view');
+    if (state.tab === 'today') v.innerHTML = viewToday();
+    else if (state.tab === 'ourclass') v.innerHTML = viewOurClass();
+    else if (state.tab === 'test') v.innerHTML = (state.test.view === 'detail' && curAssessment()) ? viewTestDetail() : viewTestList();
+    else if (state.tab === 'tools') v.innerHTML = viewTools();
+    else if (state.tab === 'settings') v.innerHTML = viewSettings();
+    else if (state.tab === 'students') v.innerHTML = viewStudents();
+    else if (state.tab === 'convenience') v.innerHTML = viewConvenience();
+    else v.innerHTML = viewArchive();
+    renderOverlays();
+    paintQRs();
+    paintTimer();
+    toolsAfterRender();
+    if (state.ui.aiOpen) {
+      var ai = $('#aiInput');
+      if (ai) { try { ai.focus({ preventScroll: true }); } catch (e) { ai.focus(); } }
+    }
+  }
+
+  /* =====================================================================
+     상태 변경 · 액션
+     ===================================================================== */
+  function syncSettingsScope() {
+    if (state.settings.classId !== state.classId || !CLASS_BY_ID[state.settings.classId]) {
+      state.settings.classId = state.classId; state.settings.draft = null;
+    }
+  }
+  function closeAllOverlays() {
+    state.students.drawer = null;
+    state.ui.classSheet = false;
+    state.ui.aiOpen = false;
+    state.ui.qrOpen = false;
+    state.ui.resetOpen = false;
+    state.test.resultStudent = null;
+    state.test.createOpen = false;
+    state.guardianOpen = false;
+    state.letterOpen = false;
+    state.accountOpen = false;
+    state.tools.seatOptsOpen = false;
+    state.master.preview = null;
+    state.master.confirm = false;
+    state.ui.confirm = null;
+    state.ourClass.ttSheet = false;
+  }
+  function setTab(tab) {
+    if (!TABS.some(function (t) { return t.id === tab; })) return;
+    if (tab !== 'tools') toolsCancelTransient();
+    state.tab = tab;
+    closeAllOverlays();
+    if (tab === 'settings') syncSettingsScope();
+    if (tab === 'students') ensureSelection();
+    window.scrollTo(0, 0);
+    render();
+  }
+  function setClass(id) {
+    if (!CLASS_BY_ID[id]) return;
+    if (state.classId === id) { state.ui.classSheet = false; render(); return; }
+    /* 학급을 바꾸면 8개 탭이 모두 이 학급 내용으로 바뀐다 (우리 반 데이터까지) */
+    state.classId = id;
+    state.settings.classId = id;
+    state.settings.draft = null;
+    state.neisDemo = null;
+    state.today.filter = 'all';
+    state.students.drawer = null;
+    state.students.tab = 'overview';
+    state.students.selected = null;
+    state.students.q = '';
+    state.ui.classSheet = false;
+    state.ui.aiOpen = false;
+    state.ui.qrOpen = false;
+    state.test.view = 'list';
+    state.test.assessmentId = null;
+    state.test.resultStudent = null;
+    state.test.statusFilter = 'all';
+    state.test.nowDismissed = false;
+    state.test.wrongOnly = false;
+    state.test.createOpen = false;
+    state.ourClass.noticeForm = false;
+    state.ourClass.editId = null;
+    state.ourClass.ttPick = null;
+    state.ourClass.weeklyMode = 'direct';
+    state.ourClass.driveFile = null;
+    state.ourClass.draft = { title: '', body: '', audience: 'parent', important: false };
+    state.guardianOpen = false;
+    state.letterOpen = false;
+    state.accountOpen = false;
+    state.tools.openCard = null;
+    state.tools.tvOpen = false;
+    state.tools.seatOptsOpen = false;
+    state.convenience.sid = null;
+    state.reward.sel = {};
+    state.reward.reason = '';
+    state.master.preview = null;
+    state.master.confirm = false;
+    state.master.pwCond = '';
+    state.settings.masterSel = {};
+    state.settings.masterUndo = null;
+    state.settings.masterBanner = null;
+    toolsCancelTransient();
+    state.letterClassId = id;
+    window.scrollTo(0, 0);
+    render();
+  }
+  function setSubject(id) {
+    if (!SUBJ_BY_ID[id] || state.subject === id) return;
+    state.subject = id;
+    state.settings.draft = null;
+    state.ui.qrSubject = id;
+    render();
+  }
+  function openSheet(sid, tab) {
+    if (!STUD_BY_ID[sid]) return;
+    state.students.drawer = sid;
+    state.students.tab = tab || state.students.tab || 'overview';
+    state.students.selected = sid;
+    render();
+  }
+  function closeSheet() { state.students.drawer = null; render(); }
+
+  function openResultSheet(sid) {
+    var a = curAssessment();
+    if (!a) return;
+    if (!a.results.some(function (r) { return r.studentId === sid; })) {
+      var s = STUD_BY_ID[sid];
+      if (s && a.results) a.results.push({ studentId: sid, num: s.num, name: s.name, submitted: false, score: null, total: a.questions, wrongNos: [], wrongCount: 0, graded: false, manualPending: 0, published: false, revisionNo: 1, recalled: false, retried: 0, retryCorrect: 0, comment: '', acks: { '엄마': null, '아빠': null } });
+    }
+    state.test.resultStudent = sid;
+    render();
+  }
+
+  function openCreate(type, prefill) {
+    if (!type && state.test.createDraft) type = state.test.createDraft.type;
+    state.test.createDraft = makeDraft(type || 'unit', prefill || {});
+    state.test.createOpen = true;
+    render();
+  }
+  function createMinStep(dir) {
+    var d = state.test.createDraft;
+    if (!d) return;
+    d.minutes = Math.max(5, Math.min(120, d.minutes + dir * 5));
+    render();
+  }
+  function saveCreated(asDraft) {
+    var d = state.test.createDraft;
+    if (!d) return;
+    var cls = CLASS_BY_ID[d.classId] || M.classes[0];
+    var units = unitsForClass(d.classId, d.subject, d.semester);
+    var unitName = units[Math.min(d.unitIdx || 0, Math.max(0, units.length - 1))] || '';
+    var subjName = subjectName(d.subject);
+    var items = [];
+    if (d.type === 'word' || d.type === 'sentence') {
+      items = genItems(d.type, subjName, d.qcount);
+    } else {
+      items = genItems('unit', subjName, d.qcount);
+    }
+    var id = 'new-' + Date.now();
+    var a = {
+      id: id, classId: cls.id, className: cls.name, type: d.type, subject: d.subject, publisher: d.publisher,
+      unitIdx: d.unitIdx, unit: unitName, title: (d.title || autoTitle(d)).trim(), status: asDraft ? 'draft' : 'open',
+      questions: items.length, minutes: d.minutes, submitted: 0, size: classCount(cls.id),
+      gradedCount: 0, manualPending: 0, ackCount: 0, avg: 0, publishedAt: null, revisionNo: 1, remainingMin: d.minutes,
+      openAt: asDraft ? '' : nowClock(), items: items, results: [], mostWrong: []
+    };
+    M.assessments.unshift(a);
+    state.test.createOpen = false;
+    state.tab = 'test';
+    state.test.view = 'list';
+    state.test.statusFilter = 'all';
+    window.scrollTo(0, 0);
+    render();
+    toast(asDraft ? '초안으로 저장했어요' : '평가를 배정했어요');
+  }
+  function genItems(type, subjName, n) {
+    var out = [];
+    for (var i = 1; i <= n; i++) {
+      var kind = type === 'word' ? 'short' : type === 'sentence' ? 'sentence' : ((i % 7 === 0) ? 'essay' : (i % 5 === 0) ? 'ox' : (i % 3 === 0) ? 'short' : 'mc');
+      var tl = kind === 'essay' ? ('서술형 · ' + subjName) : kind === 'ox' ? ('OX · ' + subjName) : kind === 'short' ? (type === 'word' ? '영어 단어 · 영타' : ('단답형 · ' + subjName)) : kind === 'sentence' ? '영어 문장 · 영타' : ('객관식 · ' + subjName);
+      out.push({
+        no: i, kind: kind, typeLabel: tl,
+        prompt: type === 'word' ? (i + '번 단어의 뜻을 보고 영어 단어를 쓰세요.') : type === 'sentence' ? (i + '번 문장을 영어로 쓰세요.') : (subjName + ' ' + i + '번 문항'),
+        answerText: '정답', answerHTML: '정답', concept: subjName, expl: '교과서 개념을 다시 확인해요.', manual: kind === 'essay'
+      });
+    }
+    return out;
+  }
+
+  function testCounts(a) {
+    var st = statA(a);
+    var pendingRows = a.results.filter(function (r) { return r.submitted && (r.manualPending > 0 || !r.graded); }).length;
+    var pendingItems = a.results.reduce(function (n, r) { return n + (r.submitted && !(r.graded && r.manualPending === 0) ? (r.manualPending || 1) : 0); }, 0);
+    var ready = a.results.filter(function (r) { return r.submitted && r.graded && r.manualPending === 0; }).length;
+    var pub = a.results.filter(function (r) { return r.published; }).length;
+    return { st: st, pendingRows: pendingRows, pendingItems: pendingItems, ready: ready, pub: pub };
+  }
+  function confirmAll() {
+    var a = curAssessment();
+    if (!a) return;
+    var c = testCounts(a);
+    if (!c.pendingRows) { toast('확정할 채점이 없어요'); return; }
+    askConfirm({
+      key: 'test-confirm-all', okLabel: c.pendingRows + '명 확정',
+      title: '확인 필요 ' + c.pendingRows + '명의 채점을 확정할까요?',
+      lines: [
+        '대상 · ' + esc(a.className) + ' ' + esc(subjectName(a.subject)) + ' · ' + esc(a.title),
+        '응시 ' + c.st.submitted + '명 중 <b>' + c.pendingRows + '명</b>의 확인 필요 채점이 확정돼요',
+        '미응시 ' + c.st.unsub + '명은 그대로 남아요',
+        '확정 뒤에도 학생별 결과에서 다시 고칠 수 있어요'
+      ],
+      note: '확정해야 학부모에게 공개할 수 있어요.'
+    });
+  }
+  function doConfirmAll() {
+    var a = curAssessment();
+    if (!a) return;
+    var n = 0;
+    a.results.forEach(function (r) { if (r.submitted && (r.manualPending > 0 || !r.graded)) { r.graded = true; r.manualPending = 0; n++; } });
+    toast(n ? ('채점 확정 · ' + n + '명') : '확정할 채점이 없어요');
+    render();
+  }
+  function publishAll() {
+    var a = curAssessment();
+    if (!a || !canPublish(a)) return;
+    var c = testCounts(a);
+    askConfirm({
+      key: 'test-publish-all', okLabel: '학부모에게 공개',
+      title: '학부모에게 공개할까요?',
+      lines: [
+        '대상 · ' + esc(a.className) + ' ' + esc(subjectName(a.subject)) + ' · ' + esc(a.title),
+        '응시 ' + c.st.submitted + '명 중 <b>' + c.ready + '명</b> 결과를 공개해요',
+        c.st.manual ? '확정하지 못한 ' + c.st.manual + '건은 빠집니다' : '확인 필요로 남은 채점은 없어요',
+        '미응시 ' + c.st.unsub + '명은 제외돼요',
+        '잘못 공개했으면 <b>일괄 회수</b>할 수 있어요'
+      ]
+    });
+  }
+  function doPublishAll() {
+    var a = curAssessment();
+    if (!a) return;
+    a.results.forEach(function (r) { if (r.submitted && r.graded && r.manualPending === 0) r.published = true; });
+    a.status = 'published';
+    if (!a.publishedAt) a.publishedAt = nowClock();
+    toast('학부모에게 공개했어요');
+    render();
+  }
+  function recallAllAsk() {
+    var a = curAssessment();
+    if (!a) return;
+    var c = testCounts(a);
+    if (!c.pub) { toast('회수할 공개가 없어요'); return; }
+    askConfirm({
+      key: 'test-recall-all', danger: true, okLabel: '모두 회수',
+      title: '학부모 공개를 모두 회수할까요?',
+      lines: [
+        '대상 · ' + esc(a.className) + ' ' + esc(subjectName(a.subject)) + ' · ' + esc(a.title),
+        '공개된 <b>' + c.pub + '명</b> 결과가 모두 비공개로 돌아가요',
+        '학부모 화면에는 “선생님이 다시 확인하고 있어요”로 보여요',
+        '다시 공개하면 확인이 새로 시작돼요'
+      ]
+    });
+  }
+  function doRecallAll() {
+    var a = curAssessment();
+    if (!a) return;
+    var n = 0;
+    a.results.forEach(function (r) {
+      if (r.published) { r.published = false; r.recalled = true; r.hadPublish = true; n++; }
+    });
+    a.status = 'graded';
+    render();
+    toast('학부모 공개 ' + n + '명을 모두 회수했어요');
+  }
+  function togglePublish(r) {
+    if (!canTogglePublish(r)) return;
+    var a = curAssessment();
+    if (r.published) {
+      r.published = false; r.recalled = true; r.hadPublish = true;
+      toast('회수했어요 · 학부모 화면: 선생님이 다시 확인하고 있어요');
+    } else {
+      if (r.recalled || r.hadPublish) {
+        r.revisionNo = (r.revisionNo || 1) + 1;
+        r.acks = { '엄마': null, '아빠': null };
+        if (a) a.revisionNo = Math.max(a.revisionNo || 1, r.revisionNo);
+        toast('r' + r.revisionNo + '로 다시 공개했어요 · 확인이 새로 시작돼요');
+      } else {
+        toast('학부모에게 공개했어요');
+      }
+      r.published = true; r.recalled = false; r.hadPublish = true;
+    }
+    render();
+  }
+
+  /* ---------- 타이머 액션 ---------- */
+  function timerToggle() {
+    var t = state.tools.timer;
+    if (t.running) {
+      t.left = timerRemain();
+      t.running = false;
+      t.deadline = 0;
+    } else {
+      if (t.left <= 0) { t.left = t.total; t.done = false; }
+      t.running = true;
+      t.done = false;
+      t.deadline = Date.now() + t.left * 1000;
+    }
+    render();
+  }
+  function timerReset() { var t = state.tools.timer; t.running = false; t.done = false; t.left = t.total; t.deadline = 0; render(); }
+  function timerPlus() {
+    var t = state.tools.timer;
+    var left = timerRemain() + 60;
+    t.done = false;
+    t.left = left;
+    if (t.running) t.deadline = Date.now() + left * 1000;
+    render();
+  }
+  function timerStep(dir) {
+    var t = state.tools.timer;
+    var left = Math.max(0, timerRemain() + dir * 60);
+    t.left = left;
+    if (t.running) t.deadline = Date.now() + left * 1000;
+    if (left === 0) { t.running = false; t.done = true; }
+    render();
+  }
+  function timerPreset(sec) {
+    var t = state.tools.timer;
+    t.running = false; t.done = false; t.total = sec; t.left = sec; t.deadline = 0;
+    render();
+  }
+  function timerTick() {
+    var t = state.tools.timer;
+    if (!t.running) return;
+    var left = timerRemain();
+    if (left <= 0) {
+      t.left = 0; t.running = false; t.done = true; t.deadline = 0;
+      render();
+      toast('시간이 끝났어요!');
+      beep();
+      return;
+    }
+    t.left = left;
+    paintTimer();
+  }
+
+  /* ---------- 기타 액션 ---------- */
+  function pinReset(sid) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    askConfirm({
+      key: 'pin-reset', data: { sid: sid }, danger: true, okLabel: 'PIN 초기화',
+      title: s.name + '의 PIN을 초기화할까요?',
+      lines: [s.name + ' · ' + esc(s.className) + ' · ' + s.num + '번', '학생이 다음 접속 때 새 4자리 PIN을 정해요', '지금 PIN으로는 바로 들어올 수 없어요']
+    });
+  }
+  function doPinReset(sid) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    s.pinResetAt = '방금';
+    toast('PIN을 초기화했어요 · 학생이 다음 접속 때 새 4자리 PIN을 정해요');
+    render();
+    var S = srv();
+    if (S && S.resetPin) S.resetPin(s.classId, s);
+  }
+  function guardianAsk(action, sid, gid) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    var g = (M.guardians[sid] || []).filter(function (x) { return x.id === gid; })[0];
+    if (action === 'g-revoke' && g) {
+      askConfirm({ key: 'g-revoke', data: { sid: sid, gid: gid }, danger: true, okLabel: '기기 해제', title: g.relation + ' 기기 연결을 해제할까요?',
+        lines: [s.name + ' · ' + esc(g.relation) + ' 연결을 끊어요', '다시 연결하려면 새 링크를 발급해야 해요'] });
+      return;
+    }
+    if (action === 'g-reject' && g) {
+      askConfirm({ key: 'g-reject', data: { sid: sid, gid: gid }, danger: true, okLabel: '요청 거절', title: g.relation + ' 연결 요청을 거절할까요?',
+        lines: [s.name + ' · ' + esc(g.relation) + ' 요청(' + esc(g.requestedAt || '') + ')', '거절하면 그 요청은 사라져요'] });
+      return;
+    }
+    if (action === 'g-reissue') {
+      askConfirm({ key: 'g-reissue', data: { sid: sid, gid: gid }, danger: true, okLabel: '재발급', title: s.name + ' 보호자 초대 링크를 재발급할까요?',
+        lines: ['지금 링크는 바로 무효가 돼요', '보호자가 새 링크로 다시 연결해야 해요', '이미 연결된 기기는 그대로예요'] });
+      return;
+    }
+    guardianAct(action, sid, gid);
+  }
+  function guardianAct(action, sid, gid) {
+    var s = STUD_BY_ID[sid];
+    if (!s) return;
+    var gs = M.guardians[sid] || [];
+    var g = gs.filter(function (x) { return x.id === gid; })[0];
+    if (action === 'g-add-link') {
+      s.extraLinks = (s.extraLinks || 0) + 1;
+      toast('보호자 링크를 추가 발급했어요 · 기존 링크도 유효해요');
+      var S1 = srv();
+      if (S1 && S1.issueParentInvite) S1.issueParentInvite(s.classId, s, '보호자', { revoke_previous: false }).then(function () { render(); });
+    } else if (action === 'g-reissue') {
+      s.inviteRevoked = false; s.reissuedAt = '방금';
+      toast('초대 링크를 재발급했어요 · 기존 링크는 바로 무효');
+      var S2 = srv();
+      if (S2 && S2.issueParentInvite) S2.issueParentInvite(s.classId, s, (g && g.relation) || '보호자', { revoke_previous: true }).then(function () { render(); });
+    } else if (action === 'g-revoke') {
+      if (!g) return;
+      g.state = 'revoked'; g.revokedAt = '방금';
+      toast(g.relation + ' 기기를 해제했어요');
+      var S3 = srv();
+      if (S3 && S3.revokeParentSession) S3.revokeParentSession(s.classId, s);
+    } else if (action === 'g-approve') {
+      if (!g) return;
+      g.state = 'approved'; g.approvedAt = '방금';
+      toast(g.relation + ' 연결을 승인했어요');
+    } else if (action === 'g-reject') {
+      if (!g) return;
+      g.state = 'revoked'; g.revokedAt = '방금';
+      toast('연결 요청을 거절했어요');
+    } else if (action === 'g-invite-slot') {
+      toast('미리보기에서는 실제 토큰을 만들지 않아요');
+    }
+    render();
+  }
+  function weekStartStr() {
+    try {
+      var d = new Date();
+      var dow = d.getDay();
+      var diff = dow === 0 ? -6 : 1 - dow;
+      var m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+      var mm = m.getMonth() + 1, dd = m.getDate();
+      return m.getFullYear() + '-' + (mm < 10 ? '0' + mm : mm) + '-' + (dd < 10 ? '0' + dd : dd);
+    } catch (e) { return null; }
+  }
+  function ourClassAct(action, el) {
+    var oc = state.ourClass;
+    var d = el.dataset;
+    if (action === 'oc-notice-new') {
+      oc.noticeForm = true; oc.editId = null;
+      oc.draft = { title: '', body: '', audience: 'parent', important: false };
+    } else if (action === 'oc-notice-cancel') {
+      oc.noticeForm = false; oc.editId = null;
+    } else if (action === 'oc-notice-save') {
+      var dr = oc.draft;
+      var title = (dr.title || '').trim() || '제목 없는 공지';
+      var S = srv();
+      if (oc.editId) {
+        var n = M.notices.filter(function (x) { return x.id === oc.editId; })[0];
+        if (n) {
+          n.title = title.slice(0, 40); n.body = dr.body || ''; n.audience = dr.audience; n.important = dr.important;
+          n.revisionNo = (n.revisionNo || 1) + 1; n.updatedAt = nowIso();
+          toast('공지를 수정했어요 · r' + n.revisionNo + ' (확인 새로 시작)');
+          if (S && S.saveNotice) S.saveNotice(state.classId, { serverId: n.serverId, title: n.title, body: n.body, audience: n.audience, important: n.important });
+        }
+      } else {
+        var nn = { id: 'nt-' + Date.now(), classId: state.classId, title: title.slice(0, 40), body: dr.body || '', audience: dr.audience, important: dr.important, revisionNo: 1, updatedAt: nowIso(), hidden: false };
+        M.notices.unshift(nn);
+        toast('공지를 올렸어요');
+        if (S && S.saveNotice) S.saveNotice(state.classId, { title: nn.title, body: nn.body, audience: nn.audience, important: nn.important }).then(function (res) { if (res && res.ok && res.notice && res.notice.notice_id) nn.serverId = res.notice.notice_id; });
+      }
+      oc.noticeForm = false; oc.editId = null;
+    } else if (action === 'oc-notice-edit') {
+      var n2 = M.notices.filter(function (x) { return x.id === d.id; })[0];
+      if (n2) {
+        oc.editId = n2.id; oc.noticeForm = true;
+        oc.draft = { title: n2.title, body: n2.body, audience: n2.audience, important: n2.important };
+      }
+    } else if (action === 'oc-notice-hide') {
+      var n3 = M.notices.filter(function (x) { return x.id === d.id; })[0];
+      if (n3) {
+        n3.hidden = true; toast('공지를 숨겼어요 · 학부모 화면에서 빠져요');
+        var S3 = srv();
+        if (S3 && S3.hideNotice) S3.hideNotice(state.classId, n3);
+      }
+    } else if (action === 'oc-important') {
+      oc.draft.important = !oc.draft.important;
+    } else if (action === 'oc-tt-copy') {
+      var tt = hubOf(state.classId).timetable;
+      var inc = clone(tt);
+      hubOf(state.classId).timetable = inc;
+      toast('지난 시간표를 복사했어요');
+    } else if (action === 'oc-tt-save') {
+      oc.ttPick = null; toast('시간표를 저장했어요');
+    } else if (action === 'oc-wl-copy') {
+      var hw1 = hubOf(state.classId).weekly;
+      hw1.current.rows = clone(hw1.previous.rows);
+      toast('지난주 학습을 복사했어요');
+    } else if (action === 'oc-wl-save') {
+      toast('주간 학습을 저장했어요');
+      var Sw = srv();
+      if (Sw && Sw.saveWeeklyGuide) Sw.saveWeeklyGuide(state.classId, hubOf(state.classId).weekly.current.rows, weekStartStr(), hubOf(state.classId).weekly.current.prep || null);
+    } else if (action === 'oc-drive-apply') {
+      var hw2 = hubOf(state.classId).weekly;
+      hw2.current.rows = clone(hw2.converted);
+      oc.weeklyMode = 'direct'; oc.driveFile = null;
+      toast('주간 학습 표에 반영했어요 · 원본 파일명은 내려가지 않아요');
+      var Sw2 = srv();
+      if (Sw2 && Sw2.saveWeeklyGuide) Sw2.saveWeeklyGuide(state.classId, hw2.current.rows, weekStartStr(), hw2.current.prep || null);
+    } else if (action === 'oc-cal-add') {
+      hubOf(state.classId).calendar.push({ id: 'cal-new-' + Date.now(), date: '2027-01-20', dateLabel: '1월 20일(수)', title: '겨울방학 마무리 안내', dday: 'D-19' });
+      toast('학사 일정에 추가했어요');
+    } else if (action === 'oc-links-save') {
+      toast('학교 바로가기를 저장했어요');
+    }
+  }
+
+  var CLICK_SEL = '[data-action],[data-tab],[data-class],[data-subject],[data-student],[data-rstudent],[data-stu-tab],[data-mod-toggle],[data-mod-reset],[data-mod-step],[data-mod-seg],[data-vis],[data-qr-tab],[data-qr-subject],[data-ai-example],[data-bulk-seg],[data-test-seg],[data-test-filter],[data-tsheet],[data-oc-aud],[data-tt-cell],[data-tt-subj],[data-weekly-mode],[data-drive-file],[data-type-tile],[data-cr-seg],[data-master-range],[data-reward-type],[data-desk-cell],[data-desk-id]';
+
+  document.addEventListener('click', function (e) {
+    /* v2.3: 토스트 안 1탭 액션 (되돌리기) */
+    var tAct = e.target.closest ? e.target.closest('[data-toast-act]') : null;
+    if (tAct) {
+      e.preventDefault();
+      var fn = toastActionFn;
+      hideToast();
+      if (typeof fn === 'function') fn();
+      return;
+    }
+    /* TV: 1탭 숨김 (버튼이 아닌 곳을 누르면 크롬 토글) */
+    var tvEl = e.target.closest ? e.target.closest('.tv') : null;
+    if (tvEl) {
+      var tvBtn = e.target.closest('button');
+      if (!tvBtn) {
+        state.tools.tvChrome = !state.tools.tvChrome;
+        tvEl.classList.toggle('chrome-hidden', !state.tools.tvChrome);
+        return;
+      }
+    }
+    var el = e.target.closest ? e.target.closest(CLICK_SEL) : null;
+    if (!el) return;
+    var d = el.dataset;
+
+    if (d.tab) { setTab(d.tab); return; }
+    if (d.class) { setClass(d.class); return; }
+    if (d.subject) { setSubject(d.subject); return; }
+    if (d.modToggle) { toggleModule(d.modToggle); return; }
+    if (d.modReset) { resetModule(d.modReset); return; }
+    if (d.modStep) { stepModule(d.modStep, Number(d.dir), d.field); return; }
+    if (d.modSeg) { setModSeg(d.modSeg, d.field, d.val); return; }
+    if (d.vis) { if (d.sid) { draftFor(d.sid).vis = d.vis; render(); } return; }
+    if (d.bulkSeg) {
+      var dr = ensureSettingsDraft();
+      if (d.bulkSeg === 'semester') {
+        var wanted = Number(d.val);
+        if (!semesterAllowed(settingsClassId(), wanted)) return;
+        if (Number(dr.semester) !== wanted) { dr.semester = wanted; dr.unitIdx = 0; }
+      }
+      if (d.bulkSeg === 'publisher') dr.publisher = d.val;
+      render(); return;
+    }
+    if (d.qrTab) { state.ui.qrTab = d.qrTab; if (d.qrTab === 'arcade') state.ui.qrSubject = state.ui.qrSubject || state.subject; render(); return; }
+    if (d.qrSubject) { state.ui.qrSubject = d.qrSubject; render(); return; }
+    if (d.aiExample) { var inp = $('#aiInput'); if (inp) { inp.value = d.aiExample; state.ui.aiError = ''; inp.focus(); } return; }
+    if (d.student) { openSheet(d.student); return; }
+    if (d.rstudent) { openSheet(d.rstudent, 'overview'); return; }
+    if (d.stuTab) { state.students.tab = d.stuTab; render(); return; }
+    if (d.testSeg) { state.test.seg = d.testSeg; state.test.wrongOnly = false; render(); return; }
+    if (d.testFilter) { state.test.statusFilter = d.testFilter; render(); return; }
+    if (d.tsheet) { openResultSheet(d.tsheet); return; }
+    if (d.ocAud) { state.ourClass.draft.audience = d.ocAud; render(); return; }
+    if (d.ttCell) {
+      var pp = d.ttCell.split('-');
+      state.ourClass.ttPick = { d: Number(pp[0]), p: Number(pp[1]) };
+      state.ourClass.ttSheet = isMobile();
+      render(); return;
+    }
+    if (d.ttSubj !== undefined) {
+      var pick = state.ourClass.ttPick;
+      if (pick) {
+        hubOf(state.classId).timetable.cells[pick.d][pick.p] = d.ttSubj;
+        state.ourClass.ttPick = null;
+        state.ourClass.ttSheet = false;
+        render();
+        toast(d.ttSubj ? '시간표를 바꿨어요 · 저장을 눌러 주세요' : '시간표 칸을 비웠어요 · 저장을 눌러 주세요');
+      } else toast('먼저 시간표 칸을 눌러 주세요');
+      return;
+    }
+    if (d.weeklyMode) { state.ourClass.weeklyMode = d.weeklyMode; render(); return; }
+    if (d.driveFile) { state.ourClass.driveFile = d.driveFile; state.ourClass.driveStep = 1; render(); return; }
+    if (d.typeTile) {
+      if (state.test.createOpen && state.test.createDraft) {
+        var curD = state.test.createDraft;
+        var wasAuto = !curD.titleTouched || curD.title === autoTitle(curD);
+        var nd = makeDraft(d.typeTile, { classId: curD.classId, subject: (d.typeTile === 'unit' ? (curD.type === 'unit' ? curD.subject : state.subject) : 'eng'), unitIdx: curD.unitIdx });
+        if (!wasAuto) { nd.title = curD.title; nd.titleTouched = true; }
+        nd.minutes = curD.minutes; nd.period = curD.period; nd.showNow = curD.showNow; nd.pickMode = curD.pickMode;
+        state.test.createDraft = nd;
+      } else {
+        openCreate(d.typeTile, {});
+        return;
+      }
+      render(); return;
+    }
+    if (d.crSeg) { if (state.test.createDraft) { state.test.createDraft[d.crSeg] = d.val; render(); } return; }
+    if (d.masterRange) {
+      var ms = state.settings.masterSel || {};
+      ms.range = (ms.range === d.masterRange) ? null : d.masterRange;
+      state.settings.masterSel = ms;
+      render(); return;
+    }
+    if (d.rewardType) { state.reward.type = d.rewardType; render(); return; }
+    if (d.deskCell) {
+      var dcp = String(d.deskCell).split(',');
+      var Sdc = seatState(state.classId);
+      if (!Sdc.edit) return;
+      if (!Sdc.selDesk) { toast('먼저 옮길 책상을 눌러 주세요'); return; }
+      seatDeskMoveTo(Number(dcp[0]), Number(dcp[1]));
+      return;
+    }
+    if (d.deskId && !d.action) {
+      if (state.tools._deskDragJust) { state.tools._deskDragJust = false; return; }
+      var Sdk = seatState(state.classId);
+      if (!Sdk.edit) return;
+      Sdk.selDesk = (Sdk.selDesk === d.deskId) ? null : d.deskId;
+      render(); SFX.tick();
+      return;
+    }
+
+    if (d.action) {
+      switch (d.action) {
+        case 'ai-open': state.ui.aiOpen = true; state.ui.aiPreview = null; state.ui.aiError = ''; render(); break;
+        case 'ai-close': state.ui.aiOpen = false; state.ui.aiPreview = null; state.ui.aiError = ''; render(); break;
+        case 'confirm-ok': confirmOk(); break;
+        case 'tt-sheet-close': state.ourClass.ttSheet = false; state.ourClass.ttPick = null; render(); break;
+        case 'confirm-cancel': state.ui.confirm = null; render(); break;
+        case 'fold-toggle': state.fold[d.id] = !foldOpen(d.id); render(); break;
+        case 'ai-apply': runAi(); break;
+        case 'ai-back': state.ui.aiPreview = null; state.ui.aiError = ''; render(); break;
+        case 'ai-preview-apply': aiPreviewAsk(); break;
+        case 'class-open': state.ui.classSheet = true; render(); break;
+        case 'class-close': state.ui.classSheet = false; render(); break;
+        case 'close-sheet': closeSheet(); break;
+        case 'toggle-dev': state.settings.devOpen = !state.settings.devOpen; render(); break;
+        case 'bulk-apply': applyBulk(); break;
+        case 'bulk-undo': undoBulk(); break;
+        case 'send-feedback': sendFeedback(d.sid); break;
+        case 'stu-reward': grantOne(d.sid, d.kind); break;
+        case 'qr-issue': reissueQR(d.sid); break;
+        case 'qr-open': state.ui.qrOpen = true; state.ui.qrTab = d.mode || 'student'; if (d.mode === 'arcade') state.ui.qrSubject = state.subject; render(); break;
+        case 'qr-close': state.ui.qrOpen = false; render(); break;
+        case 'do-print': try { window.print(); } catch (er) {} break;
+        case 'arch-backup': archBackup(); break;
+        case 'arch-snapshot': archSnapshot(); break;
+        case 'arch-reset-open': state.ui.resetOpen = true; render(); break;
+        case 'reset-close': state.ui.resetOpen = false; render(); break;
+        case 'reset-confirm': doReset(); break;
+
+        /* 계정 */
+        case 'account-open': state.accountOpen = true; render(); break;
+        case 'account-close': state.accountOpen = false; render(); break;
+        case 'logout':
+          state.accountOpen = false; render();
+          if (window.__TEACHER_GATE__ && typeof window.__TEACHER_GATE__.signOut === 'function') { window.__TEACHER_GATE__.signOut(); break; }
+          toast('로그아웃했어요 (미리보기)'); break;
+
+        /* 오늘 */
+        case 'test-open-now': {
+          var oa = openNowAssessment();
+          if (oa) { state.tab = 'test'; state.test.view = 'detail'; state.test.assessmentId = oa.id; state.test.seg = 'student'; window.scrollTo(0, 0); render(); }
+          break;
+        }
+        case 'test-now-dismiss': state.test.nowDismissed = true; render(); break;
+        case 'pilot-start': {
+          var pa = M.assessments.filter(function (x) { return x.classId === state.classId; })[0];
+          if (pa) { state.tab = 'test'; state.test.view = 'detail'; state.test.assessmentId = pa.id; state.test.seg = 'student'; window.scrollTo(0, 0); render(); }
+          break;
+        }
+        case 'pilot-retry': toast('틀린 문제만 다시 풀어요 (미리보기)'); break;
+
+        /* Y 테스트 */
+        case 'test-create-open': openCreate('unit', {}); break;
+        case 'test-quick-create': openCreate('unit', { subject: M.lastUnit.subject, unitIdx: M.lastUnit.unitIdx, classId: state.classId }); break;
+        case 'test-create-type': openCreate(d.type || 'unit', {}); break;
+        case 'create-close': state.test.createOpen = false; render(); break;
+        case 'create-min-dn': createMinStep(-1); break;
+        case 'create-min-up': createMinStep(1); break;
+        case 'create-toggle': if (state.test.createDraft) { state.test.createDraft[d.k] = !state.test.createDraft[d.k]; render(); } break;
+        case 'create-save-draft': saveCreated(true); break;
+        case 'create-assign': saveCreated(false); break;
+        case 'test-open': state.test.view = 'detail'; state.test.assessmentId = d.aid; state.test.seg = 'student'; state.test.wrongOnly = false; state.test.explNo = null; window.scrollTo(0, 0); render(); break;
+        case 'test-back': state.test.view = 'list'; state.test.assessmentId = null; state.test.resultStudent = null; state.test.wrongOnly = false; window.scrollTo(0, 0); render(); break;
+        case 'test-wrong-only': state.test.wrongOnly = !state.test.wrongOnly; render(); break;
+        case 'test-confirm-all': confirmAll(); break;
+        case 'test-publish-all': publishAll(); break;
+        case 'test-recall-all': recallAllAsk(); break;
+        case 'test-remind': {
+          var ra = curAssessment();
+          toast('미응시자 ' + (ra ? statA(ra).unsub : 0) + '명에게 다시 알렸어요 (미리보기)');
+          break;
+        }
+        case 'test-item-expl': state.test.explNo = (state.test.explNo === Number(d.no)) ? null : Number(d.no); render(); break;
+        case 'test-item-accept': {
+          var ia = curAssessment();
+          if (ia) { ia._accepted = ia._accepted || {}; ia._accepted[d.no] = !ia._accepted[d.no]; toast(ia._accepted[d.no] ? (d.no + '번 문항을 정답 처리했어요') : (d.no + '번 정답 처리를 풀었어요')); }
+          render(); break;
+        }
+        case 'test-item-edit': toast('문항 수정은 다음 업데이트에서 열려요'); break;
+        case 'tv-explain': state.tools.tvScene = 'explain'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+
+        /* 결과 시트 */
+        case 'result-close': state.test.resultStudent = null; render(); break;
+        case 'rw-correct': {
+          var rr = curResult();
+          if (rr) { rr.corrected = rr.corrected || {}; rr.corrected[d.no] = true; toast(d.no + '번을 정답 처리했어요'); }
+          render(); break;
+        }
+        case 'rw-partial': toast('부분 점수는 본체에서 입력할 수 있어요'); break;
+        case 'fb-chip': {
+          var rb = curResult();
+          if (rb) { rb.comment = rb.name + '아, ' + d.text; render(); }
+          break;
+        }
+        case 'eval-send': {
+          var rs = curResult();
+          if (rs && (rs.comment || '').trim()) { toast('피드백을 보냈어요'); rs.commentSent = true; render(); }
+          break;
+        }
+        case 'rs-publish-toggle': case 'rs-recall': case 'rs-republish': {
+          var rt = curResult();
+          if (rt) togglePublish(rt);
+          break;
+        }
+        case 'rs-confirm': {
+          var rc = curResult();
+          if (rc && rc.submitted) { rc.graded = true; rc.manualPending = 0; toast('채점을 확정했어요'); render(); }
+          break;
+        }
+
+        /* 수업 설정 — 전과목(5과목) 한 번에 (v2.3) */
+        case 'master-apply': masterApply(); break;
+
+        /* 학생·피드백 — 가벼운 보상 지급 (v2.3) */
+        case 'reward-all': {
+          var all = scopeStudents();
+          var selN = all.filter(function (s) { return !!state.reward.sel[s.id]; }).length;
+          if (selN === all.length) { state.reward.sel = {}; }
+          else { all.forEach(function (s) { state.reward.sel[s.id] = true; }); }
+          render(); break;
+        }
+        case 'reward-grant': grantReward(); break;
+
+        /* 편의·관리 — 마스터 권한 & 피클 직결 (v2.3) */
+        case 'promise-toggle': promiseToggle(d.id); break;
+        case 'promise-del': promiseDel(d.id); break;
+        case 'promise-add': promiseAdd(); break;
+        case 'master-preview': state.master.preview = d.act; state.master.confirm = false; render(); break;
+        case 'master-close': state.master.preview = null; state.master.confirm = false; render(); break;
+        case 'master-execute': masterExecute(); break;
+        case 'audit-undo': undoAudit(d.id); break;
+        case 'master-preset-save': saveMasterPreset(); break;
+        case 'master-preset-load': masterPresetLoadAsk(); break;
+        case 'master-preset-del': masterPresetDelAsk(); break;
+        case 'master-undo': undoMasterApply(); break;
+
+        /* 교수·학습 도구 */
+        case 'tool-seg': state.tools.seg = d.seg; state.tools.openCard = null; render(); break;
+        case 'tool-sub': if (state.tools.sub !== d.sub) { toolsCancelTransient(); state.tools.sub = d.sub; } render(); break;
+        case 'tool-preview': state.tools.openCard = (state.tools.openCard === d.tool) ? null : d.tool; render(); break;
+        case 'tools-sfx': state.tools.sfx = !state.tools.sfx; render(); if (state.tools.sfx) SFX.pop(); toast(state.tools.sfx ? '효과음 켜짐' : '효과음 음소거'); break;
+        /* 자리 바꾸기 */
+        case 'seat-layout': seatSetLayout(d.layout); break;
+        case 'seat-shuffle': seatShuffleStart(); break;
+        case 'seat-skip': seatShuffleSkip(); break;
+        case 'seat-mode': {
+          var Smd = seatState(state.classId);
+          if (Smd.phase !== 'count' && Smd.phase !== 'shuffle') {
+            Smd.mode = Number(d.mode) === 30 ? 30 : 15;
+            render(); SFX.tick();
+            toast(Smd.mode === 30 ? '두근두근 30초 풀버전 · 훼이크 4~5회 + 반전!' : '⚡ 15초 셔플 · 훼이크 2회');
+          }
+          break;
+        }
+        case 'seat-edit-toggle': seatEditToggle(); break;
+        case 'desk-add': seatDeskAdd(); break;
+        case 'desk-del': seatDeskDel(d.id || d.deskId); break;
+        case 'seat-edit-save': seatEditSave(); break;
+        case 'seat-custom-back': seatCustomBack(); break;
+        case 'seat-save': seatSave(); break;
+        case 'seat-tv-open': state.tools.tvScene = 'seat'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        case 'seat-mission-copy': seatCopyMission(); break;
+        case 'seat-opt-open': state.tools.seatOptsOpen = true; render(); break;
+        case 'seat-opt-close': state.tools.seatOptsOpen = false; render(); break;
+        case 'seat-opt-avoid': seatOptAvoid(); break;
+        case 'seat-opt-fixed': seatOptFixed(d.sid); break;
+        case 'seat-opt-sep-clear': { var Ssc = seatState(state.classId); Ssc.opts.sepA = ''; Ssc.opts.sepB = ''; render(); break; }
+        /* 랜덤 뽑기 */
+        case 'pick-go': pickStart(); break;
+        case 'pick-mode': { var Pmo = pickState(state.classId); if (Pmo.stage !== 'scan') { Pmo.mode = d.mode === 'group' ? 'group' : 'pick'; if (Pmo.mode === 'pick') Pmo.count = Number(d.n) || 1; Pmo.stage = 'idle'; Pmo.winners = []; Pmo.groups = []; render(); SFX.tick(); } break; }
+        case 'pick-size': { var Psz = pickState(state.classId); if (Psz.stage !== 'scan') { Psz.groupSize = GROUP_SIZES.indexOf(Number(d.n)) >= 0 ? Number(d.n) : 4; render(); SFX.tick(); } break; }
+        case 'pick-count': { var Pc = pickState(state.classId); if (Pc.stage !== 'scan') { Pc.mode = 'pick'; Pc.count = Number(d.n) || 1; render(); } break; }
+        case 'pick-exclude': { var Pe = pickState(state.classId); if (Pe.stage !== 'scan') { Pe.exclude = !Pe.exclude; render(); } break; }
+        case 'pick-weight': { var Pw = pickState(state.classId); if (Pw.stage !== 'scan') { Pw.weight = !Pw.weight; render(); } break; }
+        case 'pick-reset': pickReset(); break;
+        case 'pick-tv-open': state.tools.tvScene = 'pick'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        /* 체크리스트 */
+        case 'check-preset': checkApplyPreset(state.classId, d.preset); render(); SFX.pop(); toast(CHECK_PRESETS[d.preset].name + ' 할 일을 불러왔어요'); break;
+        case 'check-add': checkAdd(); break;
+        case 'check-toggle': checkToggle(d.id); break;
+        case 'check-del': checkDel(d.id); break;
+        case 'check-move': checkMove(d.id, Number(d.dir)); break;
+        case 'check-edit': { var Ce = checkState(state.classId); Ce.editing = !Ce.editing; render(); break; }
+        case 'check-reset': checkReset(); break;
+        case 'check-tv-open': state.tools.tvScene = 'check'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        case 'timer-toggle': timerToggle(); break;
+        case 'timer-reset': timerReset(); break;
+        case 'timer-plus': timerPlus(); break;
+        case 'timer-step': timerStep(Number(d.dir)); break;
+        case 'timer-preset': timerPreset(Number(d.sec)); break;
+        case 'timer-mute': state.tools.timer.sound = !state.tools.timer.sound; render(); break;
+        case 'tv-open': state.tools.tvScene = state.tools.tvScene === 'explain' && state.tools.tvOpen ? 'explain' : 'timer'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        case 'tv-close': state.tools.tvOpen = false; render(); break;
+        case 'tv-names': state.tools.tvNames = !state.tools.tvNames; render(); break;
+
+        /* 우리 반 (독립 탭) */
+        case 'go-ourclass': setTab('ourclass'); break;
+        case 'oc-notice-new': case 'oc-notice-cancel': case 'oc-notice-save': case 'oc-notice-edit': case 'oc-notice-hide': case 'oc-important':
+        case 'oc-tt-copy': case 'oc-tt-save': case 'oc-wl-copy': case 'oc-wl-save': case 'oc-drive-apply': case 'oc-cal-add': case 'oc-links-save':
+          ourClassAct(d.action, el); render(); break;
+
+        /* 보호자 · PIN */
+        case 'guardian-open': state.guardianOpen = true; render(); break;
+        case 'guardian-close': state.guardianOpen = false; render(); break;
+        case 'g-add-link': case 'g-reissue': case 'g-revoke': case 'g-approve': case 'g-reject':
+          guardianAsk(d.action, d.sid, d.gid); break;
+        case 'pin-reset': pinReset(d.sid); break;
+
+        /* 가정통신문 */
+        case 'letter-open':
+          state.letterClassId = state.classId;
+          state.letterSid = '';
+          state.letterOpen = true; render(); break;
+        case 'letter-close': state.letterOpen = false; render(); break;
+        case 'letter-print': try { window.print(); } catch (er) {} break;
+        case 'letter-opt': if (d.opt === 'letterCompact' || d.opt === 'letterBW') { state[d.opt] = !state[d.opt]; render(); } break;
+        case 'letter-drive': toast('Google Drive 저장은 HWPX 양식 연동 후 열려요'); break;
+      }
+      return;
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'aiInput' && e.key === 'Enter') { e.preventDefault(); runAi(); return; }
+    if (e.target && e.target.id === 'checkInput' && e.key === 'Enter') { e.preventDefault(); checkAdd(); return; }
+    if (e.key === 'Escape') {
+      if (anyOverlayOpen()) { closeAllOverlays(); render(); }
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.mcard')) {
+      e.preventDefault();
+      openSheet(e.target.getAttribute('data-student'));
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.matches && el.matches('[data-master-sel]')) {
+      var mk = el.getAttribute('data-master-sel');
+      var ms2 = state.settings.masterSel || {};
+      if (el.value === 'mix') delete ms2[mk]; else ms2[mk] = el.value;
+      state.settings.masterSel = ms2;
+      render(); return;
+    }
+    if (el.matches && el.matches('[data-conv-student]')) { state.convenience.sid = el.value; render(); return; }
+    if (el.matches && el.matches('[data-pw-reward]')) { state.master.pwReward = el.value; return; }
+    if (el.matches && el.matches('[data-reward-pick]')) {
+      var rsid = el.getAttribute('data-reward-pick');
+      if (el.checked) state.reward.sel[rsid] = true; else delete state.reward.sel[rsid];
+      render(); return;
+    }
+    if (el.matches && el.matches('[data-master-confirm]')) { state.master.confirm = el.checked; render(); return; }
+    if (el.matches && el.matches('[data-seat-sep]')) {
+      var Ssep = seatState(state.classId);
+      var which = el.getAttribute('data-seat-sep');
+      if (which === 'a') Ssep.opts.sepA = el.value; else Ssep.opts.sepB = el.value;
+      render(); return;
+    }
+    if (el.matches('[data-bulk]')) {
+      var k = el.getAttribute('data-bulk');
+      var d = ensureSettingsDraft();
+      if (k === 'klass') { state.settings.classId = el.value; state.settings.draft = null; render(); return; }
+      if (k === 'subject') { state.subject = el.value; state.settings.draft = null; state.ui.qrSubject = el.value; render(); return; }
+      if (k === 'grade') { d.grade = Number(el.value); d.unitIdx = 0; render(); return; }
+      if (k === 'unitIdx') { d.unitIdx = Number(el.value); render(); return; }
+    }
+    if (el.matches('[data-mod-unit]')) {
+      var key = el.getAttribute('data-mod-unit');
+      var cfg = configs[settingsClassId()][state.subject];
+      var v = Number(el.value);
+      cfg.modules[key].unitIdx = (v === cfg.global.unitIdx) ? null : v;
+      render(); return;
+    }
+    if (el.matches('[data-mod-date]')) {
+      var akey = el.getAttribute('data-mod-date');
+      var afield = el.getAttribute('data-field');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(el.value)) { render(); return; }
+      configs[settingsClassId()][state.subject].modules[akey][afield] = el.value;
+      render(); return;
+    }
+    if (el.matches('[data-cr]')) {
+      var draft = state.test.createDraft;
+      if (!draft) return;
+      var ck = el.getAttribute('data-cr');
+      var wasAuto = !draft.titleTouched || draft.title === autoTitle(draft);
+      if (ck === 'classId') {
+        draft.classId = el.value;
+        draft.publisher = (PUB_DEFAULT[draft.classId] && PUB_DEFAULT[draft.classId][draft.subject]) || 'icream';
+        if (!semesterAllowed(draft.classId, draft.semester)) draft.semester = semestersOf(draft.classId)[0];
+        var nu = unitsForClass(draft.classId, draft.subject, draft.semester);
+        draft.unitIdx = Math.min(draft.unitIdx, Math.max(0, nu.length - 1));
+      } else if (ck === 'subject') {
+        draft.subject = el.value;
+        draft.publisher = (PUB_DEFAULT[draft.classId] && PUB_DEFAULT[draft.classId][draft.subject]) || 'icream';
+        draft.unitIdx = 0;
+      } else if (ck === 'semester') {
+        draft.semester = Number(el.value);
+        draft.unitIdx = 0;
+      } else if (ck === 'publisher') {
+        draft.publisher = el.value;
+      } else if (ck === 'unitIdx') {
+        draft.unitIdx = Number(el.value);
+      } else if (ck === 'period') {
+        draft.period = el.value;
+      }
+      if (wasAuto) draft.title = autoTitle(draft);
+      render(); return;
+    }
+    if (el.matches('[data-letter-class]')) {
+      state.letterClassId = el.value;
+      state.letterSid = '';
+      render(); return;
+    }
+    if (el.matches('[data-letter-student]')) {
+      state.letterSid = el.value;
+      render(); return;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.matches && t.matches('[data-reward-reason]')) { state.reward.reason = t.value; return; }
+    if (t.matches && t.matches('[data-pw-cond]')) { state.master.pwCond = t.value; return; }
+    if (t.id === 'rosterSearch') {
+      state.students.q = t.value;
+      var rl = $('#rosterList'); if (rl) rl.innerHTML = rosterRowsHTML(); return;
+    }
+    if (t.id === 'archInput') {
+      state.archive.typed = t.value;
+      var btn = $('[data-action="arch-reset-open"]');
+      if (btn) btn.disabled = t.value.trim() !== ((state.archive.year + 1) + '학년도 시작');
+      return;
+    }
+    if (t.matches && t.matches('[data-fb-input]')) {
+      var sid = t.getAttribute('data-fb-input');
+      var dr = draftFor(sid);
+      dr.text = t.value;
+      var comp = t.closest('.composer');
+      if (comp) { var b = comp.querySelector('[data-action="send-feedback"]'); if (b) b.disabled = !t.value.trim(); }
+      return;
+    }
+    if (t.matches && t.matches('[data-cr="title"]')) {
+      if (state.test.createDraft) { state.test.createDraft.title = t.value; state.test.createDraft.titleTouched = true; }
+      return;
+    }
+    if (t.matches && t.matches('[data-oc-field]')) {
+      state.ourClass.draft[t.getAttribute('data-oc-field')] = t.value;
+      return;
+    }
+    if (t.matches && t.matches('[data-fb-eval]')) {
+      var rr = curResult();
+      if (rr) {
+        rr.comment = t.value;
+        var send = $('.rs-fb-send');
+        if (send) send.disabled = !t.value.trim();
+      }
+      return;
+    }
+    if (t.matches && t.matches('[data-wl-cell]')) {
+      var parts = String(t.getAttribute('data-wl-cell')).split(':');
+      var hw = hubOf(state.classId).weekly;
+      if (hw.current.rows[Number(parts[0])]) hw.current.rows[Number(parts[0])][parts[1]] = t.value;
+      return;
+    }
+  });
+
+  /* ---------- AI 한마디 (v3 유지) ---------- */
+
+  function parseAi(text) {
+    var out = { clsId: null, subj: null, unitNo: null, pub: null, matched: false };
+    var cm = text.match(/([3-6])\s*(?:학년|[-–])\s*([0-4])\s*반/);
+    if (cm) {
+      var nm = cm[1] + '학년 ' + cm[2] + '반';
+      var c = M.classes.filter(function (x) { return x.name === nm; })[0];
+      if (c) { out.clsId = c.id; out.matched = true; }
+    }
+    if (/국어/.test(text)) { out.subj = 'kor'; out.matched = true; }
+    else if (/수학/.test(text)) { out.subj = 'math'; out.matched = true; }
+    else if (/사회/.test(text)) { out.subj = 'soc'; out.matched = true; }
+    else if (/과학/.test(text)) { out.subj = 'sci'; out.matched = true; }
+    else if (/영어/.test(text)) { out.subj = 'eng'; out.matched = true; }
+    var um = text.match(/([1-9])\s*단원/);
+    if (um) { out.unitNo = parseInt(um[1], 10); out.matched = true; }
+    if (/아이스크림/.test(text)) { out.pub = 'icream'; out.matched = true; }
+    else if (/천재/.test(text)) { out.pub = 'chunjae'; out.matched = true; }
+    else if (/공통/.test(text)) { out.pub = 'common'; out.matched = true; }
+    return out;
+  }
+  function runAi() {
+    var input = $('#aiInput');
+    var text = ((input && input.value) || '').trim();
+    if (!text) { if (input) input.focus(); return; }
+    var p = parseAi(text);
+    var curCls = CLASS_BY_ID[settingsClassId()] || M.classes[0];
+    if (!p.matched) {
+      state.ui.aiPreview = null;
+      state.ui.aiError = '무슨 말인지 못 알아들었어요 · 아무것도 바꾸지 않았어요. 반·과목·단원·출판사 중 하나는 넣어 말해 주세요. 예) “3학년 2반 수학 1단원 천재로 맞춰줘”';
+      render(); return;
+    }
+    var clsId = p.clsId || curCls.id;
+    var subj = p.subj || state.subject;
+    var cls = CLASS_BY_ID[clsId];
+    var cfg = configs[clsId][subj];
+    var units = unitsForClass(clsId, subj, cfg.global.semester);
+    var sc = scopeOf(clsId);
+    var lim = sc.unitLimit === 'all' ? 99 : Number(sc.unitLimit) || 99;
+    if (p.unitNo && p.unitNo > lim) {
+      state.ui.aiPreview = null;
+      state.ui.aiError = cls.name + '은 지금 ' + scopeLabel(clsId) + '까지만 열려 있어요 · ' + p.unitNo + '단원으로는 바꾸지 않았어요.';
+      render(); return;
+    }
+    if (p.unitNo && p.unitNo > units.length) {
+      state.ui.aiPreview = null;
+      state.ui.aiError = cls.name + ' ' + SUBJ_BY_ID[subj].name + '에는 ' + p.unitNo + '단원이 없어요 (' + units.length + '단원까지). 바꾸지 않았어요.';
+      render(); return;
+    }
+    var unitIdx = p.unitNo ? p.unitNo - 1 : Math.min(cfg.global.unitIdx, Math.max(0, units.length - 1));
+    var publisher = p.pub || cfg.global.publisher;
+    var lines = [];
+    lines.push('반 · ' + cls.name + (clsId !== curCls.id ? ' <em>지금 ' + esc(curCls.name) + ' → 이동</em>' : ' <em>그대로</em>'));
+    lines.push('과목 · ' + SUBJ_BY_ID[subj].name + (subj !== state.subject ? ' <em>지금 ' + esc(SUBJ_BY_ID[state.subject].name) + ' → 이동</em>' : ' <em>그대로</em>'));
+    lines.push('단원 · ' + (unitIdx + 1) + '단원 ' + esc(units[unitIdx] || '') + (p.unitNo ? '' : ' <em>그대로</em>'));
+    lines.push('출판사 · ' + pubName(publisher) + (p.pub ? '' : ' <em>그대로</em>'));
+    lines.push('모듈 · 켜짐 상태는 그대로, 이 과목 기본 구성으로 정렬');
+    state.ui.aiError = '';
+    state.ui.aiPreview = { clsId: clsId, subj: subj, unitIdx: unitIdx, publisher: publisher, lines: lines, moves: (clsId !== curCls.id || subj !== state.subject) };
+    render();
+  }
+  function aiPreviewAsk() {
+    var pv = state.ui.aiPreview;
+    if (!pv) return;
+    if (pv.moves) {
+      askConfirm({ key: 'ai-apply', okLabel: '이동해서 적용', title: '다른 반·과목으로 이동해서 적용할까요?', lines: pv.lines, note: '보던 반·과목이 이 설정으로 바뀌어요.' });
+      return;
+    }
+    applyAiPreview();
+  }
+  function applyAiPreview() {
+    var pv = state.ui.aiPreview;
+    if (!pv) return;
+    var cls = CLASS_BY_ID[pv.clsId];
+    var subj = pv.subj;
+    var cfg = configs[cls.id][subj];
+    var units = unitsForClass(cls.id, subj, cfg.global.semester);
+    var unitIdx = Math.max(0, Math.min(units.length - 1, pv.unitIdx));
+    var prev = clone(cfg);
+    var mods = defaultModules(subj, cls.grade);
+    mods.angae = prev.modules.angae;
+    M.modules.forEach(function (m) { mods[m.key].enabled = prev.modules[m.key].enabled; });
+    cfg.global = { grade: cls.grade, semester: cfg.global.semester, unitIdx: unitIdx, publisher: pv.publisher };
+    cfg.modules = mods;
+    state.classId = cls.id;
+    state.settings.classId = cls.id;
+    state.subject = subj;
+    state.ui.qrSubject = subj;
+    state.settings.draft = clone(cfg.global);
+    state.settings.banners[cls.id + ':' + subj] = {
+      text: cls.name + ' · ' + cls.grade + '학년 ' + cfg.global.semester + '학기 · ' + (unitIdx + 1) + '단원 ' + units[unitIdx] + ' · ' + pubName(pv.publisher) + ' — 단원 정렬 완료 (별빛 항해록은 자체 설정)',
+      prev: prev
+    };
+    state.settings.flashAll = Date.now();
+    state.tab = 'settings';
+    state.ui.aiOpen = false;
+    state.ui.aiPreview = null;
+    state.ui.aiError = '';
+    state.students.drawer = null;
+    window.scrollTo(0, 0);
+    render();
+    toast('AI 한마디 적용 · ' + cls.name + ' ' + subjectName(subj) + ' ' + (unitIdx + 1) + '단원');
+    setTimeout(function () { $$('.mod-card').forEach(function (c) { c.classList.remove('flash'); }); }, 950);
+  }
+
+  /* =====================================================================
+     시작
+     ===================================================================== */
+  /* 인증 게이트(teacher-gate.js)를 통과한 뒤에만 부팅한다(fail-closed).
+     teacher.html 이 window.YsysTeacherGate.require(cb) 안에서 window.__TOSS_TEACHER_BOOT__() 를 부른다. */
+  var __booted = false;
+  function __bootTeacher() {
+    if (__booted) return;
+    __booted = true;
+    buildConfigs();
+    render();
+    setInterval(timerTick, 250);
+  }
+  window.__TOSS_TEACHER_BOOT__ = __bootTeacher;
+
+  /* 검증용 훅 (읽기 전용 스냅샷 + 데모 상태 전환) */
+  window.__TOSS_TEACHER__ = {
+    getState: function () {
+      return clone({
+        tab: state.tab, subject: state.subject, classId: state.classId, neisDemo: state.neisDemo,
+        today: state.today, students: state.students, archive: state.archive, ui: { aiOpen: state.ui.aiOpen, aiPreview: state.ui.aiPreview, aiError: state.ui.aiError, confirm: state.ui.confirm, qrOpen: state.ui.qrOpen, resetOpen: state.ui.resetOpen, ttSheet: state.ourClass.ttSheet },
+        fold: state.fold, letter: { sid: state.letterSid, compact: state.letterCompact, bw: state.letterBW },
+        studentsDrawer: state.students.drawer, studentsTab: state.students.tab,
+        test: { view: state.test.view, assessmentId: state.test.assessmentId, seg: state.test.seg, statusFilter: state.test.statusFilter, wrongOnly: state.test.wrongOnly, resultStudent: state.test.resultStudent },
+        tools: { seg: state.tools.seg, tvOpen: state.tools.tvOpen, tvChrome: state.tools.tvChrome, tvNames: state.tools.tvNames, timer: state.tools.timer },
+        ourClass: { noticeForm: state.ourClass.noticeForm, editId: state.ourClass.editId, ttPick: state.ourClass.ttPick, weeklyMode: state.ourClass.weeklyMode, driveFile: state.ourClass.driveFile }
+      });
+    },
+    getConfig: function (classId, subj) { return clone(configs[classId || settingsClassId()][subj || state.subject]); },
+    getStudent: function (id) { return clone(STUD_BY_ID[id]); },
+    getAssessment: function (id) {
+      var a = M.assessments.filter(function (x) { return x.id === id; })[0];
+      return a ? clone({ id: a.id, status: a.status, revisionNo: a.revisionNo, submitted: a.submitted, size: a.size }) : null;
+    },
+    setNeisDemo: function (mode) { state.neisDemo = mode; render(); },
+    setTimer: function (sec) {
+      var t = state.tools.timer;
+      t.total = sec; t.left = sec; t.running = true; t.done = false; t.deadline = Date.now() + sec * 1000;
+      render();
+    },
+    getTimer: function () { var t = state.tools.timer; return { total: t.total, left: timerRemain(), running: t.running, done: t.done }; },
+    getTools: function () {
+      var clsId = state.classId;
+      var S = seatState(clsId), P = pickState(clsId), C = checkState(clsId);
+      var plan = seatPlan(clsId);
+      return clone({
+        classId: clsId, sub: state.tools.sub, sfx: state.tools.sfx, seg: state.tools.seg,
+        tvOpen: state.tools.tvOpen, tvScene: state.tools.tvScene, tvNames: state.tools.tvNames, seatOptsOpen: state.tools.seatOptsOpen,
+        seat: { layout: S.layout, phase: S.phase, seats: plan.assign.seats, geo: plan.geo.seats, opts: S.opts, lastPairs: S.lastPairs, saved: S.saved, mission: S.mission, seq: S.seq, relaxNote: S.relaxNote,
+          mode: S.mode, edit: !!S.edit, selDesk: S.selDesk,
+          custom: S.custom ? { cols: S.custom.cols, rows: S.custom.rows, desks: S.custom.desks.length, list: S.custom.desks } : null,
+          editDesks: S.editLayout ? S.editLayout.desks.map(function (d) { return { id: d.id, gx: d.gx, gy: d.gy }; }) : null,
+          anim: S.anim ? { mode: S.anim.mode, totalMs: S.anim.totalMs, stage: S.anim.stage, stageLabel: S.anim.stageLabel, pairs: S.anim.pairs, meetPlan: S.anim.meetPlan, plan: S.anim.plan, remainingMs: Math.max(0, S.anim.totalMs - (Date.now() - S.anim.t0)), finalSeats: S.anim.final.assign.seats } : null },
+        pick: { exclude: P.exclude, weight: P.weight, count: P.count, picked: P.picked, hist: P.hist, stage: P.stage, winners: P.winners, seq: P.seq, at: P.at, mode: P.mode, groupSize: P.groupSize, groups: P.groups },
+        check: { preset: C.preset, items: C.items, celebrated: C.celebrated, editing: C.editing }
+      });
+    },
+    getToolsOf: function (clsId) {
+      var S = seatState(clsId), P = pickState(clsId), C = checkState(clsId);
+      return clone({ seatLayout: S.layout, phase: S.phase, pickPicked: P.picked, pickStage: P.stage, checkItems: C.items, pickMode: P.mode });
+    },
+    getMaster: function (clsId) {
+      var id = clsId || state.classId;
+      return clone({
+        classId: id, promises: promisesOf(id), state: masterStateOf(id), audit: auditOf(id),
+        rewards: REWARDS[id] || {}, preset: state.master.presets[id] ? { at: state.master.presets[id].at } : null,
+        sel: state.settings.masterSel, undoReady: !!state.settings.masterUndo, preview: state.master.preview, confirm: state.master.confirm,
+        rewardDraft: state.reward
+      });
+    },
+    getRewards: function (clsId, sid) {
+      var id = clsId || state.classId;
+      if (sid) return clone(rewardsOf(id, sid));
+      return clone(REWARDS[id] || {});
+    }
+  };
+})();

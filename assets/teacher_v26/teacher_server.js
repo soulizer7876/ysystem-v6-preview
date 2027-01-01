@@ -1,0 +1,498 @@
+/* =====================================================================
+   Y 시스템 교사실 v2.6 · 실서버 어댑터 (teacher_server.js) v1.0.0
+   ---------------------------------------------------------------------
+   · 교사 Google 로그인(assets/auth/teacher-gate.js)을 통과한 뒤에만 시작한다.
+   · 같은 인증 저장소(storageKey)를 쓰는 Supabase 클라이언트로 authenticated JWT 를 실어
+     public.* RPC(0075~0080)와 담당 반 SELECT(RLS) 만 호출한다.
+   · 모든 호출은 예외를 던지지 않고 { ok:false, code, message } 로 돌려준다(콘솔 오류 0).
+   · 아직 DB 표가 없는 기능(master_audit_log·teacher_actions·class_seat_layouts·teacher_presets·
+     assessments·assessment_results·question_assets)은 local 메모리 fallback 으로만 남긴다.
+   · service_role 키는 절대 넣지 않는다(공개 publishable 키 + 로그인 JWT 뿐).
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  function cfg() { return window.YSYS_AUTH || {}; }
+  var sb = null;
+  var started = false;
+  var bootPromise = null;
+
+  var S = {
+    signedIn: false,
+    userId: '',
+    email: '',
+    displayName: '',
+    classes: [],          /* teacher_my_classes().classes */
+    classMap: {},         /* mock classId → real class uuid */
+    classByUuid: {},      /* real uuid → class row */
+    access: {},           /* real class uuid → teacher_class_access() 응답 */
+    students: {},         /* mock classId + ':' + num → { student_id, name, student_no, class_id } */
+    control: {},          /* real class uuid → get_class_control() 응답 */
+    catalog: null,        /* get_unit_catalog() 응답 */
+    qrTickets: {},        /* mock studentId → { token, ticket_id, expires_at } */
+    inviteTokens: {},     /* mock studentId → { token, invite_id, guardian_label, family_key } */
+    sessions: {},         /* mock studentId → [ parent_sessions rows ] */
+    lastError: null
+  };
+
+  /* DB 미존재 표(이번 PR 범위 밖) — 메모리 fallback 보관 */
+  var local = {
+    masterAuditLog: [],
+    teacherActions: [],
+    classSeatLayouts: {},
+    teacherPresets: {},
+    assessments: [],
+    assessmentResults: [],
+    questionAssets: []
+  };
+
+  function initClient() {
+    if (sb) return sb;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
+    var C = cfg();
+    if (!C.url || !C.publishableKey) return null;
+    try {
+      sb = window.supabase.createClient(C.url, C.publishableKey, {
+        auth: {
+          storageKey: C.storageKey || 'ysys.teacher.auth',
+          storage: window.localStorage,
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false,
+          flowType: 'pkce'
+        }
+      });
+    } catch (e) { sb = null; }
+    return sb;
+  }
+
+  function normError(err, fallbackCode) {
+    var code = fallbackCode || 'error';
+    var msg = '';
+    if (err) {
+      code = err.code || err.status || fallbackCode || 'error';
+      msg = err.message || err.msg || err.details || '';
+    }
+    return { ok: false, code: String(code), message: String(msg || '') };
+  }
+
+  function rpc(fn, args) {
+    var c = initClient();
+    if (!c) return Promise.resolve({ ok: false, code: 'not_ready', message: '서버 연결을 준비하지 못했어요.' });
+    try {
+      return Promise.resolve(c.rpc(fn, args || {})).then(function (r) {
+        if (r && r.error) return normError(r.error);
+        var data = r ? r.data : null;
+        if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
+        if (data && typeof data === 'object') return data;
+        return { ok: false, code: 'invalid_response', message: '' };
+      }, function (err) { return normError(err, 'network_error'); });
+    } catch (e) { return Promise.resolve(normError(e, 'network_error')); }
+  }
+
+  /* 담당 반 SELECT(RLS) — 열을 지정해 읽는다 */
+  function selectRows(table, cols, eqs, orderCol, ascending, limit) {
+    var c = initClient();
+    if (!c) return Promise.resolve({ ok: false, code: 'not_ready', data: [] });
+    try {
+      var q = c.from(table).select(cols);
+      (eqs || []).forEach(function (e) { q = q.eq(e[0], e[1]); });
+      if (orderCol) q = q.order(orderCol, { ascending: !!ascending });
+      if (limit) q = q.limit(limit);
+      return Promise.resolve(q).then(function (r) {
+        if (r && r.error) { var n = normError(r.error); n.data = []; return n; }
+        return { ok: true, data: (r && r.data) || [] };
+      }, function (err) { var n = normError(err, 'network_error'); n.data = []; return n; });
+    } catch (e) { var n = normError(e, 'network_error'); n.data = []; return Promise.resolve(n); }
+  }
+
+  /* ---------------- 학급·학생 매핑 (mock ↔ 실 DB) ---------------- */
+  function classKey(grade, label) {
+    var g = String(grade == null ? '' : grade);
+    var l = String(label == null ? '' : label).trim();
+    var m = l.match(/(\d+)\s*-\s*(\d+)/);
+    if (m) return String(m[1]) + '-' + String(m[2]);
+    m = l.match(/(\d+)\s*학년\s*(\d+)\s*반/);
+    if (m) return String(m[1]) + '-' + String(m[2]);
+    if (/^\d+$/.test(l)) return g + '-' + l;
+    return '';
+  }
+  function mockClassKey(cls) {
+    if (!cls) return '';
+    return classKey(cls.grade, cls.name);
+  }
+  function rebuildClassMap() {
+    var map = {}, byUuid = {};
+    var mockClasses = (window.TOSS_MOCK && window.TOSS_MOCK.classes) || [];
+    S.classes.forEach(function (rc) {
+      byUuid[rc.class_id] = rc;
+      var rkey = classKey(rc.grade, rc.label);
+      mockClasses.forEach(function (mc) {
+        if (mc.type === 'pilot') return;
+        if (mockClassKey(mc) && mockClassKey(mc) === rkey) map[mc.id] = rc.class_id;
+      });
+    });
+    S.classMap = map;
+    S.classByUuid = byUuid;
+  }
+  function classUuid(mockClassId) { return S.classMap[mockClassId] || null; }
+  function classByUuid(uuid) { return S.classByUuid[uuid] || null; }
+
+  function rebuildStudentMap() {
+    var map = {};
+    Object.keys(S.access).forEach(function (cuuid) {
+      var acc = S.access[cuuid];
+      if (!acc || acc.ok === false || !Array.isArray(acc.students)) return;
+      var mockId = null;
+      Object.keys(S.classMap).forEach(function (mk) { if (S.classMap[mk] === cuuid) mockId = mk; });
+      if (!mockId) return;
+      acc.students.forEach(function (st) {
+        if (!st || !st.student_id) return;
+        /* 보수적 매핑 — 이름과 번호가 모두 같은 학생만 (가상 이름 표본이 실 학생에게 잘못 전달되지 않게) */
+        var key = mockId + ':' + st.student_no + ':' + st.name;
+        map[key] = { student_id: st.student_id, name: st.name, student_no: st.student_no, class_id: cuuid, pin_set: !!st.pin_set, devices: st.devices || [], tickets: st.tickets || null };
+      });
+    });
+    S.students = map;
+  }
+  function studentUuid(mockStudent) {
+    if (!mockStudent) return null;
+    var hit = S.students[mockStudent.classId + ':' + mockStudent.num + ':' + mockStudent.name];
+    return hit ? hit.student_id : null;
+  }
+  function studentRow(mockStudent) {
+    if (!mockStudent) return null;
+    return S.students[mockStudent.classId + ':' + mockStudent.num + ':' + mockStudent.name] || null;
+  }
+  function tokensOfStudent(mockClassId, studentUuidValue) {
+    var out = [];
+    Object.keys(S.qrTickets).forEach(function (k) {
+      var t = S.qrTickets[k];
+      if (t && t.ticket_id && t.student_id === studentUuidValue) out.push(t);
+    });
+    return out;
+  }
+
+  /* ---------------- 동기화(로그인 직후 1회 + 수동 새로고침) ---------------- */
+  function syncAll() {
+    var p = (bootPromise || Promise.resolve()).then(function () {
+      return rpc('teacher_my_classes', {}).then(function (res) {
+        if (!res || res.ok === false) { S.lastError = res ? res.code : 'error'; return res; }
+        S.classes = Array.isArray(res.classes) ? res.classes : [];
+        rebuildClassMap();
+        var uuids = Object.keys(S.classMap).map(function (k) { return S.classMap[k]; });
+        /* 매핑된 반만 상세 동기화(호출 최소화) */
+        var tasks = uuids.map(function (uuid) {
+          return rpc('teacher_class_access', { p_class_id: uuid }).then(function (ar) { S.access[uuid] = ar; return ar; });
+        });
+        return Promise.all(tasks).then(function () {
+          rebuildStudentMap();
+          if (!uuids.length) return res;
+          var u0 = uuids[0];
+          return Promise.all([
+            rpc('get_class_control', { p_class_id: u0 }).then(function (cr) { S.control[u0] = cr; }),
+            rpc('get_unit_catalog', { p_grade: null, p_semester: null, p_subject: null }).then(function (ur) { if (ur && ur.ok !== false) S.catalog = ur; })
+          ]).then(function () { return res; });
+        });
+      });
+    });
+    bootPromise = p.catch(function () { return null; });
+    return p;
+  }
+
+  /* 학급 상세를 다시 읽어 최신 상태 반영 */
+  function refreshClass(mockClassId) {
+    var uuid = classUuid(mockClassId);
+    if (!uuid) return Promise.resolve({ ok: false, code: 'class_unmapped' });
+    return rpc('teacher_class_access', { p_class_id: uuid }).then(function (ar) {
+      S.access[uuid] = ar;
+      rebuildStudentMap();
+      return rpc('get_class_control', { p_class_id: uuid }).then(function (cr) { S.control[uuid] = cr; return cr; });
+    });
+  }
+
+  function start() {
+    if (started) return bootPromise || Promise.resolve(null);
+    started = true;
+    var c = initClient();
+    if (!c) { S.lastError = 'module_error'; return Promise.resolve(null); }
+    bootPromise = Promise.resolve(c.auth.getSession()).then(function (r) {
+      var ses = r && r.data && r.data.session;
+      if (!ses || !ses.access_token) { S.signedIn = false; S.lastError = 'not_signed_in'; return null; }
+      S.signedIn = true;
+      var u = ses.user || {};
+      S.userId = u.id || '';
+      S.email = u.email || '';
+      return Promise.resolve(c.from('profiles').select('role,display_name,email').eq('id', S.userId).maybeSingle()).then(function (pr) {
+        var prof = pr && pr.data;
+        if (prof) { S.displayName = prof.display_name || ''; if (prof.email) S.email = prof.email; }
+        var mock = window.TOSS_MOCK;
+        if (mock && mock.teacher) {
+          if (S.displayName) mock.teacher.name = S.displayName;
+          else if (S.email) mock.teacher.name = S.email.split('@')[0];
+          mock.teacher.role = (prof && prof.role === 'admin') ? '관리자' : '교사';
+        }
+        return syncAll();
+      }, function () { return syncAll(); });
+    }, function () { S.signedIn = false; return null; });
+    return bootPromise;
+  }
+
+  /* ---------------- 0075·0076 제어 ---------------- */
+  function getClassControl(uuid) { return rpc('get_class_control', { p_class_id: uuid }); }
+  function unitCatalog(grade, semester, subject) {
+    return rpc('get_unit_catalog', { p_grade: grade == null ? null : grade, p_semester: semester == null ? null : semester, p_subject: subject || null });
+  }
+  function previewControlCommand(classIds, command) { return rpc('preview_control_command', { p_class_ids: classIds || [], p_command: command || {} }); }
+  function applyControlCommand(classIds, command, idempotencyKey, instruction, source, expectedRevision) {
+    return rpc('apply_control_command', {
+      p_class_ids: classIds || [], p_command: command || {}, p_idempotency_key: idempotencyKey || null,
+      p_instruction: instruction || null, p_source: source || 'console', p_expected_revision: expectedRevision == null ? null : expectedRevision
+    });
+  }
+  function revertControlCommand(commandId, classId, idempotencyKey) {
+    return rpc('revert_control_command', { p_command_id: commandId, p_class_id: classId || null, p_idempotency_key: idempotencyKey || null });
+  }
+
+  /* ---------------- 0077 QR·PIN·기기 ---------------- */
+  function classAccess(uuid) { return rpc('teacher_class_access', { p_class_id: uuid }); }
+  function qrIssue(uuid, studentIds, channel, purpose, ttlSeconds) {
+    return rpc('teacher_qr_issue', { p_class_id: uuid, p_student_ids: studentIds || [], p_channel: channel || 'print', p_purpose: purpose || 'bind', p_ttl_seconds: ttlSeconds == null ? null : ttlSeconds });
+  }
+  function qrRevoke(ticketIds, classId) { return rpc('teacher_qr_revoke', { p_ticket_ids: ticketIds || null, p_class_id: classId || null }); }
+  function deviceRevoke(deviceIds, studentId, reason) { return rpc('teacher_device_revoke', { p_device_ids: deviceIds || null, p_student_id: studentId || null, p_reason: reason || null }); }
+  function resetStudentPin(studentId) { return rpc('teacher_reset_student_pin', { p_student_id: studentId }); }
+
+  /* ---------------- 0078 피드백·공지·과제·주간 안내 ---------------- */
+  function feedbackUpsert(p) { return rpc('teacher_feedback_upsert', p || {}); }
+  function feedbackVisibility(feedbackId, isParentVisible) { return rpc('teacher_feedback_visibility', { p_feedback_id: feedbackId, p_is_parent_visible: !!isParentVisible }); }
+  function feedbackWithdraw(feedbackId, reason) { return rpc('teacher_feedback_withdraw', { p_feedback_id: feedbackId, p_reason: reason || null }); }
+  function noticeUpsert(p) { return rpc('teacher_notice_upsert', p || {}); }
+  function noticeHide(noticeId, hidden, reason) { return rpc('teacher_notice_hide', { p_notice_id: noticeId, p_hidden: hidden !== false, p_reason: reason || null }); }
+  function taskUpsert(p) { return rpc('teacher_task_upsert', p || {}); }
+  function weeklyGuideUpsert(p) { return rpc('teacher_weekly_guide_upsert', p || {}); }
+
+  /* ---------------- 0080 학부모 초대·기기 ---------------- */
+  function parentInviteIssue(p) { return rpc('teacher_parent_invite_issue', p || {}); }
+  function parentInviteRevoke(inviteIds, studentId) { return rpc('teacher_parent_invite_revoke', { p_invite_ids: inviteIds || null, p_student_id: studentId || null }); }
+  function parentDeviceList(classId, studentId) { return rpc('teacher_parent_device_list', { p_class_id: classId || null, p_student_id: studentId || null }); }
+  function parentDeviceRevoke(sessionId, reason) { return rpc('teacher_parent_device_revoke', { p_session_id: sessionId, p_reason: reason || null }); }
+
+  /* ---------------- 담당 반 SELECT (RLS · 교사 전용 열) ---------------- */
+  function listFeedback(classId, studentId) {
+    var eqs = [['class_id', classId]];
+    if (studentId) eqs.push(['student_id', studentId]);
+    return selectRows('teacher_feedback', 'id, class_id, student_id, body, is_parent_visible, is_pinned, withdrawn_at, edited_at, student_read_at, created_at, updated_at', eqs, 'created_at', false, 100);
+  }
+  function listNotices(classId) {
+    return selectRows('class_notices', 'id, class_id, title, body, category, is_important, published_at, expires_at, hidden_at, created_at, updated_at', [['class_id', classId]], 'published_at', false, 100);
+  }
+  function listNoticeAcks(classId) {
+    return selectRows('notice_acks', 'notice_id, class_id, student_id, guardian_label, acked_at', [['class_id', classId]], 'acked_at', false, 200);
+  }
+  function listTasks(classId) {
+    return selectRows('daily_tasks', 'id, class_id, title, detail, kind, subject, unit_id, task_date, due_date, is_parent_visible, is_active', [['class_id', classId]], 'task_date', false, 100);
+  }
+  function listWeeklyGuides(classId) {
+    /* source_drive_url·source_file_name 은 교사 전용 열(RLS 담당 반) — 학부모·학생 응답에는 내려가지 않는다 */
+    return selectRows('weekly_learning_guides', 'id, class_id, week_start, title, table_data, note, source_drive_url, source_file_name, is_active, created_at, updated_at', [['class_id', classId]], 'week_start', false, 30);
+  }
+  function listControlRevisions(classId) {
+    return selectRows('class_control_revisions', 'id, class_id, revision, source, instruction, actor, created_at, reverted_at', [['class_id', classId]], 'revision', false, 30);
+  }
+
+  /* ---------------- 앱(teacher app.js)에서 쓰는 연결 지점 ---------------- */
+  var URLS = {
+    student: function (token) { try { return new URL('index.html?p=' + encodeURIComponent(token || ''), location.href).href; } catch (e) { return 'index.html?p=' + encodeURIComponent(token || ''); } },
+    parent: function (token) { try { return new URL('parent.html?invite=' + encodeURIComponent(token || ''), location.href).href; } catch (e) { return 'parent.html?invite=' + encodeURIComponent(token || ''); } },
+    arcade: function (gameId, grade, subject) { try { return new URL('games/' + gameId + '/?grade=' + encodeURIComponent(grade) + '&subject=' + encodeURIComponent(subject), location.href).href; } catch (e) { return 'games/' + gameId + '/?grade=' + grade + '&subject=' + subject; } }
+  };
+
+  /* 학생 QR 발급 — 교사 로그인·매핑 시 teacher_qr_issue 로 실토큰 발급 후 저장 */
+  function issueStudentQr(mockClassId, mockStudent, channel, mode) {
+    var cuuid = classUuid(mockClassId);
+    var suuid = studentUuid(mockStudent);
+    if (!cuuid || !suuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    var revokeIds = tokensOfStudent(mockClassId, suuid).map(function (t) { return t.ticket_id; });
+    var pre = revokeIds.length ? qrRevoke(revokeIds, null) : Promise.resolve({ ok: true });
+    return pre.then(function () {
+      return qrIssue(cuuid, [suuid], channel || 'print', 'bind', null).then(function (res) {
+        if (!res || res.ok === false) return res;
+        var tk = Array.isArray(res.tickets) ? res.tickets[0] : null;
+        if (tk && tk.token) {
+          S.qrTickets[mockClassId + ':' + mockStudent.num + ':' + mockStudent.name] = { token: tk.token, ticket_id: tk.ticket_id, student_id: suuid, expires_at: tk.expires_at || null };
+        }
+        return res;
+      });
+    });
+  }
+  function qrTokenOf(mockStudent) {
+    if (!mockStudent) return null;
+    var hit = S.qrTickets[mockStudent.classId + ':' + mockStudent.num + ':' + mockStudent.name];
+    if (hit && hit.token) return hit.token;
+    /* 같은 반·이름의 학생 티켓이 단 하나면 재사용(화면 다시 그릴 때 토큰 유지) */
+    var suuid = studentUuid(mockStudent);
+    if (!suuid) return null;
+    var list = Object.keys(S.qrTickets).map(function (k) { return S.qrTickets[k]; }).filter(function (t) { return t && t.student_id === suuid; });
+    return list.length ? list[list.length - 1].token : null;
+  }
+
+  function issueParentInvite(mockClassId, mockStudent, label, opts) {
+    var cuuid = classUuid(mockClassId);
+    var suuid = studentUuid(mockStudent);
+    if (!cuuid || !suuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    opts = opts || {};
+    return parentInviteIssue({
+      p_class_id: cuuid, p_student_ids: [suuid], p_guardian_label: label || '보호자',
+      p_family_key: opts.family_key || null, p_expires_in_days: opts.expires_in_days || 30,
+      p_revoke_previous: opts.revoke_previous !== false
+    }).then(function (res) {
+      if (!res || res.ok === false) return res;
+      var iv = Array.isArray(res.invites) ? res.invites[0] : null;
+      if (iv && iv.token) {
+        S.inviteTokens[mockClassId + ':' + mockStudent.num + ':' + mockStudent.name] = { token: iv.token, invite_id: iv.invite_id, guardian_label: iv.guardian_label || label || '보호자', family_key: iv.family_key || null };
+      }
+      return res;
+    });
+  }
+  function inviteTokenOf(mockStudent) {
+    if (!mockStudent) return null;
+    var hit = S.inviteTokens[mockStudent.classId + ':' + mockStudent.num + ':' + mockStudent.name];
+    return hit ? hit.token : null;
+  }
+  function refreshParentSessions(mockClassId, mockStudent) {
+    var cuuid = classUuid(mockClassId);
+    var suuid = studentUuid(mockStudent);
+    if (!cuuid || !suuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    return parentDeviceList(cuuid, suuid).then(function (res) {
+      if (res && res.ok !== false) {
+        S.sessions[mockClassId + ':' + mockStudent.num + ':' + mockStudent.name] = Array.isArray(res.sessions) ? res.sessions : [];
+      }
+      return res;
+    });
+  }
+  function revokeParentSession(mockClassId, mockStudent) {
+    var key = mockClassId + ':' + mockStudent.num + ':' + mockStudent.name;
+    return refreshParentSessions(mockClassId, mockStudent).then(function (res) {
+      if (!res || res.ok === false) return res;
+      var list = (S.sessions[key] || []).filter(function (x) { return x && x.is_active !== false && !x.revoked_at; });
+      if (!list.length) return { ok: false, code: 'no_active_session' };
+      var s = list[0];
+      return parentDeviceRevoke(s.session_id, 'teacher_revoke').then(function (rv) {
+        if (rv && rv.ok !== false) S.sessions[key] = (S.sessions[key] || []).filter(function (x) { return x.session_id !== s.session_id; });
+        return rv;
+      });
+    });
+  }
+
+  /* 피드백 보내기 — 매핑된 학생이면 teacher_feedback_upsert, 아니면 로컬만 */
+  function sendFeedback(mockClassId, mockStudent, opts) {
+    var cuuid = classUuid(mockClassId);
+    var suuid = studentUuid(mockStudent);
+    if (!cuuid || !suuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    opts = opts || {};
+    var args = {
+      p_class_id: cuuid, p_student_id: suuid, p_body: String(opts.body || '').slice(0, 500),
+      p_is_parent_visible: opts.vis === 'parent', p_is_pinned: false
+    };
+    if (opts.feedbackId) args.p_feedback_id = opts.feedbackId;
+    return feedbackUpsert(args);
+  }
+
+  /* 공지 올리기 — 매핑된 학급이면 teacher_notice_upsert, 아니면 로컬만 */
+  var NOTICE_CATEGORY = { parent: 'parent', both: 'shared', student: 'shared', general: 'general' };
+  function saveNotice(mockClassId, notice) {
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    notice = notice || {};
+    var cat = notice.important ? 'important' : (NOTICE_CATEGORY[notice.audience] || 'general');
+    var args = { p_class_id: cuuid, p_title: String(notice.title || '').slice(0, 80), p_body: String(notice.body || '').slice(0, 2000), p_category: cat, p_is_important: !!notice.important };
+    if (notice.serverId) args.p_notice_id = notice.serverId;
+    return noticeUpsert(args).then(function (res) {
+      if (res && res.ok !== false && res.notice && res.notice.notice_id) notice.serverId = res.notice.notice_id;
+      return res;
+    });
+  }
+  function hideNotice(mockClassId, notice) {
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid || !notice || !notice.serverId) return Promise.resolve({ ok: false, code: 'unmapped' });
+    return noticeHide(notice.serverId, true);
+  }
+  function saveWeeklyGuide(mockClassId, weeklyRows, weekStart, note) {
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    var rows = (weeklyRows || []).map(function (r) {
+      if (Array.isArray(r)) return r.map(function (c) { return c == null ? null : String(c).slice(0, 300); });
+      return [r.day == null ? '' : String(r.day), r.date == null ? '' : String(r.date), r.subj == null ? '' : String(r.subj), r.cont == null ? '' : String(r.cont)];
+    }).slice(0, 40);
+    var table = { columns: ['요일', '날짜', '과목', '학습 내용'], rows: rows };
+    return weeklyGuideUpsert({ p_class_id: cuuid, p_week_start: weekStart, p_table_data: table, p_title: '이번 주 학습 안내', p_note: note || null, p_is_active: true });
+  }
+  function saveTask(mockClassId, task) {
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    return taskUpsert(task || { p_class_id: cuuid });
+  }
+  function resetPin(mockClassId, mockStudent) {
+    var suuid = studentUuid(mockStudent);
+    if (!suuid) return Promise.resolve({ ok: false, code: 'unmapped' });
+    return resetStudentPin(suuid);
+  }
+
+  window.YsysTeacherServer = {
+    version: '1.0.0',
+    start: start,
+    syncAll: syncAll,
+    refreshClass: refreshClass,
+    snapshot: function () { return S; },
+    isSignedIn: function () { return !!S.signedIn; },
+    classUuid: classUuid,
+    classByUuid: classByUuid,
+    studentUuid: studentUuid,
+    studentRow: studentRow,
+    urls: URLS,
+    qrTokenOf: qrTokenOf,
+    inviteTokenOf: inviteTokenOf,
+    issueStudentQr: issueStudentQr,
+    issueParentInvite: issueParentInvite,
+    refreshParentSessions: refreshParentSessions,
+    revokeParentSession: revokeParentSession,
+    sendFeedback: sendFeedback,
+    saveNotice: saveNotice,
+    hideNotice: hideNotice,
+    saveWeeklyGuide: saveWeeklyGuide,
+    saveTask: saveTask,
+    resetPin: resetPin,
+    rpc: rpc,
+    selectRows: selectRows,
+    api: {
+      teacherMyClasses: function () { return rpc('teacher_my_classes', {}); },
+      getClassControl: getClassControl,
+      unitCatalog: unitCatalog,
+      previewControlCommand: previewControlCommand,
+      applyControlCommand: applyControlCommand,
+      revertControlCommand: revertControlCommand,
+      classAccess: classAccess,
+      qrIssue: qrIssue,
+      qrRevoke: qrRevoke,
+      deviceRevoke: deviceRevoke,
+      resetStudentPin: resetStudentPin,
+      feedbackUpsert: feedbackUpsert,
+      feedbackVisibility: feedbackVisibility,
+      feedbackWithdraw: feedbackWithdraw,
+      noticeUpsert: noticeUpsert,
+      noticeHide: noticeHide,
+      taskUpsert: taskUpsert,
+      weeklyGuideUpsert: weeklyGuideUpsert,
+      parentInviteIssue: parentInviteIssue,
+      parentInviteRevoke: parentInviteRevoke,
+      parentDeviceList: parentDeviceList,
+      parentDeviceRevoke: parentDeviceRevoke
+    },
+    lists: {
+      feedback: listFeedback, notices: listNotices, noticeAcks: listNoticeAcks, tasks: listTasks,
+      weeklyGuides: listWeeklyGuides, controlRevisions: listControlRevisions
+    },
+    local: local
+  };
+})();
