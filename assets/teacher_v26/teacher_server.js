@@ -1,5 +1,5 @@
 /* =====================================================================
-   Y 시스템 교사실 v2.7 · 실서버 어댑터 (teacher_server.js) v1.3.0
+   Y 시스템 교사실 v2.7 · 실서버 어댑터 (teacher_server.js) v1.4.0
    ---------------------------------------------------------------------
    · 교사 Google 로그인(assets/auth/teacher-gate.js)을 통과한 뒤에만 시작한다.
    · 같은 인증 저장소(storageKey)를 쓰는 Supabase 클라이언트로 authenticated JWT 를 실어
@@ -10,6 +10,9 @@
    · 아직 DB 표가 없는 기능(master_audit_log·teacher_actions·class_seat_layouts·teacher_presets·
      assessments·assessment_results·question_assets)은 local 메모리 fallback 으로만 남긴다.
    · service_role 키는 절대 넣지 않는다(공개 publishable 키 + 로그인 JWT 뿐).
+   · v1.4.0 (교사실 v3.0 클린 스타트): teacher_my_classes 의 실 학급 uuid 를 교사실 학급 id 로 그대로 매핑하고,
+     학급 만들기(teacher_create_class)·학생 등록(teacher_add_student) RPC 를 api.createClass / api.addStudent 로 배선했다.
+     두 RPC 는 운영 DB 에 아직 없어 응답이 PGRST202(404) 이면 화면이 정직 안내를 띄운다(거짓 성공 금지).
    ===================================================================== */
 (function () {
   'use strict';
@@ -135,6 +138,12 @@
         if (mc.type === 'pilot') return;
         if (mockClassKey(mc) && mockClassKey(mc) === rkey) map[mc.id] = rc.class_id;
       });
+    });
+    /* v3.0 클린 스타트 — 예시 학급이 없을 때는 실 학급 uuid 를 교사실 학급 id 로 그대로 쓴다 */
+    var used = {};
+    Object.keys(map).forEach(function (k) { used[map[k]] = 1; });
+    S.classes.forEach(function (rc) {
+      if (!used[rc.class_id]) { map[rc.class_id] = rc.class_id; used[rc.class_id] = 1; }
     });
     S.classMap = map;
     S.classByUuid = byUuid;
@@ -468,6 +477,18 @@
     return resetStudentPin(suuid);
   }
 
+  /* v3.0 클린 스타트 — 운영 DB 에 아직 없는(필요한) RPC 두 개를 그대로 배선해 둔다.
+     응답의 class/student 모양은 다른 teacher_* RPC 와 같은 규약(snake_case)이다. */
+  function createClass(label, grade, semester, lectureYear) {
+    var args = { p_label: String(label || '').slice(0, 40), p_grade: grade == null ? null : Number(grade), p_semester: semester == null ? null : Number(semester) };
+    if (lectureYear != null) args.p_lecture_year = Number(lectureYear);
+    return rpc('teacher_create_class', args);
+  }
+  function addStudent(classIdValue, name, studentNo) {
+    if (!classIdValue) return Promise.resolve({ ok: false, code: 'class_required' });
+    return rpc('teacher_add_student', { p_class_id: classIdValue, p_name: String(name || '').slice(0, 40), p_student_no: Number(studentNo) || null });
+  }
+
   /* =====================================================================
      교사 운영 실서버 저장 어댑터 — 0083 (PR #61 · docs/PR61_teacher_ops_live_contract.md)
      ---------------------------------------------------------------------
@@ -694,7 +715,7 @@
   }
 
   window.YsysTeacherServer = {
-    version: '1.3.0',
+    version: '1.4.0',
     start: start,
     syncAll: syncAll,
     refreshClass: refreshClass,
@@ -739,6 +760,9 @@
     selectRows: selectRows,
     api: {
       teacherMyClasses: function () { return rpc('teacher_my_classes', {}); },
+      /* v3.0 클린 스타트 — 학급 만들기·학생 등록. 운영 DB에 아직 없는 RPC 라 없으면 { ok:false, code:'PGRST202' } 가 온다 */
+      createClass: createClass,
+      addStudent: addStudent,
       getClassControl: getClassControl,
       unitCatalog: unitCatalog,
       previewControlCommand: previewControlCommand,

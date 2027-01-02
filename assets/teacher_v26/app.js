@@ -8,7 +8,10 @@
    · v2.7: 맞춤 설문·투표(학생 참여) · 자유 지급·회수 콘솔 · 0083 실서버 저장 배선
    · v2.8: 모바일 8탭 가로 스와이프 · QR 크게 보기(반 고정/활동 전용) · 보드 주제별 열·이전 보드 보관함 · 워드클라우드 빈 하늘 시작
    · v2.9: 마스터 권한 전면 재구성(지급·회수/권한 해제/약속 선물/최근 기록 4탭 · 접기 제거) · 내부 문구 정리 · 약속 선물 폼/드롭다운 배치 수정 · 프리셋을 수업 설정으로 이동
-   · 목 데이터 전용 (외부 요청 0 · localStorage 0)
+   · v3.0: 실전 클린 스타트 — 실계정(__YSYS_TEACHER_LIVE__)·?mode=clean 에서 예시 데이터 0건(학급·학생·공지·평가·설문·보드·질문·낱말·약속·로그·프리셋) ·
+           첫 학급 만들기 온보딩(우리집) · 첫 학생 받기 + 3단계 시작 체크리스트(학생 등록 → QR·가정통신문 → 보호자 초대) ·
+           실계정 학급/학생은 DB(teacher_my_classes · teacher_class_access)만 표시 · 학급 만들기/학생 등록 RPC 가 없으면 정직 안내(거짓 성공 금지)
+   · 목 데이터 전용 (외부 요청 0 · localStorage 0) — 실계정 모드에서만 teacher_server.js 가 서버와 동기화한다
    ===================================================================== */
 (function () {
   'use strict';
@@ -16,6 +19,21 @@
   var M = window.TOSS_MOCK;
   /* ?debug=1 — 개발자 블록(DB 저장 JSON)을 볼 때만. 인증 게이트가 주소를 정리하기 전에 미리 읽어 둔다. */
   var DEBUG_ON = (function () { try { return new URLSearchParams(location.search || '').get('debug') === '1'; } catch (e) { return false; } })();
+  /* ---------- v3.0 실전 클린 스타트 ----------
+     · ?mode=clean           — 비로그인 미리 보기. 예시 데이터 0건 · 아무것도 서버로 보내지 않는다(로컬 메모리만).
+     · __YSYS_TEACHER_LIVE__ — 교사 인증을 통과한 실계정. 예시 데이터 0건 · DB(teacher_my_classes/teacher_class_access)에서
+                               내려온 학급·학생만 보여 준다.
+     · 데모/회귀(일반 teacher.html)는 예시 데이터를 그대로 쓴다 — 아래 예시 시드 게이트가 일반 모드에서만 켜진다. */
+  var CLEAN_PARAM = (function () { try { return new URLSearchParams(location.search || '').get('mode') === 'clean'; } catch (e) { return false; } })();
+  var CLEAN_APPLIED = false;
+  function cleanStartMode() { return CLEAN_PARAM || window.__YSYS_TEACHER_LIVE__ === true || CLEAN_APPLIED; }
+  /* 예시 데이터(설문·보드·질문·낱말 구름) 시드 — 일반 데모에서만 */
+  function demoSeedsOn() { return !liveServer() && !cleanStartMode(); }
+  /* 클린 스타트에서 운영 DB에 아직 없는 RPC — 정직하게 안내할 이름(거짓 성공 금지) */
+  var CLEAN_RPC = {
+    createClass: { fn: 'teacher_create_class', sig: 'public.teacher_create_class(p_label text, p_grade int, p_semester int, p_lecture_year int default null)' },
+    addStudent: { fn: 'teacher_add_student', sig: 'public.teacher_add_student(p_class_id uuid, p_name text, p_student_no int)' }
+  };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function esc(s) {
@@ -152,6 +170,7 @@
     },
     guardianOpen: false,
     letterOpen: false, letterClassId: 'c31', letterSid: '', letterCompact: false, letterBW: false,
+    startDismissed: false,
     fold: {},
     accountOpen: false,
     settings: { classId: 'c31', draft: null, banners: {}, devOpen: false, flashAll: 0, masterSel: {}, masterUndo: null },
@@ -286,14 +305,166 @@
   }
   function buildConfigs() {
     M.classes.forEach(function (c) {
+      if (configs[c.id]) return;   /* v3.0 — 이미 만든 설정은 그대로 둔다(새 학급만 추가) */
       configs[c.id] = {};
       M.subjects.forEach(function (sb) {
         configs[c.id][sb.id] = {
-          global: { grade: c.grade, semester: scopeOf(c.id).semesters[0], unitIdx: 0, publisher: (PUB_DEFAULT[c.id] && PUB_DEFAULT[c.id][sb.id]) || 'icream' },
+          global: { grade: c.grade, semester: ((c.curriculum && c.curriculum.semesters) || [1])[0], unitIdx: 0, publisher: (PUB_DEFAULT[c.id] && PUB_DEFAULT[c.id][sb.id]) || 'icream' },
           modules: defaultModules(sb.id, c.grade)
         };
       });
     });
+  }
+
+  /* =====================================================================
+     v3.0 — 실전 클린 스타트 (예시 데이터 격리 · 학급/학생 등록 · 0명/1명 상태)
+     ===================================================================== */
+  var CLEAN_STUDENT_MODULES = ['map', 'lt', 'tower', 'angae', 'arcade'];
+  function emptySubjects() {
+    var out = {};
+    M.subjects.forEach(function (sb) {
+      out[sb.id] = {};
+      CLEAN_STUDENT_MODULES.forEach(function (k) { out[sb.id][k] = { state: 'todo', ratio: 0 }; });
+    });
+    return out;
+  }
+  function token4() {
+    var chars = 'abcdefghjkmnpqrstuvwxyz23456789', out = '';
+    for (var i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+  /* 예시 데이터를 모두 걷어 낸다 — 카탈로그(과목·단원·출판사·도구·급식)는 그대로, 학급과 사람·기록만 0건 */
+  function purgeExamples() {
+    if (CLEAN_APPLIED) return;
+    CLEAN_APPLIED = true;
+    try {
+      M.classes.length = 0;
+      M.students.length = 0;
+      M.assessments.length = 0;
+      M.notices.length = 0;
+      M.guardians = {};
+      M.boardSamples.length = 0;
+      M.classCalendar.items.length = 0;
+      M.teacherSchedule.length = 0;
+      M.classLinks.length = 0;
+      M.classSettings.schoolName = '';
+      M.classSettings.phone = '';
+      M.classSettings.phoneLabel = '';
+      for (var d = 0; d < M.timetable.days.length; d++) M.timetable.cells[d] = ['', '', '', '', '', '', ''];
+      M.weeklyLearning.current = { id: '', range: '', prep: '', publicSummaryPdfUrl: null, rows: [] };
+      M.weeklyLearning.previous = null;
+      M.weeklyLearning.driveFolder = '';
+      M.weeklyLearning.driveFiles = [];
+      M.weeklyLearning.converted = [];
+      M.lastUnit = null;
+      M.refLinks.items = [];
+      PIN_ALERTS.length = 0;
+      [PROMISES, MASTER_STATE, AUDIT, REWARDS, POLL, BOARD, QNA, CLOUD, SEAT, PICK, CHECK, NOISE, DONE].forEach(function (bag) {
+        Object.keys(bag).forEach(function (k) { delete bag[k]; });
+      });
+      hubCache = {};
+      state.classId = '';
+      state.settings.classId = '';
+      state.letterClassId = '';
+      state.students.selected = null;
+      state.students.drawer = null;
+      state.convenience.sid = null;
+      state.ui.classSheet = false;
+      state.startDismissed = false;
+      try { state.archive.year = new Date().getFullYear(); } catch (e) {}
+    } catch (e) { /* 정리 실패는 치명적이지 않다 */ }
+  }
+  function rebuildRegistry() {
+    CLASS_BY_ID = {}; STUD_BY_ID = {};
+    M.classes.forEach(function (c) { CLASS_BY_ID[c.id] = c; });
+    M.students.forEach(function (s) { STUD_BY_ID[s.id] = s; });
+    M.classes.forEach(function (c) { c.count = classCount(c.id); });
+    buildConfigs();
+  }
+  function ensureClassSelected() {
+    if (M.classes.length && !CLASS_BY_ID[state.classId]) {
+      state.classId = M.classes[0].id;
+      state.settings.classId = state.classId;
+      state.letterClassId = state.classId;
+    }
+    if (!M.classes.length) { state.classId = ''; state.settings.classId = ''; state.letterClassId = ''; }
+  }
+  /* 로컬(미리 보기·데모) 학급 추가 — ?mode=clean 에서 우리집 만들기 */
+  function addLocalClass(name, grade, semester) {
+    var id = 'cls' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10);
+    var c = { id: id, name: name, fullName: name, grade: Number(grade) || 3, type: 'homeroom', count: 0, local: true,
+      curriculum: { semesters: [Number(semester) === 2 ? 2 : 1], unitLimit: 'all' } };
+    M.classes.push(c);
+    buildConfigs();
+    rebuildRegistry();
+    state.classId = id; state.settings.classId = id; state.letterClassId = id;
+    state.settings.draft = null;
+    return c;
+  }
+  /* DB 학급 행 → 교사실 학급 (실계정 모드) */
+  function upsertLiveClass(rc) {
+    if (!rc || !rc.class_id) return null;
+    var id = rc.class_id;
+    var c = CLASS_BY_ID[id];
+    var sem = Number(rc.semester) === 2 ? 2 : 1;
+    if (!c) {
+      c = { id: id, name: rc.label || '학급', fullName: rc.label || '학급', grade: Number(rc.grade) || 3, type: 'homeroom', count: 0,
+        curriculum: { semesters: [sem], unitLimit: 'all' }, live: true, semester: sem, lecture_year: rc.lecture_year || M.year };
+      M.classes.push(c);
+      CLASS_BY_ID[id] = c;
+      buildConfigs();
+    }
+    c.name = rc.label || c.name; c.fullName = rc.label || c.fullName;
+    c.grade = Number(rc.grade) || c.grade;
+    c.semester = Number(rc.semester) || c.semester || sem;
+    c.lecture_year = rc.lecture_year || c.lecture_year;
+    c.archived = !!rc.archived;
+    c.live = true;
+    return c;
+  }
+  /* DB 학생 행 → 교사실 학생 (실계정 모드) */
+  function upsertLiveStudent(cls, st) {
+    if (!cls || !st || !st.student_id) return null;
+    var id = st.student_id;
+    var s = STUD_BY_ID[id];
+    if (!s) {
+      s = { id: id, classId: cls.id, className: cls.name, grade: cls.grade, num: Number(st.student_no) || 0, name: st.name || '',
+        pin: null, qrToken: null, qrIssued: false, pinResetAt: st.pin_reset_at || null, extraLinks: 0, inviteRevoked: false,
+        subjects: emptySubjects(), feedback: [], live: true, devices: st.devices || [], tickets: st.tickets || null };
+      M.students.push(s);
+      STUD_BY_ID[id] = s;
+    }
+    s.classId = cls.id; s.className = cls.name; s.grade = cls.grade;
+    s.num = Number(st.student_no) || s.num; s.name = st.name || s.name;
+    s.pinResetAt = st.pin_reset_at || null;
+    s.devices = st.devices || []; s.tickets = st.tickets || null;
+    return s;
+  }
+  /* 실계정 모드 — teacher_server 스냅샷에서 내 학급·학생만 반영. 예시 데이터는 절대 섞지 않는다 */
+  function pullLiveState() {
+    if (window.__YSYS_TEACHER_LIVE__ !== true) return;
+    var S = srv();
+    if (!S || typeof S.snapshot !== 'function') return;
+    var snap = S.snapshot();
+    if (!snap || !snap.signedIn) return;
+    if (!CLEAN_APPLIED) purgeExamples();
+    var list = Array.isArray(snap.classes) ? snap.classes : [];
+    list.forEach(function (rc) {
+      var c = upsertLiveClass(rc);
+      if (!c) return;
+      var acc = snap.access && snap.access[rc.class_id];
+      var sts = (acc && Array.isArray(acc.students)) ? acc.students : [];
+      sts.forEach(function (st) { upsertLiveStudent(c, st); });
+    });
+    /* 서버에서 사라진 학급/학생은 걷어 낸다(내 목록이 진실) */
+    var liveIds = {};
+    list.forEach(function (rc) { liveIds[rc.class_id] = 1; });
+    M.classes = M.classes.filter(function (c) { return !c.live || liveIds[c.id]; });
+    var stuKeep = {};
+    M.students.forEach(function (s) { if (!s.live || liveIds[s.classId]) stuKeep[s.id] = 1; });
+    M.students = M.students.filter(function (s) { return !!stuKeep[s.id]; });
+    rebuildRegistry();
+    ensureClassSelected();
   }
 
   /* ---------- class_id 최상위 레이어: 학급별 진도 범위(학기·단원) ---------- */
@@ -330,12 +501,12 @@
   function pubName(id) { return PUB_BY_ID[id] ? PUB_BY_ID[id].name : id; }
   function unitsOf(subj, grade) { return M.units[subj][String(grade)]; }
   function enabledKeys(cfg) { return M.modules.filter(function (m) { return cfg.modules[m.key].enabled; }).map(function (m) { return m.key; }); }
-  function settingsClassId() { return CLASS_BY_ID[state.classId] ? state.classId : (state.settings.classId || M.classes[0].id); }
-  function isPilotClass(id) { var c = CLASS_BY_ID[id || state.classId]; return !!(c && c.count === 1); }
-  function curClass() { return CLASS_BY_ID[state.classId] || M.classes[0]; }
+  function settingsClassId() { return CLASS_BY_ID[state.classId] ? state.classId : (CLASS_BY_ID[state.settings.classId] ? state.settings.classId : (M.classes[0] ? M.classes[0].id : '')); }
+  function isPilotClass(id) { var c = CLASS_BY_ID[id || state.classId]; return !!(c && c.type === 'pilot' && c.count === 1); }
+  function curClass() { return CLASS_BY_ID[state.classId] || M.classes[0] || null; }
   function curClassName() {
     var c = CLASS_BY_ID[state.classId] || M.classes[0];
-    return c.fullName || c.name;
+    return c ? (c.fullName || c.name) : '';
   }
 
   function moduleEff(clsId, cfg, subj, key) {
@@ -617,6 +788,18 @@
   }
   function renderChrome() {
     document.documentElement.setAttribute('data-tabcolor', state.tab);
+    var appEl = document.querySelector('.app');
+    var noClass = !M.classes.length;
+    if (appEl) appEl.classList.toggle('onboard', noClass);
+    if (noClass) {
+      /* v3.0 — 학급이 아직 없을 땐 8탭 관리판 대신 첫 학급 만들기 카드 1장 */
+      $('#sidebar').innerHTML = '';
+      $('#tabbar').innerHTML = '';
+      var tt0 = M.teacher || { name: '선생님', role: '교사' };
+      $('#topbar').innerHTML = '<div class="ob-topbrand"><span class="brand-mark">Y</span><span>교사실</span></div>' +
+        '<div class="top-actions"><span class="account ob-account"><span class="avatar" aria-hidden="true">' + esc((tt0.name || '선').charAt(0)) + '</span><span class="account-name">' + esc(tt0.name || '') + '</span><span class="role">' + esc(tt0.role || '') + '</span></span></div>';
+      return;
+    }
     var sb = '<div class="brand"><div class="brand-mark">Y</div><div class="brand-name">교사실</div></div><nav class="nav" aria-label="교사실 메뉴">';
     sb += TABS.map(function (t) {
       return '<button type="button" class="nav-item' + (state.tab === t.id ? ' on' : '') + '" data-tab="' + t.id + '"' + (state.tab === t.id ? ' aria-current="page"' : '') + '>' + ICONS[t.icon] + '<span>' + t.label + '</span></button>';
@@ -727,8 +910,11 @@
   function todayWeeklyHTML() {
     var cur = hubOf(state.classId).weekly.current;
     var open = foldOpen('weekly');
+    var hasRows = !!(cur.rows && cur.rows.length);
     var body;
-    if (open) {
+    if (!hasRows) {
+      body = '<div class="oc-empty">아직 이번 주 학습 안내가 없어요</div>';
+    } else if (open) {
       body = '<div class="tw-prep">' + LINK_IC.prep + '준비물 · ' + esc(cur.prep) + '</div>' + weeklyTableHTML(cur.rows);
     } else {
       var first = cur.rows && cur.rows[0];
@@ -736,8 +922,8 @@
         (first ? ' <i>·</i> ' + esc(first.day) + ' ' + esc(first.subj) + ' ' + esc(first.cont) + (cur.rows.length > 1 ? ' 외 ' + (cur.rows.length - 1) + '일' : '') : '') + '</div>';
     }
     return '<section class="card flow-card today-weekly' + (open ? '' : ' folded') + '" data-flow="weekly">' +
-      '<div class="oc-head"><h2>이번 주 학습 안내</h2><span class="oc-meta">' + esc(cur.range) + '</span>' +
-      '<span class="oc-head-r">' + foldBtn('weekly') + '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">우리 반 →</button></span></div>' +
+      '<div class="oc-head"><h2>이번 주 학습 안내</h2><span class="oc-meta">' + esc(cur.range || '이번 주') + '</span>' +
+      '<span class="oc-head-r">' + (hasRows ? foldBtn('weekly') : '') + '<button type="button" class="btn soft sm oc-head-btn" data-tab="ourclass">우리 반 →</button></span></div>' +
       body + '</section>';
   }
 
@@ -757,6 +943,8 @@
       (open ? '<ul class="cal-list">' + rows + '</ul>' : sum) + '</section>';
   }
   function viewToday() {
+    var list0 = scopeStudents();
+    if (!list0.length && !isPilotClass()) return todayFirstStudentHTML();
     var pilot = isPilotClass();
     var head = '<div class="page-head"><div class="ph-left"><h1>오늘</h1><span class="page-date">' + esc(dateLabel()) + '</span></div>' + subjectSegHTML() + '</div>';
     var list = scopeStudents();
@@ -802,8 +990,256 @@
       '<button type="button" class="btn soft glance-all" data-tab="students">전체 명단 보기 →</button></section>';
 
     var flowHTML = '<div class="today-flow">' + todayMealHTML() + todayWeeklyHTML() + todayCalHTML() + '</div>';
+    var startHTML = cleanStartMode() ? startChecklistHTML() : '';
+    return '<section class="page page-today' + (pilot ? ' is-pilot' : '') + '">' + head + startHTML + statsHTML + (pilot ? pilotTodayHTML() : '') + confirmHTML + glanceHTML + flowHTML + '</section>';
+  }
 
-    return '<section class="page page-today' + (pilot ? ' is-pilot' : '') + '">' + head + statsHTML + (pilot ? pilotTodayHTML() : '') + confirmHTML + glanceHTML + flowHTML + '</section>';
+  /* =====================================================================
+     v3.0 — 첫 학급 만들기 온보딩 · 첫 학생 받기 · 3단계 시작 체크리스트
+     ===================================================================== */
+  function cleanLiveErrText(which, res) {
+    var info = CLEAN_RPC[which];
+    var where = which === 'createClass' ? '학급 만들기는' : '학생 등록은';
+    if (res && res.__missing) {
+      return where + ' 아직 서버에 연결되지 않았어요. 운영 DB에 ' + info.sig + ' RPC가 아직 없어요. 준비되면 이 버튼으로 바로 할 수 있어요.';
+    }
+    return where + ' 하지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요');
+  }
+  function isMissingRpc(res) {
+    if (!res) return false;
+    var code = String(res.code || '');
+    var msg = String(res.message || '');
+    return code === 'PGRST202' || code === '404' || code === 'not_found' || /Could not find the function|does not exist|schema cache/i.test(msg);
+  }
+  function viewOnboard() {
+    var grades = [3, 4, 5, 6].map(function (g) { return '<option value="' + g + '"' + (g === 3 ? ' selected' : '') + '>' + g + '학년</option>'; }).join('');
+    return '<section class="page page-onboard">' +
+      '<div class="ob-card">' +
+      '<div class="ob-badge" aria-hidden="true">🌱</div>' +
+      '<p class="ob-kicker">Y 시스템 교사실</p>' +
+      '<h1 class="ob-title">첫 학급을 만들어 볼까요?</h1>' +
+      '<p class="ob-sub">학급 이름과 학년만 정하면 바로 우리 반이 열려요.<br>학생 명단·공지·도구는 하나씩 천천히 채우면 돼요.</p>' +
+      '<div class="ob-form" role="form" aria-label="첫 학급 만들기">' +
+      '<label class="ob-field"><span>학급 이름</span><input id="obName" class="ob-in" type="text" maxlength="20" autocomplete="off" placeholder="예: 우리집" aria-label="학급 이름"></label>' +
+      '<div class="ob-row">' +
+      '<label class="ob-field"><span>학년</span><span class="sel-wrap"><select id="obGrade" class="sel" aria-label="학년">' + grades + '</select></span></label>' +
+      '<label class="ob-field"><span>학기</span><span class="sel-wrap"><select id="obSemester" class="sel" aria-label="학기"><option value="1" selected>1학기</option><option value="2">2학기</option></select></span></label>' +
+      '</div>' +
+      '<button type="button" class="btn primary ob-submit" data-action="onboard-create">학급 만들기</button>' +
+      '<p class="ob-msg" id="obMsg" role="alert" hidden></p>' +
+      '</div>' +
+      '<p class="ob-foot">' + (CLEAN_PARAM ? '미리 보기 모드 · 입력한 내용은 이 화면에서만 쓰여요' : '우리 반은 선생님 계정에만 보여요') + '</p>' +
+      '</div></section>';
+  }
+  function todayFirstStudentHTML() {
+    var head = '<div class="page-head"><div class="ph-left"><h1>오늘</h1><span class="page-date">' + esc(dateLabel()) + '</span></div></div>';
+    return '<section class="page page-today page-first-stu">' + head + firstStudentCardHTML() +
+      '<div class="fs-next"><h2>학생을 등록하면 바로 열려요</h2><div class="fs-next-grid">' +
+      [['👋', '오늘', '완료율·확인할 것·한눈에 보기'], ['🙋', '학생·피드백', '명단·피드백·자유 지급·회수'], ['🧰', '교수·학습 도구', '자리 바꾸기·랜덤 뽑기·모둠·설문'], ['🗓', '우리 반', '공지·시간표·주간 학습 안내']].map(function (x) {
+        return '<div class="fs-next-item"><span class="fs-next-ico" aria-hidden="true">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>';
+      }).join('') + '</div></div></section>';
+  }
+  function firstStudentCardHTML() {
+    var cls = curClass();
+    var cname = cls ? (cls.fullName || cls.name) : '';
+    return '<div class="card fs-card" data-card="first-student">' +
+      '<div class="fs-kicker">' + esc(cname) + ' · 0명</div>' +
+      '<h2 class="fs-title">첫 학생을 받아 볼까요?</h2>' +
+      '<p class="fs-sub">번호와 이름만 넣으면 우리 반이 바로 열려요. 예: 1번 · 우리 딸</p>' +
+      '<div class="fs-form" role="form" aria-label="첫 학생 등록">' +
+      '<label class="ob-field fs-no"><span>번호</span><input id="fsNo" class="ob-in tnum" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="학생 번호"></label>' +
+      '<label class="ob-field fs-nm"><span>이름</span><input id="fsName" class="ob-in" type="text" maxlength="20" autocomplete="off" placeholder="예: 하늘" aria-label="학생 이름"></label>' +
+      '<button type="button" class="btn primary fs-submit" data-action="student-add">학생 등록</button>' +
+      '</div>' +
+      '<p class="ob-msg" id="fsMsg" role="alert" hidden></p>' +
+      '<div class="fs-steps-h">시작은 3단계</div>' +
+      '<div class="sc sc-first">' + checklistStepsHTML(null, true) + '</div>' +
+      '</div>';
+  }
+  function checklistStepsHTML(list, locked) {
+    var st = list && list.length ? list[0] : null;
+    var qrOn = !!(list && list.some(function (s) { return studentIssued(s); }));
+    var invOn = !!(list && list.some(function (s) { return !!parentInviteToken(s); }));
+    var step1 = '<div class="sc-step' + (st ? ' done' : ' on') + '" data-sc-step="1"><span class="sc-dot">' + (st ? ICONS.check : '1') + '</span>' +
+      '<div class="sc-body"><b>학생 등록</b><p>' + (st ? esc(st.num + '번 ' + st.name) + ' 등록 완료' : '번호와 이름만 넣으면 돼요') + '</p></div></div>';
+    var step2 = '<div class="sc-step' + (locked ? ' locked' : (qrOn ? ' done' : ' on')) + '" data-sc-step="2"><span class="sc-dot">' + (qrOn ? ICONS.check : '2') + '</span>' +
+      '<div class="sc-body"><b>학생 QR · 4자리 PIN 안내장</b><p>' + (locked ? '학생을 등록하면 열려요' : (qrOn ? 'QR 발급 완료 · 가정통신문으로 인쇄할 수 있어요' : 'QR을 발급해 A4 가정통신문 1장으로 내요')) + '</p>' +
+      (locked ? '' : '<div class="sc-acts">' +
+        (qrOn ? '' : '<button type="button" class="btn soft sm" data-action="v30-issue-qr">QR 발급</button>') +
+        '<button type="button" class="btn soft sm" data-action="v30-open-letter">가정통신문 보기</button></div>') + '</div></div>';
+    var invUrl = '';
+    if (!locked && invOn) { var su = list.filter(function (s) { return !!parentInviteToken(s); })[0]; invUrl = su ? parentInviteUrl(su) : ''; }
+    var step3 = '<div class="sc-step' + (locked ? ' locked' : (invOn ? ' done' : ' on')) + '" data-sc-step="3"><span class="sc-dot">' + (invOn ? ICONS.check : '3') + '</span>' +
+      '<div class="sc-body"><b>보호자 초대 링크</b><p>' + (locked ? '학생을 등록하면 열려요' : (invOn ? '초대 링크를 보호자에게 보내면 연결돼요' : '보호자에게 보낼 초대 링크를 만들어요')) + '</p>' +
+      (locked ? '' : (invOn
+        ? '<div class="sc-link"><span class="sc-url" data-invite-url>' + esc(invUrl.replace(/^https?:\/\//, '')) + '</span><button type="button" class="btn soft sm" data-action="v30-copy-invite">링크 복사</button></div>'
+        : '<div class="sc-acts"><button type="button" class="btn soft sm" data-action="v30-invite">초대 링크 발급</button></div>')) + '</div></div>';
+    return step1 + step2 + step3;
+  }
+  function checklistAllDone(list) {
+    return !!(list && list.length && list.some(function (s) { return studentIssued(s); }) && list.some(function (s) { return !!parentInviteToken(s); }));
+  }
+  function startChecklistHTML() {
+    var list = scopeStudents();
+    if (!list.length) return '';
+    if (state.startDismissed) return '';
+    var done = 1 + (list.some(function (s) { return studentIssued(s); }) ? 1 : 0) + (list.some(function (s) { return !!parentInviteToken(s); }) ? 1 : 0);
+    var allDone = checklistAllDone(list);
+    return '<section class="card sc-card' + (allDone ? ' sc-complete' : '') + '" data-card="start-checklist">' +
+      '<div class="sc-head"><h2>' + (allDone ? '우리 반 시작 준비 완료' : '우리 반 시작하기') + '</h2>' +
+      (allDone ? '<button type="button" class="sc-dismiss" data-action="v30-dismiss-start">숨기기</button>' : '<span class="sc-meta tnum">' + done + '/3</span>') + '</div>' +
+      '<div class="sc">' + checklistStepsHTML(list, false) + '</div></section>';
+  }
+  function showObMsg(id, text) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (!text) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false; el.textContent = text;
+  }
+  function onboardCreate() {
+    var nameEl = document.getElementById('obName');
+    var name = (nameEl && nameEl.value || '').trim().slice(0, 20);
+    if (!name) { showObMsg('obMsg', '학급 이름을 적어 주세요 · 예: 우리집'); if (nameEl) nameEl.focus(); return; }
+    var grade = Number((document.getElementById('obGrade') || {}).value || 3);
+    var sem = Number((document.getElementById('obSemester') || {}).value || 1);
+    if (!liveServer()) {
+      addLocalClass(name, grade, sem);
+      render();
+      toast('「' + name + '」 학급을 만들었어요');
+      return;
+    }
+    var S = srv();
+    if (!S || !S.api || !S.api.createClass) { showObMsg('obMsg', cleanLiveErrText('createClass', { __missing: true })); return; }
+    showObMsg('obMsg', '');
+    var btn = document.querySelector('[data-action="onboard-create"]');
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    S.api.createClass(name, grade, sem).then(function (res) {
+      if (res && res.ok !== false) {
+        var rc = res['class'] || res.classRow || null;
+        if (!rc) rc = { class_id: res.class_id, label: name, grade: grade, semester: sem, lecture_year: (M.year || 2027) };
+        upsertLiveClass(rc);
+        rebuildRegistry();
+        state.classId = rc.class_id; state.settings.classId = rc.class_id; state.letterClassId = rc.class_id;
+        state.settings.draft = null;
+        render();
+        toast('「' + name + '」 학급을 만들었어요');
+        var P = (S.syncAll && S.syncAll()) || null;
+        if (P && P.then) P.then(function () { pullLiveState(); render(); }, function () {});
+      } else if (isMissingRpc(res)) {
+        if (btn) { btn.disabled = false; btn.textContent = '학급 만들기'; }
+        showObMsg('obMsg', cleanLiveErrText('createClass', { __missing: true }));
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = '학급 만들기'; }
+        showObMsg('obMsg', cleanLiveErrText('createClass', res));
+      }
+    }, function () { if (btn) { btn.disabled = false; btn.textContent = '학급 만들기'; } showObMsg('obMsg', '학급 만들기를 하지 못했어요 · 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+  function nextStudentNo(clsId) {
+    var list = studentsOfClass(clsId), max = 0;
+    list.forEach(function (s) { if (s.num > max) max = s.num; });
+    return max + 1;
+  }
+  function studentAddSubmit() {
+    var cls = curClass();
+    if (!cls) return;
+    var noEl = document.getElementById('fsNo');
+    var nameEl = document.getElementById('fsName');
+    var name = (nameEl && nameEl.value || '').trim().slice(0, 20);
+    var no = Math.floor(Number(noEl && noEl.value));
+    if (!no || no < 1 || no > 99) { showObMsg('fsMsg', '번호는 1~99 사이 숫자로 적어 주세요'); return; }
+    if (!name) { showObMsg('fsMsg', '학생 이름을 적어 주세요'); if (nameEl) nameEl.focus(); return; }
+    var dup = studentsOfClass(cls.id).filter(function (s) { return s.num === no; })[0];
+    if (dup) { showObMsg('fsMsg', no + '번 자리에 이미 ' + dup.name + ' 학생이 있어요 · 다른 번호를 골라 주세요'); return; }
+    if (!liveServer()) {
+      var s = addLocalStudent(cls.id, no, name);
+      render();
+      toast(no + '번 ' + s.name + ' 학생을 등록했어요');
+      return;
+    }
+    var S = srv();
+    if (!S || !S.api || !S.api.addStudent) { showObMsg('fsMsg', cleanLiveErrText('addStudent', { __missing: true })); return; }
+    showObMsg('fsMsg', '');
+    var btn = document.querySelector('[data-action="student-add"]');
+    if (btn) { btn.disabled = true; btn.textContent = '등록 중…'; }
+    S.api.addStudent(cls.id, name, no).then(function (res) {
+      if (res && res.ok !== false) {
+        var st = res.student || res.studentRow || (res.student_id ? res : null);
+        if (st && st.student_id) {
+          upsertLiveStudent(cls, st);
+          rebuildRegistry(); ensureSelection();
+        }
+        render();
+        toast(no + '번 ' + name + ' 학생을 등록했어요');
+        var P = (S.refreshClass && S.refreshClass(cls.id)) || (S.syncAll && S.syncAll()) || null;
+        if (P && P.then) P.then(function () { pullLiveState(); render(); }, function () {});
+      } else if (isMissingRpc(res)) {
+        if (btn) { btn.disabled = false; btn.textContent = '학생 등록'; }
+        showObMsg('fsMsg', cleanLiveErrText('addStudent', { __missing: true }));
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = '학생 등록'; }
+        showObMsg('fsMsg', cleanLiveErrText('addStudent', res));
+      }
+    }, function () { if (btn) { btn.disabled = false; btn.textContent = '학생 등록'; } showObMsg('fsMsg', '학생 등록을 하지 못했어요 · 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+  function addLocalStudent(clsId, num, name) {
+    var c = CLASS_BY_ID[clsId];
+    var s = {
+      id: clsId + '-s' + num + '-' + Date.now().toString(36), classId: clsId, className: c ? c.name : '', grade: c ? c.grade : 3,
+      num: num, name: name, pin: String(1000 + Math.floor(Math.random() * 9000)), qrToken: token4(), qrIssued: false,
+      pinResetAt: null, extraLinks: 0, inviteRevoked: false, inviteIssued: false, subjects: emptySubjects(), feedback: [], local: true
+    };
+    M.students.push(s);
+    rebuildRegistry();
+    ensureSelection();
+    state.students.selected = s.id;
+    return s;
+  }
+  function checklistIssueQr() {
+    var list = scopeStudents();
+    var s = list.filter(function (x) { return !studentIssued(x); })[0] || list[0];
+    if (!s) return;
+    if (liveServer()) { reissueQR(s.id); return; }
+    s.qrIssued = true;
+    render();
+    toast(s.name + ' 학생 QR을 발급했어요 · 이 QR은 한 번만 보여요');
+  }
+  function checklistInvite() {
+    var list = scopeStudents();
+    var s = list.filter(function (x) { return !parentInviteToken(x); })[0] || list[0];
+    if (!s) return;
+    if (liveServer()) {
+      var S = srv();
+      if (!S || !S.issueParentInvite) { toast('서버 연결을 준비하지 못했어요'); return; }
+      S.issueParentInvite(s.classId, s, '보호자', { revoke_previous: false }).then(function (res) {
+        if (res && res.ok !== false && S.inviteTokenOf && S.inviteTokenOf(s)) {
+          s.extraLinks = (s.extraLinks || 0) + 1;
+          render();
+          toast('보호자 초대 링크를 만들었어요 · 링크를 복사해 보내세요');
+        } else {
+          render();
+          toast('보호자 초대 링크를 만들지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+        }
+      }, function () { render(); toast('보호자 초대 링크를 만들지 못했어요 · ' + SRV_MSG.network_error); });
+      return;
+    }
+    s.inviteIssued = true;
+    render();
+    toast('보호자 초대 링크를 만들었어요 · 링크를 복사해 보내세요');
+  }
+  function checklistCopyInvite() {
+    var list = scopeStudents();
+    var s = list.filter(function (x) { return !!parentInviteToken(x); })[0];
+    var url = s ? parentInviteUrl(s) : '';
+    if (!url) { toast('먼저 초대 링크를 만들어 주세요'); return; }
+    var ok = function () { toast('보호자 초대 링크를 복사했어요'); };
+    var fail = function () { toast(url); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(ok, fail); return; }
+      var ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); var done = false; try { done = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      if (done) ok(); else fail();
+    } catch (e) { fail(); }
   }
 
   /* =====================================================================
@@ -906,13 +1342,17 @@
   function weeklyCardHTML() {
     var oc = state.ourClass, wl = hubOf(state.classId).weekly;
     var cur = wl.current;
-    var pub = '<div class="wl-pub" aria-label="학부모 공개 표"><div class="wl-range"><b>' + esc(cur.range) + '</b><span class="wl-prep">' + LINK_IC.prep + '준비물 · ' + esc(cur.prep) + '</span></div>' + weeklyTableHTML(cur.rows) + '</div>';
+    var hasRows = !!(cur.rows && cur.rows.length);
+    var pub = hasRows
+      ? '<div class="wl-pub" aria-label="학부모 공개 표"><div class="wl-range"><b>' + esc(cur.range) + '</b><span class="wl-prep">' + LINK_IC.prep + '준비물 · ' + esc(cur.prep) + '</span></div>' + weeklyTableHTML(cur.rows) + '</div>'
+      : '<div class="oc-empty wl-empty">아직 이번 주 학습 안내가 없어요 · 아래 교사 편집에 월~금 내용을 적고 저장하면 학부모실에 보여요</div>';
     var modeSeg = '<div class="seg wl-mode" role="tablist" aria-label="주간 학습 입력 방식"><button type="button" role="tab" aria-selected="' + (oc.weeklyMode === 'direct') + '" class="' + (oc.weeklyMode === 'direct' ? 'on' : '') + '" data-weekly-mode="direct">직접 입력</button><button type="button" role="tab" aria-selected="' + (oc.weeklyMode === 'drive') + '" class="' + (oc.weeklyMode === 'drive' ? 'on' : '') + '" data-weekly-mode="drive">Drive에서 가져오기</button></div>';
     var body;
     if (oc.weeklyMode === 'drive') {
       var files = wl.driveFiles.map(function (f) {
         return '<button type="button" class="drive-file' + (oc.driveFile === f.id ? ' on' : '') + '" data-drive-file="' + f.id + '"><span>' + esc(f.name) + '</span><span class="df-meta">' + esc(f.meta) + '</span></button>';
       }).join('');
+      if (!files) files = '<div class="oc-empty sm">불러올 Drive 파일이 없어요</div>';
       var conv = '';
       if (oc.driveFile) {
         conv = '<div class="conv-preview"><div class="conv-title">변환 미리보기 · HWPX/PDF → 표 데이터 (행 5)</div>' +
@@ -922,24 +1362,30 @@
       }
       body = '<div class="drive-box"><div class="drive-folder">📁 지정 폴더 · ' + esc(wl.driveFolder) + ' <em class="drive-only">교사 전용</em></div>' + files + conv + '</div>';
     } else {
-      var editRows = cur.rows.map(function (r, i) {
+      var eRows = hasRows ? cur.rows : blankWeekRows();
+      var editRows = eRows.map(function (r, i) {
         return '<div class="wl-row"><span class="wl-day">' + esc(r.day) + '</span><span class="wl-date">' + esc(r.date) + '</span>' +
-          '<input class="wl-subj-in" type="text" data-wl-cell="' + i + ':subj" value="' + esc(r.subj) + '" aria-label="' + esc(r.day) + '요일 과목">' +
-          '<input class="wl-line" type="text" data-wl-cell="' + i + ':cont" value="' + esc(r.cont) + '" aria-label="' + esc(r.day) + '요일 학습 내용"></div>';
+          '<input class="wl-subj-in" type="text" data-wl-cell="' + i + ':subj" value="' + esc(r.subj) + '" aria-label="' + esc(r.day) + '요일 과목" placeholder="과목">' +
+          '<input class="wl-line" type="text" data-wl-cell="' + i + ':cont" value="' + esc(r.cont) + '" aria-label="' + esc(r.day) + '요일 학습 내용" placeholder="학습 내용"></div>';
       }).join('');
       body = '<div class="wl-edit">' + editRows + '<div class="oc-foot-row"><button type="button" class="btn soft" data-action="oc-wl-copy">지난주 복사</button><button type="button" class="btn primary" data-action="oc-wl-save">저장</button></div></div>';
     }
-    return '<section class="card oc-card weekly-card" data-table="weekly_learning_guides">' + ocHead('주간 학습 안내', '이번 주 · ' + esc(cur.range)) +
+    return '<section class="card oc-card weekly-card" data-table="weekly_learning_guides">' + ocHead('주간 학습 안내', cur.range ? ('이번 주 · ' + esc(cur.range)) : '이번 주') +
       pub +
       '<div class="wl-edit-head">교사 편집</div>' + modeSeg + body +
       '</section>';
+  }
+  function blankWeekRows() {
+    return ['월', '화', '수', '목', '금'].map(function (d) { return { day: d, date: '', subj: '', cont: '' }; });
   }
   function calendarCardHTML() {
     var hub = hubOf(state.classId);
     var items = hub.calendar.map(function (c) {
       return '<li class="cal-item"><span class="cal-date">' + esc(c.dateLabel) + '</span><span class="cal-name">' + esc(c.title) + '</span><span class="cal-dday">' + esc(c.dday) + '</span></li>';
     }).join('');
+    if (!items) items = '<li class="oc-empty">다가오는 학사 일정이 없어요</li>';
     var ts = hub.teacherSchedule.map(function (s) { return '<div class="oc-sched"><b>' + esc(s.date) + '</b><span>' + esc(s.title) + '</span></div>'; }).join('');
+    if (!ts) ts = '<div class="oc-empty sm">등록된 교사 개인 일정이 없어요</div>';
     return '<section class="card oc-card cal-card" data-table="class_calendar_items">' + ocHead('학사 일정', '학교 학사일정', '<button type="button" class="btn soft sm oc-head-btn" data-action="oc-cal-add">+ 일정 추가</button>') +
       '<ul class="cal-list">' + items + '</ul>' +
       '<div class="oc-sec-h"><span>교사 개인 일정 — 학사 일정과 분리</span></div><div class="oc-scheds">' + ts + '</div>' + localOnlyNote() + '</section>';
@@ -998,7 +1444,7 @@
 
   function testListCardHTML(a) {
     var cls = CLASS_BY_ID[a.classId];
-    var pilot = !!(cls && cls.count === 1);
+    var pilot = !!(cls && cls.type === 'pilot' && cls.count === 1);
     var st = statA(a);
     var meta;
     if (pilot && st.submitted > 0) {
@@ -1045,8 +1491,8 @@
         '<button type="button" class="btn soft sm" data-action="test-now-dismiss">닫기</button></div>';
     }
     var lu = M.lastUnit;
-    var quickChip = '<button type="button" class="quick-chip" data-action="test-quick-create">' +
-      '<span class="qc-ico" aria-hidden="true">↻</span><span>방금 끝낸 단원: ' + esc(subjectName(lu.subject) + ' ' + lu.unit) + ' → 바로 출제</span></button>';
+    var quickChip = lu ? '<button type="button" class="quick-chip" data-action="test-quick-create">' +
+      '<span class="qc-ico" aria-hidden="true">↻</span><span>방금 끝낸 단원: ' + esc(subjectName(lu.subject) + ' ' + lu.unit) + ' → 바로 출제</span></button>' : '';
     var tiles = '<div class="quick-create">' + typeTilesHTML(null) + '</div>';
     var cards = list.length ? list.map(testListCardHTML).join('') : '<div class="card empty">아직 평가가 없어요</div>';
     var ref = '<div class="ref-card"><button type="button" class="ref-slot" disabled title="교사 로그인 후 열려요">📎 참고 문제지 열기</button>' +
@@ -1197,7 +1643,7 @@
     var a = curAssessment();
     if (!a) return viewTestList();
     var cls = CLASS_BY_ID[a.classId];
-    var pilot = !!(cls && cls.count === 1);
+    var pilot = !!(cls && cls.type === 'pilot' && cls.count === 1);
     var st = statA(a);
     var mw = mostWrongNos(a);
     var strip;
@@ -3544,9 +3990,9 @@
   }
   function pollState(clsId) {
     if (!POLL[clsId]) {
-      var demo = POLL_DEMO[clsId] || POLL_DEMO.c31;
+      var demo = demoSeedsOn() ? (POLL_DEMO[clsId] || []) : [];
       var items = demo.map(function (d, i) { return pollItem(clsId + '-s' + (i + 1), d); });
-      POLL[clsId] = { activeId: items[0].id, seq: items.length, items: items };
+      POLL[clsId] = { activeId: items.length ? items[0].id : null, seq: items.length, items: items };
     }
     return POLL[clsId];
   }
@@ -3987,7 +4433,7 @@
     if (!BOARD[clsId]) {
       var list = studentsOfClass(clsId);
       var pickNums = [5, 12, 18, 2, 8];
-      var n = Math.min(BOARD_DEMO_TEXT.length, Math.max(2, Math.min(5, list.length + 1)));
+      var n = demoSeedsOn() ? Math.min(BOARD_DEMO_TEXT.length, Math.max(2, Math.min(5, list.length + 1))) : 0;
       var cols = BOARD_DEFAULT_COLS.map(function (name, ci) { return { id: 'col' + (ci + 1), name: name }; });
       var cards = [];
       for (var i = 0; i < n; i++) {
@@ -4588,7 +5034,7 @@
     if (!QNA[clsId]) {
       var list = studentsOfClass(clsId);
       var items = [], likes = [4, 2, 3, 1], ans = [true, false, false, false];
-      for (var i = 0; i < QNA_DEMO.length; i++) {
+      for (var i = 0; i < (demoSeedsOn() ? QNA_DEMO.length : 0); i++) {
         var st = list.length ? list[(i * 5 + 2) % list.length] : null;
         items.push({ id: clsId + '-q' + (i + 1), text: QNA_DEMO[i], authorId: st ? st.id : '', likes: likes[i], liked: false, answered: ans[i], hidden: false, at: 100 + i, demo: true });
       }
@@ -4814,8 +5260,8 @@
   var WC_CTX = null, WC_CACHE = null;
   function cloudState(clsId) {
     if (!CLOUD[clsId]) {
-      /* v2.8 — 실계정 모드의 실제 새 활동은 빈 하늘로 시작 · 데모/미리 보기만 예시 낱말로 시작 */
-      var demo = !liveServer();
+      /* v2.8 — 실계정 모드의 실제 새 활동은 빈 하늘로 시작 · 데모/미리 보기만 예시 낱말로 시작 (v3.0 클린 스타트에선 언제나 빈 하늘) */
+      var demo = demoSeedsOn();
       var words = demo ? CLOUD_DEMO.map(function (p, i) { return { w: p[0], n: p[1], hidden: false, at: i + 1 }; }) : [];
       CLOUD[clsId] = {
         topic: demo ? CLOUD_DEMO_TOPIC : '오늘의 낱말', words: words, banned: [], seq: words.length, seed: 1,
@@ -5122,7 +5568,7 @@
     var demoClear = (!liveServer() && C.isDemo) ? '<button type="button" class="cloud-demo-clear" data-action="cloud-demo-clear">빈 화면으로 시작하기</button>' : '';
     var emptyHTML = '<div class="cloud-empty"><span class="ce-cloud" aria-hidden="true">☁️</span>' +
       '<p class="ce-line">아직 낱말이 없어요 · 위에 입력하거나 QR로 참여해 보세요</p>' +
-      (!liveServer() ? '<button type="button" class="btn soft sm ce-fill" data-action="cloud-demo-fill">예시 낱말 채우기</button>' : '') + '</div>';
+      (demoSeedsOn() ? '<button type="button" class="btn soft sm ce-fill" data-action="cloud-demo-fill">예시 낱말 채우기</button>' : '') + '</div>';
     return '<section class="card cloud-card">' +
       '<div class="tool-card-head"><div><h2 class="tool-title">☁️ 워드클라우드</h2>' +
         '<span class="tool-sub">' + list.length + '명 · 많이 나온 낱말일수록 크고 진해져요</span></div><div class="tch-right">' + liveNoteHTML() + qrLiveBtnHTML('cloud') + '</div></div>' +
@@ -5506,6 +5952,14 @@
   function viewTools() {
     var seg = state.tools.seg;
     var sub = state.tools.sub;
+    if (!scopeStudents().length) {
+      return '<section class="page page-tools">' +
+        '<div class="page-head"><div class="ph-left"><h1>교수·학습 도구</h1><span class="page-date">' + esc(curClassName()) + ' · 0명</span></div></div>' +
+        '<div class="card fs-card tools-empty" data-card="tools-empty"><div class="ob-badge" aria-hidden="true">🧰</div>' +
+        '<h2 class="fs-title">첫 학생을 등록하면 도구가 열려요</h2>' +
+        '<p class="fs-sub">자리 바꾸기 · 랜덤 뽑기 · 모둠 만들기 · 체크리스트 · 소음계 · 설문·보드·워드클라우드가 학생 명단으로 움직여요.</p>' +
+        '<button type="button" class="btn primary fs-submit" data-tab="students">첫 학생 등록하러 가기</button></div></section>';
+    }
     var segHTML = '<div class="seg tool-seg" role="tablist" aria-label="교수·학습 도구">' + TOOL_SEGS.map(function (s) {
       return '<button type="button" role="tab" aria-selected="' + (seg === s.id) + '" class="' + (seg === s.id ? 'on' : '') + '" data-action="tool-seg" data-seg="' + s.id + '">' + s.label + '</button>';
     }).join('') + '</div>';
@@ -6209,7 +6663,10 @@
     var S = srv();
     var live = (S && S.qrTokenOf) ? S.qrTokenOf(s) : null;
     if (live) return live;
-    return liveServer() ? null : (s.qrToken || null);
+    if (liveServer()) return null;
+    /* v3.0 클린 스타트(미리 보기) — 발급하기 전에는 QR을 만들지 않는다 */
+    if (cleanStartMode() && !s.qrIssued) return null;
+    return s.qrToken || null;
   }
   function studentUrl(s) {
     var tok = studentToken(s);
@@ -6227,7 +6684,10 @@
     var S = srv();
     var live = (S && S.inviteTokenOf) ? S.inviteTokenOf(s) : null;
     if (live) return live;
-    return liveServer() ? null : ('demo-' + s.id);
+    if (liveServer()) return null;
+    /* v3.0 클린 스타트(미리 보기) — 초대 링크를 발급하기 전에는 링크를 만들지 않는다 */
+    if (cleanStartMode() && !s.inviteIssued && !(s.extraLinks > 0)) return null;
+    return 'demo-' + s.id;
   }
   function parentInviteUrl(s) {
     var token = parentInviteToken(s);
@@ -6275,6 +6735,11 @@
 
   function viewStudents() {
     ensureSelection();
+    if (!scopeStudents().length) {
+      return '<section class="page page-students">' +
+        '<div class="page-head stu-head"><div class="ph-left"><h1>학생·피드백</h1><span class="page-date">' + esc(curClassName()) + ' · 0명</span></div></div>' +
+        firstStudentCardHTML() + '</section>';
+    }
     /* v2.6: 명단이 첫 화면 전체 — 학생을 누르면 우측 서랍(폰은 바텀시트) 3탭 [활동 개요 | 아바타룸 | 피드백·보상] */
     return '<section class="page page-students">' +
       '<div class="page-head stu-head"><div class="ph-left"><h1>학생·피드백</h1><span class="page-date">' + esc(curClassName()) + ' · ' + esc(subjectName(state.subject)) + ' · ' + scopeStudents().length + '명</span></div>' +
@@ -6772,9 +7237,10 @@
 
   function letterModalHTML() {
     if (!state.letterOpen) return '';
-    var clsId = state.letterClassId || 'c31';
-    if (!CLASS_BY_ID[clsId]) clsId = 'c31';
+    var clsId = state.letterClassId || state.classId;
+    if (!CLASS_BY_ID[clsId]) clsId = state.classId;
     var cls = CLASS_BY_ID[clsId];
+    if (!cls) return '';
     var list = M.students.filter(function (s) { return s.classId === clsId; });
     var clsOpts = M.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === clsId ? ' selected' : '') + '>' + esc(c.name) + ' · ' + classCount(c.id) + '명</option>'; }).join('');
     var sid = state.letterSid && list.some(function (s) { return s.id === state.letterSid; }) ? state.letterSid : '';
@@ -7211,7 +7677,7 @@
   }
 
   function aiModalHTML() {
-    var ex = ['3학년 2반 1단원으로 맞춰줘', '4학년 2반 국어 1단원으로', '5학년 1반 천재 2단원'];
+    var ex = cleanStartMode() ? ['3학년 1단원으로 맞춰줘', '국어 1단원으로', '수학 2단원으로'] : ['3학년 2반 1단원으로 맞춰줘', '4학년 2반 국어 1단원으로', '5학년 1반 천재 2단원'];
     var pv = state.ui.aiPreview;
     var body;
     if (pv) {
@@ -7558,6 +8024,7 @@
   function render() {
     renderChrome();
     var v = $('#view');
+    if (!M.classes.length) { v.innerHTML = viewOnboard(); renderOverlays(); return; }
     if (state.tab === 'today') v.innerHTML = viewToday();
     else if (state.tab === 'ourclass') v.innerHTML = viewOurClass();
     else if (state.tab === 'test') v.innerHTML = (state.test.view === 'detail' && curAssessment()) ? viewTestDetail() : viewTestList();
@@ -7977,6 +8444,7 @@
         }, function () { toast('보호자 링크를 발급하지 못했어요 · ' + SRV_MSG.network_error); });
       } else {
         s.extraLinks = (s.extraLinks || 0) + 1;
+        s.inviteIssued = true;
         toast('보호자 링크를 추가 발급했어요 · 기존 링크도 유효해요');
         if (S1 && S1.issueParentInvite) S1.issueParentInvite(s.classId, s, '보호자', { revoke_previous: false }).then(function () { render(); });
       }
@@ -7992,7 +8460,7 @@
           render();
         }, function () { toast('초대 링크를 재발급하지 못했어요 · ' + SRV_MSG.network_error); });
       } else {
-        s.inviteRevoked = false; s.reissuedAt = '방금';
+        s.inviteRevoked = false; s.reissuedAt = '방금'; s.inviteIssued = true;
         toast('초대 링크를 재발급했어요 · 기존 링크는 바로 무효');
         if (S2 && S2.issueParentInvite) S2.issueParentInvite(s.classId, s, label2, { revoke_previous: true }).then(function () { render(); });
       }
@@ -8079,6 +8547,7 @@
       saveContractToast(pTt, '시간표를 저장했어요');
     } else if (action === 'oc-wl-copy') {
       var hw1 = hubOf(state.classId).weekly;
+      if (!hw1.previous || !hw1.previous.rows) { toast('지난주 학습 안내가 아직 없어요'); return; }
       hw1.current.rows = clone(hw1.previous.rows);
       toast('지난주 학습을 복사했어요');
     } else if (action === 'oc-wl-save') {
@@ -8268,7 +8737,7 @@
 
         /* Y 테스트 */
         case 'test-create-open': openCreate('unit', {}); break;
-        case 'test-quick-create': openCreate('unit', { subject: M.lastUnit.subject, unitIdx: M.lastUnit.unitIdx, classId: state.classId }); break;
+        case 'test-quick-create': if (!M.lastUnit) { toast('방금 끝낸 단원이 아직 없어요'); break; } openCreate('unit', { subject: M.lastUnit.subject, unitIdx: M.lastUnit.unitIdx, classId: state.classId }); break;
         case 'test-create-type': openCreate(d.type || 'unit', {}); break;
         case 'create-close': state.test.createOpen = false; render(); break;
         case 'create-min-dn': createMinStep(-1); break;
@@ -8513,6 +8982,29 @@
     }
   });
 
+  /* v3.0 — 첫 학급 만들기 · 첫 학생 받기 · 시작 체크리스트 전용 핸들러 */
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!t) return;
+    var a = t.getAttribute('data-action');
+    if (a === 'onboard-create') { e.preventDefault(); onboardCreate(); }
+    else if (a === 'student-add') { e.preventDefault(); studentAddSubmit(); }
+    else if (a === 'v30-issue-qr') { e.preventDefault(); checklistIssueQr(); }
+    else if (a === 'v30-open-letter') {
+      e.preventDefault();
+      state.letterClassId = state.classId; state.letterSid = ''; state.letterOpen = true; render();
+    }
+    else if (a === 'v30-invite') { e.preventDefault(); checklistInvite(); }
+    else if (a === 'v30-copy-invite') { e.preventDefault(); checklistCopyInvite(); }
+    else if (a === 'v30-dismiss-start') { e.preventDefault(); state.startDismissed = true; render(); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target) return;
+    if (e.target.id === 'obName') { e.preventDefault(); onboardCreate(); }
+    else if (e.target.id === 'fsName' || e.target.id === 'fsNo') { e.preventDefault(); studentAddSubmit(); }
+  });
+
   document.addEventListener('keydown', function (e) {
     if (e.target && e.target.id === 'aiInput' && e.key === 'Enter') { e.preventDefault(); runAi(); return; }
     if (e.target && e.target.id === 'checkInput' && e.key === 'Enter') { e.preventDefault(); checkAdd(); return; }
@@ -8681,6 +9173,7 @@
     if (t.matches && t.matches('[data-wl-cell]')) {
       var parts = String(t.getAttribute('data-wl-cell')).split(':');
       var hw = hubOf(state.classId).weekly;
+      if (!hw.current.rows || !hw.current.rows.length) hw.current.rows = blankWeekRows();
       if (hw.current.rows[Number(parts[0])]) hw.current.rows[Number(parts[0])][parts[1]] = t.value;
       return;
     }
@@ -8812,7 +9305,11 @@
   function __bootTeacher() {
     if (__booted) return;
     __booted = true;
+    /* v3.0 — 실계정(__YSYS_TEACHER_LIVE__)과 미리 보기(?mode=clean)는 예시 데이터를 먼저 걷어 내고 시작한다 */
+    if ((CLEAN_PARAM || window.__YSYS_TEACHER_LIVE__ === true) && !CLEAN_APPLIED) purgeExamples();
+    pullLiveState();
     buildConfigs();
+    ensureClassSelected();
     var qt = queryTab();
     if (qt) {
       state.tab = qt;
@@ -8823,11 +9320,25 @@
     setInterval(timerTick, 250);
   }
   window.__TOSS_TEACHER_BOOT__ = __bootTeacher;
+  /* v3.0 — ?mode=clean 미리 보기: 인증 게이트 없이 바로 빈 교사실을 연다(서버 호출 0 · 로컬 메모리만).
+     게이트 스크립트는 require() 가 불릴 때만 시작한다 — 그 전에 require 만 비워 두고 잠금을 푼다. */
+  function bootCleanPreview() {
+    if (!CLEAN_PARAM) return;
+    try { window.YsysTeacherGate = undefined; } catch (e) {}
+    var g = document.getElementById('tAuthGate');
+    if (g) { g.classList.add('t-gate-hide'); g.setAttribute('aria-hidden', 'true'); }
+    document.body.classList.remove('auth-lock');
+    __bootTeacher();
+  }
+  if (CLEAN_PARAM) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootCleanPreview);
+    else setTimeout(bootCleanPreview, 0);
+  }
 
   /* 검증용 훅 (읽기 전용 스냅샷 + 데모 상태 전환) */
   window.__TOSS_TEACHER__ = {
     /* 서버 첫 동기화가 끝난 뒤 teacher.html 이 부른다 — 매핑·발급 토큰을 화면에 다시 반영 */
-    refresh: function () { render(); },
+    refresh: function () { pullLiveState(); render(); },
     getState: function () {
       return clone({
         tab: state.tab, subject: state.subject, classId: state.classId, neisDemo: state.neisDemo,
@@ -8840,6 +9351,9 @@
       });
     },
     getConfig: function (classId, subj) { return clone(configs[classId || settingsClassId()][subj || state.subject]); },
+    /* v3.0 — 클린 스타트 진단용(읽기 전용) */
+    cleanMode: function () { return { clean: cleanStartMode(), preview: CLEAN_PARAM, applied: CLEAN_APPLIED, live: window.__YSYS_TEACHER_LIVE__ === true,
+      classes: M.classes.length, students: M.students.length, assessments: M.assessments.length, notices: M.notices.length }; },
     getStudent: function (id) { return clone(STUD_BY_ID[id]); },
     getAssessment: function (id) {
       var a = M.assessments.filter(function (x) { return x.id === id; })[0];
