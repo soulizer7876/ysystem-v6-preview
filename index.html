@@ -1284,7 +1284,8 @@ function links45(compact){
 function coinButton(){return '<div class="wallet" aria-label="나의 XP와 코인">'+links45(true)+'</div>'}
 function settingsButton(text='내 화면 설정'){return '<button class="screen-setting" data-action="settings" aria-label="화면 스킨 및 내 화면 설정"><span class="gear" aria-hidden="true">⚙</span><span>'+text+'</span></button>'}
 function profileButton(){return '<button class="profile" data-action="profile" aria-label="내 프로필 및 내 화면 설정">'+avatar()+'<span><strong>'+enc(conf.student.name)+'</strong><small>'+enc(conf.student.className)+'</small><small class="profile-setting-hint">내 화면 설정</small></span></button>'}
-function pillarList(){const p=preferences().pillars||DEFAULT_PREF.pillars;return p.order.map(id=>PILLARS.find(x=>x.id===id)).filter(x=>x&&!p.hidden.includes(x.id)).filter(x=>npcMode||!options[x.route+'Hide'])}
+function ctPillarHidden(id){try{const T=root.YSYS_CONTROL_TOWER;return !!(T&&typeof T.pillarHidden==='function'&&T.pillarHidden(id))}catch(_){return false}}
+function pillarList(){const p=preferences().pillars||DEFAULT_PREF.pillars;return p.order.map(id=>PILLARS.find(x=>x.id===id)).filter(x=>x&&!p.hidden.includes(x.id)).filter(x=>npcMode||!options[x.route+'Hide']).filter(x=>!ctPillarHidden(x.id))}
 function nav(vertical=false){return '<nav class="nav '+(vertical?'vertical':'')+'" aria-label="주 메뉴">'+pillarList().map(p=>{const on=p.owns.includes(route);return '<button data-route="'+p.route+'" data-pillar="'+p.id+'" '+(on?'aria-current="page"':'')+' class="'+(on?'current':'')+'">'+art(p.icon)+'<span>'+p.name+'</span></button>'}).join('')+'</nav>'}
 function top({simple=false,label=''}={}){return '<header class="chrome"><div class="chrome-inner">'+brand()+(label?'<div class="chrome-label">'+enc(label)+'</div>':'')+(simple?'':nav())+'<div class="chrome-tools">'+labButton()+coinButton()+profileButton()+'</div></div></header>'}
 function side(){return '<aside class="side-chrome">'+brand()+'<div class="side-rule"></div>'+nav(true)+'<div class="side-bottom">'+labButton()+profileButton()+'</div></aside><header class="mobile-chrome">'+brand()+'<div class="chrome-tools">'+labButton()+coinButton()+profileButton()+'</div></header>'}
@@ -2386,8 +2387,12 @@ function arcadeUrl(){
    var sid=no||(e.student_id?String(e.student_id):'');
    if(sid)parts.push('student='+encodeURIComponent(sid));
    if(e.name)parts.push('name='+encodeURIComponent(String(e.name)));
-   if(c.grade!=null&&c.grade!=='')parts.push('grade='+encodeURIComponent(String(c.grade)));
+   var ct=null;try{var T=root.YSYS_CONTROL_TOWER;if(T&&T.isLive&&T.isLive()&&T.effective)ct=T.effective('learningMap')||null}catch(_){ct=null}
+   var cg=(ct&&ct.grade)?String(ct.grade):(c.grade!=null&&c.grade!==''?String(c.grade):'');
+   if(cg)parts.push('grade='+encodeURIComponent(cg));
    if(c.label)parts.push('class='+encodeURIComponent(String(c.label)));
+   var csub=ct&&ct.subject?({korean:'kor'}[ct.subject]||ct.subject):'';
+   if(csub)parts.push('subject='+encodeURIComponent(String(csub)));
   }
  }
  return 'games/'+(parts.length?'?'+parts.join('&'):'');
@@ -3678,7 +3683,7 @@ var CONTENT_ROUTE={map:'map',lt:'lt',tower:'tower',our:'our'};
 function $(id){return doc.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function isPupilQuery(){try{return /[?&]pupil=1(?:&|$)/.test(root.location.search||'')}catch(e){return false}}
-function readShared(){try{var v=JSON.parse(root.localStorage.getItem(KEY)||'null');return (v&&typeof v==='object')?v:null}catch(e){return null}}
+function readShared(){var v=null;try{v=JSON.parse(root.localStorage.getItem(KEY)||'null')}catch(e){}if(!(v&&typeof v==='object'))v=null;try{var O=root.YSYS_SRV_CTL;if(O&&typeof O.overlay==='function'){var o=O.overlay(v);if(o)return o}}catch(e){}return v}
 function writeShared(s){try{s.updatedAt=new Date().toISOString();root.localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 function partsFmt(d,opts){var o={timeZone:'Asia/Seoul'},k;for(k in opts)o[k]=opts[k];var out={};try{new Intl.DateTimeFormat('ko-KR',o).formatToParts(d).forEach(function(p){out[p.type]=p.value})}catch(e){}return out}
 function fmtDue(iso){var d=new Date(iso);if(isNaN(d))return '';var p=partsFmt(d,{month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false});return (p.month||'')+'/'+(p.day||'')+' ('+(p.weekday||'')+') '+String(p.hour||'00').padStart(2,'0')+':'+String(p.minute||'00').padStart(2,'0')}
@@ -3925,7 +3930,7 @@ var UNITS={
   '6':['민주 국가의 발전','우리나라의 경제 발전','동아시아의 역사','세계 여러 나라의 자연과 문화']
  }
 };
-var SUBJECT_LABEL={math:'수학',english:'영어',science:'과학',social:'사회'};
+var SUBJECT_LABEL={math:'수학',english:'영어',science:'과학',social:'사회',korean:'국어'};
 var MOD_KEYS=['learningMap','littleTeacher','tower','adventure','avatarOur'];
 var MOD_NAME={learningMap:'배움 지도',littleTeacher:'꼬마 선생님',tower:'무한의 탑',adventure:'별빛 항해록',avatarOur:'우리 반 마을'};
 var CONTENT_KEY={learningMap:'map',littleTeacher:'lt',tower:'tower',adventure:'adventure',avatarOur:'our'};
@@ -3942,7 +3947,61 @@ var CT_DEFAULT={
  }
 };
 
-function readShared(){try{var v=JSON.parse(root.localStorage.getItem(KEY)||'null');return (v&&typeof v==='object')?v:null}catch(e){return null}}
+/* ---------- 실학생(class_control 서버) → 공용 설정 오버레이 (2027-01-02) ----------
+   · 기기 토큰(ysys.student.device_token.v1)이 있는 실학생은 교사실이 저장한 class_control(0076/0077)을
+     student_pull 응답으로 받아 ysys.student.control.v1 에 캐시한다(ysysStudentSync).
+   · 캐시가 있으면 데모용 ysys_shared_v1 보다 서버 class_control 을 기준으로 effective 설정·모드·경제를 만든다.
+   · 데모(demo-01 · 기기 토큰 없음)에서는 이 코드가 아무 일도 하지 않는다. */
+var SRV_KEY='ysys.student.control.v1';
+var SRV_DEV_KEY='ysys.student.device_token.v1';
+var SRV_SUBJ={kor:'korean',math:'math',soc:'social',sci:'science',eng:'english'};
+var SRV_PUB={common:'공통',icream:'아이스크림',chunjae:'천재'};
+var SRV_MOD5=['learningMap','littleTeacher','tower','adventure','avatarOur'];
+var SRV_EXTRA=['arcade','ytest'];
+function srvUnitParts(uid){var m=/^curr_g([3-6])_s([1-2])_(kor|math|soc|sci|eng)_(\d{2})$/.exec(String(uid||''));return m?{grade:m[1],sem:m[2],subject:SRV_SUBJ[m[3]]||m[3],no:parseInt(m[4],10)}:null}
+function srvUnitTitle(uid){var p=srvUnitParts(uid);if(!p)return '';if(p.sem==='1'&&UNITS[p.subject]&&UNITS[p.subject][p.grade]&&UNITS[p.subject][p.grade][p.no-1])return UNITS[p.subject][p.grade][p.no-1];return p.no+'단원'}
+function srvModuleOn(m){if(typeof m==='boolean')return m;if(m&&typeof m==='object'){if(typeof m.enabled==='boolean')return m.enabled;if(m.cfg&&typeof m.cfg.enabled==='boolean')return m.cfg.enabled}return undefined}
+function serverSharedFrom(ctl){
+ if(!ctl||typeof ctl!=='object'||!ctl.global||typeof ctl.global!=='object')return null;
+ var g=ctl.global,out={publishers:{},units:{}},mods={};
+ ['kor','math','soc','sci','eng'].forEach(function(code){
+  var ls=SRV_SUBJ[code]||code;
+  if(g.publishers&&g.publishers[code]!=null)out.publishers[ls]=SRV_PUB[g.publishers[code]]||String(g.publishers[code]);
+  if(g.units&&g.units[code]!=null)out.units[ls]=srvUnitTitle(g.units[code])||String(g.units[code]);
+ });
+ out.grade=Number(g.grade)||5;out.semester=Number(g.semester)||1;
+ out.mainSubject=SRV_SUBJ[g.mainSubject]||g.mainSubject||'math';
+ out.scopePolicy=g.scopePolicy||'current_to';
+ Object.keys(ctl.modules||{}).forEach(function(k){
+  if(SRV_MOD5.indexOf(k)<0)return;
+  var m=ctl.modules[k]||{},c=m.cfg||{},cc={};
+  Object.keys(c).forEach(function(f){cc[f]=c[f]});
+  if(cc.subject)cc.subject=SRV_SUBJ[cc.subject]||cc.subject;
+  ['unitFrom','unitTo','unit'].forEach(function(f){if(typeof cc[f]==='string'&&/^curr_/.test(cc[f]))cc[f]=srvUnitTitle(cc[f])||cc[f]});
+  mods[k]={mode:(m.mode==='override')?'override':'inherit',customized:!!m.customized,cfg:cc};
+ });
+ var srcModes=(ctl.modes&&typeof ctl.modes==='object')?ctl.modes:{};
+ var content={};Object.keys(srcModes.content||{}).forEach(function(k){content[k]=srcModes.content[k]});
+ /* 0076 modes.content 에는 map·lt·tower·adventure·our 5키만 있다 — 아케이드·Y 테스트 같은 확장 키가 오면 그대로 반영 */
+ SRV_EXTRA.forEach(function(k){
+  var on=srvModuleOn((ctl.modules||{})[k]);
+  if(typeof on==='boolean'&&content[k]===undefined)content[k]=on;
+ });
+ var modes={classMode:(srcModes.classMode==='focus')?'focus':'normal',content:content};
+ var economy={};Object.keys(ctl.economy||{}).forEach(function(k){economy[k]=ctl.economy[k]});
+ return {controlTower:{global:out,modules:mods},modes:modes,economy:economy};
+}
+function serverCache(){try{var v=JSON.parse(root.localStorage.getItem(SRV_KEY)||'null');return (v&&typeof v==='object'&&v.control&&typeof v.control==='object')?v:null}catch(e){return null}}
+function serverControlRaw(){var v=serverCache();return v?v.control:null}
+function srvLive(){try{if(!String(root.localStorage.getItem(SRV_DEV_KEY)||'').trim())return false;var v=serverCache();if(!v)return false;if(v.student_id){var e=JSON.parse(root.localStorage.getItem('ysys.student.entry.v1')||'null');if(e&&e.student_id&&String(e.student_id)!==String(v.student_id))return false}return true}catch(e){return false}}
+function srvOverlay(localSh){
+ if(!srvLive())return null;
+ var s=serverSharedFrom(serverControlRaw());if(!s)return null;
+ var out=clone(localSh||{});out.controlTower=s.controlTower;out.modes=s.modes;out.economy=s.economy;return out;
+}
+root.YSYS_SRV_CTL={overlay:srvOverlay,isLive:srvLive,raw:serverControlRaw,toShared:serverSharedFrom,key:SRV_KEY};
+
+function readShared(){var v=null;try{v=JSON.parse(root.localStorage.getItem(KEY)||'null')}catch(e){}if(!(v&&typeof v==='object'))v=null;if(srvLive()){var o=srvOverlay(v);if(o)return o}return v}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function unitList(subject,grade){var u=UNITS[subject]&&UNITS[subject][String(grade)];return u?u.slice():['1단원','2단원','3단원']}
 function idx(list,name){var i=list.indexOf(name);return i<0?0:i}
@@ -4008,7 +4067,8 @@ function effective(key,shArg){
  var ct=mergeCT(sh),g=ct.global,m=ct.modules[key],c=m.cfg;
  var content=(sh&&sh.modes&&sh.modes.content)||{};
  var ck=CONTENT_KEY[key];
- var out={module:key,name:MOD_NAME[key],mode:m.mode,inherited:m.mode==='inherit',enabled:content[ck]!==false,grade:String(g.grade),semester:String(g.semester),subject:'math',publisher:(g.publishers||{}).math||'',scopePolicy:g.scopePolicy||'current_to'};
+ var msub=g.mainSubject||'math';
+ var out={module:key,name:MOD_NAME[key],mode:m.mode,inherited:m.mode==='inherit',enabled:content[ck]!==false,grade:String(g.grade),semester:String(g.semester),subject:msub,publisher:(g.publishers||{})[msub]||'',scopePolicy:g.scopePolicy||'current_to'};
  if(m.mode==='inherit'){
   var list=unitList(out.subject,g.grade),cur=(g.units||{})[out.subject]||list[0],ci=idx(list,cur),pol=g.scopePolicy||'current_to';
   var a=0,b=ci;
@@ -4125,31 +4185,52 @@ function putAfter(host,node,sel){
  if(ref&&ref.parentNode===host)ref.parentNode.insertBefore(node,ref.nextSibling);
  else host.insertBefore(node,host.firstChild);
 }
+var PILLAR_CONTENT={learn:['map','lt','tower'],adventure:['adventure'],our:['our'],arcade:['arcade'],ytest:['ytest']};
+function contentFlag(sh,key){
+ var c=(sh&&sh.modes&&sh.modes.content)||{};
+ if(typeof c[key]==='boolean')return c[key];
+ var m=(sh&&sh.modes)||{};
+ if(typeof m[key]==='boolean')return m[key];
+ var mods=(sh&&sh.controlTower&&sh.controlTower.modules)||{},mm=mods[key];
+ if(typeof mm==='boolean')return mm;
+ if(mm&&typeof mm==='object'){if(typeof mm.enabled==='boolean')return mm.enabled;if(mm.cfg&&typeof mm.cfg.enabled==='boolean')return mm.cfg.enabled}
+ return undefined;
+}
+function pillarHidden(id,shArg){
+ var keys=PILLAR_CONTENT[id];if(!keys)return false;
+ var sh=shArg||readShared();
+ if(id==='learn')return keys.every(function(k){return contentFlag(sh,k)===false});
+ return keys.some(function(k){return contentFlag(sh,k)===false});
+}
 function decorate(route){
  try{
-  if(root.YSYS_ENTRY_STUDENT)return; /* 신규 학생(entry)은 데모 기본값 칩을 보여 주지 않는다 */
+  if(root.YSYS_ENTRY_STUDENT&&!srvLive())return; /* 신규 학생(entry)은 서버 class_control 이 있을 때만 적용한다 */
   var C=root.YSYS_CORE;if(!C)return;
   var pane=doc.getElementById('pane-'+C.preferences().skin);if(!pane)return;
   clearChips(pane);
+  var live=srvLive();
   if(route==='learn'){
    [['map','learningMap'],['lt','littleTeacher'],['tower','tower']].forEach(function(p){
     var card=pane.querySelector('.y6-world[data-route="'+p[0]+'"]');if(!card)return;
+    if(live&&!EFF[p[1]].enabled){card.hidden=true;return}
     var tag=card.querySelector('.y6-tagrow');
     if(tag)tag.appendChild(mkChip(p[1],'y68-chip--card'));
     markOff(card,!EFF[p[1]].enabled);
    });
   }else if(route==='home'){
    var lb=pane.querySelector('.learning-block:not(.compact-learning)');
-   if(lb){var lc=lb.querySelector('.learning-copy');if(lc){putAfter(lc,mkChip('learningMap','y68-chip--home'),'.summary')}markOff(lb,!EFF.learningMap.enabled)}
+   if(lb){if(live&&!EFF.learningMap.enabled)lb.hidden=true;else{var lc=lb.querySelector('.learning-copy');if(lc){putAfter(lc,mkChip('learningMap','y68-chip--home'),'.summary')}markOff(lb,!EFF.learningMap.enabled)}}
    var ab=pane.querySelector('.adventure-block');
-   if(ab){var ac=ab.querySelector('.adventure-content>div');if(ac){putAfter(ac,mkChip('adventure','y68-chip--home'),'.summary')}markOff(ab,!EFF.adventure.enabled)}
+   if(ab){if(live&&!EFF.adventure.enabled)ab.hidden=true;else{var ac=ab.querySelector('.adventure-content>div');if(ac){putAfter(ac,mkChip('adventure','y68-chip--home'),'.summary')}markOff(ab,!EFF.adventure.enabled)}}
    var ob=pane.querySelector('.y66-our-block');
-   if(ob){var oc=ob.querySelector('.learning-copy');if(oc){putAfter(oc,mkChip('avatarOur','y68-chip--home'),'.summary')}}
+   if(ob){if(live&&!EFF.avatarOur.enabled)ob.hidden=true;else{var oc=ob.querySelector('.learning-copy');if(oc){putAfter(oc,mkChip('avatarOur','y68-chip--home'),'.summary')}}}
   }
  }catch(e){}
 }
+function routeModuleKey(r){return ({map:'learningMap',lt:'littleTeacher',tower:'tower',adventure:'adventure',our:'avatarOur'})[r]||''}
 function applyControl(route){
  refreshEffective();
+ if(srvLive()&&route&&route!=='home'){var mk=routeModuleKey(route);if(mk&&EFF[mk]&&EFF[mk].enabled===false){try{root.YSYS_CORE&&root.YSYS_CORE.navigate('home')}catch(e){}return}}
  decorate(route);
 }
 
@@ -4187,7 +4268,7 @@ root.addEventListener('storage',function(e){if(e.key===KEY)setTimeout(afterSync,
 root.addEventListener('pageshow',function(){setTimeout(afterSync,0)});
 doc.addEventListener('visibilitychange',function(){if(!doc.hidden)setTimeout(afterSync,0)});
 
-root.YSYS_CONTROL_TOWER={version:'1.1.0',keys:MOD_KEYS.slice(),read:readShared,effective:effective,effectiveAll:effectiveAll,label:function(k){return effective(k).label},timeNow:timeNow,refresh:refreshEffective};
+root.YSYS_CONTROL_TOWER={version:'1.2.0',keys:MOD_KEYS.slice(),read:readShared,effective:effective,effectiveAll:effectiveAll,label:function(k){return effective(k).label},timeNow:timeNow,refresh:refreshEffective,isLive:srvLive,pillarHidden:pillarHidden,contentFlag:function(k){return contentFlag(readShared(),k)}};
 try{root.YSYS_ADAPTERS&&(root.YSYS_ADAPTERS.controlTower=root.YSYS_CONTROL_TOWER)}catch(e){}
 root.YSYS_V68={version:'6.8.0-alpha.1',controlTower:true,effectiveConfig:true};
 refreshEffective();
@@ -5406,4 +5487,106 @@ dialog.yqr-gate-dlg::backdrop{background:rgba(8,15,21,.72);-webkit-backdrop-filt
 
   if (qs && qs.has('p')) { buildGate(); start(); }
 })();
+</script>
+
+<script id="ysysStudentSync">
+/* =====================================================================
+   Y 시스템 학생실 — 실학생 실시간 동기화 (class_control · 지갑 coins/xp)  2027-01-02
+   ---------------------------------------------------------------------
+   · 기기 토큰(localStorage ysys.student.device_token.v1)이 있는 실학생만 동작한다. 데모(demo-01)는 아무 일도 하지 않는다.
+   · anon RPC student_pull(p_device) — 0077 + 0085:
+       { ok:true, revision, config_version, control:{global,modules,economy,modes}, student:{coins,xp,...}, ... }
+     · control → ysys.student.control.v1 캐시 → YSYS_CONTROL_TOWER.readShared() 가 덮어쓴다(서버 class_control 기준)
+     · student.coins·xp → 상단 지갑(conf.student) 에 즉시 반영 + ysys.student.wallet.v1 캐시(새로고침 첫 화면)
+   · 언제 읽나: 앱 진입 직후 1회 · 탭 복귀(visibilitychange/pageshow) · 30초 주기(화면이 보일 때만, 백그라운드 정지)
+   · 실패(네트워크·invalid_device 등)는 콘솔 오류 없이 조용히 넘기고 다음 주기에 다시 시도한다.
+   ===================================================================== */
+(function(root){
+ 'use strict';
+ var doc=root.document;
+ var SB={url:'https://pdfqtkybbpfknyuiahlg.supabase.co',key:'sb_publishable_gJ33qGMDqOxNTGsWArx7Tw_G9tY8LCO'};
+ var DEV_KEY='ysys.student.device_token.v1';
+ var CTRL_KEY='ysys.student.control.v1';
+ var WALLET_KEY='ysys.student.wallet.v1';
+ var POLL_MS=30000;
+ var S={busy:false,timer:0,lastAt:0,lastOk:0,ctlSig:'',lastCode:'',off:false,started:false};
+
+ function token(){try{return String(root.localStorage.getItem(DEV_KEY)||'').trim()}catch(e){return ''}}
+ function readJSON(k){try{var v=JSON.parse(root.localStorage.getItem(k)||'null');return (v&&typeof v==='object')?v:null}catch(e){return null}}
+ function writeJSON(k,v){try{root.localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ function rpc(fn,body){
+  try{
+   return root.fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.key,Authorization:'Bearer '+SB.key},body:JSON.stringify(body||{})})
+    .then(function(r){return r.json().catch(function(){return null}).then(function(j){return (j&&typeof j==='object')?j:{ok:false,code:'invalid_response'}})},function(){return {ok:false,code:'network_error'}});
+  }catch(e){return Promise.resolve({ok:false,code:'network_error'})}
+ }
+ function confStudent(){
+  try{var C=root.YSYS_CORE;var cf=C&&C.conf&&C.conf();var s=cf&&cf.student;if(!s)return null;if(String(s.id)==='demo-01')return null;return s}catch(e){return null}
+ }
+ function isLive(){return !!token()&&!!confStudent()}
+
+ /* 새로고침 첫 화면 — 마지막으로 확인한 서버 지갑을 먼저 보여 준다(응답 오면 바로 갱신) */
+ function applyWalletCache(){
+  var w=readJSON(WALLET_KEY),s=confStudent();if(!w||!s)return;
+  if(w.student_id&&String(w.student_id)!==String(s.id))return;
+  var c=Number(w.coins),x=Number(w.xp);
+  if(isFinite(c))s.coins=c;if(isFinite(x))s.xp=x;
+ }
+ function setWallet(res){
+  var s=confStudent();if(!s)return false;
+  var st=(res&&res.student)||{},c=Number(st.coins),x=Number(st.xp),ch=false;
+  if(st.coins!=null&&isFinite(c)&&Number(s.coins)!==c){s.coins=c;ch=true}
+  if(st.xp!=null&&isFinite(x)&&Number(s.xp)!==x){s.xp=x;ch=true}
+  if(ch)writeJSON(WALLET_KEY,{student_id:s.id,coins:Number(s.coins)||0,xp:Number(s.xp)||0,at:Date.now()});
+  return ch;
+ }
+ function ctlSigOf(res){
+  var c=res&&res.control,modes=(c&&c.modes)||{};
+  return String(res&&res.revision!=null?res.revision:'')+'|'+String(res&&res.config_version!=null?res.config_version:'')+'|'+JSON.stringify(modes.content||{})+'|'+JSON.stringify((c&&c.global)||{})+'|'+JSON.stringify((c&&c.modules)||{})+'|'+JSON.stringify((c&&c.economy)||{});
+ }
+ function applyControl(res){
+  var c=res&&res.control;if(!c||typeof c!=='object')return false;
+  var cs=confStudent();
+  writeJSON(CTRL_KEY,{control:c,revision:(res.revision!=null?res.revision:null),config_version:(res.config_version!=null?res.config_version:null),student_id:(cs&&cs.id)?String(cs.id):'',at:Date.now()});
+  try{if(root.YSYS_CONTROL_TOWER&&root.YSYS_CONTROL_TOWER.refresh)root.YSYS_CONTROL_TOWER.refresh()}catch(e){}
+  return true;
+ }
+ function renderNow(){
+  try{var C=root.YSYS_CORE;if(C&&typeof C.render==='function')C.render()}catch(e){}
+ }
+ function pull(){
+  var t=token();if(!t||S.busy||S.off||!isLive())return Promise.resolve({ok:false,code:S.off?'stopped':'no_device'});
+  S.busy=true;S.lastAt=Date.now();
+  return rpc('student_pull',{p_device:t}).then(function(res){
+   S.busy=false;
+   if(res&&res.ok===true){
+    S.lastOk=Date.now();S.lastCode='';
+    var wch=setWallet(res);
+    var sig=ctlSigOf(res),cch=false;
+    if(res.control&&typeof res.control==='object'&&sig!==S.ctlSig){S.ctlSig=sig;cch=applyControl(res)}
+    if(wch||cch)renderNow();
+    return res;
+   }
+   var code=String((res&&res.code)||'invalid_response');
+   S.lastCode=code;
+   if(code==='invalid_device'||code==='device_revoked'||code==='device_expired'||code==='student_inactive'||code==='class_archived')S.off=true;
+   return res;
+  });
+ }
+ function tick(){if(doc.hidden||S.off||S.busy)return;if(!token()||!isLive())return;pull()}
+ function kick(){
+  if(S.started)return;S.started=true;
+  if(!token()||!isLive())return;
+  setTimeout(pull,0);
+  if(S.timer)clearInterval(S.timer);
+  S.timer=setInterval(tick,POLL_MS);
+ }
+ applyWalletCache();
+ doc.addEventListener('visibilitychange',function(){if(!doc.hidden&&token()&&!S.off){setTimeout(function(){if(isLive())pull()},0)}});
+ root.addEventListener('pageshow',function(){if(token()&&!S.off){setTimeout(function(){if(isLive())pull()},0)}});
+ if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',kick,{once:true});else kick();
+ setTimeout(kick,0);
+
+ root.YSYS_STUDENT_SYNC={version:'1.0.0',pull:pull,tick:tick,kick:kick,isLive:isLive,state:function(){return {busy:S.busy,lastAt:S.lastAt,lastOk:S.lastOk,lastCode:S.lastCode,off:S.off,ctlSig:S.ctlSig}}};
+})(window);
 </script>
