@@ -73,7 +73,7 @@
     { id: 'slime',    no: '02', name: '슬라임 진화 머지' },
     { id: 'fishing',  no: '03', name: '보물 낚시왕' },
     { id: 'crypto',   no: '04', name: '암호를 지켜라!' },
-    { id: 'castle',   no: '05', name: '뚝딱 성 공성전' }
+    { id: 'castle',   no: '05', name: '뚝딱 공성전' }
   ];
 
   /* ---------- 모듈별 기본값 ---------- */
