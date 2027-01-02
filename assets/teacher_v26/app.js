@@ -8,6 +8,10 @@
    · v2.7: 맞춤 설문·투표(학생 참여) · 자유 지급·회수 콘솔 · 0083 실서버 저장 배선
    · v2.8: 모바일 8탭 가로 스와이프 · QR 크게 보기(반 고정/활동 전용) · 보드 주제별 열·이전 보드 보관함 · 워드클라우드 빈 하늘 시작
    · v2.9: 마스터 권한 전면 재구성(지급·회수/권한 해제/약속 선물/최근 기록 4탭 · 접기 제거) · 내부 문구 정리 · 약속 선물 폼/드롭다운 배치 수정 · 프리셋을 수업 설정으로 이동
+   · v3.1: PR #63(0085) 실연동 — Y 테스트 출제·게시/마감·목록·결과(teacher_create_assessment·teacher_publish_assessment·
+           teacher_list_assessments·teacher_get_assessment_results) + 자유 지급·회수·1탭 되돌리기·최근 기록(teacher_grant_or_clawback·
+           teacher_reverse_action·teacher_list_teacher_actions). 실계정(__YSYS_TEACHER_LIVE__)에서만 RPC · 실패 시 거짓 성공 토스트 금지 ·
+           xp·coin 만 원장 연동, 나머지 6종은 '지갑 없음(기록됨)' 정직 표기. 데모/목 흐름은 그대로.
    · v3.0: 실전 클린 스타트 — 실계정(__YSYS_TEACHER_LIVE__)·?mode=clean 에서 예시 데이터 0건(학급·학생·공지·평가·설문·보드·질문·낱말·약속·로그·프리셋) ·
            첫 학급 만들기 온보딩(우리집) · 첫 학생 받기 + 3단계 시작 체크리스트(학생 등록 → QR·가정통신문 → 보호자 초대) ·
            실계정 학급/학생은 DB(teacher_my_classes · teacher_class_access)만 표시 · 학급 만들기/학생 등록 RPC 가 없으면 정직 안내(거짓 성공 금지)
@@ -61,7 +65,7 @@
   var VIS_LABEL = { memo: '교사 메모', student: '학생 공개', parent: '학부모 공개' };
   var PAGE = 20;
 
-  var TYPE_NAME = { unit: '단원 평가', word: '단어 시험', sentence: '문장 쓰기' };
+  var TYPE_NAME = { unit: '단원 평가', lesson: '차시 평가', word: '단어 시험', sentence: '문장 쓰기' };
   var ST_META = {
     open:         { label: '응시 중',   s: 'open' },
     need_grading: { label: '채점 필요', s: 'need_grading' },
@@ -69,6 +73,7 @@
     published:    { label: '공개됨',    s: 'published' },
     scheduled:    { label: '배정됨',    s: 'scheduled' },
     draft:        { label: '초안',      s: 'draft' },
+    closed:       { label: '마감',      s: 'closed' },
     archived:     { label: '보관',      s: 'archived' }
   };
 
@@ -211,16 +216,16 @@
     ],
     c42: [], cp1: []
   };
-  /* v2.7 자유 지급·회수 콘솔 — 재화 8종 */
+  /* v2.7 자유 지급·회수 콘솔 — 재화 8종 (v3.1: 0085 계약 asset_kind 8종과 1:1 — xp·coin 만 서버 원장 연동, 나머지 6종은 지갑 없음(기록됨)) */
   var GRANT_CURS = [
-    { id: 'xp', label: 'XP', emoji: '✨' },
-    { id: 'coin', label: '코인', emoji: '🪙' },
-    { id: 'star', label: '별', emoji: '⭐' },
-    { id: 'energy', label: '행동력', emoji: '⚡' },
-    { id: 'item', label: '아이템', emoji: '🎁' },
-    { id: 'pet', label: '펫', emoji: '🐶' },
-    { id: 'footprint', label: '발자국', emoji: '👣' },
-    { id: 'room', label: '방 확장권', emoji: '🏠' }
+    { id: 'xp', kind: 'xp', label: 'XP', emoji: '✨' },
+    { id: 'coin', kind: 'coin', label: '코인', emoji: '🪙' },
+    { id: 'star', kind: 'star', label: '별', emoji: '⭐' },
+    { id: 'energy', kind: 'energy', label: '행동력', emoji: '⚡' },
+    { id: 'item', kind: 'item', label: '아이템', emoji: '🎁' },
+    { id: 'pet', kind: 'pet', label: '펫', emoji: '🐶' },
+    { id: 'fx', kind: 'fx', label: '효과', emoji: '🎆' },
+    { id: 'room_unlock', kind: 'room_unlock', label: '방 확장권', emoji: '🏠' }
   ];
   var GRANT_CUR_BY_ID = {};
   GRANT_CURS.forEach(function (c) { GRANT_CUR_BY_ID[c.id] = c; });
@@ -228,7 +233,7 @@
   function grantSeed(num) {
     return {
       xp: 40 + ((num * 5) % 60), coin: 20 + (num % 5) * 10, star: num % 4, energy: 3 + (num % 3),
-      item: num % 2, pet: num % 3 === 0 ? 1 : 0, footprint: num % 6, room: num % 7 === 0 ? 1 : 0
+      item: num % 2, pet: num % 3 === 0 ? 1 : 0, fx: num % 6, room_unlock: num % 7 === 0 ? 1 : 0
     };
   }
   var PROMISE_REWARDS = {
@@ -777,6 +782,294 @@
     return '<span class="st-chip" data-s="' + m.s + '">' + esc(m.label) + '</span>';
   }
   function subjectName(id) { return SUBJ_BY_ID[id] ? SUBJ_BY_ID[id].name : id; }
+
+  /* =====================================================================
+     v3.1 — PR #63(0085) 실계정 실연동 상태 · 변환 · 로더
+     · Y 테스트 4종: teacher_create_assessment · teacher_publish_assessment ·
+       teacher_list_assessments · teacher_get_assessment_results
+     · 지급·회수 3종: teacher_grant_or_clawback · teacher_reverse_action · teacher_list_teacher_actions
+     · 실계정(__YSYS_TEACHER_LIVE__)에서만 서버를 부른다. 데모/목 흐름은 건드리지 않는다.
+     ===================================================================== */
+  var LIVE_KIND_LABEL = { xp: 'XP', coin: '코인', star: '별', energy: '행동력', item: '아이템', pet: '펫', fx: '효과', room_unlock: '방 확장권' };
+  var LIVE_SUPPORTED_KINDS = { xp: 1, coin: 1 };
+  var LIVE_TEST = { classId: '', listLoaded: false, listLoading: false, listError: null, promise: null, resultsCache: {}, detailLoading: {}, publishing: {}, saving: false };
+  var LIVE_GRANT = { classId: '', actions: [], loaded: false, loading: false, error: null, promise: null, balances: {}, busy: {}, reverseBusy: {} };
+  function grantKindOf(c) { return (c && (c.kind || c.id)) || 'xp'; }
+  function liveKindSupported(c) { return !!LIVE_SUPPORTED_KINDS[grantKindOf(c)]; }
+  function liveKindLabel(kind) { return LIVE_KIND_LABEL[kind] || kind; }
+  function liveQTypeLabel(q) { return q === 'mc' ? '객관식' : q === 'ox' ? 'OX' : q === 'short' ? '단답형' : q === 'number' ? '숫자' : String(q || ''); }
+  function liveTimeShort(iso) {
+    try {
+      var d = new Date(iso); if (isNaN(d.getTime())) return String(iso || '');
+      return new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }).format(d);
+    } catch (e) { return String(iso || ''); }
+  }
+  function dbStatusToUi(s) { return s === 'open' ? 'open' : s === 'closed' ? 'closed' : s === 'archived' ? 'archived' : 'draft'; }
+  function resetLiveTestStore(clsId) {
+    LIVE_TEST = { classId: clsId, listLoaded: false, listLoading: false, listError: null, promise: null, resultsCache: {}, detailLoading: {}, publishing: {}, saving: false };
+  }
+  function resetLiveGrantStore(clsId) {
+    LIVE_GRANT = { classId: clsId, actions: [], loaded: false, loading: false, error: null, promise: null, balances: {}, busy: {}, reverseBusy: {} };
+  }
+  function liveRenderHooks() {
+    if (!liveServer()) return;
+    if (state.tab === 'test') {
+      ensureLiveAssessments(false);
+      var a = curAssessment();
+      if (state.test.view === 'detail' && a && a.live) ensureLiveResults(a.id);
+    }
+    if (state.tab === 'convenience' || state.tab === 'students') ensureLiveActions(false);
+  }
+  function liveAnswerKeyText(q) {
+    var k = q.answer_key || {};
+    var t = k.type || q.qtype;
+    if (q.qtype === 'mc' || t === 'choice') {
+      var v = Number(k.value);
+      var mark = '①②③④⑤⑥'.charAt(Math.max(0, Math.min(5, v - 1))) || String(v);
+      var ch = (q.choices && q.choices[v - 1] != null) ? (' ' + q.choices[v - 1]) : '';
+      return mark + ch;
+    }
+    if (q.qtype === 'ox' || t === 'ox') return k.value ? 'O' : 'X';
+    if (q.qtype === 'short' || t === 'short') return Array.isArray(k.accepted) ? k.accepted.join(' / ') : '';
+    if (q.qtype === 'number' || t === 'number') return String(k.value) + (Number(k.tolerance) ? ' (±' + k.tolerance + ')' : '');
+    return '';
+  }
+  function liveAssessmentToUi(ra, prev) {
+    var cls = CLASS_BY_ID[ra.class_id] || null;
+    var mins = Math.max(1, Math.round((Number(ra.time_limit_sec) || 1200) / 60));
+    var a = {
+      id: ra.assessment_id, live: true, db: ra,
+      classId: ra.class_id, className: cls ? cls.name : '',
+      type: TYPE_NAME[ra.kind] ? ra.kind : 'unit',
+      subject: ra.subject, publisher: ra.publisher_key || 'common',
+      unitIdx: 0, unit: '',
+      title: ra.title || '', status: dbStatusToUi(ra.status),
+      questions: Number(ra.question_count) || 0, minutes: mins,
+      submitted: Number(ra.submitted_count) || 0,
+      size: ra.student_count != null ? Number(ra.student_count) : classCount(ra.class_id),
+      gradedCount: Number(ra.submitted_count) || 0, manualPending: 0, ackCount: 0, avg: 0,
+      publishedAt: ra.published_at ? liveTimeShort(ra.published_at) : null,
+      revisionNo: 1, remainingMin: 0,
+      openAt: ra.open_at ? liveTimeShort(ra.open_at) : '',
+      items: [], results: [], mostWrong: [],
+      rewardXp: Number(ra.reward_xp) || 0, rewardCoin: Number(ra.reward_coin) || 0,
+      detailLoaded: false
+    };
+    if (prev && prev.live) {
+      a.items = prev.items || []; a.results = prev.results || [];
+      a.avg = prev.avg || 0; a.detailLoaded = !!prev.detailLoaded;
+      if (prev._accepted) a._accepted = prev._accepted;
+    }
+    return a;
+  }
+  function mergeLiveResults(a, res) {
+    var ra = res.assessment || {};
+    var sum = res.summary || {};
+    if (res.assessment) { a.title = ra.title || a.title; a.status = dbStatusToUi(ra.status); a.db = ra; }
+    if (sum.student_count != null) a.size = Number(sum.student_count);
+    if (sum.submitted_count != null) a.submitted = Number(sum.submitted_count);
+    a.questions = Array.isArray(res.questions) ? res.questions.length : a.questions;
+    a.avg = sum.avg_score == null ? 0 : Number(sum.avg_score);
+    a.maxScore = Number(sum.max_score) || 0;
+    a.items = (res.questions || []).map(function (q) {
+      var ans = liveAnswerKeyText(q);
+      return {
+        no: Number(q.seq) || 0, kind: q.qtype === 'number' ? 'math_num' : q.qtype, typeLabel: liveQTypeLabel(q.qtype),
+        prompt: esc(q.prompt || ''), choices: q.choices || null, points: Number(q.points) || 0,
+        answerText: ans, answerHTML: esc(ans), concept: subjectName(a.subject), expl: q.explanation || '',
+        manual: false, dbQuestionId: q.question_id, answerKey: q.answer_key || null
+      };
+    });
+    a.results = (res.results || []).map(function (r) {
+      var wrongNos = (r.items || []).filter(function (it) { return it.verdict !== 'correct'; }).map(function (it) { return Number(it.seq) || 0; });
+      return {
+        live: true, resultId: r.result_id, studentId: r.student_id, num: r.student_no, name: r.student_name,
+        submitted: true, score: r.score, total: r.max_score, wrongNos: wrongNos, wrongCount: r.wrong_count,
+        graded: true, manualPending: 0, published: false, revisionNo: r.attempt_no || 1, recalled: false,
+        retried: 0, retryCorrect: 0, comment: '', acks: {}, items: r.items || [], review: r.review || [],
+        submittedAt: r.submitted_at || null, rewardLedgerId: r.reward_ledger_id == null ? null : r.reward_ledger_id
+      };
+    });
+    a.detailLoaded = true;
+    a.mostWrong = mostWrongNos(a);
+  }
+  function applyLiveAssessmentList(res) {
+    var clsId = state.classId;
+    var prevById = {};
+    M.assessments.forEach(function (a) { if (a.live) prevById[a.id] = a; });
+    var next = (Array.isArray(res.assessments) ? res.assessments : []).map(function (ra) {
+      return liveAssessmentToUi(ra, prevById[ra.assessment_id] || null);
+    });
+    M.assessments = M.assessments.filter(function (a) { return !(a.live && a.classId === clsId); }).concat(next);
+    var keep = {};
+    next.forEach(function (a) { keep[a.id] = 1; });
+    Object.keys(LIVE_TEST.resultsCache).forEach(function (id) { if (!keep[id]) delete LIVE_TEST.resultsCache[id]; });
+    next.forEach(function (a) {
+      var c = LIVE_TEST.resultsCache[a.id];
+      if (c && c.loaded && c.data) mergeLiveResults(a, c.data);
+    });
+  }
+  function ensureLiveAssessments(force) {
+    if (!liveServer()) return Promise.resolve();
+    if (LIVE_TEST.classId !== state.classId) resetLiveTestStore(state.classId);
+    if (!state.classId) return Promise.resolve();
+    if (LIVE_TEST.listLoading) return LIVE_TEST.promise || Promise.resolve();
+    if (LIVE_TEST.listLoaded && !force) return Promise.resolve();
+    var S = srv();
+    if (!S || !S.api || typeof S.api.listAssessments !== 'function') return Promise.resolve();
+    LIVE_TEST.listLoading = true;
+    if (force) { LIVE_TEST.listLoaded = false; LIVE_TEST.listError = null; }
+    LIVE_TEST.promise = S.api.listAssessments(state.classId, null).then(function (res) {
+      LIVE_TEST.listLoading = false; LIVE_TEST.promise = null; LIVE_TEST.listLoaded = true;
+      if (res && res.ok !== false) { LIVE_TEST.listError = null; applyLiveAssessmentList(res); }
+      else LIVE_TEST.listError = res || { ok: false, code: 'error' };
+      if (state.tab === 'test') render();
+    }, function () {
+      LIVE_TEST.listLoading = false; LIVE_TEST.promise = null; LIVE_TEST.listLoaded = true;
+      LIVE_TEST.listError = { ok: false, code: 'network_error' };
+      if (state.tab === 'test') render();
+    });
+    return LIVE_TEST.promise;
+  }
+  function ensureLiveResults(aid, force) {
+    if (!liveServer() || !aid) return;
+    if (LIVE_TEST.classId !== state.classId) resetLiveTestStore(state.classId);
+    var c = LIVE_TEST.resultsCache[aid];
+    if (c && c.loaded && !force) return;
+    if (LIVE_TEST.detailLoading[aid]) return;
+    var S = srv(); if (!S || !S.api || typeof S.api.getAssessmentResults !== 'function') return;
+    if (force) delete LIVE_TEST.resultsCache[aid];
+    LIVE_TEST.detailLoading[aid] = true;
+    S.api.getAssessmentResults(aid).then(function (res) {
+      LIVE_TEST.detailLoading[aid] = false;
+      if (res && res.ok !== false) {
+        LIVE_TEST.resultsCache[aid] = { loaded: true, data: res };
+        var a = M.assessments.filter(function (x) { return x.id === aid; })[0];
+        if (a) mergeLiveResults(a, res);
+      } else {
+        LIVE_TEST.resultsCache[aid] = { loaded: true, error: res || { ok: false, code: 'error' } };
+      }
+      if (state.tab === 'test') render();
+    }, function () {
+      LIVE_TEST.detailLoading[aid] = false;
+      LIVE_TEST.resultsCache[aid] = { loaded: true, error: { ok: false, code: 'network_error' } };
+      if (state.tab === 'test') render();
+    });
+  }
+  function livePublishNow(aid, mode) {
+    if (!aid || LIVE_TEST.publishing[aid]) return;
+    var S = srv(); if (!S || !S.api || typeof S.api.publishAssessment !== 'function') { toast('서버 연결을 준비하지 못했어요'); return; }
+    LIVE_TEST.publishing[aid] = true;
+    render();
+    S.api.publishAssessment(aid, mode).then(function (res) {
+      delete LIVE_TEST.publishing[aid];
+      if (res && res.ok !== false) {
+        var changed = res.changed !== false;
+        if (res.assessment) {
+          var a = M.assessments.filter(function (x) { return x.id === aid; })[0];
+          if (a) { a.status = dbStatusToUi(res.assessment.status); a.db = res.assessment; }
+          var c = LIVE_TEST.resultsCache[aid];
+          if (c && c.loaded && c.data) c.data.assessment = res.assessment;
+        }
+        toast(mode === 'close' ? (changed ? '평가를 마감했어요' : '이미 마감된 평가예요') : (changed ? '평가를 게시했어요' : '이미 게시 중이에요'));
+        var p = ensureLiveAssessments(true);
+        if (p && p.then) p.then(function () { render(); });
+        render();
+      } else {
+        render();
+        toast((mode === 'close' ? '마감하지 못했어요' : '게시하지 못했어요') + ' · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+      }
+    }, function () {
+      delete LIVE_TEST.publishing[aid];
+      render();
+      toast('서버에 연결하지 못했어요 · ' + SRV_MSG.network_error);
+    });
+  }
+  function setLiveBalances(results) {
+    (results || []).forEach(function (r) {
+      if (!r || !r.student_id) return;
+      var after = r.after || r.wallet || r.before;
+      if (after && typeof after === 'object') LIVE_GRANT.balances[r.student_id] = { xp: Number(after.xp) || 0, coins: Number(after.coins) || 0 };
+    });
+  }
+  function ensureLiveActions(force) {
+    if (!liveServer()) return Promise.resolve();
+    if (LIVE_GRANT.classId !== state.classId) resetLiveGrantStore(state.classId);
+    if (!state.classId) return Promise.resolve();
+    if (LIVE_GRANT.loading) return LIVE_GRANT.promise || Promise.resolve();
+    if (LIVE_GRANT.loaded && !force) return Promise.resolve();
+    var S = srv(); if (!S || !S.api || typeof S.api.listTeacherActions !== 'function') return Promise.resolve();
+    LIVE_GRANT.loading = true;
+    if (force) { LIVE_GRANT.loaded = false; LIVE_GRANT.error = null; }
+    LIVE_GRANT.promise = S.api.listTeacherActions(state.classId, 50).then(function (res) {
+      LIVE_GRANT.loading = false; LIVE_GRANT.promise = null; LIVE_GRANT.loaded = true;
+      if (res && res.ok !== false) {
+        LIVE_GRANT.error = null;
+        LIVE_GRANT.actions = Array.isArray(res.actions) ? res.actions : [];
+        /* 오래된 기록부터 after 스냅샷을 덮어써 학생별 마지막 잔액(서버 기록 기준)을 안다 */
+        LIVE_GRANT.actions.slice().reverse().forEach(function (x) {
+          if (x && x.student_id && x.supported && x.after) LIVE_GRANT.balances[x.student_id] = { xp: Number(x.after.xp) || 0, coins: Number(x.after.coins) || 0 };
+        });
+      } else {
+        LIVE_GRANT.error = res || { ok: false, code: 'error' };
+      }
+      if (state.tab === 'convenience' || state.tab === 'students') render();
+    }, function () {
+      LIVE_GRANT.loading = false; LIVE_GRANT.promise = null; LIVE_GRANT.loaded = true;
+      LIVE_GRANT.error = { ok: false, code: 'network_error' };
+      if (state.tab === 'convenience' || state.tab === 'students') render();
+    });
+    return LIVE_GRANT.promise;
+  }
+  function actionVerbLabel(a) { return a.action === 'clawback' ? '자유 회수' : a.action === 'reverse' ? '되돌리기' : '자유 지급'; }
+  function liveActionRowHTML(a) {
+    var kind = a.asset_kind || '';
+    var mag = Math.abs(Number(a.delta) || 0) || Math.abs(Number(a.requested_delta) || 0);
+    var sign = a.action === 'clawback' ? '−' : a.action === 'reverse' ? (Number(a.delta) < 0 ? '−' : '+') : '+';
+    var deltaTxt = a.supported ? ((Number(a.delta) > 0 ? '+' : '') + Number(a.delta)) : ('±0 (요청 ' + sign + mag + ')');
+    var name = a.student_name || (a.student_no != null ? ('학생 ' + a.student_no) : '학생');
+    var chips = '';
+    if (!a.supported) chips += '<span class="live-chip warn">지갑 없음(기록됨)</span>';
+    else if (a.reversed_at) chips += '<span class="live-chip">되돌림</span>';
+    if (a.action === 'reverse') chips += '<span class="live-chip">되돌리기</span>';
+    var bal = '';
+    if (a.supported && a.before && a.after) {
+      var kk = kind === 'xp' ? 'xp' : 'coins';
+      bal = ' <span class="live-bal">' + esc(liveKindLabel(kind)) + ' ' + esc(String(a.before[kk])) + ' → ' + esc(String(a.after[kk])) + '</span>';
+    }
+    var undo = (a.supported && a.applied && !a.reversed_at && a.action !== 'reverse' && !a.reverse_of)
+      ? '<button type="button" class="mini-btn audit-undo" data-action="live-action-undo" data-id="' + esc(a.action_id) + '"' + (LIVE_GRANT.reverseBusy[a.action_id] ? ' disabled' : '') + '>' + (LIVE_GRANT.reverseBusy[a.action_id] ? '되돌리는 중…' : '되돌리기') + '</button>' : '';
+    return '<div class="audit-row live-action-row' + ((a.reversed_at || !a.supported) ? ' undone' : '') + '" data-action-id="' + esc(a.action_id) + '" data-kind="' + esc(kind) + '" data-supported="' + (a.supported ? 'true' : 'false') + '">' +
+      '<div class="audit-top"><span class="actor-badge teacher">교사</span><b class="audit-act">' + esc(actionVerbLabel(a)) + ' · ' + esc(liveKindLabel(kind)) + ' ' + esc(deltaTxt) + '</b><time class="audit-at tnum">' + esc(liveTimeShort(a.created_at)) + '</time>' + undo + '</div>' +
+      '<div class="audit-detail">' + esc(name) + (a.reason ? ' · ' + esc(a.reason) : '') + bal + (chips ? ' ' + chips : '') + '</div></div>';
+  }
+  function liveActionUndo(actionId) {
+    if (!actionId || LIVE_GRANT.reverseBusy[actionId]) return;
+    var row = LIVE_GRANT.actions.filter(function (x) { return x.action_id === actionId; })[0] || null;
+    var S = srv(); if (!S || !S.api || typeof S.api.reverseAction !== 'function') { toast('서버 연결을 준비하지 못했어요'); return; }
+    LIVE_GRANT.reverseBusy[actionId] = true;
+    render();
+    S.api.reverseAction(actionId, null).then(function (res) {
+      delete LIVE_GRANT.reverseBusy[actionId];
+      if (res && res.ok !== false) {
+        if (row && row.student_id && res.after) LIVE_GRANT.balances[row.student_id] = { xp: Number(res.after.xp) || 0, coins: Number(res.after.coins) || 0 };
+        var d = Number(res.delta) || 0;
+        var msg = res.applied === false ? '되돌릴 잔액이 없어 기록만 남겼어요(잔액 변화 0)' : ('되돌렸어요 · ' + liveKindLabel(row ? row.asset_kind : '') + ' ' + (d > 0 ? '+' : '') + d + (res.clamped ? ' (0 하한)' : ''));
+        toast(msg);
+        var p = ensureLiveActions(true);
+        if (p && p.then) p.then(function () { render(); });
+        render();
+      } else {
+        if (res && String(res.code || '') === 'already_reversed') ensureLiveActions(true);
+        render();
+        toast('되돌리지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+      }
+    }, function () {
+      delete LIVE_GRANT.reverseBusy[actionId];
+      render();
+      toast('되돌리지 못했어요 · ' + SRV_MSG.network_error);
+    });
+  }
 
   /* =====================================================================
      CHROME (사이드바 · 상단바 · 하단 탭)
@@ -1449,7 +1742,11 @@
     var pilot = !!(cls && cls.type === 'pilot' && cls.count === 1);
     var st = statA(a);
     var meta;
-    if (pilot && st.submitted > 0) {
+    if (a.live) {
+      var subN = Number(a.submitted) || 0, szN = Number(a.size) || 0;
+      if (subN > 0) meta = '응시 ' + countRatio(subN, szN, '명') + ((a.results && a.results.length) ? ' · 평균 ' + avgRatio(avgTxt(a.avg), a.maxScore || a.questions) : '') + ' · ' + a.questions + '문항';
+      else meta = a.questions + '문항 · ' + a.minutes + '분 · ' + esc(pubName(a.publisher)) + (a.openAt ? ' · ' + esc(a.openAt) + ' 시작' : '');
+    } else if (pilot && st.submitted > 0) {
       var r0 = a.results[0];
       meta = '오늘 1회전 · 틀린 문제 ' + (r0 ? r0.wrongCount : 0) + '개';
     } else if (st.submitted > 0) {
@@ -1466,6 +1763,7 @@
 
   function viewTestList() {
     var all = scopeAssessments();
+    var live = liveServer();
     var filters = [
       { id: 'all', label: '전체' },
       { id: 'open', label: '응시 중' },
@@ -1473,13 +1771,14 @@
       { id: 'published', label: '공개됨' },
       { id: 'draft', label: '초안' }
     ];
+    if (live) filters.push({ id: 'closed', label: '마감' });
     var counts = {};
     filters.forEach(function (f) { counts[f.id] = f.id === 'all' ? all.length : all.filter(function (a) { return a.status === f.id; }).length; });
     var fchips = filters.map(function (f) {
       return '<button type="button" class="chip' + (state.test.statusFilter === f.id ? ' on' : '') + '" data-test-filter="' + f.id + '">' + f.label + '<span class="cnt">' + counts[f.id] + '</span></button>';
     }).join('');
     var list = all.filter(function (a) { return state.test.statusFilter === 'all' || a.status === state.test.statusFilter; });
-    var order = { open: 0, need_grading: 1, published: 2, scheduled: 3, draft: 4, archived: 5 };
+    var order = { open: 0, need_grading: 1, published: 2, scheduled: 3, draft: 4, closed: 5, archived: 6 };
     list = list.slice().sort(function (x, y) { var ox = order[x.status] == null ? 9 : order[x.status], oy = order[y.status] == null ? 9 : order[y.status]; return ox - oy; });
     var manualTotal = all.reduce(function (n, a) { return n + statA(a).manual; }, 0);
 
@@ -1497,12 +1796,18 @@
       '<span class="qc-ico" aria-hidden="true">↻</span><span>방금 끝낸 단원: ' + esc(subjectName(lu.subject) + ' ' + lu.unit) + ' → 바로 출제</span></button>' : '';
     var tiles = '<div class="quick-create">' + typeTilesHTML(null) + '</div>';
     var cards = list.length ? list.map(testListCardHTML).join('') : '<div class="card empty">아직 평가가 없어요</div>';
+    var liveBanner = '';
+    if (live) {
+      if (LIVE_TEST.listError) liveBanner = '<div class="card live-err"><b>평가 목록을 불러오지 못했어요</b> · ' + esc(srvErrMsg(LIVE_TEST.listError, '잠시 뒤 다시 시도해 주세요')) + ' <button type="button" class="btn soft sm" data-action="test-live-reload">다시 불러오기</button></div>';
+      else if (!LIVE_TEST.listLoaded) liveBanner = '<div class="card empty">서버에서 평가 목록을 불러오는 중…</div>';
+    }
     var ref = '<div class="ref-card"><button type="button" class="ref-slot" disabled title="교사 로그인 후 열려요">📎 참고 문제지 열기</button>' +
       '<span class="ref-note">교사 로그인 후에 열 수 있어요</span></div>';
 
     return '<section class="page page-test">' +
       '<div class="page-head"><div class="ph-left"><h1>Y 테스트</h1></div>' +
       '<div class="ph-acts"><button type="button" class="btn primary sm test-new-btn" data-action="test-create-open">' + ICONS.plus + '새 평가</button></div></div>' +
+      liveBanner +
       nowHTML +
       '<div class="chips test-filters">' + fchips + '</div>' +
       quickChip + tiles +
@@ -1581,7 +1886,7 @@
       '<div class="cr-switch-row"><div><div class="cr-switch-label">학부모 공개</div><span class="cr-switch-sub">채점 확정 후</span></div><button type="button" class="switch" role="switch" aria-checked="false" disabled title="채점을 확정하면 공개할 수 있어요" aria-label="학부모 공개"></button></div>' +
       '<div class="quick30"><b>30초 출제</b><span>지난번 기본값: ' + d.minutes + '분 · ' + d.qcount + '문항 · ' + esc(pubName(d.publisher)) + '</span></div>' +
       '</div>' +
-      '<div class="cr-foot"><button type="button" class="btn soft" data-action="create-save-draft">초안 저장</button><button type="button" class="btn primary" data-action="create-assign">배정하기</button></div>' +
+      '<div class="cr-foot"><button type="button" class="btn soft" data-action="create-save-draft"' + (state.test.saving ? ' disabled' : '') + '>' + (state.test.saving ? '저장 중…' : '초안 저장') + '</button><button type="button" class="btn primary" data-action="create-assign"' + (state.test.saving ? ' disabled' : '') + '>' + (state.test.saving ? '게시 중…' : '배정하기') + '</button></div>' +
       '</div></div>';
   }
 
@@ -1644,6 +1949,7 @@
   function viewTestDetail() {
     var a = curAssessment();
     if (!a) return viewTestList();
+    if (a.live) return viewTestDetailLive(a);
     var cls = CLASS_BY_ID[a.classId];
     var pilot = !!(cls && cls.type === 'pilot' && cls.count === 1);
     var st = statA(a);
@@ -1708,6 +2014,179 @@
       '</section>';
   }
 
+  /* ---------- v3.1 실계정 Y 테스트 — 출제(0085) · 상세 결과 · 결과 시트 ---------- */
+  function liveQuestionsFor(d, subjName) {
+    var n = Math.max(1, Math.min(60, Number(d.qcount) || 10));
+    var out = [];
+    var words = [['apple', '사과'], ['family', '가족'], ['color', '색'], ['number', '숫자'], ['happy', '행복한'], ['school', '학교'], ['water', '물'], ['friend', '친구']];
+    var sents = ['I like apples.', 'She is my sister.', 'It is red.', 'I have three pencils.', 'We are happy.'];
+    for (var i = 1; i <= n; i++) {
+      if (d.type === 'word') {
+        var w = words[(i - 1) % words.length];
+        out.push({ qtype: 'short', prompt: i + '번. ' + w[1] + ' — 알맞은 영어 단어를 쓰세요.', choices: null, points: 1, answer_key: { type: 'short', accepted: [w[0]] }, explanation: w[1] + '은(는) ' + w[0] + ' 예요.' });
+      } else if (d.type === 'sentence') {
+        var sn = sents[(i - 1) % sents.length];
+        out.push({ qtype: 'short', prompt: i + '번. 다음 문장을 영어로 쓰세요. (' + sn + ')', choices: null, points: 2, answer_key: { type: 'short', accepted: [sn] }, explanation: '영어 문장: ' + sn });
+      } else if (i % 5 === 0) {
+        out.push({ qtype: 'ox', prompt: subjName + ' ' + i + '번. 이 단원의 핵심 내용을 바르게 이해했나요? 맞으면 O, 틀리면 X.', choices: null, points: 1, answer_key: { type: 'ox', value: true }, explanation: '맞아요(O). 교과서의 핵심 내용을 다시 확인해 보세요.' });
+      } else if (i % 7 === 0) {
+        out.push({ qtype: 'number', prompt: subjName + ' ' + i + '번. 계산 결과를 숫자로 쓰세요. (' + i + ' + 10)', choices: null, points: 2, answer_key: { type: 'number', value: i + 10, tolerance: 0 }, explanation: i + ' + 10 = ' + (i + 10) + ' 예요.' });
+      } else if (i % 3 === 0) {
+        out.push({ qtype: 'short', prompt: subjName + ' ' + i + '번. 이 단원의 핵심 낱말을 쓰세요.', choices: null, points: 2, answer_key: { type: 'short', accepted: [subjName] }, explanation: '핵심 낱말은 ' + subjName + ' 예요.' });
+      } else {
+        out.push({ qtype: 'mc', prompt: subjName + ' ' + i + '번. 알맞은 답을 고르세요.', choices: ['정답 보기 ①', '정답 보기 ②', '정답 보기 ③', '정답 보기 ④'], points: 2, answer_key: { type: 'choice', value: 2 }, explanation: '정답은 ②예요.' });
+      }
+    }
+    return out;
+  }
+  function saveCreatedLive(asDraft) {
+    var d = state.test.createDraft;
+    if (!d || state.test.saving) return;
+    var cls = CLASS_BY_ID[d.classId] || M.classes[0];
+    if (!cls) { toast('학급을 먼저 골라 주세요'); return; }
+    var S = srv();
+    if (!S || !S.api || typeof S.api.createAssessment !== 'function') { toast('서버 연결을 준비하지 못했어요'); return; }
+    var units = unitsForClass(d.classId, d.subject, d.semester);
+    var unitName = units[Math.min(d.unitIdx || 0, Math.max(0, units.length - 1))] || '';
+    var title = String(d.title || autoTitle(d)).trim().slice(0, 80);
+    var qs = liveQuestionsFor(d, subjectName(d.subject));
+    var payload = {
+      title: title, subject: d.subject, questions: qs,
+      grade: Number(cls.grade) || null, semester: Number(d.semester) || cls.semester || 1,
+      publisherKey: d.publisher, kind: d.type, unitId: null,
+      timeLimitSec: Math.max(30, Math.min(10800, Math.round(Number(d.minutes) * 60) || 1200)),
+      rewardXp: 0, rewardCoin: 0, publish: !asDraft
+    };
+    state.test.saving = true;
+    render();
+    S.api.createAssessment(d.classId, payload).then(function (res) {
+      state.test.saving = false;
+      if (res && res.ok !== false && res.assessment) {
+        state.test.createOpen = false;
+        state.tab = 'test';
+        state.test.view = 'list';
+        state.test.statusFilter = 'all';
+        window.scrollTo(0, 0);
+        toast(asDraft ? '초안으로 저장했어요' : '평가를 게시했어요');
+        var p = ensureLiveAssessments(true);
+        if (p && p.then) p.then(function () { render(); });
+        render();
+      } else {
+        render();
+        toast((asDraft ? '초안을 저장하지 못했어요' : '평가를 게시하지 못했어요') + ' · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+      }
+    }, function () {
+      state.test.saving = false;
+      render();
+      toast('평가를 저장하지 못했어요 · ' + SRV_MSG.network_error);
+    });
+  }
+  function livePublishBtnHTML(a) {
+    if (!a || !a.live) return '';
+    var busy = !!LIVE_TEST.publishing[a.id];
+    var refresh = '<button type="button" class="btn soft sm" data-action="test-live-reload-detail" data-aid="' + esc(a.id) + '"' + (LIVE_TEST.detailLoading[a.id] ? ' disabled' : '') + '>' + (LIVE_TEST.detailLoading[a.id] ? '불러오는 중…' : '새로고침') + '</button>';
+    if (a.status === 'draft' || a.status === 'closed') return refresh + '<button type="button" class="btn primary sm" data-action="test-live-publish" data-mode="open" data-aid="' + esc(a.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '처리 중…' : '게시') + '</button>';
+    if (a.status === 'open') return refresh + '<button type="button" class="btn soft sm" data-action="test-live-publish" data-mode="close" data-aid="' + esc(a.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '처리 중…' : '마감') + '</button>';
+    return refresh;
+  }
+  function viewTestDetailLive(a) {
+    var c = LIVE_TEST.resultsCache[a.id] || null;
+    var loading = !!LIVE_TEST.detailLoading[a.id] || (!c && !a.detailLoaded);
+    var err = c && c.error ? c.error : null;
+    var headHTML = '<div class="td-head"><div class="td-head-main">' +
+      '<div class="td-sub">' + esc(a.className) + ' · ' + esc(subjectName(a.subject)) + ' · ' + esc(TYPE_NAME[a.type] || a.type) + ' ' + stChip(a.status) + '</div>' +
+      '<h1 class="td-title">' + esc(a.title) + '</h1>' +
+      '<div class="td-meta">' + a.questions + '문항 · ' + a.minutes + '분 · ' + esc(pubName(a.publisher)) + ' · 서버 기록</div>' +
+      '</div><div class="td-head-acts">' + livePublishBtnHTML(a) + '</div></div>';
+    var back = '<button type="button" class="td-back" data-action="test-back">' + ICONS.chevLeft + '<span>뒤로</span></button>';
+    if (err) {
+      return '<section class="page page-test-detail live-test-detail">' + back + headHTML +
+        '<div class="card live-err"><b>결과를 불러오지 못했어요</b> · ' + esc(srvErrMsg(err, '잠시 뒤 다시 시도해 주세요')) +
+        ' <button type="button" class="btn soft sm" data-action="test-live-reload-detail" data-aid="' + esc(a.id) + '">다시 불러오기</button></div></section>';
+    }
+    if (loading) {
+      return '<section class="page page-test-detail live-test-detail">' + back + headHTML + '<div class="card empty">평가 결과를 불러오는 중…</div></section>';
+    }
+    var subs = a.results || [];
+    var subN = Number(a.submitted) || subs.length;
+    var szN = Number(a.size) || 0;
+    var strip = '<div class="result-strip">' +
+      '<div class="rs-cell"><div class="rs-label">응시</div><div class="rs-value">' + countRatio(subN, szN, '명') + '</div><div class="rs-sub">' + szN + '명 중 ' + subN + '명</div></div>' +
+      '<div class="rs-cell"><div class="rs-label">평균</div><div class="rs-value">' + (subs.length ? avgRatio(avgTxt(a.avg || 0), a.maxScore || a.questions) : '<span class="muted">—</span>') + '</div><div class="rs-sub">' + (a.maxScore || 0) + '점 만점</div></div>' +
+      '<div class="rs-cell"><div class="rs-label">문항</div><div class="rs-value">' + a.questions + '개</div><div class="rs-sub">서버 채점 완료</div></div>' +
+      '</div>';
+    var seg = '<div class="seg td-seg" role="tablist" aria-label="결과 보기"><button type="button" role="tab" aria-selected="' + (state.test.seg === 'student') + '" class="' + (state.test.seg === 'student' ? 'on' : '') + '" data-test-seg="student">학생별</button><button type="button" role="tab" aria-selected="' + (state.test.seg === 'item') + '" class="' + (state.test.seg === 'item' ? 'on' : '') + '" data-test-seg="item">문항별</button></div>';
+    var bodyHTML;
+    if (!subs.length) {
+      bodyHTML = '<div class="card empty">아직 응시 결과가 없어요</div>';
+    } else if (state.test.seg === 'student') {
+      var rows = subs.map(function (r) {
+        return '<tr class="td-row live-td-row" data-tsheet="' + esc(r.studentId) + '">' +
+          '<td class="td-num tnum">' + esc(String(r.num == null ? '' : r.num)) + '</td>' +
+          '<td class="td-name">' + esc(r.name || '') + '</td>' +
+          '<td class="td-score tnum">' + scoreRatio(r.score, r.total) + '</td>' +
+          '<td class="tnum">맞음 ' + (Number(r.score) || 0) + ' · 틀림 ' + (Number(r.wrongCount) || 0) + '</td>' +
+          '<td><span class="ok-dot" title="서버 채점">✓</span></td>' +
+          '<td class="c-chev">' + ICONS.chevRight + '</td></tr>';
+      }).join('');
+      var table = '<div class="card td-table-card"><table class="td-table"><thead><tr>' +
+        '<th class="td-num">번호</th><th class="td-name">이름</th><th>점수</th><th>맞음 · 틀림</th><th>채점</th><th class="c-chev"></th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      var cards = '<div class="td-cards">' + subs.map(function (r) {
+        return '<button type="button" class="td-card" data-tsheet="' + esc(r.studentId) + '">' +
+          '<div class="tdc-top"><span class="tdc-name"><span class="snum">' + esc(String(r.num == null ? '' : r.num)) + '</span>' + esc(r.name || '') + '</span>' +
+          '<span class="tdc-score tnum">' + scoreRatio(r.score, r.total) + '</span></div>' +
+          '<div class="tdc-chips"><span class="ack-chip">맞음 ' + (Number(r.score) || 0) + ' · 틀림 ' + (Number(r.wrongCount) || 0) + '</span></div></button>';
+      }).join('') + '</div>';
+      bodyHTML = table + cards;
+    } else {
+      bodyHTML = '<div class="qlist">' + a.items.map(function (it) {
+        var total = subs.length || 1;
+        var wrong = subs.filter(function (r) { return r.wrongNos && r.wrongNos.indexOf(it.no) >= 0; }).length;
+        var rate = Math.max(0, Math.round((total - wrong) / total * 100));
+        return '<article class="qrow live-qrow" data-qno="' + it.no + '">' +
+          '<div class="qr-top"><span class="qr-no tnum">' + it.no + '</span><span class="qr-type">' + esc(it.typeLabel) + ' · ' + it.points + '점</span>' +
+          '<span class="qr-rate" title="정답률"><span class="qr-bar"><i style="width:' + rate + '%"></i></span><b class="tnum">' + rate + '%</b></span></div>' +
+          '<div class="qr-prompt">' + it.prompt + '</div>' +
+          (it.choices && it.choices.length ? '<div class="live-choices">' + it.choices.map(function (ch, i) { return '<span>' + esc(String.fromCharCode(0x2460 + i)) + ' ' + esc(ch) + '</span>'; }).join('') + '</div>' : '') +
+          '<div class="qr-meta"><span class="qr-ans">정답 ' + it.answerHTML + '</span></div>' +
+          (it.expl ? '<div class="qr-expl">해설: ' + esc(it.expl) + '</div>' : '') +
+          '</article>';
+      }).join('') + '</div>';
+    }
+    return '<section class="page page-test-detail live-test-detail">' + back + headHTML + strip + seg + bodyHTML + '</section>';
+  }
+  function liveResultSheetHTML(a, r) {
+    var s = STUD_BY_ID[r.studentId] || { name: r.name || '', num: r.num };
+    var review = Array.isArray(r.review) ? r.review : [];
+    var rows = review.map(function (it) {
+      var ans = liveAnswerKeyText({ qtype: it.qtype, choices: it.choices, answer_key: it.answer_key });
+      var verdict = it.verdict === 'correct' ? '● 맞음' : it.verdict === 'blank' ? '○ 빈칸' : '● 틀림';
+      var vcls = it.verdict === 'correct' ? 'ok' : 'no';
+      var stAns = (it.student_answer == null || it.student_answer === '') ? '(빈칸)' : (typeof it.student_answer === 'object' ? JSON.stringify(it.student_answer) : String(it.student_answer));
+      return '<div class="rw-item live-rw-item" data-verdict="' + esc(it.verdict || '') + '">' +
+        '<div class="rw-head"><span class="rw-no tnum">' + esc(String(it.seq)) + '</span><span class="rw-type">' + esc(liveQTypeLabel(it.qtype)) + ' · ' + esc(String(it.points)) + '점</span><span class="rw-verdict ' + vcls + '">' + verdict + '</span></div>' +
+        '<div class="rw-prompt">' + esc(it.prompt || '') + '</div>' +
+        (it.choices && it.choices.length ? '<div class="live-choices">' + it.choices.map(function (ch, i) { return '<span>' + esc(String.fromCharCode(0x2460 + i)) + ' ' + esc(ch) + '</span>'; }).join('') + '</div>' : '') +
+        '<div class="rw-ans">내 답 <b>' + esc(stAns) + '</b><span class="rw-arrow">→</span> 정답 <b>' + esc(ans) + '</b> · ' + esc(String(it.score)) + '/' + esc(String(it.points)) + '점</div>' +
+        (it.explanation ? '<div class="rw-concept">해설: ' + esc(it.explanation) + '</div>' : '') +
+        '</div>';
+    }).join('');
+    if (!rows) rows = '<div class="rw-none">문항 응답이 없어요</div>';
+    return '<div class="sheet result-sheet live-result-sheet" data-overlay="result">' +
+      '<div class="backdrop" data-action="result-close"></div>' +
+      '<aside class="sheet-panel result-panel" role="dialog" aria-modal="true" aria-label="' + esc(s.name || r.name || '') + ' 결과">' +
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-top"><div><div class="sheet-sub">' + esc(a.className) + ' · ' + esc(String(r.num)) + '번 · ' + esc(s.name || r.name || '') + '</div>' +
+      '<div class="rs-name">' + esc(s.name || r.name || '') + ' 결과</div></div>' +
+      '<div class="rs-score">' + scoreRatio(r.score, r.total) + '</div></div>' +
+      '<div class="rs-chips"><span class="rs-chip">틀린 문항 ' + (Number(r.wrongCount) || 0) + '</span><span class="rs-chip on">서버 채점</span></div>' +
+      '<div class="rs-sec-title">문항별 응답 · 정답 · 해설</div>' +
+      '<div class="rw-list">' + rows + '</div>' +
+      '<button type="button" class="icon-btn rs-close" data-action="result-close" aria-label="닫기">' + ICONS.close + '</button>' +
+      '</aside></div>';
+  }
+
   /* ---------- 학생 결과 시트 ---------- */
   function wrongAnswerHTML(r, it) {
     if (it.kind === 'math_num') {
@@ -1726,6 +2205,7 @@
   function resultSheetHTML() {
     var a = curAssessment(), r = curResult();
     if (!a || !r) return '';
+    if (a.live) return liveResultSheetHTML(a, r);
     var s = STUD_BY_ID[r.studentId] || { name: r.name, num: r.num, className: a.className };
     var canT = canTogglePublish(r);
     var wrongItems = [];
@@ -6652,7 +7132,53 @@
     forbidden: '담당 반에서만 할 수 있어요.',
     class_archived: '보관된 반이에요.',
     student_not_found: '이 반에서 학생을 찾지 못했어요.',
-    invalid_response: '서버 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+    invalid_response: '서버 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+    /* 0085 (PR #63) Y 테스트 · 지급/회수 · 감사로그 */
+    not_authenticated: '교사 로그인이 필요해요.',
+    class_required: '학급을 먼저 정해 주세요.',
+    class_not_found: '학급을 찾지 못했어요.',
+    invalid_title: '제목을 1~80자로 적어 주세요.',
+    invalid_subject: '과목을 다시 골라 주세요.',
+    invalid_grade: '학년은 3~6학년만 쓸 수 있어요.',
+    invalid_semester: '학기는 1·2학기만 쓸 수 있어요.',
+    invalid_publisher: '출판사를 다시 골라 주세요.',
+    invalid_kind: '평가 유형을 다시 골라 주세요.',
+    invalid_unit: '이 학년·학기·과목의 단원이 아니에요.',
+    invalid_time_limit: '시간은 30초~180분 사이로 정해 주세요.',
+    invalid_reward: '보상은 0~500 사이로 정해 주세요.',
+    questions_required: '문항이 1개 이상 있어야 해요.',
+    too_many_questions: '문항은 60개까지예요.',
+    invalid_question: '문항 모양이 올바르지 않아요.',
+    invalid_question_type: '문항 유형이 올바르지 않아요.',
+    invalid_prompt: '문항 지문을 1~1000자로 적어 주세요.',
+    invalid_points: '배점이 올바르지 않아요.',
+    invalid_explanation: '해설은 500자까지예요.',
+    invalid_choices: '객관식 보기가 올바르지 않아요.',
+    invalid_answer_key: '정답 키가 올바르지 않아요.',
+    invalid_action: '할 수 없는 동작이에요.',
+    assessment_required: '평가를 먼저 골라 주세요.',
+    assessment_not_found: '평가를 찾지 못했어요.',
+    no_questions: '문항이 없는 평가는 게시할 수 없어요.',
+    invalid_transition: '지금 상태에서는 바꿀 수 없어요.',
+    invalid_status: '상태 값이 올바르지 않아요.',
+    invalid_asset_kind: '재화 종류가 올바르지 않아요.',
+    invalid_delta: '수량이 올바르지 않아요.',
+    delta_too_large: '한 번에 100000까지예요.',
+    students_required: '대상 학생을 골라 주세요.',
+    too_many_students: '한 번에 200명까지예요.',
+    student_not_in_class: '이 반 학생이 아니에요.',
+    reason_too_long: '사유는 200자까지예요.',
+    invalid_asset_id: '아이템 id 가 올바르지 않아요.',
+    invalid_idempotency_key: '요청 키가 올바르지 않아요.',
+    idempotency_conflict: '같은 요청 키를 다른 내용으로 이미 썼어요.',
+    insufficient_balance: '잔액이 모자라 아무것도 바꾸지 않았어요.',
+    not_supported: '아직 이 재화의 지갑이 없어요(잔액 변화 없음).',
+    action_required: '기록을 먼저 골라 주세요.',
+    action_not_found: '기록을 찾지 못했어요.',
+    cannot_reverse_reverse: '되돌리기 기록은 다시 되돌릴 수 없어요.',
+    already_reversed: '이미 되돌린 기록이에요.',
+    not_applied: '실제로 반영되지 않은 기록은 되돌릴 수 없어요.',
+    PGRST202: '서버에 이 기능(0085)이 아직 준비되지 않았어요.'
   };
   function srvErrMsg(res, fallback) {
     var code = res && res.code ? String(res.code) : '';
@@ -6939,47 +7465,73 @@
     }
     return all.filter(function (s) { return !!g.sel[s.id]; });
   }
+  function grantQtyMax() { return liveServer() ? 100000 : 9999; }
+  /* 자유 지급·회수 미리 보기 잔액 — 실계정은 서버 기록(teacher_list_teacher_actions 의 after 스냅샷) 기준, 없으면 null(모름) */
+  function grantBalanceOf(c, sid) {
+    var kind = grantKindOf(c);
+    if (liveServer()) {
+      if (!LIVE_SUPPORTED_KINDS[kind]) return null;
+      var b = LIVE_GRANT.balances[sid];
+      if (!b) return null;
+      return kind === 'xp' ? (Number(b.xp) || 0) : (Number(b.coins) || 0);
+    }
+    return rewardsOf(state.classId, sid)[c.id] || 0;
+  }
   function grantPreview(g, targets, clsId) {
     var c = grantCur(g.cur);
     var qty = Math.max(1, Math.floor(Number(g.qty) || 0));
     var claw = g.mode === 'claw';
-    var sum = 0, clamped = 0;
+    var live = liveServer();
+    var sup = !live || liveKindSupported(c);
+    var sum = 0, clamped = 0, unknown = 0;
     targets.forEach(function (s) {
-      var bal = rewardsOf(clsId, s.id)[c.id] || 0;
+      if (!sup) return;
+      var bal = grantBalanceOf(c, s.id);
       if (claw) {
+        if (bal == null) { unknown++; sum += qty; return; }
         var take = g.floor ? Math.min(bal, qty) : qty;
         if (g.floor && bal < qty) clamped++;
         sum += take;
       } else sum += qty;
     });
-    return { cur: c, qty: qty, claw: claw, sum: sum, clamped: clamped };
+    return { cur: c, qty: qty, claw: claw, sum: sum, clamped: clamped, unknown: unknown, live: live, supported: sup, kind: grantKindOf(c) };
   }
   function grantPreviewParts(ctx) {
     var clsId = state.classId, g = grantCtx(ctx);
     var targets = grantTargets(ctx, g);
     var claw = g.mode === 'claw';
     var c = grantCur(g.cur);
+    var maxQ = grantQtyMax();
     var qtyN = Math.floor(Number(g.qty) || 0);
-    var qtyOk = qtyN >= 1 && qtyN <= 9999;
+    var qtyOk = qtyN >= 1 && qtyN <= maxQ;
     var pv = grantPreview(g, targets, clsId);
-    var pvLine, applyDisabled = false;
+    var pvLine, applyDisabled = false, applyLabelOverride = '';
     if (!targets.length) { pvLine = g.tgt === 'multi' ? '아래에서 대상 학생을 체크해 주세요' : '대상을 골라 주세요'; applyDisabled = true; }
-    else if (!qtyOk) { pvLine = '수량을 1~9999 사이 정수로 적어 주세요'; applyDisabled = true; }
-    else if (claw && g.floor && pv.sum === 0) { pvLine = '대상 ' + targets.length + '명의 ' + esc(c.label) + ' 잔액이 0이라 회수할 게 없어요'; applyDisabled = true; }
-    else {
-      pvLine = '대상 <b>' + targets.length + '명</b> · ' + c.emoji + ' ' + esc(c.label) + ' <b>' + (claw ? '−' : '+') + pv.qty + '</b>';
+    else if (!qtyOk) { pvLine = '수량을 1~' + maxQ + ' 사이 정수로 적어 주세요'; applyDisabled = true; }
+    else if (!pv.supported) {
+      /* 실계정 — xp·coin 외 6종은 아직 지갑이 없다(서버는 not_supported 로 시도만 기록). 성공인 척하지 않는다. */
+      pvLine = '대상 <b>' + targets.length + '명</b> · ' + c.emoji + ' ' + esc(c.label) + ' <b>' + (claw ? '−' : '+') + qtyN + '</b> · 아직 지갑이 없어 <b>잔액 변화 없음</b>(시도만 기록)';
+      applyLabelOverride = '기록만 남기기 · ' + targets.length + '명 · ' + c.label;
+    }
+    else if (claw && g.floor && pv.unknown === 0 && targets.every(function (s) { return grantBalanceOf(c, s.id) === 0; })) {
+      pvLine = '대상 ' + targets.length + '명의 ' + esc(c.label) + ' 잔액이 0이라 회수할 게 없어요';
+      applyDisabled = true;
+    } else {
+      pvLine = '대상 <b>' + targets.length + '명</b> · ' + c.emoji + ' ' + esc(c.label) + ' <b>' + (claw ? '−' : '+') + qtyN + '</b>';
       if (targets.length === 1) {
-        var b0 = rewardsOf(clsId, targets[0].id)[c.id] || 0;
-        var a0 = claw ? (g.floor ? Math.max(0, b0 - pv.qty) : b0 - pv.qty) : b0 + pv.qty;
-        pvLine += ' <span class="gpv-bal">(지금 ' + b0 + ' → ' + a0 + ')</span>';
+        var b0 = grantBalanceOf(c, targets[0].id);
+        if (b0 != null) {
+          var a0 = claw ? (g.floor ? Math.max(0, b0 - qtyN) : b0 - qtyN) : b0 + qtyN;
+          pvLine += ' <span class="gpv-bal">(' + (pv.live ? '기록상 ' : '지금 ') + b0 + ' → ' + a0 + ')</span>';
+        }
       }
       if (claw && g.floor) pvLine += ' · 잔액 0 하한' + (pv.clamped ? ' (모자란 ' + pv.clamped + '명은 0까지만)' : '');
-      if (claw && !g.floor) pvLine += ' · 잔액이 모자라면 음수까지 내려가요';
-      if (claw) { if (pv.sum) pvLine += ' · 실제 회수 ' + pv.sum; }
+      if (claw && !g.floor) pvLine += ' · 잔액이 모자라면 서버가 거절해요(전원 무변경)';
+      if (claw) { if (pv.sum && !pv.unknown) pvLine += ' · 실제 회수 ' + pv.sum; }
       else pvLine += ' · 합계 +' + pv.sum;
     }
-    var label = (claw ? '회수' : '지급') + ' · ' + (targets.length || 0) + '명 · ' + c.label + ' ' + (claw ? '−' : '+') + (qtyOk ? qtyN : '?');
-    return { pvLine: pvLine, disabled: applyDisabled, label: label };
+    var label = applyLabelOverride || ((claw ? '회수' : '지급') + ' · ' + (targets.length || 0) + '명 · ' + c.label + ' ' + (claw ? '−' : '+') + (qtyOk ? qtyN : '?'));
+    return { pvLine: pvLine, disabled: applyDisabled, label: label, live: pv.live, supported: pv.supported, kind: pv.kind };
   }
   function grantRefreshDom(ctx) {
     var parts = grantPreviewParts(ctx);
@@ -6992,6 +7544,7 @@
   }
   function grantConsoleHTML(ctx) {
     var clsId = state.classId;
+    var live = liveServer();
     var g = grantCtx(ctx);
     var list = grantStudentList(ctx);
     if (ctx === 'drawer') {
@@ -7003,8 +7556,9 @@
     var targets = grantTargets(ctx, g);
     var claw = g.mode === 'claw';
     var c = grantCur(g.cur);
+    var maxQ = grantQtyMax();
     var qtyN = Math.floor(Number(g.qty) || 0);
-    var qtyOk = qtyN >= 1 && qtyN <= 9999;
+    var qtyOk = qtyN >= 1 && qtyN <= maxQ;
     var modeBtns = [['grant', '지급 (+)'], ['claw', '회수 (−)']].map(function (m) {
       var on = g.mode === m[0];
       return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="grant-mode" data-gctx="' + ctx + '" data-mode="' + m[0] + '">' + m[1] + '</button>';
@@ -7014,8 +7568,12 @@
       return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="grant-target" data-gctx="' + ctx + '" data-tgt="' + t[0] + '">' + t[1] + '</button>';
     }).join('');
     var curOpts = GRANT_CURS.map(function (x) {
-      return '<option value="' + x.id + '"' + (g.cur === x.id ? ' selected' : '') + '>' + x.emoji + ' ' + x.label + '</option>';
+      var noWallet = live && !liveKindSupported(x);
+      return '<option value="' + x.id + '"' + (g.cur === x.id ? ' selected' : '') + '>' + x.emoji + ' ' + x.label + (noWallet ? ' · 지갑 없음' : '') + '</option>';
     }).join('');
+    var liveNote = (live && !liveKindSupported(c))
+      ? '<div class="grant-live-note"><b>' + c.emoji + ' ' + esc(c.label) + '</b> 은(는) 아직 지갑이 없어요 · 누르면 시도만 기록되고 잔액은 바뀌지 않아요(xp·코인만 실제 지급·회수)</div>'
+      : '';
     var qtyChips = [5, 10, 50].map(function (n) {
       return '<button type="button" class="grant-chip' + (qtyN === n ? ' on' : '') + '" data-action="grant-qty" data-gctx="' + ctx + '" data-n="' + n + '">' + n + '</button>';
     }).join('');
@@ -7039,23 +7597,93 @@
     }).slice(0, ctx === 'drawer' ? 3 : 4);
     var histHTML = '';
     if (ctx !== 'master') {
-      var rows = recent.length ? recent.map(auditRowHTML).join('') : '<div class="oc-empty sm">아직 내역이 없어요</div>';
-      histHTML = '<div class="grant-hist"><div class="grant-hist-h"><b>최근 내역</b><span>되돌리기는 1탭</span></div><div class="audit-list grant-audit">' + rows + '</div></div>';
+      if (live) {
+        var lrows;
+        if (LIVE_GRANT.error) lrows = '<div class="oc-empty sm">기록을 불러오지 못했어요 · ' + esc(srvErrMsg(LIVE_GRANT.error, '잠시 뒤 다시 시도해 주세요')) + '</div>';
+        else if (!LIVE_GRANT.loaded) lrows = '<div class="oc-empty sm">서버 기록을 불러오는 중…</div>';
+        else {
+          var llist = LIVE_GRANT.actions.filter(function (a) {
+            if (ctx === 'drawer') { var dsd = state.students.drawer; return a.student_id === dsd; }
+            return true;
+          }).slice(0, ctx === 'drawer' ? 3 : 4);
+          lrows = llist.length ? llist.map(liveActionRowHTML).join('') : '<div class="oc-empty sm">아직 내역이 없어요</div>';
+        }
+        histHTML = '<div class="grant-hist"><div class="grant-hist-h"><b>최근 기록</b><span>서버 기록 · 되돌리기는 1탭</span></div><div class="audit-list grant-audit live-audit-list">' + lrows + '</div></div>';
+      } else {
+        var rows = recent.length ? recent.map(auditRowHTML).join('') : '<div class="oc-empty sm">아직 내역이 없어요</div>';
+        histHTML = '<div class="grant-hist"><div class="grant-hist-h"><b>최근 내역</b><span>되돌리기는 1탭</span></div><div class="audit-list grant-audit">' + rows + '</div></div>';
+      }
     }
     return '<div class="grant-console' + (claw ? ' claw' : '') + ' grant-ctx-' + ctx + '" data-grant-console="' + ctx + '">' +
       '<div class="grant-modes" role="tablist" aria-label="지급 또는 회수">' + modeBtns + '</div>' +
       '<div class="grant-row"><span class="grant-lab">대상</span><div class="grant-tgts" role="tablist" aria-label="대상 고르기">' + tgtBtns + '</div></div>' +
       (tgtBody ? '<div class="grant-tgt-body">' + tgtBody + '</div>' : '') +
       '<div class="grant-row grant-row-cur"><span class="grant-lab">재화</span><span class="sel-wrap grant-cur-wrap"><select class="sel grant-cur" data-grant-cur data-gctx="' + ctx + '" aria-label="재화 고르기">' + curOpts + '</select></span>' +
-        '<span class="grant-lab grant-lab-q">수량</span><input class="grant-qty-in" type="number" inputmode="numeric" min="1" max="9999" step="1" value="' + esc(String(g.qty == null ? '' : g.qty)) + '" data-grant-qty data-gctx="' + ctx + '" aria-label="수량 자유 입력"><span class="grant-chips">' + qtyChips + '</span></div>' +
+        '<span class="grant-lab grant-lab-q">수량</span><input class="grant-qty-in" type="number" inputmode="numeric" min="1" max="' + maxQ + '" step="1" value="' + esc(String(g.qty == null ? '' : g.qty)) + '" data-grant-qty data-gctx="' + ctx + '" aria-label="수량 자유 입력"><span class="grant-chips">' + qtyChips + '</span></div>' +
+      liveNote +
       '<div class="grant-row grant-row-reason"><input class="grant-reason" type="text" maxlength="40" data-grant-reason data-gctx="' + ctx + '" placeholder="사유 한 줄 (선택) · 예: 모둠 발표 칭찬" aria-label="사유 (선택)" value="' + esc(g.reason) + '">' +
         '<label class="grant-floor' + (g.floor ? ' on' : '') + '"><input type="checkbox" data-grant-floor data-gctx="' + ctx + '"' + (g.floor ? ' checked' : '') + '><span>0 미만 방지</span></label></div>' +
       '<div class="grant-preview' + (applyDisabled ? ' off' : '') + '" data-grant-preview><span class="gpv-k">미리 보기</span><span class="gpv-v">' + pvLine + '</span></div>' +
-      '<button type="button" class="btn primary grant-apply" data-action="grant-apply" data-gctx="' + ctx + '"' + (applyDisabled ? ' disabled' : '') + '>' + applyLabel + '</button>' +
+      '<button type="button" class="btn primary grant-apply" data-action="grant-apply" data-gctx="' + ctx + '"' + ((applyDisabled || g.busy) ? ' disabled' : '') + '>' + (g.busy ? '처리 중…' : applyLabel) + '</button>' +
       histHTML +
       '</div>';
   }
+  function grantApplyLive(ctx) {
+    var g = grantCtx(ctx);
+    if (g.busy) return;
+    var clsId = state.classId, list = grantTargets(ctx, g), c = grantCur(g.cur);
+    var qty = Math.floor(Number(g.qty) || 0);
+    if (!list.length) { toast('대상을 먼저 골라 주세요'); return; }
+    if (!(qty >= 1) || qty > 100000) { toast('수량을 1~100000 사이 정수로 적어 주세요'); return; }
+    var S = srv();
+    if (!S || !S.api || typeof S.api.grantOrClawback !== 'function') { toast('서버 연결을 준비하지 못했어요'); return; }
+    var claw = g.mode === 'claw';
+    var kind = grantKindOf(c);
+    var reason = String(g.reason || '').trim().slice(0, 200);
+    var idem = 'ga:' + (ctx || 'p') + ':' + Date.now().toString(36) + ':' + Math.floor(Math.random() * 1e6).toString(36);
+    g.busy = true;
+    render();
+    S.api.grantOrClawback(clsId, {
+      studentIds: list.map(function (s) { return s.id; }), action: claw ? 'clawback' : 'grant',
+      assetKind: kind, delta: qty, reason: reason || null, clampZero: !!g.floor, idempotencyKey: idem
+    }).then(function (res) {
+      g.busy = false;
+      if (res && res.ok === true) {
+        setLiveBalances(res.results);
+        g.sel = {}; g.reason = '';
+        var clamped = (res.results || []).filter(function (r) { return r.clamped; }).length;
+        var applied = Number(res.applied_count) || 0;
+        var msg;
+        if (res.idempotent) msg = '이미 처리된 요청이에요 · 기존 기록을 그대로 보여 드려요';
+        else if (applied === 0) msg = claw ? ('회수할 잔액이 없어요 · ' + (Number(res.count) || list.length) + '명 모두 0 하한(잔액 변화 0)') : '바뀐 학생이 없어요';
+        else msg = (claw ? '회수했어요' : '지급했어요') + ' · ' + applied + '명에게 ' + liveKindLabel(kind) + ' ' + (claw ? '−' : '+') + qty + (clamped ? ' · ' + clamped + '명은 0 하한' : '');
+        toast(msg);
+        var p = ensureLiveActions(true);
+        if (p && p.then) p.then(function () { render(); });
+        render();
+      } else if (res && res.code === 'not_supported') {
+        if (res.results) setLiveBalances(res.results);
+        g.sel = {}; g.reason = '';
+        toast("'" + c.label + "'은(는) 아직 지갑이 없어요 · 시도만 기록했어요(잔액 변화 0)");
+        var p2 = ensureLiveActions(true);
+        if (p2 && p2.then) p2.then(function () { render(); });
+        render();
+      } else if (res && res.code === 'insufficient_balance') {
+        var failed = Array.isArray(res.failed) ? res.failed.length : 0;
+        toast('잔액이 모자라 아무것도 바꾸지 않았어요 · 모자란 학생 ' + failed + '명');
+        render();
+      } else {
+        render();
+        toast((claw ? '회수하지 못했어요' : '지급하지 못했어요') + ' · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+      }
+    }, function () {
+      g.busy = false;
+      render();
+      toast('서버에 연결하지 못했어요 · ' + SRV_MSG.network_error);
+    });
+  }
   function grantApply(ctx) {
+    if (liveServer()) { grantApplyLive(ctx); return; }
     var clsId = state.classId, g = grantCtx(ctx);
     var list = grantTargets(ctx, g);
     var c = grantCur(g.cur);
@@ -7411,6 +8039,21 @@
         '<input class="pw-cond-in" type="text" maxlength="40" data-pw-cond placeholder="조건 · 예: 수학 1단원 완료" value="' + esc(state.master.pwCond) + '" aria-label="약속 선물 조건">' +
         '<div class="pw-add-row">' + pwSel +
         '<button type="button" class="btn primary sm pw-add-btn" data-action="promise-add">등록</button></div></div></div>';
+    } else if (liveServer()) {
+      /* v3.1 — 실계정 [최근 기록] 탭: teacher_list_teacher_actions 실조회 */
+      var lrows;
+      if (LIVE_GRANT.error) {
+        lrows = '<div class="oc-empty sm">기록을 불러오지 못했어요 · ' + esc(srvErrMsg(LIVE_GRANT.error, '잠시 뒤 다시 시도해 주세요')) + ' <button type="button" class="mini-btn" data-action="live-actions-reload">다시 불러오기</button></div>';
+      } else if (!LIVE_GRANT.loaded) {
+        lrows = '<div class="oc-empty sm">서버 기록을 불러오는 중…</div>';
+      } else if (!LIVE_GRANT.actions.length) {
+        lrows = '<div class="oc-empty sm">아직 기록이 없어요</div>';
+      } else {
+        lrows = LIVE_GRANT.actions.map(liveActionRowHTML).join('');
+      }
+      pane = '<div class="master-pane" id="master-pane-log" role="tabpanel" aria-labelledby="master-tab-log">' +
+        '<div class="live-log-note">서버 기록(teacher_actions · master_audit_log) · 최신 50건 · 되돌리기는 1탭</div>' +
+        '<div class="audit-list live-audit-list">' + lrows + '</div></div>';
     } else {
       var auditHTML = audit.length ? audit.map(auditRowHTML).join('') : '<div class="oc-empty sm">아직 기록이 없어요</div>';
       pane = '<div class="master-pane" id="master-pane-log" role="tabpanel" aria-labelledby="master-tab-log">' +
@@ -8071,6 +8714,7 @@
   /* ---------- 전체 렌더 ---------- */
   function render() {
     renderChrome();
+    if (liveServer()) liveRenderHooks();
     var v = $('#view');
     if (!M.classes.length) { v.innerHTML = viewOnboard(); renderOverlays(); return; }
     if (state.tab === 'today') v.innerHTML = viewToday();
@@ -8219,6 +8863,7 @@
   function saveCreated(asDraft) {
     var d = state.test.createDraft;
     if (!d) return;
+    if (liveServer()) { saveCreatedLive(asDraft); return; }
     var cls = CLASS_BY_ID[d.classId] || M.classes[0];
     var units = unitsForClass(d.classId, d.subject, d.semester);
     var unitName = units[Math.min(d.unitIdx || 0, Math.max(0, units.length - 1))] || '';
@@ -8795,7 +9440,11 @@
         case 'create-toggle': if (state.test.createDraft) { state.test.createDraft[d.k] = !state.test.createDraft[d.k]; render(); } break;
         case 'create-save-draft': saveCreated(true); break;
         case 'create-assign': saveCreated(false); break;
-        case 'test-open': state.test.view = 'detail'; state.test.assessmentId = d.aid; state.test.seg = 'student'; state.test.wrongOnly = false; state.test.explNo = null; window.scrollTo(0, 0); render(); break;
+        /* v3.1 Y 테스트 실연동 (0085) */
+        case 'test-live-reload': LIVE_TEST.listLoaded = false; LIVE_TEST.listError = null; ensureLiveAssessments(true); render(); break;
+        case 'test-live-reload-detail': ensureLiveResults(d.aid, true); render(); break;
+        case 'test-live-publish': livePublishNow(d.aid, d.mode === 'close' ? 'close' : 'open'); break;
+        case 'test-open': state.test.view = 'detail'; state.test.assessmentId = d.aid; state.test.seg = 'student'; state.test.wrongOnly = false; state.test.explNo = null; if (liveServer()) ensureLiveResults(d.aid, true); window.scrollTo(0, 0); render(); break;
         case 'test-back': state.test.view = 'list'; state.test.assessmentId = null; state.test.resultStudent = null; state.test.wrongOnly = false; window.scrollTo(0, 0); render(); break;
         case 'test-wrong-only': state.test.wrongOnly = !state.test.wrongOnly; render(); break;
         case 'test-confirm-all': confirmAll(); break;
@@ -8862,6 +9511,9 @@
         case 'master-close': state.master.preview = null; state.master.confirm = false; render(); break;
         case 'master-execute': masterExecute(); break;
         case 'audit-undo': undoAudit(d.id); break;
+        /* v3.1 지급·회수·감사로그 실연동 (0085) */
+        case 'live-action-undo': liveActionUndo(d.id); break;
+        case 'live-actions-reload': LIVE_GRANT.loaded = false; LIVE_GRANT.error = null; ensureLiveActions(true); render(); break;
         case 'master-preset-save': saveMasterPreset(); break;
         case 'master-preset-load': masterPresetLoadAsk(); break;
         case 'master-preset-del': masterPresetDelAsk(); break;

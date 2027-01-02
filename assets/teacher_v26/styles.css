@@ -5112,3 +5112,26 @@ select.grant-cur { width: 100%; }
   background: #fff; color: var(--ink-3); font-size: 13px; font-weight: 800; cursor: pointer;
 }
 .wl-empty { text-align: left; padding: 14px 4px; }
+
+/* =====================================================================
+   v3.1 — PR #63(0085) 실계정 실연동 UI (Y 테스트 서버 결과 · 지급/회수 정직 표기 · 최근 기록)
+   ===================================================================== */
+.st-chip[data-s="closed"] { background: #E8EBEE; color: var(--ink-2); }
+.live-err { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; background: #FFF4E5; border: 1px solid #F2D3A2; color: #7A4A08; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+.live-err b { font-weight: 850; }
+.grant-live-note { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #FFF7E6; border: 1px solid #F5D08A; color: #8A4B08; font-size: 12.5px; font-weight: 700; line-height: 1.55; word-break: keep-all; }
+.grant-live-note b { font-weight: 850; }
+.live-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--bg); color: var(--ink-2); font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.live-chip.warn { background: #FFF1D6; color: #8A4B08; }
+.live-bal { color: var(--ink-3); font-weight: 700; }
+.live-log-note { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-3); font-weight: 650; }
+.live-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.live-test-detail .td-head-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.live-test-detail .live-qrow .qr-prompt { line-height: 1.5; }
+.live-rw-item .rw-prompt { margin: 4px 0 6px; font-weight: 700; color: var(--ink); line-height: 1.55; word-break: keep-all; }
+.live-rw-item .rw-verdict.ok { color: var(--green-ink); }
+.live-rw-item .rw-verdict.no { color: var(--red); }
+.live-action-row .audit-detail { line-height: 1.55; }
+@media (max-width: 640px) {
+  .live-test-detail .td-head-acts { width: 100%; margin-top: 8px; }
+}

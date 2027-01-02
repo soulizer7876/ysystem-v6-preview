@@ -1,5 +1,5 @@
 /* =====================================================================
-   Y 시스템 교사실 v2.7 · 실서버 어댑터 (teacher_server.js) v1.4.0
+   Y 시스템 교사실 v2.7 · 실서버 어댑터 (teacher_server.js) v1.5.0
    ---------------------------------------------------------------------
    · 교사 Google 로그인(assets/auth/teacher-gate.js)을 통과한 뒤에만 시작한다.
    · 같은 인증 저장소(storageKey)를 쓰는 Supabase 클라이언트로 authenticated JWT 를 실어
@@ -13,6 +13,10 @@
    · v1.4.0 (교사실 v3.0 클린 스타트): teacher_my_classes 의 실 학급 uuid 를 교사실 학급 id 로 그대로 매핑하고,
      학급 만들기(teacher_create_class)·학생 등록(teacher_add_student) RPC 를 api.createClass / api.addStudent 로 배선했다.
      두 RPC 는 운영 DB 에 아직 없어 응답이 PGRST202(404) 이면 화면이 정직 안내를 띄운다(거짓 성공 금지).
+   · v1.5.0 (PR #63 · 0085 · docs/PR63_0085_ytest_wallet_audit_contract.md §11): 교사실 실연동 7종 RPC 를 그대로 배선했다.
+     Y 테스트 teacher_create_assessment · teacher_publish_assessment · teacher_list_assessments · teacher_get_assessment_results
+     자유 지급·회수 teacher_grant_or_clawback · teacher_reverse_action · teacher_list_teacher_actions
+     실계정 모드(window.__YSYS_TEACHER_LIVE__ === true)에서만 부르고, 데모·게이트 전에는 { ok:false, code:'not_ready', localOnly:true }.
    ===================================================================== */
 (function () {
   'use strict';
@@ -714,8 +718,94 @@
     return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: LIVE_MSG });
   }
 
+  /* =====================================================================
+     Y 테스트 · 자유 지급/회수 · 감사로그 실서버 어댑터 — 0085 (PR #63)
+     ---------------------------------------------------------------------
+     · 계약서(docs/PR63_0085_ytest_wallet_audit_contract.md) §11 CONTRACT_RPC 매핑표 그대로.
+     · 인자 이름은 SQL 파라미터 이름(p_…)과 1:1, 응답은 서버 jsonb 를 가공하지 않고 돌려준다.
+     · 실계정 모드(__YSYS_TEACHER_LIVE__ === true)에서만 RPC 를 부른다 — 데모에서는 not_ready(localOnly).
+     · 오류는 서버가 { ok:false, code, message } 로 돌려주거나 rpc() 가 { ok:false, code, message } 로 정규화한다.
+     ===================================================================== */
+  function resolveClassUuid(classIdOrUuid) {
+    if (!classIdOrUuid) return null;
+    if (S.classByUuid && S.classByUuid[classIdOrUuid]) return classIdOrUuid;
+    return classUuid(classIdOrUuid);
+  }
+  var YTEST_MSG = '교사 로그인 후 실서버에서 처리할 수 있어요.';
+  function ytestGuard(kind) {
+    if (liveModeOn()) return null;
+    return { ok: false, code: 'not_ready', localOnly: true, kind: kind || null, message: YTEST_MSG };
+  }
+  function createAssessment(classId, p) {
+    var guard = ytestGuard('createAssessment'); if (guard) return Promise.resolve(guard);
+    var cuuid = resolveClassUuid(classId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: false, message: '학급을 서버 학급과 맞추지 못했어요.' });
+    p = p || {};
+    return rpc('teacher_create_assessment', {
+      p_class_id: cuuid,
+      p_title: p.title == null ? '' : String(p.title),
+      p_subject: p.subject == null ? '' : String(p.subject),
+      p_questions: Array.isArray(p.questions) ? p.questions : [],
+      p_grade: p.grade == null ? null : Number(p.grade),
+      p_semester: p.semester == null ? null : Number(p.semester),
+      p_publisher_key: p.publisherKey || 'common',
+      p_kind: p.kind || 'unit',
+      p_unit_id: p.unitId == null ? null : p.unitId,
+      p_time_limit_sec: Number(p.timeLimitSec) || 1200,
+      p_reward_xp: Number(p.rewardXp) || 0,
+      p_reward_coin: Number(p.rewardCoin) || 0,
+      p_publish: !!p.publish
+    });
+  }
+  function publishAssessment(assessmentId, action) {
+    var guard = ytestGuard('publishAssessment'); if (guard) return Promise.resolve(guard);
+    if (!assessmentId) return Promise.resolve({ ok: false, code: 'assessment_required', message: '평가 id 가 필요해요.' });
+    return rpc('teacher_publish_assessment', { p_assessment_id: assessmentId, p_action: action || 'open' });
+  }
+  function listAssessments(classId, status) {
+    var guard = ytestGuard('listAssessments'); if (guard) return Promise.resolve(guard);
+    var cuuid = resolveClassUuid(classId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: false, message: '학급을 서버 학급과 맞추지 못했어요.' });
+    var args = { p_class_id: cuuid };
+    if (status) args.p_status = status;
+    return rpc('teacher_list_assessments', args);
+  }
+  function getAssessmentResults(assessmentId) {
+    var guard = ytestGuard('getAssessmentResults'); if (guard) return Promise.resolve(guard);
+    if (!assessmentId) return Promise.resolve({ ok: false, code: 'assessment_required', message: '평가 id 가 필요해요.' });
+    return rpc('teacher_get_assessment_results', { p_assessment_id: assessmentId });
+  }
+  function grantOrClawback(classId, p) {
+    var guard = ytestGuard('grantOrClawback'); if (guard) return Promise.resolve(guard);
+    var cuuid = resolveClassUuid(classId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: false, message: '학급을 서버 학급과 맞추지 못했어요.' });
+    p = p || {};
+    return rpc('teacher_grant_or_clawback', {
+      p_class_id: cuuid,
+      p_student_ids: Array.isArray(p.studentIds) ? p.studentIds : [],
+      p_action: p.action == null ? '' : String(p.action),
+      p_asset_kind: p.assetKind == null ? '' : String(p.assetKind),
+      p_delta: Number(p.delta) || 0,
+      p_asset_id: p.assetId == null ? null : p.assetId,
+      p_reason: p.reason == null ? null : p.reason,
+      p_clamp_zero: p.clampZero !== false,
+      p_idempotency_key: p.idempotencyKey == null ? null : p.idempotencyKey
+    });
+  }
+  function reverseAction(actionId, reason) {
+    var guard = ytestGuard('reverseAction'); if (guard) return Promise.resolve(guard);
+    if (!actionId) return Promise.resolve({ ok: false, code: 'action_required', message: '기록 id 가 필요해요.' });
+    return rpc('teacher_reverse_action', { p_action_id: actionId, p_reason: reason == null ? null : reason });
+  }
+  function listTeacherActions(classId, limit) {
+    var guard = ytestGuard('listTeacherActions'); if (guard) return Promise.resolve(guard);
+    var cuuid = resolveClassUuid(classId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: false, actions: [] });
+    return rpc('teacher_list_teacher_actions', { p_class_id: cuuid, p_limit: limit == null ? 50 : limit });
+  }
+
   window.YsysTeacherServer = {
-    version: '1.4.0',
+    version: '1.5.0',
     start: start,
     syncAll: syncAll,
     refreshClass: refreshClass,
@@ -790,7 +880,15 @@
       createLiveActivity: liveCreateActivity,
       updateLiveActivityStatus: liveUpdateActivityStatus,
       listLiveActivities: liveListActivities,
-      moderateLiveResponse: liveModerateResponse
+      moderateLiveResponse: liveModerateResponse,
+      /* 0085 (PR #63) — Y 테스트 4종 · 자유 지급/회수 3종 (계약서 §11 CONTRACT_RPC) */
+      createAssessment: createAssessment,
+      publishAssessment: publishAssessment,
+      listAssessments: listAssessments,
+      getAssessmentResults: getAssessmentResults,
+      grantOrClawback: grantOrClawback,
+      reverseAction: reverseAction,
+      listTeacherActions: listTeacherActions
     },
     lists: {
       feedback: listFeedback, notices: listNotices, noticeAcks: listNoticeAcks, tasks: listTasks,
