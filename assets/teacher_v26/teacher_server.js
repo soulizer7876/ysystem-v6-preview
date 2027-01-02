@@ -1,9 +1,11 @@
 /* =====================================================================
-   Y 시스템 교사실 v2.6 · 실서버 어댑터 (teacher_server.js) v1.0.0
+   Y 시스템 교사실 v2.7 · 실서버 어댑터 (teacher_server.js) v1.3.0
    ---------------------------------------------------------------------
    · 교사 Google 로그인(assets/auth/teacher-gate.js)을 통과한 뒤에만 시작한다.
    · 같은 인증 저장소(storageKey)를 쓰는 Supabase 클라이언트로 authenticated JWT 를 실어
-     public.* RPC(0075~0080)와 담당 반 SELECT(RLS) 만 호출한다.
+     public.* RPC(0075~0083)와 담당 반 SELECT(RLS) 만 호출한다.
+   · 0083(PR #61 머지 · 운영 미적용) 교사 운영 저장(시간표·바로가기·학사일정·학부모실 섹션)과
+     교수·학습 도구 라이브 활동 RPC 를 실계정 모드에서만 부른다(계약: docs/PR61_teacher_ops_live_contract.md).
    · 모든 호출은 예외를 던지지 않고 { ok:false, code, message } 로 돌려준다(콘솔 오류 0).
    · 아직 DB 표가 없는 기능(master_audit_log·teacher_actions·class_seat_layouts·teacher_presets·
      assessments·assessment_results·question_assets)은 local 메모리 fallback 으로만 남긴다.
@@ -29,6 +31,8 @@
     students: {},         /* mock classId + ':' + num → { student_id, name, student_no, class_id } */
     control: {},          /* real class uuid → get_class_control() 응답 */
     catalog: null,        /* get_unit_catalog() 응답 */
+    ops: {},              /* real class uuid → teacher_get_class_ops_bundle() 응답 (0083) */
+    liveActivities: {},   /* real class uuid + ':' + kind → teacher_create_live_activity() 활동 */
     qrTickets: {},        /* mock studentId → { token, ticket_id, expires_at } */
     inviteTokens: {},     /* mock studentId → { token, invite_id, guardian_label, family_key } */
     sessions: {},         /* mock studentId → [ parent_sessions rows ] */
@@ -190,10 +194,16 @@
         rebuildStudentMap();
         if (!uuids.length) return res;
         var u0 = uuids[0];
+        /* 0083 교사 운영 묶음(시간표·링크·학사일정·학부모실 섹션) — 실계정 모드에서만, 실패해도 동기화는 계속 */
+        var opsTasks = liveModeOn() ? uuids.map(function (uuid) {
+          return rpc('teacher_get_class_ops_bundle', { p_class_id: uuid }).then(function (br) {
+            if (br && br.ok !== false) S.ops[uuid] = br;
+          }, function () {});
+        }) : [];
         return Promise.all([
           rpc('get_class_control', { p_class_id: u0 }).then(function (cr) { S.control[u0] = cr; }),
           rpc('get_unit_catalog', { p_grade: null, p_semester: null, p_subject: null }).then(function (ur) { if (ur && ur.ok !== false) S.catalog = ur; })
-        ]).then(function () { return res; });
+        ].concat(opsTasks)).then(function () { return res; });
       });
     }).then(function (res) {
       if (res && res.ok !== false) S.lastError = null;
@@ -459,22 +469,21 @@
   }
 
   /* =====================================================================
-     로컬 전용 계약 어댑터 — 아직 0075~0080 DB 계약에 RPC 가 없는 학급 운영 항목
+     교사 운영 실서버 저장 어댑터 — 0083 (PR #61 · docs/PR61_teacher_ops_live_contract.md)
      ---------------------------------------------------------------------
-     계약 확인(2027-01-02):
-       · 0076 class_control 쓰기 명령은 set_term_unit · patch_global · patch_module · set_content · set_adventure 5종뿐.
-         저장 스키마(global/modules/economy/modes)에 시간표·바로가기·학사일정·학부모실 sections 키가 없다
-         (unknown key → control_bad_key 로 거절된다).
-       · 0077(QR·PIN·기기) · 0078(피드백·공지·과제·주간 학습) · 0080(보호자 초대·기기) RPC 에도
-         시간표(class_timetable) · 학교 바로가기(class_links) · 학사일정(class_calendar_items) 저장 RPC 가 없다.
-     → 서버 저장에 성공한 척하지 않는다. 기기에만 임시 저장(localStorage)하고
-       { ok:false, code:'not_ready', localOnly:true, message } 로 돌려준다(토스트도 '이 기기에만 임시 저장됨' 안내).
-     → 알파가 계약을 추가하면 CONTRACT_RPC[kind] 에 rpc(...) 호출을 꽂기만 하면 화면 코드는 그대로다.
-       (권장 계약: ① class_control.modes.parentRoom.sections — 키는 parent.html PARENT_ROOM_CONFIG.sections 와 1:1
-          meal · evals · tasteQuiz · album · noticePopup · schoolLinks · weeklyGuide · timetable · calendar · shortcutsTab
-        + 명령 type 'set_parent_room' 또는 set_content 확장,
-        ② 시간표·바로가기·학사일정은 class_timetable·class_links·class_calendar_items 표 + teacher_*_upsert RPC)
+     · 실계정 모드(window.__YSYS_TEACHER_LIVE__ === true, 교사 인증 게이트 통과 뒤)에서만 RPC 를 부른다.
+       데모·게이트 전에는 로컬 안전 모드(localStorage 임시 저장 + { ok:false, code:'not_ready', localOnly:true }).
+     · 슬롯: 시간표 · 학교 바로가기 · 학사일정(추가/수정·삭제) · 학부모실 노출 섹션 · 교사 운영 묶음 조회.
+     · RPC 오류는 { ok:false, code, message } 를 그대로 돌려준다 — 화면은 성공 토스트를 띄우지 않는다.
+     · 함수 이름·인자명은 0083 계약 그대로:
+         teacher_save_class_timetable(p_class_id, p_cells)
+         teacher_save_class_links(p_class_id, p_links)
+         teacher_upsert_calendar_event(p_class_id, p_event_date, p_title, p_event_id?, p_end_date?, p_category?, p_note?, p_visible_parent?, p_teacher_memo?)
+         teacher_delete_calendar_event(p_event_id)
+         teacher_save_parent_sections(p_class_id, p_sections)
+         teacher_get_class_ops_bundle(p_class_id)
      ===================================================================== */
+  function liveModeOn() { return window.__YSYS_TEACHER_LIVE__ === true; }
   var LOCAL_CONTRACT_KEY = 'ysys.teacher.localContract.v1';
   var CONTRACT_RPC = { timetable: null, classLinks: null, calendar: null, parentSections: null };
   var CONTRACT_MSG = '이 기기에만 임시 저장됨(서버 연동 준비 중)';
@@ -490,6 +499,106 @@
     var all = localContractAll(), rec = all[String(mockClassId || '_') + ':' + String(kind)];
     return (rec && typeof rec === 'object' && rec.value !== undefined) ? { ok: true, localOnly: true, value: rec.value, savedAt: rec.savedAt || null } : { ok: false, code: 'empty', value: null };
   }
+  function contractGuard(kind) {
+    if (liveModeOn()) return null;
+    return { ok: false, code: 'not_ready', localOnly: true, kind: kind || null, message: CONTRACT_MSG };
+  }
+  function contractDone(res, kind) {
+    if (!res || res.ok === false) {
+      var out = res && typeof res === 'object' ? res : { ok: false, code: 'invalid_response', message: '' };
+      if (out.localOnly === undefined) out.localOnly = false;
+      out.kind = kind || null;
+      return out;
+    }
+    res.localOnly = false;
+    res.kind = kind || null;
+    return res;
+  }
+  function timetableCellsPayload(timetable) {
+    var cells = (timetable && timetable.cells) || [];
+    var out = [];
+    for (var d = 0; d < cells.length && d < 5; d++) {
+      var row = cells[d] || [];
+      for (var p = 0; p < row.length && p < 8; p++) {
+        var v = String(row[p] == null ? '' : row[p]).trim();
+        if (v) out.push({ weekday: d + 1, period: p + 1, subject: v.slice(0, 20) });
+      }
+    }
+    return out.slice(0, 40);
+  }
+  CONTRACT_RPC.timetable = function (mockClassId, timetable) {
+    var guard = contractGuard('timetable'); if (guard) return Promise.resolve(guard);
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: 'timetable', message: CONTRACT_MSG });
+    return rpc('teacher_save_class_timetable', { p_class_id: cuuid, p_cells: timetableCellsPayload(timetable) }).then(function (res) { return contractDone(res, 'timetable'); });
+  };
+  CONTRACT_RPC.classLinks = function (mockClassId, links) {
+    var guard = contractGuard('classLinks'); if (guard) return Promise.resolve(guard);
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: 'classLinks', message: CONTRACT_MSG });
+    var arr = (links || []).slice(0, 30).map(function (l, i) {
+      var cat = l.category;
+      if (l.id === 'band') cat = 'class';
+      if (['class', 'school', 'work', 'other'].indexOf(cat) < 0) cat = 'school';
+      return {
+        title: String(l.name || l.title || '').slice(0, 60),
+        url: String(l.href || l.url || ''),
+        category: cat,
+        sort_order: i,
+        visible_parent: true
+      };
+    });
+    return rpc('teacher_save_class_links', { p_class_id: cuuid, p_links: arr }).then(function (res) { return contractDone(res, 'classLinks'); });
+  };
+  CONTRACT_RPC.calendar = function (mockClassId, item) {
+    var guard = contractGuard('calendar'); if (guard) return Promise.resolve(guard);
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: 'calendar', message: CONTRACT_MSG });
+    item = item || {};
+    var eventId = item.serverId || item.eventId || null;
+    var args = {
+      p_class_id: cuuid,
+      p_event_date: item.date || null,
+      p_title: String(item.title || '').slice(0, 80),
+      p_category: item.category || 'school',
+      p_note: item.note == null ? null : String(item.note).slice(0, 300),
+      p_visible_parent: eventId ? null : true
+    };
+    if (eventId) args.p_event_id = eventId;
+    if (item.endDate) args.p_end_date = item.endDate;
+    return rpc('teacher_upsert_calendar_event', args).then(function (res) {
+      res = contractDone(res, 'calendar');
+      if (res && res.ok !== false && res.event && res.event.event_id) item.serverId = res.event.event_id;
+      return res;
+    });
+  };
+  function deleteCalendarEvent(eventId) {
+    var guard = contractGuard('calendar'); if (guard) return Promise.resolve(guard);
+    if (!eventId) return Promise.resolve({ ok: false, code: 'event_required', localOnly: false });
+    return rpc('teacher_delete_calendar_event', { p_event_id: eventId }).then(function (res) { return contractDone(res, 'calendar'); });
+  }
+  CONTRACT_RPC.parentSections = function (mockClassId, sections) {
+    var guard = contractGuard('parentSections'); if (guard) return Promise.resolve(guard);
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: 'parentSections', message: CONTRACT_MSG });
+    var payload = {};
+    Object.keys(sections || {}).forEach(function (k) { if (typeof sections[k] === 'boolean') payload[k] = sections[k]; });
+    return rpc('teacher_save_parent_sections', { p_class_id: cuuid, p_sections: payload }).then(function (res) { return contractDone(res, 'parentSections'); });
+  };
+  function getClassOpsBundle(mockClassId) {
+    var guard = contractGuard('bundle'); if (guard) return Promise.resolve(guard);
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true });
+    return rpc('teacher_get_class_ops_bundle', { p_class_id: cuuid }).then(function (res) {
+      res = contractDone(res, 'bundle');
+      if (res && res.ok !== false) S.ops[cuuid] = res;
+      return res;
+    });
+  }
+  function classOpsOf(mockClassId) {
+    var cuuid = classUuid(mockClassId);
+    return cuuid ? (S.ops[cuuid] || null) : null;
+  }
   function saveLocalContract(kind, mockClassId, value) {
     localContractWrite(kind, mockClassId, value);
     var fn = CONTRACT_RPC[kind];
@@ -502,39 +611,90 @@
   function saveParentSections(mockClassId, sections) { return saveLocalContract('parentSections', mockClassId, sections); }
 
   /* =====================================================================
-     실시간 참여형 도구 계약 어댑터 (교실 참여 3종 — 2027-01-02)
+     교수·학습 도구 라이브 활동 어댑터 — 0083 (PR #61 · live_activities · live_responses)
      ---------------------------------------------------------------------
-     · 우리 반 보드(kind 'board') · 질문·의견함(kind 'qna') · 워드클라우드(kind 'wordcloud')
-       → 알파 PR #61 의 live_activities · live_responses 계약 kind 값과 1:1.
-     · 지금은 운영 DB에 live_activities · live_responses RPC 가 없어(계약 준비 중)
-       서버로 보낸 성공을 가장하지 않는다. { ok:false, code:'not_ready', localOnly:true, kind } 로 돌려준다.
-     · PR #61 이 머지되면 LIVE_RPC.publish · LIVE_RPC.respond 두 곳에 rpc(...) 만 꽂으면
-       화면 코드(3종)는 그대로 실시간으로 이어진다.
+     · kind: board · qna · wordcloud · poll (계약 8종 중 이 화면이 쓰는 4종)
+     · 실계정 모드에서만 아래 0083 교사 RPC 를 부른다:
+         teacher_create_live_activity(p_class_id, p_kind, p_title, p_config?, p_is_anonymous_view?, p_require_approval?)
+         teacher_update_live_activity_status(p_activity_id, p_status)
+         teacher_list_live_activities(p_class_id, p_status?, p_limit?, p_include_responses?)
+         teacher_moderate_live_response(p_response_id, p_is_hidden?, p_is_approved?)
+     · 교실 도구 3종 + 설문·투표 화면은 지금도 '이 기기 체험·즉시 모드'로 완결된다
+       (학생 화면의 실시간 합류·응답은 학생 쪽 배선이 필요해 이번 범위 밖 — 보드 카드 하나마다 활동을 새로 만들지 않는다).
+       그래서 live.publish · live.respond 는 여전히 not_ready(localOnly) 만 돌려주고 성공을 가장하지 않는다.
+       실시간 활동을 열어야 할 때는 live.api.* 를 부른다(교사 인증·실계정 모드에서만 RPC).
      ===================================================================== */
-  var LIVE_KINDS = { board: 'board', qna: 'qna', cloud: 'wordcloud' };
-  var LIVE_RPC = { publish: null, respond: null, subscribe: null };
+  var LIVE_KINDS = { board: 'board', qna: 'qna', cloud: 'wordcloud', poll: 'poll' };
+  var LIVE_RPC = { createActivity: null, updateActivityStatus: null, listActivities: null, moderateResponse: null };
   var LIVE_MSG = '이 기기 체험·즉시 모드 · 실시간 연동 준비 중';
   function liveKindOf(tool) { return LIVE_KINDS[tool] || null; }
-  function liveReady() { return typeof LIVE_RPC.publish === 'function' && typeof LIVE_RPC.respond === 'function'; }
+  function liveReady() { return liveModeOn() && typeof LIVE_RPC.createActivity === 'function' && typeof LIVE_RPC.listActivities === 'function'; }
+  function liveGuard(kind) {
+    if (liveModeOn()) return null;
+    return { ok: false, code: 'not_ready', localOnly: true, kind: kind || null, message: LIVE_MSG };
+  }
+  function liveCreateActivity(mockClassId, kind, title, config, opts) {
+    var guard = liveGuard(kind); if (guard) return Promise.resolve(guard);
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: kind || null, message: LIVE_MSG });
+    if (Object.keys(LIVE_KINDS).map(function (k) { return LIVE_KINDS[k]; }).indexOf(kind) < 0) return Promise.resolve({ ok: false, code: 'invalid_kind' });
+    opts = opts || {};
+    var args = {
+      p_class_id: cuuid,
+      p_kind: kind,
+      p_title: String(title || '').slice(0, 80),
+      p_config: config && typeof config === 'object' ? config : {},
+      p_is_anonymous_view: opts.isAnonymousView !== false,
+      p_require_approval: opts.requireApproval === true
+    };
+    return rpc('teacher_create_live_activity', args).then(function (res) {
+      if (res && res.ok !== false && res.activity && res.activity.activity_id) S.liveActivities[cuuid + ':' + kind] = res.activity;
+      return res;
+    });
+  }
+  function liveUpdateActivityStatus(activityId, status) {
+    var guard = liveGuard(null); if (guard) return Promise.resolve(guard);
+    if (!activityId) return Promise.resolve({ ok: false, code: 'activity_required' });
+    return rpc('teacher_update_live_activity_status', { p_activity_id: activityId, p_status: status });
+  }
+  function liveListActivities(mockClassId, opts) {
+    var guard = liveGuard(null); if (guard) return Promise.resolve(guard);
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true });
+    opts = opts || {};
+    var args = { p_class_id: cuuid };
+    if (opts.status !== undefined) args.p_status = opts.status;
+    if (opts.limit !== undefined) args.p_limit = opts.limit;
+    if (opts.includeResponses !== undefined) args.p_include_responses = opts.includeResponses;
+    return rpc('teacher_list_live_activities', args);
+  }
+  function liveModerateResponse(responseId, opts) {
+    var guard = liveGuard(null); if (guard) return Promise.resolve(guard);
+    if (!responseId) return Promise.resolve({ ok: false, code: 'response_required' });
+    opts = opts || {};
+    var args = { p_response_id: responseId };
+    if (opts.isHidden !== undefined) args.p_is_hidden = opts.isHidden;
+    if (opts.isApproved !== undefined) args.p_is_approved = opts.isApproved;
+    return rpc('teacher_moderate_live_response', args);
+  }
+  LIVE_RPC.createActivity = liveCreateActivity;
+  LIVE_RPC.updateActivityStatus = liveUpdateActivityStatus;
+  LIVE_RPC.listActivities = liveListActivities;
+  LIVE_RPC.moderateResponse = liveModerateResponse;
   function livePublish(tool, mockClassId, activity) {
     var kind = liveKindOf(tool);
     if (!kind) return Promise.resolve({ ok: false, code: 'unknown_kind', message: '' });
-    if (typeof LIVE_RPC.publish !== 'function') return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: LIVE_MSG });
-    var cuuid = classUuid(mockClassId);
-    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: kind, message: LIVE_MSG });
-    try { return Promise.resolve(LIVE_RPC.publish(cuuid, kind, activity || {})); } catch (e) { return Promise.resolve(normError(e)); }
+    /* 화면의 '이 기기 체험·즉시 모드' — 성공을 가장하지 않는다(실시간 활동 개설은 live.api.createActivity). */
+    return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: LIVE_MSG });
   }
   function liveRespond(tool, mockClassId, activityId, response) {
     var kind = liveKindOf(tool);
     if (!kind) return Promise.resolve({ ok: false, code: 'unknown_kind', message: '' });
-    if (typeof LIVE_RPC.respond !== 'function') return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: LIVE_MSG });
-    var cuuid = classUuid(mockClassId);
-    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: kind, message: LIVE_MSG });
-    try { return Promise.resolve(LIVE_RPC.respond(cuuid, kind, activityId || null, response || {})); } catch (e) { return Promise.resolve(normError(e)); }
+    return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: LIVE_MSG });
   }
 
   window.YsysTeacherServer = {
-    version: '1.2.0',
+    version: '1.3.0',
     start: start,
     syncAll: syncAll,
     refreshClass: refreshClass,
@@ -560,11 +720,20 @@
     saveTimetable: saveTimetable,
     saveClassLinks: saveClassLinks,
     addCalendarItem: addCalendarItem,
+    deleteCalendarEvent: deleteCalendarEvent,
     saveParentSections: saveParentSections,
+    getClassOpsBundle: getClassOpsBundle,
+    classOpsOf: classOpsOf,
     localContractOf: localContractOf,
     live: {
       kinds: LIVE_KINDS, kindOf: liveKindOf, ready: liveReady, publish: livePublish, respond: liveRespond,
-      message: LIVE_MSG, slots: LIVE_RPC
+      message: LIVE_MSG, slots: LIVE_RPC,
+      api: {
+        createActivity: liveCreateActivity,
+        updateActivityStatus: liveUpdateActivityStatus,
+        listActivities: liveListActivities,
+        moderateResponse: liveModerateResponse
+      }
     },
     rpc: rpc,
     selectRows: selectRows,
@@ -590,7 +759,14 @@
       parentInviteIssue: parentInviteIssue,
       parentInviteRevoke: parentInviteRevoke,
       parentDeviceList: parentDeviceList,
-      parentDeviceRevoke: parentDeviceRevoke
+      parentDeviceRevoke: parentDeviceRevoke,
+      /* 0083 — 교사 운영 묶음 조회 */
+      classOpsBundle: getClassOpsBundle,
+      /* 0083 — 교수·학습 도구 라이브 활동 (live.api 와 같은 함수) */
+      createLiveActivity: liveCreateActivity,
+      updateLiveActivityStatus: liveUpdateActivityStatus,
+      listLiveActivities: liveListActivities,
+      moderateLiveResponse: liveModerateResponse
     },
     lists: {
       feedback: listFeedback, notices: listNotices, noticeAcks: listNoticeAcks, tasks: listTasks,

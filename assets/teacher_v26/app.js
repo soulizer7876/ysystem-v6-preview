@@ -5,6 +5,7 @@
    · 인원·점수·건수는 인라인 비율(18/22명) — 세로 분수(.frac)는 수학 분수 전용
    · v2.5: 생성형 교실(classroom_bg·desk_wood) · 밝은 뽑기 무대(picker_stage_bg) · 모둠 만들기(group_rug) · 잡설명 제거 · 가정통신문(letter_header)
    · v2.6: 학생 3탭 서랍(활동 개요·아바타룸·피드백·보상) · 접기/펼치기 아코디언 · 3·2·1 카운트다운 리듬 · 바로가기 중복 정리 · 가정통신문 4-up 다이어트 · 마스터/AI/Y테스트 확인 안전망
+   · v2.7: 맞춤 설문·투표(학생 참여) · 자유 지급·회수 콘솔 · 0083 실서버 저장 배선
    · 목 데이터 전용 (외부 요청 0 · localStorage 0)
    ===================================================================== */
 (function () {
@@ -80,7 +81,6 @@
     seat: '<svg ' + ICON_ATTR + '><rect x="4" y="4" width="6.4" height="6.4" rx="2"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="2"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="2"/><path d="M16.8 13.6v6.4M13.6 16.8h6.4"/></svg>',
     done: '<svg ' + ICON_ATTR + '><circle cx="12" cy="12" r="8.2"/><path d="M8.2 12.4l2.6 2.6 5-5.2"/></svg>',
     pick: '<svg ' + ICON_ATTR + '><path d="M4 7h4l8 10h4M20 7h-4l-1.3 1.6M4 17h4l1.3-1.6"/><path d="M17.4 4.6L20 7l-2.6 2.4M17.4 14.6L20 17l-2.6 2.4"/></svg>',
-    traffic: '<svg ' + ICON_ATTR + '><rect x="7.4" y="3.4" width="9.2" height="17.2" rx="4.6"/><circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="16" r="1.4"/></svg>',
     poll: '<svg ' + ICON_ATTR + '><path d="M5 19.5V11M10.3 19.5V5.5M15.7 19.5v-7M21 19.5v-11"/></svg>',
     board: '<svg ' + ICON_ATTR + '><rect x="3.6" y="4.4" width="16.8" height="13.2" rx="2.4"/><path d="M7.6 8.2h8.8M7.6 11.4h5.6M9 17.6l-1.6 2.4M15 17.6l1.6 2.4"/></svg>',
     cloud: '<svg ' + ICON_ATTR + '><path d="M7.4 17.6h9.2a3.6 3.6 0 0 0 .5-7.2A5 5 0 0 0 7.6 9 4.2 4.2 0 0 0 7.4 17.6z"/></svg>',
@@ -156,7 +156,7 @@
     settings: { classId: 'c31', draft: null, banners: {}, devOpen: false, flashAll: 0, masterSel: {}, masterUndo: null },
     students: { q: '', selected: 'c31-2', drawer: null, tab: 'overview' },
     convenience: { sid: null },
-    reward: { sel: {}, type: 'energy', reason: '' },
+    grant: {},
     master: { preview: null, confirm: false, pwCond: '', pwReward: 'energy3', presets: {} },
     sheet: null,
     drafts: {},
@@ -167,7 +167,7 @@
   /* ---------- v2.3 마스터 권한 & 피클 직결 (class_id별 독립) ----------
      · PROMISES[clsId]: 예약·조건 보상 — 아이들 화면 표시명 '선생님의 약속 선물'
      · MASTER_STATE[clsId]: 방 넓히기·특별 테마/성좌 일괄 해제 플래그
-     · REWARDS[clsId][sid]: 행동력·코인·칭찬 아이템 누적 (가벼운 보상 + 마스터 지급)
+     · REWARDS[clsId][sid]: 재화 8종 잔액 (자유 지급·회수 콘솔이 지급·회수)
      · AUDIT[clsId]: 공통 실행 로그 master_audit_log — 교사 직접 / 🤖 피클 실행 + 되돌리기 */
   var PROMISES = {
     c31: [
@@ -191,11 +191,26 @@
     ],
     c42: [], cp1: []
   };
-  var REWARD_META = {
-    energy: { label: '행동력', short: '행동력 +5', field: 'energy', amount: 5 },
-    coin: { label: '코인', short: '코인 +50', field: 'coin', amount: 50 },
-    item: { label: '칭찬 아이템', short: '칭찬 아이템', field: 'item', amount: 1 }
-  };
+  /* v2.7 자유 지급·회수 콘솔 — 재화 8종 */
+  var GRANT_CURS = [
+    { id: 'xp', label: 'XP', emoji: '✨' },
+    { id: 'coin', label: '코인', emoji: '🪙' },
+    { id: 'star', label: '별', emoji: '⭐' },
+    { id: 'energy', label: '행동력', emoji: '⚡' },
+    { id: 'item', label: '아이템', emoji: '🎁' },
+    { id: 'pet', label: '펫', emoji: '🐶' },
+    { id: 'footprint', label: '발자국', emoji: '👣' },
+    { id: 'room', label: '방 확장권', emoji: '🏠' }
+  ];
+  var GRANT_CUR_BY_ID = {};
+  GRANT_CURS.forEach(function (c) { GRANT_CUR_BY_ID[c.id] = c; });
+  function grantCur(id) { return GRANT_CUR_BY_ID[id] || GRANT_CURS[0]; }
+  function grantSeed(num) {
+    return {
+      xp: 40 + ((num * 5) % 60), coin: 20 + (num % 5) * 10, star: num % 4, energy: 3 + (num % 3),
+      item: num % 2, pet: num % 3 === 0 ? 1 : 0, footprint: num % 6, room: num % 7 === 0 ? 1 : 0
+    };
+  }
   var PROMISE_REWARDS = {
     energy3: { label: '행동력 +3 · 매일 자동 지급', reward: 'energy', amount: 3, auto: true },
     coin50: { label: '코인 +50', reward: 'coin', amount: 50, auto: false },
@@ -203,12 +218,14 @@
   };
   var MASTER_ACTS = {
     room: { title: '방 넓히기 일괄 해제', icon: 'ourclass', desc: '잠긴 방 넓히기를 이 학급 전원에게 열어 줘요' },
-    theme: { title: '특별 테마·성좌 일괄 해제', icon: 'sparkle', desc: '특별 테마와 성좌 잠금을 이 학급 전원에게 열어 줘요' },
-    reward: { title: '전원 보상 일괄 지급', icon: 'gift', desc: '이 학급 전원에게 행동력 +5를 한 번에 드려요' }
+    theme: { title: '특별 테마·성좌 일괄 해제', icon: 'sparkle', desc: '특별 테마와 성좌 잠금을 이 학급 전원에게 열어 줘요' }
   };
   function rewardsOf(clsId, sid) {
     if (!REWARDS[clsId]) REWARDS[clsId] = {};
-    if (!REWARDS[clsId][sid]) REWARDS[clsId][sid] = { energy: 0, coin: 0, item: 0 };
+    if (!REWARDS[clsId][sid]) {
+      var s = STUD_BY_ID[sid];
+      REWARDS[clsId][sid] = grantSeed(s ? s.num : 1);
+    }
     return REWARDS[clsId][sid];
   }
   function masterStateOf(clsId) {
@@ -1333,10 +1350,9 @@
     { id: 'pick', label: '랜덤 뽑기', icon: 'pick' },
     { id: 'check', label: '체크리스트', icon: 'checklist' },
     { id: 'noise', label: '소음계', icon: 'noise' },
-    { id: 'pulse', label: '신호등·투표', icon: 'traffic' },
     { id: 'done', label: '다 했어요', icon: 'done' }
   ];
-  var DONE_TOOL_IDS = ['seat', 'pick', 'noise', 'traffic', 'poll', 'done', 'board', 'wordcloud', 'slido'];
+  var DONE_TOOL_IDS = ['seat', 'pick', 'noise', 'poll', 'done', 'board', 'wordcloud', 'slido'];
   var RING_C = 578.05;
 
   /* ---------- 아바타: 실제 픽셀 캐릭터 재사용 (ysystem-v6-preview/assets/our_v2/chars) ---------- */
@@ -2977,7 +2993,7 @@
   }
 
   /* =====================================================================
-     2순위 알짜 3종 — 🎈 바운시 볼 소음계 · 🚦 이해도 신호등/1초 투표 · 🙌 다 했어요! 현황판
+     2순위 알짜 — 🎈 바운시 볼 소음계 · 🙌 다 했어요! 현황판 (설문·투표는 학생 참여의 📊 맞춤 설문·투표로 이동)
      ===================================================================== */
 
   /* ---------- ① 🎈 바운시 볼 아바타 소음계 ---------- */
@@ -3475,80 +3491,174 @@
     }
   }
 
-  /* ---------- ② 🚦 이해도 신호등 · 1초 즉석 투표 ---------- */
-  var PULSE = {};
-  var PULSE_TRAFFIC = [
-    { key: 'green', emoji: '🟢', label: '알겠어요', sub: '내 힘으로 풀 수 있어요', color: '#22C55E', soft: '#EAFBF1', edge: '#86EFAC' },
-    { key: 'yellow', emoji: '🟡', label: '조금 헷갈려요', sub: '힌트가 있으면 좋아요', color: '#F59E0B', soft: '#FFF7E0', edge: '#FCD34D' },
-    { key: 'red', emoji: '🔴', label: '다시 설명해 주세요', sub: '한 번 더 들려주세요', color: '#EF4444', soft: '#FFEDEE', edge: '#FCA5A5' }
+  /* ---------- ② 📊 맞춤 설문·투표 (kind 'poll') — 질문·보기를 직접 만들고 이름 없이 결과만 모아요 ---------- */
+  var POLL = {};
+  var POLL_DRAFT = { question: '', type: 'ox', choices: ['', ''] };
+  var POLL_MIN_CHOICES = 2;
+  var POLL_MAX_CHOICES = 4;
+  var POLL_COLORS = [
+    { color: '#2563EB', soft: '#EAF2FF', edge: '#93C5FD' },
+    { color: '#E11D48', soft: '#FFEAF0', edge: '#FDA4AF' },
+    { color: '#0D9488', soft: '#E6FAF6', edge: '#5EEAD4' },
+    { color: '#D97706', soft: '#FFF6E0', edge: '#FCD34D' },
+    { color: '#7C3AED', soft: '#F3EBFF', edge: '#C4B5FD' },
+    { color: '#0284C7', soft: '#E6F6FF', edge: '#7DD3FC' }
   ];
-  var PULSE_VOTE_OX = [
-    { key: 'o', label: 'O', sub: '맞아요', color: '#2563EB', soft: '#EAF2FF', edge: '#93C5FD' },
-    { key: 'x', label: 'X', sub: '아니에요', color: '#E11D48', soft: '#FFEAF0', edge: '#FDA4AF' }
-  ];
-  var PULSE_VOTE_4 = [
-    { key: 'v1', label: '1', sub: '첫 번째', color: '#0EA5E9', soft: '#E6F7FF', edge: '#7DD3FC' },
-    { key: 'v2', label: '2', sub: '두 번째', color: '#10B981', soft: '#E6FAF3', edge: '#6EE7B7' },
-    { key: 'v3', label: '3', sub: '세 번째', color: '#F59E0B', soft: '#FFF4DC', edge: '#FCD34D' },
-    { key: 'v4', label: '4', sub: '네 번째', color: '#8B5CF6', soft: '#F1EAFF', edge: '#C4B5FD' }
-  ];
-  function pulseState(clsId) {
-    if (!PULSE[clsId]) PULSE[clsId] = { mode: 'traffic', traffic: [0, 0, 0], voteType: 'ox', question: '', votes: [0, 0, 0, 0] };
-    return PULSE[clsId];
+  var POLL_DEMO = {
+    c31: [
+      { question: '지구는 둥글까요?', type: 'ox', counts: [19, 2] },
+      { question: '오늘 점심 메뉴로 좋은 건?', type: 'choice', choices: ['김치찌개', '비빔밥', '돈가스', '카레'], counts: [6, 8, 5, 3] }
+    ],
+    c42: [
+      { question: '분수를 소수로 바꿀 수 있을까요?', type: 'ox', counts: [17, 4] },
+      { question: '체육 시간에 가장 하고 싶은 운동은?', type: 'choice', choices: ['피구', '줄넘기', '축구'], counts: [9, 5, 7] }
+    ],
+    c51: [
+      { question: '태양은 지구보다 클까요?', type: 'ox', counts: [20, 1] },
+      { question: '겨울 방학에 가장 해 보고 싶은 것은?', type: 'choice', choices: ['독서', '운동', '여행', '요리'], counts: [5, 6, 7, 3] }
+    ],
+    c63: [
+      { question: '민주주의는 모두의 의견을 존중하는 것일까요?', type: 'ox', counts: [18, 2] },
+      { question: '우리 반이 함께 지킬 약속을 하나 고른다면?', type: 'choice', choices: ['수업 시간 약속', '청소·정리', '친구 배려'], counts: [7, 5, 9] }
+    ],
+    cp1: [
+      { question: '지구는 둥글까요?', type: 'ox', counts: [1, 0] }
+    ]
+  };
+  function pollItem(id, def) {
+    var isChoice = def.type === 'choice';
+    var item = {
+      id: id, question: def.question, type: isChoice ? 'choice' : 'ox',
+      choices: isChoice ? (def.choices || []).slice(0, POLL_MAX_CHOICES) : ['O', 'X'],
+      counts: (def.counts || []).slice()
+    };
+    while (item.counts.length < item.choices.length) item.counts.push(0);
+    item.counts = item.counts.slice(0, item.choices.length);
+    return item;
   }
-  function pulseOpts(P) { return P.mode === 'traffic' ? PULSE_TRAFFIC : (P.voteType === 'ox' ? PULSE_VOTE_OX : PULSE_VOTE_4); }
-  function pulseCounts(P) { return P.mode === 'traffic' ? P.traffic : P.votes; }
-  function pulseSum(opts, counts) { var t = 0; for (var i = 0; i < opts.length; i++) t += counts[i] || 0; return t; }
-  function pulseInc(idx) {
-    var P = pulseState(state.classId), opts = pulseOpts(P), counts = pulseCounts(P);
-    if (idx < 0 || idx >= opts.length) return;
-    counts[idx] = (counts[idx] || 0) + 1;
-    state.tools._pulseBurst = { cls: state.classId, idx: idx };
+  function pollState(clsId) {
+    if (!POLL[clsId]) {
+      var demo = POLL_DEMO[clsId] || POLL_DEMO.c31;
+      var items = demo.map(function (d, i) { return pollItem(clsId + '-s' + (i + 1), d); });
+      POLL[clsId] = { activeId: items[0].id, seq: items.length, items: items };
+    }
+    return POLL[clsId];
+  }
+  function pollActive(clsId) {
+    var P = pollState(clsId), hit = null;
+    P.items.forEach(function (x) { if (x.id === P.activeId) hit = x; });
+    return hit || P.items[0] || null;
+  }
+  function pollOpts(item) {
+    if (!item) return [];
+    if (item.type === 'ox') {
+      return [
+        { label: 'O', sub: '맞아요', color: '#2563EB', soft: '#EAF2FF', edge: '#93C5FD' },
+        { label: 'X', sub: '아니에요', color: '#E11D48', soft: '#FFEAF0', edge: '#FDA4AF' }
+      ];
+    }
+    return item.choices.map(function (c, i) {
+      var col = POLL_COLORS[i % POLL_COLORS.length];
+      return { label: c, sub: '', color: col.color, soft: col.soft, edge: col.edge };
+    });
+  }
+  function pollTotal(item) {
+    var t = 0;
+    (item ? item.counts : []).forEach(function (n) { t += n || 0; });
+    return t;
+  }
+  function pollInc(idx) {
+    var item = pollActive(state.classId);
+    if (!item || idx < 0 || idx >= item.choices.length) return;
+    item.counts[idx] = (item.counts[idx] || 0) + 1;
+    state.tools._pollBurst = { cls: state.classId, idx: idx };
     SFX.pop();
     render();
   }
-  function pulseDec(idx) {
-    var P = pulseState(state.classId), opts = pulseOpts(P), counts = pulseCounts(P);
-    if (idx < 0 || idx >= opts.length || !counts[idx]) return;
-    counts[idx]--;
+  function pollDec(idx) {
+    var item = pollActive(state.classId);
+    if (!item || idx < 0 || idx >= item.choices.length || !item.counts[idx]) return;
+    item.counts[idx]--;
     SFX.uncheck();
     render();
   }
-  function pulseReset() {
-    var P = pulseState(state.classId), counts = pulseCounts(P), opts = pulseOpts(P);
-    var snap = counts.slice();
-    var any = pulseSum(opts, counts) > 0;
-    for (var i = 0; i < counts.length; i++) counts[i] = 0;
+  function pollResetAsk() {
+    var item = pollActive(state.classId);
+    if (!item) return;
+    if (pollTotal(item) <= 0) { toast('이미 모두 0표예요'); return; }
+    askConfirm({
+      key: 'poll-reset', okLabel: '결과 초기화',
+      title: '이 설문의 결과를 초기화할까요?',
+      lines: ['“' + esc(item.question) + '”의 지금 표를 모두 0으로 되돌려요.', '질문과 보기는 그대로 남아요.']
+    });
+  }
+  function doPollReset() {
+    var item = pollActive(state.classId);
+    if (!item) return;
+    for (var i = 0; i < item.counts.length; i++) item.counts[i] = 0;
     render(); SFX.pop();
-    if (any) toastUndo('응답을 모두 0으로 되돌렸어요', '되돌리기', function () {
-      for (var j = 0; j < snap.length; j++) counts[j] = snap[j];
-      render();
-    }, 3200);
-    else toast('이미 0이에요');
+    toast('이 설문 결과를 초기화했어요');
   }
-  function pulseSetMode(mode) {
-    var P = pulseState(state.classId);
-    var next = mode === 'vote' ? 'vote' : 'traffic';
-    if (P.mode === next) return;
-    P.mode = next; render(); SFX.tick();
+  function pollSwitch(id) {
+    var P = pollState(state.classId);
+    if (!P.items.some(function (x) { return x.id === id; })) return;
+    if (P.activeId === id) return;
+    P.activeId = id;
+    render(); SFX.tick();
+    toast('설문을 바꿨어요');
   }
-  function pulseSetVType(t) {
-    var P = pulseState(state.classId);
-    var next = t === '4' ? '4' : 'ox';
-    if (P.voteType === next) return;
-    P.voteType = next;
-    P.votes = [0, 0, 0, 0];
+  function pollStep(dir) {
+    var P = pollState(state.classId);
+    if (P.items.length < 2) return;
+    var i = 0;
+    P.items.forEach(function (x, k) { if (x.id === P.activeId) i = k; });
+    P.activeId = P.items[(i + (dir < 0 ? -1 : 1) + P.items.length) % P.items.length].id;
     render(); SFX.tick();
   }
-  function pulseApplyQuestion() {
-    var inp = document.getElementById('pulseQInput');
-    var txt = ((inp && inp.value) || '').slice(0, 60).trim();
-    var P = pulseState(state.classId);
-    P.question = txt;
+  function pollSetType(t) {
+    var next = t === 'choice' ? 'choice' : 'ox';
+    if (POLL_DRAFT.type === next) return;
+    POLL_DRAFT.type = next;
     render(); SFX.tick();
-    toast(txt ? '질문을 바꿨어요' : '질문을 비웠어요');
   }
-  function burstPulseAvatars(host, originEl) {
+  function pollChoiceAdd() {
+    if (POLL_DRAFT.choices.length >= POLL_MAX_CHOICES) { toast('선택지는 4개까지 넣을 수 있어요'); return; }
+    POLL_DRAFT.choices.push('');
+    state.tools._pollFocus = 'choice:' + (POLL_DRAFT.choices.length - 1);
+    render(); SFX.tick();
+  }
+  function pollChoiceDel(i) {
+    if (POLL_DRAFT.choices.length <= POLL_MIN_CHOICES) return;
+    POLL_DRAFT.choices.splice(i, 1);
+    render(); SFX.uncheck();
+  }
+  function pollOpenNew() {
+    var qEl = document.getElementById('pollQInput');
+    var q = String(((qEl && qEl.value) || POLL_DRAFT.question || '')).trim().slice(0, 60);
+    if (!q) { toast('질문을 먼저 한 줄로 적어 주세요'); if (qEl) { try { qEl.focus(); } catch (e) {} } return; }
+    var type = POLL_DRAFT.type === 'choice' ? 'choice' : 'ox';
+    var choices = ['O', 'X'];
+    if (type === 'choice') {
+      var picked = [];
+      POLL_DRAFT.choices.slice(0, POLL_MAX_CHOICES).forEach(function (c) {
+        var t = String(c || '').trim().slice(0, 20);
+        if (t && picked.indexOf(t) < 0) picked.push(t);
+      });
+      if (picked.length < POLL_MIN_CHOICES) { toast('선택지를 2개 이상 적어 주세요'); return; }
+      choices = picked;
+    }
+    var clsId = state.classId, P = pollState(clsId);
+    P.seq++;
+    var item = { id: clsId + '-s' + P.seq, question: q, type: type, choices: choices, counts: choices.map(function () { return 0; }) };
+    P.items.push(item);
+    P.activeId = item.id;
+    POLL_DRAFT.question = ''; POLL_DRAFT.type = type; POLL_DRAFT.choices = ['', ''];
+    state.tools._pollNewId = item.id;
+    render(); SFX.check();
+    toast('새 설문을 열었어요 · 보기 카드를 누르면 한 표씩 쌓여요');
+    liveTryPublish('poll', { action: 'open', surveyId: item.id, question: q, choices: choices });
+  }
+  function burstPollAvatars(host, originEl) {
     if (!host || !originEl) return;
     var list = studentsOfClass(state.classId);
     if (!list.length) return;
@@ -3571,109 +3681,83 @@
       layer.appendChild(w);
     }
   }
-  function pulseTvBarHTML(mode) {
-    return '<div class="pulse-tv-bar">' +
-      '<button type="button" class="noise-tv-btn' + (mode === 'traffic' ? ' on' : '') + '" data-action="pulse-mode" data-mode="traffic">🚦 신호등</button>' +
-      '<button type="button" class="noise-tv-btn' + (mode === 'vote' ? ' on' : '') + '" data-action="pulse-mode" data-mode="vote">🗳 1초 투표</button>' +
-      '<button type="button" class="noise-tv-btn" data-action="pulse-reset">↺ 초기화</button>' +
+  function pollBarHTML() {
+    var P = pollState(state.classId);
+    var many = P.items.length > 1;
+    return '<div class="poll-tv-bar">' +
+      '<button type="button" class="noise-tv-btn" data-action="poll-prev"' + (many ? '' : ' disabled') + '>← 이전 설문</button>' +
+      '<button type="button" class="noise-tv-btn" data-action="poll-next"' + (many ? '' : ' disabled') + '>다음 설문 →</button>' +
+      '<button type="button" class="noise-tv-btn" data-action="poll-reset-ask">↺ 결과 초기화</button>' +
     '</div>';
   }
-  function pulseStageHTML(mode) {
-    var P = pulseState(state.classId);
-    var opts = pulseOpts(P), counts = pulseCounts(P);
-    var total = pulseSum(opts, counts);
+  function pollStageHTML(mode) {
+    var clsId = state.classId, item = pollActive(clsId);
+    if (!item) return '';
     var isTv = mode === 'tv';
-    var i;
-    if (P.mode === 'traffic') {
-      var R = 74, C = 2 * Math.PI * R, acc = 0, segs = '';
-      if (total > 0) {
-        for (i = 0; i < opts.length; i++) {
-          var share = (counts[i] || 0) / total;
-          if (share > 0) {
-            var len = Math.max(0, share * C - 2);
-            segs += '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="' + opts[i].color + '" stroke-width="26" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-acc * C).toFixed(2) + '" transform="rotate(-90 100 100)" class="ps-seg"/>';
-            acc += share;
-          }
-        }
-      } else {
-        segs = '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="rgba(150,110,50,.18)" stroke-width="26"/>';
-      }
-      var gauge = '<div class="ps-gauge" aria-hidden="true"><svg viewBox="0 0 200 200">' +
-        '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="26"/>' + segs +
-        '<circle cx="100" cy="100" r="52" fill="rgba(255,255,255,.94)"/>' +
-        '</svg><div class="ps-gauge-center"><b class="tnum">' + total + '</b><span>' + (total ? '명 응답' : '아직 0명') + '</span></div></div>';
-      var optHTML = opts.map(function (o, idx) {
-        var cnt = counts[idx] || 0, pct = total ? Math.round(cnt / total * 100) : 0;
-        return '<div class="pulse-opt" data-pidx="' + idx + '" style="--pc:' + o.color + ';--ps:' + o.soft + ';--pe:' + o.edge + '">' +
-          '<button type="button" class="pulse-tap" data-action="pulse-inc" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 명 더하기') + '">' +
-            '<span class="po-emoji" aria-hidden="true">' + o.emoji + '</span>' +
-            '<span class="po-main"><b class="po-label">' + esc(o.label) + '</b><small class="po-sub">' + esc(o.sub) + '</small></span>' +
-            '<span class="po-right"><b class="po-count tnum">' + cnt + '</b><span class="po-pct tnum">' + pct + '%</span></span>' +
-            '<span class="po-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
-          '</button>' +
-          '<button type="button" class="pulse-undo" data-action="pulse-dec" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 명 되돌리기') + '"' + (cnt ? '' : ' disabled') + '>−1</button>' +
-        '</div>';
-      }).join('');
-      return '<div class="pulse-stage pulse-traffic' + (isTv ? ' tv-pulse-stage' : '') + '" data-pulse-stage data-pmode="traffic">' +
-        '<div class="ps-top"><div class="ps-question">지금 수업, 얼마나 이해했어요?</div><div class="ps-total-chip">손가락 대신 신호로 알려 줘요</div></div>' +
-        '<div class="ps-traffic-body">' + gauge + '<div class="ps-opts">' + optHTML + '</div></div>' +
-        (isTv ? pulseTvBarHTML('traffic') : '') +
-      '</div>';
-    }
-    var vHTML = opts.map(function (o, idx) {
+    var opts = pollOpts(item), counts = item.counts, total = pollTotal(item);
+    var n = opts.length;
+    var body = opts.map(function (o, idx) {
       var cnt = counts[idx] || 0, pct = total ? Math.round(cnt / total * 100) : 0;
-      return '<div class="pulse-opt pulse-vopt" data-pidx="' + idx + '" style="--pc:' + o.color + ';--ps:' + o.soft + ';--pe:' + o.edge + '">' +
-        '<button type="button" class="pulse-tap pulse-vtap" data-action="pulse-inc" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 선택 한 표 더하기') + '">' +
-          '<span class="pv-label">' + esc(o.label) + '</span>' +
-          '<span class="pv-sub">' + esc(o.sub) + '</span>' +
+      var labelCls = item.type === 'ox' ? 'pv-label poll-oxlabel' : ('pv-label poll-chlabel' + (String(o.label).length > 8 ? ' long' : ''));
+      return '<div class="poll-opt' + (item.type === 'ox' ? ' poll-opt-ox' : ' poll-opt-choice') + '" data-pidx="' + idx + '" style="--pc:' + o.color + ';--ps:' + o.soft + ';--pe:' + o.edge + '">' +
+        '<button type="button" class="poll-tap" data-action="poll-inc" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 표 더하기') + '">' +
+          '<span class="' + labelCls + '">' + esc(o.label) + '</span>' +
+          (o.sub ? '<span class="pv-sub">' + esc(o.sub) + '</span>' : '') +
           '<span class="pv-count tnum">' + cnt + '<small>표</small></span>' +
           '<span class="po-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
           '<span class="pv-pct tnum">' + pct + '%</span>' +
         '</button>' +
-        '<button type="button" class="pulse-undo" data-action="pulse-dec" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 표 되돌리기') + '"' + (cnt ? '' : ' disabled') + '>−1</button>' +
+        '<button type="button" class="poll-undo" data-action="poll-dec" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 표 되돌리기') + '"' + (cnt ? '' : ' disabled') + '>−1</button>' +
       '</div>';
     }).join('');
-    var q = P.question || '질문을 한 줄로 적어 보세요';
-    return '<div class="pulse-stage pulse-vote vote-' + (P.voteType === '4' ? 'four' : 'ox') + (isTv ? ' tv-pulse-stage' : '') + '" data-pulse-stage data-pmode="vote">' +
-      '<div class="ps-top"><div class="ps-question' + (P.question ? '' : ' ghost') + '">' + esc(q) + '</div><div class="ps-total-chip"><b class="tnum">' + total + '</b>명 참여</div></div>' +
-      '<div class="ps-vote-body">' + vHTML + '</div>' +
-      (isTv ? pulseTvBarHTML('vote') : '') +
+    return '<div class="poll-stage poll-' + item.type + ' cols-' + n + (isTv ? ' tv-poll-stage' : '') + '" data-poll-stage data-poll-type="' + item.type + '">' +
+      '<div class="ps-top"><div class="ps-question">' + esc(item.question) + '</div><div class="ps-total-chip"><b class="tnum">' + total + '</b>명 참여</div></div>' +
+      '<div class="poll-body cols-' + n + '">' + body + '</div>' +
+      (isTv ? pollBarHTML() : '') +
     '</div>';
   }
-  function pulseToolHTML() {
-    var clsId = state.classId, P = pulseState(clsId), list = studentsOfClass(clsId);
-    var modes = [
-      { id: 'traffic', ico: '🚦', label: '이해도 신호등', sub: '초록·노랑·빨강으로 지금 마음 알리기' },
-      { id: 'vote', ico: '🗳', label: '1초 투표', sub: 'O/X 또는 1·2·3·4 즉석 선택' }
-    ].map(function (m) {
-      var on = P.mode === m.id;
-      return '<button type="button" class="pulse-mode' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-action="pulse-mode" data-mode="' + m.id + '">' +
-        '<span class="pm-ico" aria-hidden="true">' + m.ico + '</span><span class="pm-txt"><b>' + m.label + '</b><small>' + m.sub + '</small></span></button>';
+  function pollToolHTML() {
+    var clsId = state.classId, P = pollState(clsId), list = studentsOfClass(clsId);
+    if (POLL_DRAFT.choices.length < POLL_MIN_CHOICES) POLL_DRAFT.choices = ['', ''];
+    var chips = P.items.map(function (x) {
+      var on = x.id === P.activeId;
+      var t = x.question.length > 16 ? x.question.slice(0, 16) + '…' : x.question;
+      return '<button type="button" class="poll-chip' + (on ? ' on' : '') + '" data-action="poll-switch" data-id="' + esc(x.id) + '" aria-pressed="' + on + '">' + (x.type === 'ox' ? '⭕' : '📋') + ' ' + esc(t) + '</button>';
     }).join('');
-    var extra = '';
-    if (P.mode === 'vote') {
-      extra = '<div class="pulse-q-row">' +
-        '<input id="pulseQInput" class="pulse-q-in" type="text" maxlength="60" placeholder="질문을 한 줄로 적고 Enter (예: 지구는 둥글까요?)" aria-label="투표 질문" value="' + esc(P.question) + '" autocomplete="off">' +
-        '<button type="button" class="btn primary pulse-q-btn" data-action="pulse-q-apply">질문 넣기</button></div>' +
-        '<div class="pulse-sub-row"><span class="psr-label">선택지</span>' +
-          '<div class="pulse-vtype">' +
-            '<button type="button" class="' + (P.voteType === 'ox' ? 'on' : '') + '" data-action="pulse-vtype" data-vtype="ox" aria-pressed="' + (P.voteType === 'ox') + '">O / X</button>' +
-            '<button type="button" class="' + (P.voteType === '4' ? 'on' : '') + '" data-action="pulse-vtype" data-vtype="4" aria-pressed="' + (P.voteType === '4') + '">1 · 2 · 3 · 4</button>' +
-          '</div></div>';
+    var types = [['ox', 'O / X'], ['choice', '2~4개 선택지']].map(function (t) {
+      var on = POLL_DRAFT.type === t[0];
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-action="poll-type" data-type="' + t[0] + '">' + t[1] + '</button>';
+    }).join('');
+    var choiceBox = '';
+    if (POLL_DRAFT.type === 'choice') {
+      var rows = POLL_DRAFT.choices.map(function (c, i) {
+        return '<div class="poll-choice-row">' +
+          '<span class="pcr-num tnum" aria-hidden="true">' + (i + 1) + '</span>' +
+          '<input class="poll-choice-in" type="text" maxlength="20" data-poll-choice="' + i + '" placeholder="선택지 ' + (i + 1) + ' (예: 김치찌개)" aria-label="선택지 ' + (i + 1) + '" value="' + esc(c) + '" autocomplete="off">' +
+          '<button type="button" class="poll-choice-del" data-action="poll-choice-del" data-i="' + i + '" aria-label="선택지 ' + (i + 1) + ' 지우기"' + (POLL_DRAFT.choices.length <= POLL_MIN_CHOICES ? ' disabled' : '') + '>✕</button>' +
+        '</div>';
+      }).join('');
+      choiceBox = '<div class="poll-choice-list">' + rows +
+        '<button type="button" class="poll-choice-add" data-action="poll-choice-add"' + (POLL_DRAFT.choices.length >= POLL_MAX_CHOICES ? ' disabled' : '') + '>＋ 선택지 추가</button></div>';
     }
-    return '<section class="card pulse-card">' +
-      '<div class="tool-card-head"><div><h2 class="tool-title">🚦 이해도 신호등 · 1초 즉석 투표</h2>' +
-        '<span class="tool-sub">' + list.length + '명 · 이름 없이 학급 전체 흐름만 보여요</span></div>' +
-        '<span class="pulse-live-note">서버 실시간 연동 준비 중 · 전자칠판 즉시 모드</span></div>' +
-      '<div class="pulse-modes" role="tablist" aria-label="모드">' + modes + '</div>' + extra +
-      pulseStageHTML('page') +
-      '<div class="pulse-foot">' +
-        '<button type="button" class="big-go pulse-go" data-action="pulse-tv-open">📺 전자칠판으로 크게 보기</button>' +
-        '<button type="button" class="mini2 pulse-reset-btn" data-action="pulse-reset">↺ 초기화</button>' +
+    return '<section class="card poll-card">' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">📊 맞춤 설문·투표</h2>' +
+        '<span class="tool-sub">' + list.length + '명 · 질문과 보기를 직접 만들어 열고, 이름 없이 결과만 모아요</span></div>' + liveNoteHTML() + '</div>' +
+      '<div class="poll-saved"><span class="poll-saved-label">저장된 설문</span><div class="poll-chips">' + chips + '</div></div>' +
+      '<div class="poll-compose">' +
+        '<div class="poll-compose-h"><b>새 설문 만들기</b><span>질문과 보기를 정해 바로 열어요</span></div>' +
+        '<div class="poll-q-row"><input id="pollQInput" class="poll-q-in" type="text" maxlength="60" placeholder="질문을 한 줄로 적어요 (예: 지구는 둥글까요?)" aria-label="설문 질문" value="' + esc(POLL_DRAFT.question) + '" autocomplete="off"></div>' +
+        '<div class="poll-type-row"><span class="psr-label">보기 유형</span><div class="poll-vtype" role="radiogroup" aria-label="보기 유형">' + types + '</div></div>' +
+        choiceBox +
+        '<button type="button" class="btn primary poll-open-btn" data-action="poll-open-new">바로 설문 열기</button>' +
+      '</div>' +
+      pollStageHTML('page') +
+      '<div class="poll-foot">' +
+        '<button type="button" class="big-go poll-go" data-action="poll-tv-open">📺 전자칠판으로 크게 보기</button>' +
+        '<button type="button" class="mini2 poll-reset-btn" data-action="poll-reset-ask">↺ 결과 초기화</button>' +
       '</div>' +
     '</section>';
   }
-
   /* ---------- ③ 🙌 다 했어요! 라이브 현황판 ---------- */
   var DONE = {};
   var DONE_SUGGEST = [
@@ -3753,6 +3837,7 @@
         '<input id="doneTaskInput" class="done-task-in" type="text" maxlength="40" placeholder="예: 수학 익힘책 12쪽" aria-label="오늘의 과제" value="' + esc(D.task) + '" autocomplete="off">' +
         '<button type="button" class="btn primary done-task-btn" data-action="done-task-apply">과제 바꾸기</button>' +
       '</div>' +
+      '<p class="done-mode-note">👆 지금은 선생님 화면·터치 TV에서 직접 탭해요 · 패드에서 누르면 저절로 체크되는 건 실시간 연동 준비 중이에요</p>' +
       doneStageHTML('page') +
       '<div class="done-actions">' +
         '<button type="button" class="big-go done-go" data-action="done-tv-open">📺 전자칠판으로 크게 보기</button>' +
@@ -3838,12 +3923,13 @@
   var PART_SUBS = [
     { id: 'board', label: '우리 반 보드', icon: 'board' },
     { id: 'qna', label: '질문·의견함', icon: 'slido' },
-    { id: 'cloud', label: '워드클라우드', icon: 'cloud' }
+    { id: 'cloud', label: '워드클라우드', icon: 'cloud' },
+    { id: 'poll', label: '설문·투표', icon: 'poll' }
   ];
   function liveKind(tool) {
     var S = srv();
     if (S && S.live && typeof S.live.kindOf === 'function') return S.live.kindOf(tool);
-    return ({ board: 'board', qna: 'qna', cloud: 'wordcloud' })[tool] || null;
+    return ({ board: 'board', qna: 'qna', cloud: 'wordcloud', poll: 'poll' })[tool] || null;
   }
   function liveNoteHTML() { return '<span class="tool-live-note">' + TOOL_LIVE_NOTE + '</span>'; }
   function liveTryPublish(tool, payload) {
@@ -3864,7 +3950,7 @@
   }
   function partViewHTML() {
     var cur = state.tools.part || 'board';
-    return partSubTabsHTML() + (cur === 'qna' ? qnaToolHTML() : cur === 'cloud' ? cloudToolHTML() : boardToolHTML());
+    return partSubTabsHTML() + (cur === 'qna' ? qnaToolHTML() : cur === 'cloud' ? cloudToolHTML() : cur === 'poll' ? pollToolHTML() : boardToolHTML());
   }
 
   /* =====================================================================
@@ -4787,8 +4873,8 @@
   function tvNoiseSceneHTML() {
     return '<div class="tv-center tv-noise-center">' + noiseStageHTML('tv') + '</div>';
   }
-  function tvPulseSceneHTML() {
-    return '<div class="tv-center tv-pulse-center">' + pulseStageHTML('tv') + '</div>';
+  function tvPollSceneHTML() {
+    return '<div class="tv-center tv-poll-center">' + pollStageHTML('tv') + '</div>';
   }
   function tvDoneSceneHTML() {
     return '<div class="tv-center tv-done-center tv-fit-center"><div class="tv-fit">' + doneStageHTML('tv') + '</div></div>';
@@ -4816,7 +4902,9 @@
     state.tools._focusCheck = false;
     state.tools._seatAnimStart = false;
     state.tools._seatLand = null;
-    state.tools._pulseBurst = null;
+    state.tools._pollBurst = null;
+    state.tools._pollNewId = null;
+    state.tools._pollFocus = null;
     state.tools._doneTile = null;
     state.tools._doneAll = null;
     state.tools._noiseDone = null;
@@ -4948,17 +5036,17 @@
         });
       }
     }
-    /* 6) 2순위 도구 — 소음계 캔버스 · 신호등/투표 반응 파티클 · 다 했어요 축하 */
+    /* 6) 2순위 도구 — 소음계 캔버스 · 맞춤 설문·투표 반응 파티클 · 다 했어요 축하 */
     noiseAfterRender();
-    var pburst = state.tools._pulseBurst;
+    var pburst = state.tools._pollBurst;
     if (pburst) {
-      state.tools._pulseBurst = null;
+      state.tools._pollBurst = null;
       if (pburst.cls === state.classId) {
-        var pinTv = state.tools.tvOpen && state.tools.tvScene === 'pulse';
-        var pStage = document.querySelector((pinTv ? '.tv ' : '#view ') + '.pulse-stage');
-        var pOpt = pStage ? pStage.querySelector('.pulse-opt[data-pidx="' + pburst.idx + '"]') : null;
+        var pinTv = state.tools.tvOpen && state.tools.tvScene === 'poll';
+        var pStage = document.querySelector((pinTv ? '.tv ' : '#view ') + '.poll-stage');
+        var pOpt = pStage ? pStage.querySelector('.poll-opt[data-pidx="' + pburst.idx + '"]') : null;
         if (pStage && pOpt) {
-          burstPulseAvatars(pStage, pOpt);
+          burstPollAvatars(pStage, pOpt);
           pOpt.classList.add('pop');
           (function (el) { setTimeout(function () { if (el && el.classList) el.classList.remove('pop'); }, 520); })(pOpt);
         }
@@ -4984,6 +5072,14 @@
     }
     /* 2027-01-02 — 학생 참여 3종(우리 반 보드 · 질문·의견함 · 워드클라우드) */
     tools3AfterRender();
+    /* v2.7 — 맞춤 설문·투표: 선택지 추가 직후 새 칸에 포커스 */
+    if (state.tools._pollFocus) {
+      var pf = String(state.tools._pollFocus); state.tools._pollFocus = null;
+      if (pf.indexOf('choice:') === 0) {
+        var pin = document.querySelector('#view [data-poll-choice="' + pf.slice(7) + '"]');
+        if (pin) { try { pin.focus({ preventScroll: true }); } catch (e) {} }
+      }
+    }
   }
 
   /* =====================================================================
@@ -5065,7 +5161,7 @@
         var on = sub === s.id;
         return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="tool-sub" data-sub="' + s.id + '">' + ICONS[s.icon] + '<span>' + s.label + '</span></button>';
       }).join('') + '</div>';
-      var live = sub === 'seat' ? seatToolHTML() : sub === 'pick' ? pickToolHTML() : sub === 'check' ? checkToolHTML() : sub === 'noise' ? noiseToolHTML() : sub === 'pulse' ? pulseToolHTML() : sub === 'done' ? doneToolHTML() : timerCardHTML();
+      var live = sub === 'seat' ? seatToolHTML() : sub === 'pick' ? pickToolHTML() : sub === 'check' ? checkToolHTML() : sub === 'noise' ? noiseToolHTML() : sub === 'done' ? doneToolHTML() : timerCardHTML();
       var rest = M.toolCatalog.filter(function (tl) { return DONE_TOOL_IDS.indexOf(tl.id) < 0; });
       body = subTabs + live +
         '<div class="sec-row tool-sec-row"><h2>다른 수업 도구</h2><span class="sec-count">준비 중 ' + rest.length + '개</span></div>' +
@@ -5085,7 +5181,7 @@
         '<div class="cc-row"><b>랜덤 뽑기</b><span>남은 ' + pickInfo(clsId).pool.length + '/' + sList.length + '명</span></div>' +
         '<div class="cc-row"><b>체크리스트</b><span>' + checkDoneCount(clsId) + ' 완료</span></div>' +
         '<div class="cc-row"><b>바운시 볼 소음계</b><span>' + noiseBandMeta(NOISE_LIVE.band).emoji + ' ' + noiseBandMeta(NOISE_LIVE.band).label + ' · 집중 ' + fmtTime(Math.ceil(noiseState(clsId).left)) + '</span></div>' +
-        '<div class="cc-row"><b>이해도 신호등 · 1초 투표</b><span>' + (function () { var Pp = pulseState(clsId); var oo = pulseOpts(Pp); return (Pp.mode === 'traffic' ? '신호등' : '1초 투표') + ' · ' + pulseSum(oo, pulseCounts(Pp)) + '명 응답'; })() + '</span></div>' +
+        '<div class="cc-row"><b>맞춤 설문·투표</b><span>' + (function () { var pi = pollActive(clsId); return pi ? ('“' + esc(pi.question) + '” · ' + pollTotal(pi) + '명 참여') : '설문 없음'; })() + '</span></div>' +
         '<div class="cc-row"><b>다 했어요! 현황판</b><span>' + doneCountOf(clsId) + '/' + sList.length + '명 완료</span></div>' +
         '<div class="cc-row"><b>우리 반 보드</b><span>' + esc(boardState(clsId).topic) + ' · 카드 ' + boardVisible(clsId).length + '장</span></div>' +
         '<div class="cc-row"><b>질문·의견함</b><span>질문 ' + qnaSorted(clsId).filter(function (q) { return !q.hidden; }).length + '개 · 공감 ' + qnaSorted(clsId).reduce(function (n, q) { return n + (q.hidden ? 0 : q.likes); }, 0) + '</span></div>' +
@@ -5102,7 +5198,7 @@
   /* =====================================================================
      전자칠판 TV 모드 (16:9 전체화면 · 타이머 · 해설 · 자리 · 뽑기 · 체크리스트)
      ===================================================================== */
-  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트', noise: '바운시 볼 소음계', pulse: '이해도 신호등·투표', done: '다 했어요! 현황판', board: '우리 반 보드', qna: '질문·의견함', cloud: '워드클라우드' };
+  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트', noise: '바운시 볼 소음계', poll: '맞춤 설문·투표', done: '다 했어요! 현황판', board: '우리 반 보드', qna: '질문·의견함', cloud: '워드클라우드' };
   function tvSeatSceneHTML() {
     var clsId = state.classId;
     var S = seatState(clsId);
@@ -5162,8 +5258,8 @@
       center = tvCheckSceneHTML();
     } else if (scene === 'noise') {
       center = tvNoiseSceneHTML();
-    } else if (scene === 'pulse') {
-      center = tvPulseSceneHTML();
+    } else if (scene === 'poll') {
+      center = tvPollSceneHTML();
     } else if (scene === 'done') {
       var Dn = doneState(state.classId);
       center = tvDoneSceneHTML();
@@ -5646,9 +5742,18 @@
     var S = srv();
     return !!(S && typeof S.isSignedIn === 'function' && S.isSignedIn());
   }
-  /* 2027-01-02 — 0075~0080 계약에 RPC 가 없는 항목(시간표·바로가기·학사일정·학부모실 sections)은
-     기기에만 임시 저장한다. 서버 저장 성공 토스트를 내지 않고 '임시 저장됨(서버 연동 준비 중)'을 함께 알린다. */
-  function localOnlyNote() { return liveServer() ? '<p class="oc-note-line local-only-note">이 기기에만 임시 저장돼요 · 서버 연동 준비 중</p>' : ''; }
+  /* 0083(PR #61) 실서버 저장 배선 이후 — 실계정 모드에서는 서버에 저장되고,
+     데모/오프라인에서는 기기에만 임시 저장된다. 저장 결과는 각 저장 동작이 응답을 보고 정직하게 알린다. */
+  function localOnlyNote() { return ''; }
+  function saveContractToast(p, okMsg) {
+    if (!liveServer()) { toast(okMsg); return; }
+    if (!p || typeof p.then !== 'function') { toast(okMsg); return; }
+    p.then(function (res) {
+      if (res && res.ok !== false) { toast(res.localOnly ? (okMsg + ' · 이 기기에만 임시 저장됨') : okMsg); return; }
+      if (res && res.localOnly) { toast(okMsg + ' · 이 기기에만 임시 저장됨'); return; }
+      toast('저장하지 못했어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요'));
+    }, function () { toast('저장하지 못했어요 · ' + SRV_MSG.network_error); });
+  }
   /* 학부모실 노출 섹션 — parent.html PARENT_ROOM_CONFIG.sections 와 1:1 (10개) */
   var PARENT_SECTION_KEYS = [
     { id: 'meal', label: '오늘의 급식', desc: '홈 급식 칩 · 우리 반 급식표' },
@@ -5666,10 +5771,16 @@
     var out = {};
     PARENT_SECTION_KEYS.forEach(function (k) { out[k.id] = true; });
     var S = srv();
+    if (liveServer() && S && typeof S.classOpsOf === 'function') {
+      var ops = S.classOpsOf(clsId);
+      if (ops && ops.parent_sections && typeof ops.parent_sections === 'object') {
+        PARENT_SECTION_KEYS.forEach(function (k) { if (typeof ops.parent_sections[k.id] === 'boolean') out[k.id] = ops.parent_sections[k.id]; });
+      }
+    }
     if (S && typeof S.localContractOf === 'function') {
       var r = S.localContractOf(clsId, 'parentSections');
       if (r && r.ok && r.value && typeof r.value === 'object') {
-        PARENT_SECTION_KEYS.forEach(function (k) { if (r.value[k.id] === false) out[k.id] = false; });
+        PARENT_SECTION_KEYS.forEach(function (k) { if (typeof r.value[k.id] === 'boolean') out[k.id] = r.value[k.id]; });
       }
     }
     return out;
@@ -5687,10 +5798,10 @@
       var c = sec[k.id] !== false;
       return '<div class="pw-row parsec-row' + (c ? '' : ' off') + '" data-parsec="' + k.id + '">' +
         '<button type="button" class="switch" role="switch" aria-checked="' + c + '" aria-label="' + esc(k.label) + ' 학부모실에 보이기" data-action="parent-sec-toggle" data-sec="' + k.id + '"></button>' +
-        '<span class="pw-text"><b>' + esc(k.label) + '</b><em>' + esc(k.desc) + ' · ' + k.id + '</em></span></div>';
+        '<span class="pw-text"><b>' + esc(k.label) + '</b><em>' + esc(k.desc) + '</em></span></div>';
     }).join('');
-    return '<section class="card oc-card conv-card parsec-card" data-table="class_control.sections">' + head +
-      '<p class="oc-note-line">학부모실(parent.html)의 PARENT_ROOM_CONFIG.sections 와 같은 키를 켜고 꺼요' + (liveServer() ? ' · 이 기기에만 임시 저장돼요(서버 연동 준비 중)' : '') + '</p>' +
+    return '<section class="card oc-card conv-card parsec-card" data-table="teacher_ops.parent_sections">' + head +
+      '<p class="oc-note-line">학부모실(학부모 화면)에 보일 10개 섹션을 켜고 꺼요</p>' +
       '<div class="pw-list parsec-list">' + rows + '</div></section>';
   }
   function parentSecToggle(sec) {
@@ -5699,9 +5810,13 @@
     var secNow = parentSectionsOf(state.classId);
     secNow[sec] = !(secNow[sec] !== false);
     var Sps = srv();
-    if (Sps && Sps.saveParentSections) Sps.saveParentSections(state.classId, secNow);
-    render();
-    toast('학부모실 「' + metaPs.label + '」 ' + (secNow[sec] ? '보임' : '숨김') + (liveServer() ? ' · 이 기기에만 임시 저장됨' : ''));
+    var p = (Sps && Sps.saveParentSections) ? Sps.saveParentSections(state.classId, secNow) : null;
+    render(); SFX.tick();
+    if (!liveServer()) {
+      toast('학부모실 「' + metaPs.label + '」 ' + (secNow[sec] ? '보임' : '숨김'));
+      return;
+    }
+    saveContractToast(p, '학부모실 「' + metaPs.label + '」 ' + (secNow[sec] ? '보임' : '숨김') + ' · 저장했어요');
   }
   var SRV_MSG = {
     unmapped: '아직 서버와 반·학생 연결을 준비 중이에요. 잠시 뒤 다시 시도해 주세요.',
@@ -5796,7 +5911,7 @@
       '<div class="roster-top"><div class="search">' + ICONS.search + '<input id="rosterSearch" type="search" autocomplete="off" placeholder="학생 이름 검색" value="' + esc(state.students.q) + '"></div>' +
       '<span class="roster-hint">학생을 누르면 <b>활동 개요 · 아바타룸 · 피드백·보상</b>이 열려요</span></div></div>' +
       rosterHTML() +
-      rewardCardHTML() + '</section>';
+      grantCardHTML() + '</section>';
   }
 
 
@@ -5898,15 +6013,7 @@
       '</div>';
   }
   function stuRewardHTML(s) {
-    var clsId = state.classId;
-    var r = rewardsOf(clsId, s.id);
-    var btns = ['energy', 'coin', 'item'].map(function (k) {
-      var m = REWARD_META[k];
-      return '<button type="button" class="stu-rw-btn k-' + k + '" data-action="stu-reward" data-sid="' + s.id + '" data-kind="' + k + '">' + m.short + '</button>';
-    }).join('');
-    return '<div class="stu-reward"><h3 class="card-h">' + ICONS.gift + '보상 주기</h3>' +
-      '<div class="stu-rw-sum">지금까지 <b>행동력 ' + r.energy + '</b> · <b>코인 ' + r.coin + '</b> · <b>칭찬 아이템 ' + r.item + '</b></div>' +
-      '<div class="stu-rw-btns">' + btns + '</div></div>';
+    return '<div class="stu-reward"><h3 class="card-h">' + ICONS.gift + '자유 지급 · 회수</h3>' + grantConsoleHTML('drawer') + '</div>';
   }
   function stuDrawerHTML() {
     if (!state.students.drawer) return '';
@@ -5941,21 +6048,6 @@
       body +
       '</aside></div>';
   }
-  function grantOne(sid, kind) {
-    var s = STUD_BY_ID[sid];
-    if (!s) return;
-    var m = REWARD_META[kind];
-    if (!m) return;
-    var clsId = state.classId;
-    var r = rewardsOf(clsId, sid);
-    var snap = {};
-    snap[sid] = { energy: r.energy, coin: r.coin, item: r.item };
-    r[m.field] += m.amount;
-    auditOf(clsId).unshift({ id: 'au-' + Date.now(), at: nowShort(), actor: 'teacher', action: '가벼운 보상 지급', detail: s.name + ' · ' + m.short + ' · 학생 서랍에서 바로 지급', undoable: true, undone: false, snap: snap, field: m.field });
-    render();
-    toast(s.name + '에게 ' + m.short + ' 지급 완료 · 감사 로그에 남겼어요');
-  }
-
   function detailHTML(s) {
     /* v2.5: 학습 현황 + 피드백만 — QR·PIN·보호자는 편의·관리 탭 */
     var cfg = configs[s.classId][state.subject];
@@ -5968,64 +6060,188 @@
       '</div>' +
       '<div class="card fb-card"><div class="card-head"><h3 class="card-h">피드백</h3></div>' + fbListHTML(s) + composerHTML(s) + '</div>';
   }
-  /* ---------- 🎁 가벼운 보상 지급 (개별·선택·전체) — 지급 시 감사 로그 자동 적재 ---------- */
-  function rewardSelIds() {
-    var list = scopeStudents();
-    return list.filter(function (s) { return !!state.reward.sel[s.id]; });
+  /* ---------- 🎁 v2.7 자유 지급 · 회수 콘솔 ----------
+     재화 8종 · 대상(반 전체/여러 명/1명) · 자유 수량 · 사유 · 0 하한 · 미리 보기 · 최근 내역 1탭 되돌리기.
+     페이지(학생·피드백) · 편의·관리 마스터 영역 · 학생 서랍(그 학생 자동 선택) 세 곳에서 같은 콘솔을 쓴다. */
+  function grantCtx(ctx) {
+    if (!state.grant[ctx]) state.grant[ctx] = { mode: 'grant', tgt: 'all', sel: {}, one: '', cur: 'xp', qty: '10', reason: '', floor: true };
+    return state.grant[ctx];
   }
-
-  function rewardCardHTML() {
-    var list = scopeStudents();
-    var selN = list.filter(function (s) { return !!state.reward.sel[s.id]; }).length;
-    var allOn = list.length > 0 && selN === list.length;
-    var open = foldOpen('reward');
-    var meta = REWARD_META[state.reward.type];
-    var head = '<div class="oc-head"><h2>' + ICONS.gift + '가벼운 보상 지급</h2><span class="oc-meta">선택 ' + selN + '명 / ' + list.length + '명' + (open ? '' : ' · ' + meta.short) + '</span>' +
-      '<span class="oc-head-r">' + foldBtn('reward') +
-      (open ? '<button type="button" class="btn soft sm oc-head-btn" data-action="reward-all">' + (allOn ? '반 전체 해제' : '반 전체 선택') + '</button>' : '') +
-      '</span></div>';
-    if (!open) {
-      return '<section class="card reward-card folded" data-table="master_audit_log">' + head +
-        '<div class="fold-sum">' + (selN ? '선택한 ' + selN + '명에게 ' + meta.short + '를 드릴 준비가 돼 있어요' : '펼치면 반 전체나 선택한 친구에게 행동력·코인·칭찬 아이템을 줄 수 있어요') + '</div></section>';
+  function grantStudentList(ctx) {
+    if (ctx === 'drawer') {
+      var ds = STUD_BY_ID[state.students.drawer];
+      return ds ? studentsOfClass(ds.classId) : [];
     }
-    var chips = list.map(function (s) {
-      var on = !!state.reward.sel[s.id];
-      return '<label class="rw-chip' + (on ? ' on' : '') + '"><input type="checkbox" data-reward-pick="' + s.id + '"' + (on ? ' checked' : '') + '><span class="rw-num tnum">' + s.num + '</span><span class="rw-name">' + esc(s.name) + '</span></label>';
-    }).join('');
-    var types = ['energy', 'coin', 'item'].map(function (k) {
-      var on = state.reward.type === k;
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-reward-type="' + k + '">' + REWARD_META[k].short + '</button>';
-    }).join('');
-    return '<section class="card reward-card" data-table="master_audit_log">' + head +
-      '<div class="rw-grid">' + chips + '</div>' +
-      '<div class="rw-controls">' +
-      '<div class="seg rw-types" role="radiogroup" aria-label="보상 종류">' + types + '</div>' +
-      '<input class="rw-reason" type="text" maxlength="40" data-reward-reason placeholder="사유 한 줄 (예: 수학 1단원 완주 칭찬)" value="' + esc(state.reward.reason) + '" aria-label="보상 사유">' +
-      '<button type="button" class="btn primary rw-go" data-action="reward-grant"' + (selN ? '' : ' disabled') + '>선택한 ' + selN + '명에게 ' + meta.short + ' 지급</button>' +
-      '</div>' +
-      '</section>';
+    return scopeStudents();
   }
-  function grantReward() {
+  function grantTargets(ctx, g) {
+    var all = grantStudentList(ctx);
+    if (g.tgt === 'all') return all.slice();
+    if (g.tgt === 'one') {
+      var hit = all.filter(function (s) { return s.id === g.one; })[0];
+      return hit ? [hit] : [];
+    }
+    return all.filter(function (s) { return !!g.sel[s.id]; });
+  }
+  function grantPreview(g, targets, clsId) {
+    var c = grantCur(g.cur);
+    var qty = Math.max(1, Math.floor(Number(g.qty) || 0));
+    var claw = g.mode === 'claw';
+    var sum = 0, clamped = 0;
+    targets.forEach(function (s) {
+      var bal = rewardsOf(clsId, s.id)[c.id] || 0;
+      if (claw) {
+        var take = g.floor ? Math.min(bal, qty) : qty;
+        if (g.floor && bal < qty) clamped++;
+        sum += take;
+      } else sum += qty;
+    });
+    return { cur: c, qty: qty, claw: claw, sum: sum, clamped: clamped };
+  }
+  function grantPreviewParts(ctx) {
+    var clsId = state.classId, g = grantCtx(ctx);
+    var targets = grantTargets(ctx, g);
+    var claw = g.mode === 'claw';
+    var c = grantCur(g.cur);
+    var qtyN = Math.floor(Number(g.qty) || 0);
+    var qtyOk = qtyN >= 1 && qtyN <= 9999;
+    var pv = grantPreview(g, targets, clsId);
+    var pvLine, applyDisabled = false;
+    if (!targets.length) { pvLine = g.tgt === 'multi' ? '아래에서 대상 학생을 체크해 주세요' : '대상을 골라 주세요'; applyDisabled = true; }
+    else if (!qtyOk) { pvLine = '수량을 1~9999 사이 정수로 적어 주세요'; applyDisabled = true; }
+    else if (claw && g.floor && pv.sum === 0) { pvLine = '대상 ' + targets.length + '명의 ' + esc(c.label) + ' 잔액이 0이라 회수할 게 없어요'; applyDisabled = true; }
+    else {
+      pvLine = '대상 <b>' + targets.length + '명</b> · ' + c.emoji + ' ' + esc(c.label) + ' <b>' + (claw ? '−' : '+') + pv.qty + '</b>';
+      if (targets.length === 1) {
+        var b0 = rewardsOf(clsId, targets[0].id)[c.id] || 0;
+        var a0 = claw ? (g.floor ? Math.max(0, b0 - pv.qty) : b0 - pv.qty) : b0 + pv.qty;
+        pvLine += ' <span class="gpv-bal">(지금 ' + b0 + ' → ' + a0 + ')</span>';
+      }
+      if (claw && g.floor) pvLine += ' · 잔액 0 하한' + (pv.clamped ? ' (모자란 ' + pv.clamped + '명은 0까지만)' : '');
+      if (claw && !g.floor) pvLine += ' · 잔액이 모자라면 음수까지 내려가요';
+      if (claw) { if (pv.sum) pvLine += ' · 실제 회수 ' + pv.sum; }
+      else pvLine += ' · 합계 +' + pv.sum;
+    }
+    var label = (claw ? '회수' : '지급') + ' · ' + (targets.length || 0) + '명 · ' + c.label + ' ' + (claw ? '−' : '+') + (qtyOk ? qtyN : '?');
+    return { pvLine: pvLine, disabled: applyDisabled, label: label };
+  }
+  function grantRefreshDom(ctx) {
+    var parts = grantPreviewParts(ctx);
+    var root = document.querySelector('[data-grant-console="' + ctx + '"]');
+    if (!root) return;
+    var pv = root.querySelector('[data-grant-preview]');
+    if (pv) { pv.classList.toggle('off', parts.disabled); var v = pv.querySelector('.gpv-v'); if (v) v.innerHTML = parts.pvLine; }
+    var btn = root.querySelector('[data-action="grant-apply"]');
+    if (btn) { btn.disabled = parts.disabled; btn.textContent = parts.label; }
+  }
+  function grantConsoleHTML(ctx) {
     var clsId = state.classId;
-    var list = rewardSelIds();
-    if (!list.length) return;
-    var meta = REWARD_META[state.reward.type];
-    var reason = (state.reward.reason || '').trim();
-    var snap = {};
+    var g = grantCtx(ctx);
+    var list = grantStudentList(ctx);
+    if (ctx === 'drawer') {
+      var ds = STUD_BY_ID[state.students.drawer];
+      if (!ds) return '';
+      if (!list.some(function (s) { return s.id === g.one; })) g.one = ds.id;
+    }
+    if (!list.some(function (s) { return s.id === g.one; })) g.one = list[0] ? list[0].id : '';
+    var targets = grantTargets(ctx, g);
+    var claw = g.mode === 'claw';
+    var c = grantCur(g.cur);
+    var qtyN = Math.floor(Number(g.qty) || 0);
+    var qtyOk = qtyN >= 1 && qtyN <= 9999;
+    var modeBtns = [['grant', '지급 (+)'], ['claw', '회수 (−)']].map(function (m) {
+      var on = g.mode === m[0];
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="grant-mode" data-gctx="' + ctx + '" data-mode="' + m[0] + '">' + m[1] + '</button>';
+    }).join('');
+    var tgtBtns = [['all', '반 전체 (' + list.length + '명)'], ['multi', '여러 명 체크'], ['one', '1명']].map(function (t) {
+      var on = g.tgt === t[0];
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="grant-target" data-gctx="' + ctx + '" data-tgt="' + t[0] + '">' + t[1] + '</button>';
+    }).join('');
+    var curOpts = GRANT_CURS.map(function (x) {
+      return '<option value="' + x.id + '"' + (g.cur === x.id ? ' selected' : '') + '>' + x.emoji + ' ' + x.label + '</option>';
+    }).join('');
+    var qtyChips = [5, 10, 50].map(function (n) {
+      return '<button type="button" class="grant-chip' + (qtyN === n ? ' on' : '') + '" data-action="grant-qty" data-gctx="' + ctx + '" data-n="' + n + '">' + n + '</button>';
+    }).join('');
+    var tgtBody = '';
+    if (g.tgt === 'multi') {
+      tgtBody = '<div class="grant-picks">' + list.map(function (s) {
+        var on = !!g.sel[s.id];
+        return '<label class="grant-pick' + (on ? ' on' : '') + '"><input type="checkbox" data-grant-pick="' + s.id + '" data-gctx="' + ctx + '"' + (on ? ' checked' : '') + '><span class="gp-num tnum">' + s.num + '</span><span class="gp-name">' + esc(s.name) + '</span></label>';
+      }).join('') + '</div>';
+    } else if (g.tgt === 'one') {
+      tgtBody = '<div class="grant-one-row"><span class="sel-wrap grant-one-wrap"><select class="sel grant-one" data-grant-one data-gctx="' + ctx + '" aria-label="대상 학생">' + list.map(function (s) {
+        return '<option value="' + s.id + '"' + (s.id === g.one ? ' selected' : '') + '>' + s.num + '번 ' + esc(s.name) + '</option>';
+      }).join('') + '</select></span></div>';
+    }
+    var parts = grantPreviewParts(ctx);
+    var pvLine = parts.pvLine, applyDisabled = parts.disabled, applyLabel = parts.label;
+    var audit = auditOf(clsId);
+    var recent = audit.filter(function (e) {
+      if (ctx === 'drawer') { var sid = state.students.drawer; return !!(e.snap && Object.prototype.hasOwnProperty.call(e.snap, sid)); }
+      return true;
+    }).slice(0, ctx === 'drawer' ? 3 : 4);
+    var histHTML = '';
+    if (ctx !== 'master') {
+      var rows = recent.length ? recent.map(auditRowHTML).join('') : '<div class="oc-empty sm">아직 내역이 없어요</div>';
+      histHTML = '<div class="grant-hist"><div class="grant-hist-h"><b>최근 내역</b><span>되돌리기는 1탭</span></div><div class="audit-list grant-audit">' + rows + '</div></div>';
+    }
+    var liveNote = liveServer() ? '<p class="grant-live-note">지금은 이 기기에서 미리 보기와 기록만 남겨요 · 서버 재화 반영은 다음 연동에서 열려요</p>' : '';
+    return '<div class="grant-console' + (claw ? ' claw' : '') + ' grant-ctx-' + ctx + '" data-grant-console="' + ctx + '">' +
+      '<div class="grant-modes" role="tablist" aria-label="지급 또는 회수">' + modeBtns + '</div>' +
+      '<div class="grant-row"><span class="grant-lab">대상</span><div class="grant-tgts" role="tablist" aria-label="대상 고르기">' + tgtBtns + '</div></div>' +
+      (tgtBody ? '<div class="grant-tgt-body">' + tgtBody + '</div>' : '') +
+      '<div class="grant-row grant-row-cur"><span class="grant-lab">재화</span><span class="sel-wrap grant-cur-wrap"><select class="sel grant-cur" data-grant-cur data-gctx="' + ctx + '" aria-label="재화 고르기">' + curOpts + '</select></span>' +
+        '<span class="grant-lab grant-lab-q">수량</span><input class="grant-qty-in" type="number" inputmode="numeric" min="1" max="9999" step="1" value="' + esc(String(g.qty == null ? '' : g.qty)) + '" data-grant-qty data-gctx="' + ctx + '" aria-label="수량 자유 입력"><span class="grant-chips">' + qtyChips + '</span></div>' +
+      '<div class="grant-row grant-row-reason"><input class="grant-reason" type="text" maxlength="40" data-grant-reason data-gctx="' + ctx + '" placeholder="사유 한 줄 (선택) · 예: 모둠 발표 칭찬" aria-label="사유 (선택)" value="' + esc(g.reason) + '">' +
+        '<label class="grant-floor' + (g.floor ? ' on' : '') + '"><input type="checkbox" data-grant-floor data-gctx="' + ctx + '"' + (g.floor ? ' checked' : '') + '><span>0 미만 방지</span></label></div>' +
+      '<div class="grant-preview' + (applyDisabled ? ' off' : '') + '" data-grant-preview><span class="gpv-k">미리 보기</span><span class="gpv-v">' + pvLine + '</span></div>' +
+      '<button type="button" class="btn primary grant-apply" data-action="grant-apply" data-gctx="' + ctx + '"' + (applyDisabled ? ' disabled' : '') + '>' + applyLabel + '</button>' +
+      histHTML + liveNote +
+      '</div>';
+  }
+  function grantApply(ctx) {
+    var clsId = state.classId, g = grantCtx(ctx);
+    var list = grantTargets(ctx, g);
+    var c = grantCur(g.cur);
+    var qty = Math.floor(Number(g.qty) || 0);
+    if (!list.length) { toast('대상을 먼저 골라 주세요'); return; }
+    if (!(qty >= 1) || qty > 9999) { toast('수량을 1~9999 사이 정수로 적어 주세요'); return; }
+    var claw = g.mode === 'claw';
+    var snap = {}, changed = 0;
     list.forEach(function (s) {
       var r = rewardsOf(clsId, s.id);
-      snap[s.id] = { energy: r.energy, coin: r.coin, item: r.item };
-      r[meta.field] += meta.amount;
+      snap[s.id] = clone(r);
+      var before = r[c.id] || 0;
+      var after = claw ? (g.floor ? Math.max(0, before - qty) : before - qty) : before + qty;
+      if (after !== before) changed++;
+      r[c.id] = after;
     });
+    if (!changed) { toast(claw ? ('회수할 ' + c.label + ' 잔액이 없어요') : '바뀐 학생이 없어요'); return; }
     var names = list.map(function (s) { return s.name; });
-    var who = names.length > 5 ? (names.slice(0, 5).join(', ') + ' 외 ' + (names.length - 5) + '명') : names.join(', ');
+    var who = names.length > 4 ? (names.slice(0, 4).join(', ') + ' 외 ' + (names.length - 4) + '명') : names.join(', ');
+    var reason = String(g.reason || '').trim().slice(0, 40);
     auditOf(clsId).unshift({
-      id: 'au-' + Date.now(), at: nowShort(), actor: 'teacher', action: '가벼운 보상 지급',
-      detail: who + ' · ' + meta.short + (reason ? ' · ' + reason : ''), undoable: true, undone: false, snap: snap, field: meta.field
+      id: 'au-' + Date.now() + '-' + Math.floor(Math.random() * 1000), at: nowShort(), actor: 'teacher',
+      action: claw ? '자유 회수' : '자유 지급', undoable: true, undone: false, snap: snap, gctx: ctx,
+      detail: who + ' · ' + c.label + ' ' + (claw ? '−' : '+') + qty + (reason ? ' · ' + reason : '') + (claw && g.floor ? ' · 0 하한' : '')
     });
-    state.reward.sel = {}; state.reward.reason = '';
+    g.sel = {}; g.reason = '';
     render();
-    toast(list.length + '명에게 ' + meta.short + ' 지급 완료 · 감사 로그에 남겼어요');
+    toast((claw ? '회수했어요' : '지급했어요') + ' · ' + list.length + '명에게 ' + c.label + ' ' + (claw ? '−' : '+') + qty + ' · 최근 내역에서 되돌릴 수 있어요');
+  }
+  function grantCardHTML() {
+    var g = grantCtx('page');
+    var c = grantCur(g.cur);
+    var targets = grantTargets('page', g);
+    var open = foldOpen('reward');
+    var head = '<div class="oc-head"><h2>' + ICONS.gift + '자유 지급 · 회수</h2><span class="oc-meta">' + (g.mode === 'claw' ? '회수' : '지급') + ' · ' + c.label + ' · 대상 ' + targets.length + '명</span>' +
+      '<span class="oc-head-r">' + foldBtn('reward') + '</span></div>';
+    if (!open) {
+      return '<section class="card reward-card grant-card folded" data-table="teacher_actions">' + head +
+        '<div class="fold-sum">펼치면 재화·대상을 고르고 자유 수량으로 지급하거나, 잘못 얻은 재화도 회수할 수 있어요</div></section>';
+    }
+    return '<section class="card reward-card grant-card" data-table="teacher_actions">' + head + grantConsoleHTML('page') + '</section>';
   }
   function sendFeedback(sid) {
     var s = STUD_BY_ID[sid];
@@ -6307,7 +6523,7 @@
       '<span class="oc-head-r">' + foldBtn('master') + '</span></div>';
     if (!open) {
       return '<section class="card oc-card master-card folded" data-table="master_audit_log">' + head +
-        '<div class="fold-sum">약속 선물 ' + list.length + '개 · 큰 마스터 권한 3종 · 실행 로그 ' + audit.length + '건 — 펼치면 관리하고 되돌릴 수 있어요</div></section>';
+        '<div class="fold-sum">약속 선물 ' + list.length + '개 · 큰 마스터 권한 2종 · 실행 로그 ' + audit.length + '건 — 펼치면 관리하고 되돌릴 수 있어요</div></section>';
     }
     var promiseRows = list.length ? list.map(function (p) {
       return '<div class="pw-row' + (p.on ? '' : ' off') + '" data-pw-id="' + p.id + '">' +
@@ -6318,11 +6534,10 @@
     var pwSel = '<span class="sel-wrap pw-reward-wrap"><select class="sel pw-reward-sel" data-pw-reward aria-label="약속 선물 보상">' + Object.keys(PROMISE_REWARDS).map(function (k) {
       return '<option value="' + k + '"' + (state.master.pwReward === k ? ' selected' : '') + '>' + PROMISE_REWARDS[k].label + '</option>';
     }).join('') + '</select></span>';
-    var acts = ['room', 'theme', 'reward'].map(function (id) {
+    var acts = ['room', 'theme'].map(function (id) {
       var meta = MASTER_ACTS[id];
       var stateChip = id === 'room' ? (ms.roomUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
-        id === 'theme' ? (ms.themeUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
-        '<span class="ms-chip">1회 실행</span>';
+        (ms.themeUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>');
       return '<div class="ma-row" data-master-act="' + id + '">' +
         '<span class="ma-ico" aria-hidden="true">' + ICONS[meta.icon] + '</span>' +
         '<span class="ma-text"><b>' + esc(meta.title) + '</b></span>' + stateChip +
@@ -6342,6 +6557,7 @@
       '<button type="button" class="btn primary sm pw-add-btn" data-action="promise-add">등록</button></div></div>' +
       '<div class="master-sec"><div class="oc-sec-h"><span>큰 마스터 권한</span></div>' +
       '<div class="ma-list">' + acts + '</div></div>' +
+      '<div class="master-sec"><div class="oc-sec-h"><span>자유 지급 · 회수</span><span class="sec-count">재화 8종 · 자유 수량</span></div>' + grantConsoleHTML('master') + '</div>' +
       '<div class="master-sec"><div class="oc-sec-h"><span>실행 로그</span><button type="button" class="btn soft sm preset-btn" data-action="master-preset-save">지금 이 반 설정 그대로 저장</button></div>' +
       presetHTML +
       '<div class="audit-list">' + auditHTML + '</div></div>' +
@@ -6350,19 +6566,18 @@
   function masterPreviewHTML() {
     var act = state.master.preview;
     if (!act) return '';
+    var meta = MASTER_ACTS[act];
+    if (!meta) return '';
     var clsId = state.classId;
     var cls = curClass();
     var n = scopeStudents().length;
     var ms = masterStateOf(clsId);
-    var meta = MASTER_ACTS[act];
     var cname = esc(cls.fullName || cls.name);
     var lines = [];
     if (act === 'room') {
       lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 방 넓히기 잠금 → 일괄 해제', '지금 상태 · ' + (ms.roomUnlock ? '이미 해제됨' : '잠김')];
-    } else if (act === 'theme') {
-      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 특별 테마·성좌 잠금 → 일괄 해제', '지금 상태 · ' + (ms.themeUnlock ? '이미 해제됨' : '잠김')];
     } else {
-      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 전원 행동력 +5', '예상 합계 · 행동력 ' + (n * 5) + '개']; 
+      lines = ['대상 · ' + cname + ' ' + n + '명', '바뀌는 것 · 특별 테마·성좌 잠금 → 일괄 해제', '지금 상태 · ' + (ms.themeUnlock ? '이미 해제됨' : '잠김')];
     }
     return '<div class="overlay" data-overlay="master"><div class="backdrop" data-action="master-close"></div>' +
       '<div class="modal sm master-modal" role="dialog" aria-modal="true" aria-label="실행 미리보기 · 드라이런">' +
@@ -6443,10 +6658,7 @@
       ms.themeUnlock = true; ms.constellationUnlock = true;
       entry.detail = cname + ' ' + list.length + '명 · 특별 테마·성좌 일괄 해제';
     } else {
-      var snap = {};
-      list.forEach(function (s) { var r = rewardsOf(clsId, s.id); snap[s.id] = { energy: r.energy, coin: r.coin, item: r.item }; r.energy += 5; });
-      entry.snap = snap;
-      entry.detail = cname + ' ' + list.length + '명 · 전원 행동력 +5 (총 ' + (list.length * 5) + '개)';
+      return;
     }
     auditOf(clsId).unshift(entry);
     state.master.preview = null; state.master.confirm = false;
@@ -6460,7 +6672,7 @@
     if (e.snap) {
       Object.keys(e.snap).forEach(function (sid) {
         var r = rewardsOf(clsId, sid), b = e.snap[sid];
-        r.energy = b.energy; r.coin = b.coin; r.item = b.item;
+        Object.keys(b).forEach(function (k) { r[k] = b[k]; });
       });
     }
     if (e.flags) {
@@ -6749,6 +6961,7 @@
       case 'board-del': doBoardDel(d.cid); break;
       case 'board-reset': doBoardReset(); break;
       case 'cloud-reset': doCloudReset(); break;
+      case 'poll-reset': doPollReset(); break;
     }
     if (state.ui.confirm) { render(); }
   }
@@ -6976,8 +7189,7 @@
     state.tools.tvOpen = false;
     state.tools.seatOptsOpen = false;
     state.convenience.sid = null;
-    state.reward.sel = {};
-    state.reward.reason = '';
+    Object.keys(state.grant).forEach(function (k) { var gg = state.grant[k]; gg.sel = {}; gg.reason = ''; gg.one = ''; });
     state.master.preview = null;
     state.master.confirm = false;
     state.master.pwCond = '';
@@ -7001,6 +7213,8 @@
     state.students.drawer = sid;
     state.students.tab = tab || state.students.tab || 'overview';
     state.students.selected = sid;
+    var gd = grantCtx('drawer');
+    gd.tgt = 'one'; gd.one = sid;
     render();
   }
   function closeSheet() { state.students.drawer = null; render(); }
@@ -7402,8 +7616,8 @@
     } else if (action === 'oc-tt-save') {
       oc.ttPick = null;
       var Stt = srv();
-      if (Stt && Stt.saveTimetable) Stt.saveTimetable(state.classId, hubOf(state.classId).timetable);
-      toast(liveServer() ? '시간표를 이 기기에만 임시로 저장했어요 · 서버 연동 준비 중' : '시간표를 저장했어요');
+      var pTt = (Stt && Stt.saveTimetable) ? Stt.saveTimetable(state.classId, hubOf(state.classId).timetable) : null;
+      saveContractToast(pTt, '시간표를 저장했어요');
     } else if (action === 'oc-wl-copy') {
       var hw1 = hubOf(state.classId).weekly;
       hw1.current.rows = clone(hw1.previous.rows);
@@ -7423,12 +7637,12 @@
       var newCal = { id: 'cal-new-' + Date.now(), date: '2027-01-20', dateLabel: '1월 20일(수)', title: '겨울방학 마무리 안내', dday: 'D-19' };
       hubOf(state.classId).calendar.push(newCal);
       var Scal = srv();
-      if (Scal && Scal.addCalendarItem) Scal.addCalendarItem(state.classId, newCal);
-      toast(liveServer() ? '학사 일정을 이 기기에만 임시로 추가했어요 · 서버 연동 준비 중' : '학사 일정에 추가했어요');
+      var pCal = (Scal && Scal.addCalendarItem) ? Scal.addCalendarItem(state.classId, newCal) : null;
+      saveContractToast(pCal, '학사 일정에 추가했어요');
     } else if (action === 'oc-links-save') {
       var Slk = srv();
-      if (Slk && Slk.saveClassLinks) Slk.saveClassLinks(state.classId, hubOf(state.classId).links);
-      toast(liveServer() ? '학교 바로가기를 이 기기에만 임시로 저장했어요 · 서버 연동 준비 중' : '학교 바로가기를 저장했어요');
+      var pLk = (Slk && Slk.saveClassLinks) ? Slk.saveClassLinks(state.classId, hubOf(state.classId).links) : null;
+      saveContractToast(pLk, '학교 바로가기를 저장했어요');
     }
   }
 
@@ -7526,7 +7740,6 @@
       state.settings.masterSel = ms;
       render(); return;
     }
-    if (d.rewardType) { state.reward.type = d.rewardType; render(); return; }
     if (d.deskCell) {
       var dcp = String(d.deskCell).split(',');
       var Sdc = seatState(state.classId);
@@ -7564,7 +7777,6 @@
         case 'bulk-apply': applyBulk(); break;
         case 'bulk-undo': undoBulk(); break;
         case 'send-feedback': sendFeedback(d.sid); break;
-        case 'stu-reward': grantOne(d.sid, d.kind); break;
         case 'qr-issue': reissueQR(d.sid); break;
         case 'qr-open': state.ui.qrOpen = true; state.ui.qrTab = d.mode || 'student'; if (d.mode === 'arcade') state.ui.qrSubject = state.subject; render(); break;
         case 'qr-close': state.ui.qrOpen = false; render(); break;
@@ -7659,15 +7871,11 @@
         /* 수업 설정 — 전과목(5과목) 한 번에 (v2.3) */
         case 'master-apply': masterApply(); break;
 
-        /* 학생·피드백 — 가벼운 보상 지급 (v2.3) */
-        case 'reward-all': {
-          var all = scopeStudents();
-          var selN = all.filter(function (s) { return !!state.reward.sel[s.id]; }).length;
-          if (selN === all.length) { state.reward.sel = {}; }
-          else { all.forEach(function (s) { state.reward.sel[s.id] = true; }); }
-          render(); break;
-        }
-        case 'reward-grant': grantReward(); break;
+        /* 학생·피드백 · 편의·관리 — 자유 지급 · 회수 콘솔 (v2.7) */
+        case 'grant-mode': { var gmode = grantCtx(d.gctx || 'page'); gmode.mode = d.mode === 'claw' ? 'claw' : 'grant'; render(); SFX.tick(); break; }
+        case 'grant-target': { var gtgt = grantCtx(d.gctx || 'page'); gtgt.tgt = d.tgt === 'multi' ? 'multi' : d.tgt === 'one' ? 'one' : 'all'; render(); SFX.tick(); break; }
+        case 'grant-qty': { var gqty = grantCtx(d.gctx || 'page'); gqty.qty = String(Number(d.n) || 10); render(); SFX.tick(); break; }
+        case 'grant-apply': grantApply(d.gctx || 'page'); break;
 
         /* 편의·관리 — 마스터 권한 & 피클 직결 (v2.3) */
         case 'promise-toggle': promiseToggle(d.id); break;
@@ -7748,14 +7956,18 @@
         case 'noise-focus': noiseFocusToggle(); break;
         case 'noise-focus-reset': noiseFocusReset(); break;
         case 'noise-tv-open': state.tools.tvScene = 'noise'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
-        /* 이해도 신호등 · 1초 즉석 투표 */
-        case 'pulse-mode': pulseSetMode(d.mode); break;
-        case 'pulse-inc': pulseInc(Number(d.idx)); break;
-        case 'pulse-dec': pulseDec(Number(d.idx)); break;
-        case 'pulse-reset': pulseReset(); break;
-        case 'pulse-vtype': pulseSetVType(d.vtype); break;
-        case 'pulse-q-apply': pulseApplyQuestion(); break;
-        case 'pulse-tv-open': state.tools.tvScene = 'pulse'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        /* 학생 참여 — ④ 📊 맞춤 설문·투표 */
+        case 'poll-inc': pollInc(Number(d.idx)); break;
+        case 'poll-dec': pollDec(Number(d.idx)); break;
+        case 'poll-reset-ask': pollResetAsk(); break;
+        case 'poll-switch': pollSwitch(d.id); break;
+        case 'poll-prev': pollStep(-1); break;
+        case 'poll-next': pollStep(1); break;
+        case 'poll-type': pollSetType(d.type); break;
+        case 'poll-choice-add': pollChoiceAdd(); break;
+        case 'poll-choice-del': pollChoiceDel(Number(d.i)); break;
+        case 'poll-open-new': pollOpenNew(); break;
+        case 'poll-tv-open': state.tools.tvScene = 'poll'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
         /* 다 했어요! 라이브 현황판 */
         case 'done-toggle': doneToggle(d.sid); break;
         case 'done-names': doneToggleNames(); break;
@@ -7765,7 +7977,7 @@
         case 'done-tv-open': state.tools.tvScene = 'done'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
 
         /* 학생 참여 — ① 📌 우리 반 보드 (패들렛형) */
-        case 'part-sub': if ((state.tools.part || 'board') !== d.sub) { closeBoardZoom(); state.tools.part = d.sub === 'qna' ? 'qna' : d.sub === 'cloud' ? 'cloud' : 'board'; } render(); break;
+        case 'part-sub': if ((state.tools.part || 'board') !== d.sub) { closeBoardZoom(); state.tools.part = d.sub === 'qna' ? 'qna' : d.sub === 'cloud' ? 'cloud' : d.sub === 'poll' ? 'poll' : 'board'; } render(); break;
         case 'board-color': BOARD_DRAFT.color = d.color; render(); break;
         case 'board-add': boardAdd(); break;
         case 'board-like': boardLike(d.cid); break;
@@ -7831,7 +8043,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.target && e.target.id === 'aiInput' && e.key === 'Enter') { e.preventDefault(); runAi(); return; }
     if (e.target && e.target.id === 'checkInput' && e.key === 'Enter') { e.preventDefault(); checkAdd(); return; }
-    if (e.target && e.target.id === 'pulseQInput' && e.key === 'Enter') { e.preventDefault(); pulseApplyQuestion(); return; }
+    if (e.target && e.target.id === 'pollQInput' && e.key === 'Enter') { e.preventDefault(); pollOpenNew(); return; }
+    if (e.target && e.target.matches && e.target.matches('[data-poll-choice]') && e.key === 'Enter') { e.preventDefault(); pollOpenNew(); return; }
     if (e.target && e.target.id === 'doneTaskInput' && e.key === 'Enter') { e.preventDefault(); doneApplyTask(); return; }
     if (e.target && e.target.id === 'boardTopicIn' && e.key === 'Enter') { e.preventDefault(); boardTopicApply(); return; }
     if (e.target && e.target.id === 'qnaInput' && e.key === 'Enter') { e.preventDefault(); qnaAdd(); return; }
@@ -7862,11 +8075,15 @@
     }
     if (el.matches && el.matches('[data-conv-student]')) { state.convenience.sid = el.value; render(); return; }
     if (el.matches && el.matches('[data-pw-reward]')) { state.master.pwReward = el.value; return; }
-    if (el.matches && el.matches('[data-reward-pick]')) {
-      var rsid = el.getAttribute('data-reward-pick');
-      if (el.checked) state.reward.sel[rsid] = true; else delete state.reward.sel[rsid];
+    if (el.matches && el.matches('[data-grant-cur]')) { var gc = grantCtx(el.getAttribute('data-gctx') || 'page'); gc.cur = el.value; render(); return; }
+    if (el.matches && el.matches('[data-grant-one]')) { var gone = grantCtx(el.getAttribute('data-gctx') || 'page'); gone.one = el.value; render(); return; }
+    if (el.matches && el.matches('[data-grant-pick]')) {
+      var gp = grantCtx(el.getAttribute('data-gctx') || 'page');
+      var gsid = el.getAttribute('data-grant-pick');
+      if (el.checked) gp.sel[gsid] = true; else delete gp.sel[gsid];
       render(); return;
     }
+    if (el.matches && el.matches('[data-grant-floor]')) { var gfl = grantCtx(el.getAttribute('data-gctx') || 'page'); gfl.floor = el.checked; render(); return; }
     if (el.matches && el.matches('[data-master-confirm]')) { state.master.confirm = el.checked; render(); return; }
     if (el.matches && el.matches('[data-seat-sep]')) {
       var Ssep = seatState(state.classId);
@@ -7937,13 +8154,16 @@
 
   document.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.id === 'pollQInput') { POLL_DRAFT.question = t.value; return; }
+    if (t.matches && t.matches('[data-poll-choice]')) { POLL_DRAFT.choices[Number(t.getAttribute('data-poll-choice'))] = t.value; return; }
     if (t.id === 'boardTitle') { BOARD_DRAFT.title = t.value; return; }
     if (t.id === 'boardBody') { BOARD_DRAFT.body = t.value; return; }
     if (t.id === 'qnaInput') { QNA_DRAFT.text = t.value; return; }
     if (t.id === 'cloudInput') { CLOUD_DRAFT.text = t.value; return; }
     if (t.matches && t.matches('[data-noise-sens]')) { noiseSensInput(t.value); return; }
     if (t.matches && t.matches('[data-noise-sim]')) { noiseSimInput(t.value); return; }
-    if (t.matches && t.matches('[data-reward-reason]')) { state.reward.reason = t.value; return; }
+    if (t.matches && t.matches('[data-grant-reason]')) { var gre = grantCtx(t.getAttribute('data-gctx') || 'page'); gre.reason = t.value; return; }
+    if (t.matches && t.matches('[data-grant-qty]')) { var gqi2 = grantCtx(t.getAttribute('data-gctx') || 'page'); gqi2.qty = t.value; grantRefreshDom(t.getAttribute('data-gctx') || 'page'); return; }
     if (t.matches && t.matches('[data-pw-cond]')) { state.master.pwCond = t.value; return; }
     if (t.id === 'rosterSearch') {
       state.students.q = t.value;
@@ -8170,7 +8390,7 @@
         pick: { exclude: P.exclude, weight: P.weight, count: P.count, picked: P.picked, hist: P.hist, stage: P.stage, winners: P.winners, seq: P.seq, at: P.at, mode: P.mode, groupSize: P.groupSize, groups: P.groups },
         check: { preset: C.preset, items: C.items, celebrated: C.celebrated, editing: C.editing },
         noise: (function () { var N = noiseState(clsId); return { sensitivity: N.sensitivity, sim: N.sim, simMode: N.simMode, targetSec: N.targetSec, left: Math.round(N.left), running: N.running, done: N.done, band: NOISE_LIVE.band, level: Math.round(NOISE_LIVE.level * 100) / 100, micActive: NOISE_MIC.active, micErr: NOISE_MIC.err, balls: NOISE_VIEW.balls.length, airborne: NOISE_VIEW.balls.filter(function (b) { return b.hgt > 1; }).length, canvas: { w: NOISE_VIEW.pw, h: NOISE_VIEW.ph } }; })(),
-        pulse: (function () { var Pp = pulseState(clsId); return { mode: Pp.mode, traffic: Pp.traffic.slice(), voteType: Pp.voteType, question: Pp.question, votes: Pp.votes.slice() }; })(),
+        poll: (function () { var P = pollState(clsId), pi = pollActive(clsId); return { activeId: P.activeId, item: pi ? { id: pi.id, question: pi.question, type: pi.type, choices: pi.choices.slice(), counts: pi.counts.slice() } : null, total: pollTotal(pi), surveys: P.items.map(function (x) { return { id: x.id, question: x.question, type: x.type, choices: x.choices.slice(), counts: x.counts.slice() }; }), draft: { question: POLL_DRAFT.question, type: POLL_DRAFT.type, choices: POLL_DRAFT.choices.slice() } }; })(),
         done: (function () { var D = doneState(clsId); return { task: D.task, done: Object.keys(D.done).length, order: D.order.slice(), showNames: D.showNames, celebrated: D.celebrated, after: D.after }; })(),
         part: state.tools.part || 'board',
         board: (function () { var B = boardState(clsId), v = boardVisible(clsId); return { topic: B.topic, mode: B.mode, count: B.cards.length, visible: v.length, hidden: B.cards.length - v.length, cards: B.cards.map(function (c) { return { id: c.id, title: c.title, body: c.body, color: c.color, likes: c.likes, hidden: !!c.hidden, x: c.x, y: c.y, z: c.z }; }) }; })(),
@@ -8188,7 +8408,7 @@
         classId: id, promises: promisesOf(id), state: masterStateOf(id), audit: auditOf(id),
         rewards: REWARDS[id] || {}, preset: state.master.presets[id] ? { at: state.master.presets[id].at } : null,
         sel: state.settings.masterSel, undoReady: !!state.settings.masterUndo, preview: state.master.preview, confirm: state.master.confirm,
-        rewardDraft: state.reward
+        grant: state.grant, currencies: GRANT_CURS.map(function (c) { return c.id; })
       });
     },
     getRewards: function (clsId, sid) {
