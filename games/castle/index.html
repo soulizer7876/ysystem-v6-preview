@@ -5783,7 +5783,18 @@ function boot() {
         if (bankRef) { try { bankRef.init(currentFilter(), updateBankBadge); } catch (e) { } }
         updateBankBadge();
       },
-      start: function () { doJoin(); },
+      start: function () {
+        /* 국어(kor)는 내장 문항이 없어 중앙 문항은행 풀이 먼저 차 있어야 입장된다(시작 직후 가드).
+           게이트 [게임 시작] 직후 은행이 아직 로딩 중이면 풀이 도착할 때까지 잠깐 기다렸다가 입장한다(최대 6초). */
+        var tries = 0;
+        (function tryJoin() {
+          var st = bankRef ? bankRef.status() : null;
+          if (state.settings.subject === 'kor' && !currencyPool().length && st && st.mode === 'loading' && tries < 40) {
+            tries++; setTimeout(tryJoin, 150); return;
+          }
+          doJoin();
+        })();
+      },
       openDetails: function () { openTeacher(); }
     });
   }
