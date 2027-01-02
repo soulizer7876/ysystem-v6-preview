@@ -5178,3 +5178,45 @@ select.grant-cur { width: 100%; }
 }
 .class-more:hover { background: var(--bg); color: var(--ink); }
 .class-more .ic { width: 16px; height: 16px; }
+
+/* =====================================================================
+   v3.3 — Y 테스트 공통 안전 렌더러: 국어 지문(passage) · 수학 그래프(chartSvg/chartData)
+   · 지문: 연한 종이 톤 카드 · 제목/유형 헤더 · white-space:pre-wrap · 긴 지문은 안에서 스크롤
+   · 그래프: 깔끔한 흰 카드 프레임 중앙 정렬 · max-width:100%; height:auto
+   ===================================================================== */
+.q-passage {
+  margin: 8px 0 6px; padding: 10px 12px 11px; border-radius: 13px;
+  border: 1.5px solid #E2D3A8; background: #FFF9E8; color: #2B2416;
+}
+.q-passage-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 5px; min-width: 0; }
+.q-passage-badge { flex: none; font-size: 11.5px; font-weight: 800; letter-spacing: .01em; color: #7A6A42; white-space: nowrap; }
+.q-passage-title { min-width: 0; font-size: 14px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; color: #2B2416; word-break: keep-all; overflow-wrap: anywhere; }
+.q-passage-type { flex: none; margin-left: auto; padding: 1px 8px; border-radius: 999px; background: rgba(138, 106, 26, .12); color: #8A6A1A; font-size: 11px; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.q-passage-body {
+  max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 4px;
+  font-size: 14px; line-height: 1.7; letter-spacing: -.005em; color: #2B2416;
+  white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
+  scrollbar-width: thin; scrollbar-color: #D9C28E transparent;
+}
+.q-passage-body:focus { outline: none; }
+.q-passage-body:focus-visible { outline: 2px solid #8A6A1A; outline-offset: 2px; border-radius: 4px; }
+.q-passage-body::-webkit-scrollbar { width: 6px; }
+.q-passage-body::-webkit-scrollbar-thumb { background: #D9C28E; border-radius: 99px; }
+.q-passage-body::-webkit-scrollbar-track { background: transparent; }
+
+.q-chart { margin: 8px 0 6px; }
+.q-chart-frame {
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: #FFFFFF;
+}
+.q-chart-frame svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+
+.q-passage + .qr-prompt, .q-chart + .qr-prompt,
+.q-passage + .rw-prompt, .q-chart + .rw-prompt { margin-top: 4px; }
+
+@media (max-width: 480px) {
+  .q-passage { margin-bottom: 5px; padding: 9px 10px 10px; border-radius: 12px; }
+  .q-passage-title { font-size: 13.5px; }
+  .q-passage-body { font-size: 13.5px; line-height: 1.68; max-height: 200px; }
+  .q-chart-frame { padding: 8px 6px; border-radius: 12px; }
+}

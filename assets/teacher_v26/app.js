@@ -15,6 +15,10 @@
    · v3.2: 0076 class_control 실시간 배선 — 수업 설정 4곳(toggleModule·stepModule·setModSeg·applyBulk)을 apply_control_command
            (set_content·patch_module·set_adventure·patch_global)로 저장해 학생실 student_pull(30초)에 반영한다. 실계정에서만 RPC ·
            응답 성공 확인 뒤에만 저장 토스트 · 실패 시 로컬 롤백+안내 · 0076 modes.content 5키 밖(arcade 등)은 not_ready.
+   · v3.3: Y 테스트 공통 안전 렌더러 — 국어 지문(passage: 문자열 또는 {title, text})을 연한 종이 톤 지문 카드로,
+           수학 그래프(chartSvg 화이트리스트 sanitize / 없으면 chartData 경량 SVG 폴백)를 흰 카드 프레임에 표시한다.
+           세 필드가 없으면 기존과 100% 동일(빈 문자열) · 지문·그래프 모두 esc()·요소/속성 화이트리스트로 XSS 차단 ·
+           0085 RPC 전송 페이로드에는 미확정 필드(passage·chartSvg·chartData)를 넣지 않는다(전방 호환).
    · v3.0: 실전 클린 스타트 — 실계정(__YSYS_TEACHER_LIVE__)·?mode=clean 에서 예시 데이터 0건(학급·학생·공지·평가·설문·보드·질문·낱말·약속·로그·프리셋) ·
            첫 학급 만들기 온보딩(우리집) · 첫 학생 받기 + 3단계 시작 체크리스트(학생 등록 → QR·가정통신문 → 보호자 초대) ·
            실계정 학급/학생은 DB(teacher_my_classes · teacher_class_access)만 표시 · 학급 만들기/학생 등록 RPC 가 없으면 정직 안내(거짓 성공 금지)
@@ -894,7 +898,11 @@
         no: Number(q.seq) || 0, kind: q.qtype === 'number' ? 'math_num' : q.qtype, typeLabel: liveQTypeLabel(q.qtype),
         prompt: esc(q.prompt || ''), choices: q.choices || null, points: Number(q.points) || 0,
         answerText: ans, answerHTML: esc(ans), concept: subjectName(a.subject), expl: q.explanation || '',
-        manual: false, dbQuestionId: q.question_id, answerKey: q.answer_key || null
+        manual: false, dbQuestionId: q.question_id, answerKey: q.answer_key || null,
+        /* v3.3 전방 호환: 서버가 지문·그래프를 실어 보내면 그대로 안전 렌더한다(없으면 null → 기존과 동일) */
+        passage: q.passage != null ? q.passage : (q.passage_text != null ? q.passage_text : null),
+        chartSvg: q.chartSvg != null ? q.chartSvg : (q.chart_svg != null ? q.chart_svg : null),
+        chartData: q.chartData != null ? q.chartData : (q.chart_data != null ? q.chart_data : null)
       };
     });
     a.results = (res.results || []).map(function (r) {
@@ -1981,6 +1989,316 @@
       '</div></div>';
   }
 
+  /* =====================================================================
+     v3.3 — Y 테스트 공통 안전 렌더러: 국어 지문(passage) · 수학 그래프(chartSvg / chartData)
+     · 문항 객체에 passage / chartSvg / chartData 가 있으면 발문(.qr-prompt·.rw-prompt) 위에 표시한다.
+     · 세 필드가 없으면 passageHTML·chartHTML 모두 '' → 기존 화면과 100% 동일(회귀 0).
+     · passage: 문자열 또는 { title, text } · 모든 텍스트 esc() · 줄바꿈은 CSS white-space:pre-wrap · 긴 지문은 스크롤 박스.
+     · chartSvg: DOMParser(XML) 로 파싱해 허용 요소·속성만 새로 구성(화이트리스트) — <script>·on*·<foreignObject>·
+       javascript:/data: URL·위험 style·애니메이션 요소는 제거. 그릴 내용이 없으면 ''.
+     · chartData: chartSvg 가 없거나 sanitize 결과가 비면 막대/꺾은선/그림그래프를 경량 SVG 로 생성(모든 텍스트 esc()).
+     · 0085 스키마 확정 전이므로 teacher_create_assessment 페이로드에는 이 필드들을 보내지 않는다.
+     ===================================================================== */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var SVG_TAG_MAP = {
+    svg: 'svg', g: 'g', defs: 'defs', title: 'title', desc: 'desc', rect: 'rect', circle: 'circle', ellipse: 'ellipse',
+    line: 'line', polyline: 'polyline', polygon: 'polygon', path: 'path', text: 'text', tspan: 'tspan',
+    clippath: 'clipPath', mask: 'mask', lineargradient: 'linearGradient', radialgradient: 'radialGradient', stop: 'stop',
+    pattern: 'pattern', marker: 'marker', symbol: 'symbol', use: 'use'
+  };
+  var SVG_DRAW_TAGS = { rect: 1, circle: 1, ellipse: 1, line: 1, polyline: 1, polygon: 1, path: 1, text: 1, use: 1 };
+  var SVG_ATTR_CANON = {
+    viewbox: 'viewBox', preserveaspectratio: 'preserveAspectRatio', textlength: 'textLength', lengthadjust: 'lengthAdjust',
+    gradientunits: 'gradientUnits', gradienttransform: 'gradientTransform', spreadmethod: 'spreadMethod',
+    patternunits: 'patternUnits', patterncontentunits: 'patternContentUnits', patterntransform: 'patternTransform',
+    clippathunits: 'clipPathUnits', maskunits: 'maskUnits', maskcontentunits: 'maskContentUnits',
+    markerwidth: 'markerWidth', markerheight: 'markerHeight', refx: 'refX', refy: 'refY', markerunits: 'markerUnits'
+  };
+  var SVG_ATTR_KEYS = (function () {
+    var list = ('width height viewbox x y x1 y1 x2 y2 cx cy r rx ry d points transform fill fill-opacity fill-rule stroke stroke-width ' +
+      'stroke-opacity stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit opacity font-size ' +
+      'font-family font-weight font-style text-anchor dominant-baseline alignment-baseline letter-spacing text-decoration dx dy ' +
+      'rotate textlength lengthadjust clip-path clip-rule mask offset stop-color stop-opacity gradientunits gradienttransform ' +
+      'spreadmethod patternunits patterncontentunits patterntransform clippathunits maskunits maskcontentunits markerwidth ' +
+      'markerheight refx refy markerunits orient id class role aria-label aria-hidden focusable preserveaspectratio ' +
+      'vector-effect paint-order shape-rendering visibility display overflow lang').split(' ');
+    var m = {};
+    list.forEach(function (k) { m[k] = 1; });
+    return m;
+  })();
+  var SVG_STYLE_OK = (function () {
+    var m = {};
+    ('fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-dashoffset stroke-linecap ' +
+      'stroke-linejoin stroke-miterlimit opacity font-size font-family font-weight font-style text-anchor dominant-baseline ' +
+      'alignment-baseline letter-spacing text-decoration visibility display stop-color stop-opacity paint-order ' +
+      'vector-effect shape-rendering').split(' ').forEach(function (k) { m[k] = 1; });
+    return m;
+  })();
+
+  function passageInfo(p) {
+    if (p == null) return null;
+    if (typeof p === 'string') {
+      var t0 = p.replace(/\r\n?/g, '\n');
+      if (!/\S/.test(t0)) return null;
+      return { title: '', type: '', text: t0.replace(/^\n+/, '').slice(0, 12000) };
+    }
+    if (typeof p !== 'object' || Array.isArray(p)) return null;
+    var raw = p.text != null ? p.text : (p.content != null ? p.content : (p.body != null ? p.body : ''));
+    var text = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n');
+    if (!/\S/.test(text)) return null;
+    return {
+      title: p.title != null ? String(p.title).trim().slice(0, 120) : '',
+      type: p.type != null ? String(p.type).trim().slice(0, 30) : '',
+      text: text.replace(/^\n+/, '').slice(0, 12000)
+    };
+  }
+  function passageHTML(q) {
+    if (!q || typeof q !== 'object') return '';
+    var p = passageInfo(q.passage != null ? q.passage : q.passage_text);
+    if (!p) return '';
+    return '<figure class="q-passage" role="note" aria-label="지문">' +
+      '<figcaption class="q-passage-head"><span class="q-passage-badge">📖 지문</span>' +
+      (p.title ? '<span class="q-passage-title">' + esc(p.title) + '</span>' : '') +
+      (p.type ? '<span class="q-passage-type">' + esc(p.type) + '</span>' : '') +
+      '</figcaption><div class="q-passage-body" tabindex="0">' + esc(p.text) + '</div></figure>';
+  }
+
+  function svgStyleSafe(v) {
+    var out = [];
+    String(v || '').split(';').forEach(function (decl) {
+      var k = decl.indexOf(':');
+      if (k < 1) return;
+      var prop = decl.slice(0, k).trim().toLowerCase();
+      var val = decl.slice(k + 1).trim();
+      if (!SVG_STYLE_OK[prop] || !val || val.length > 160) return;
+      if (/[<>"'\\]|javascript\s*:|vbscript\s*:|data\s*:|expression\s*\(|@import|behavior|-moz-binding/i.test(val)) return;
+      if (/url\s*\(/i.test(val) && !/^url\s*\(\s*['"]?#[\w\-:.]+['"]?\s*\)$/i.test(val)) return;
+      out.push(prop + ':' + val);
+    });
+    return out.join(';');
+  }
+  function svgAttrSafe(name, v) {
+    var s = String(v == null ? '' : v);
+    if (s.length > 4000) return false;
+    if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(s)) return false;
+    if (/javascript\s*:|vbscript\s*:|data\s*:/i.test(s)) return false;
+    if (/url\s*\(/i.test(s) && !/^url\s*\(\s*['"]?#[\w\-:.]+['"]?\s*\)$/i.test(s)) return false;
+    return true;
+  }
+  function rebuildSvgNode(src, doc, depth, stats) {
+    if (!src || depth > 40) return null;
+    if (src.nodeType === 3) {
+      var tv = String(src.nodeValue || '');
+      if (!tv.trim()) return null;
+      stats.text += tv.length;
+      return doc.createTextNode(tv.slice(0, 2000));
+    }
+    if (src.nodeType !== 1) return null;
+    var ln = String(src.localName || src.nodeName || '').toLowerCase();
+    var tag = SVG_TAG_MAP[ln];
+    if (!tag) return null;   /* script · foreignObject · style · image · a · animate · set 등 전부 제거 */
+    var el = doc.createElementNS(SVG_NS, tag);
+    stats.count++;
+    if (SVG_DRAW_TAGS[ln]) stats.draw++;
+    var attrs = src.attributes || [];
+    for (var i = 0; i < attrs.length; i++) {
+      var a = attrs[i];
+      var an = String(a.name || '').toLowerCase();
+      var av = a.value;
+      if (an === 'style') { var st = svgStyleSafe(av); if (st) { try { el.setAttribute('style', st); } catch (e1) {} } continue; }
+      if (an === 'href' || an === 'xlink:href') {
+        var hv = String(av || '').trim();
+        if (/^#[\w\-:.]{1,80}$/.test(hv)) { try { el.setAttribute('href', hv); } catch (e2) {} }
+        continue;
+      }
+      if (!SVG_ATTR_KEYS[an]) continue;
+      if (!svgAttrSafe(an, av)) continue;
+      var canon = SVG_ATTR_CANON[an] || an;
+      try { el.setAttribute(canon, String(av)); } catch (e3) {}
+    }
+    var kids = src.childNodes || [];
+    for (var j = 0; j < kids.length; j++) {
+      var ch = rebuildSvgNode(kids[j], doc, depth + 1, stats);
+      if (ch) el.appendChild(ch);
+    }
+    return el;
+  }
+  function sanitizeChartSvg(raw) {
+    if (typeof raw !== 'string') return '';
+    var s = raw.trim();
+    if (!s || s.length > 300000) return '';
+    if (/<!DOCTYPE|<!ENTITY/i.test(s)) return '';
+    if (typeof DOMParser === 'undefined' || typeof XMLSerializer === 'undefined' || typeof document === 'undefined') return '';
+    var parsed;
+    try { parsed = new DOMParser().parseFromString(s, 'image/svg+xml'); } catch (e) { return ''; }
+    if (!parsed) return '';
+    var root = parsed.documentElement;
+    if (!root || String(root.localName || root.nodeName || '').toLowerCase() !== 'svg') return '';
+    if (parsed.getElementsByTagName('parsererror').length) return '';
+    var stats = { count: 0, draw: 0, text: 0 };
+    var outRoot = rebuildSvgNode(root, document, 0, stats);
+    if (!outRoot || !stats.draw) return '';
+    try {
+      if (!outRoot.getAttribute('viewBox')) {
+        var w = parseFloat(outRoot.getAttribute('width')), h = parseFloat(outRoot.getAttribute('height'));
+        if (w > 0 && h > 0 && w <= 4000 && h <= 4000) outRoot.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      } else {
+        /* viewBox만 있고 width/height 가 없으면 그대로 둘 때 화면 폭만큼 거대하게 늘어난다 — viewBox 비율로 고유 크기를 준다 */
+        var vb = String(outRoot.getAttribute('viewBox')).trim().split(/[\s,]+/);
+        var vw = parseFloat(vb[2]), vh = parseFloat(vb[3]);
+        if (vb.length === 4 && vw > 0 && vh > 0 && vw <= 4000 && vh <= 4000) {
+          var hasW = outRoot.getAttribute('width'), hasH = outRoot.getAttribute('height');
+          var nw = parseFloat(hasW), nh = parseFloat(hasH);
+          if (!hasW && !hasH) { outRoot.setAttribute('width', String(vw)); outRoot.setAttribute('height', String(vh)); }
+          else if (!hasW && nh > 0) outRoot.setAttribute('width', chartFmt(nh * vw / vh));
+          else if (!hasH && nw > 0) outRoot.setAttribute('height', chartFmt(nw * vh / vw));
+        }
+      }
+      if (!outRoot.getAttribute('preserveAspectRatio')) outRoot.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      outRoot.setAttribute('role', 'img');
+      if (!outRoot.getAttribute('aria-label')) outRoot.setAttribute('aria-label', '그래프');
+      return new XMLSerializer().serializeToString(outRoot);
+    } catch (e) { return ''; }
+  }
+
+  function chartFmt(n) {
+    var v = Math.round(Number(n) * 100) / 100;
+    return isFinite(v) ? String(v) : '0';
+  }
+  function chartNiceMax(v) {
+    if (!(v > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    var n = v / p;
+    var m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+    return m * p;
+  }
+  function chartShort(s) {
+    var t = String(s == null ? '' : s);
+    return t.length > 7 ? t.slice(0, 6) + '…' : t;
+  }
+  function parseChartData(raw) {
+    var d = raw;
+    if (typeof d === 'string') {
+      var s = d.trim();
+      if (!s || (s.charAt(0) !== '{' && s.charAt(0) !== '[') || s.length > 60000) return null;
+      try { d = JSON.parse(s); } catch (e) { return null; }
+    }
+    if (Array.isArray(d)) d = { items: d };
+    if (!d || typeof d !== 'object') return null;
+    var tRaw = d.type != null ? d.type : (d.chartType != null ? d.chartType : (d.kind != null ? d.kind : (d.chart != null ? d.chart : 'bar')));
+    var t = String(tRaw || 'bar').toLowerCase();
+    var kind = (t.indexOf('pict') >= 0 || t.indexOf('pic') === 0 || t.indexOf('그림') >= 0) ? 'pictograph' : ((t.indexOf('line') >= 0 || t.indexOf('꺾') >= 0) ? 'line' : 'bar');
+    var title = d.title != null ? String(d.title).slice(0, 80) : '';
+    var unit = d.unit != null ? String(d.unit).slice(0, 10) : '';
+    var rows = [];
+    var src = null;
+    var arrKeys = ['items', 'data', 'rows', 'series', 'values'];
+    for (var ki = 0; ki < arrKeys.length && !src; ki++) { if (Array.isArray(d[arrKeys[ki]])) src = d[arrKeys[ki]]; }
+    if (src) {
+      if (src.length && typeof src[0] === 'number' && Array.isArray(d.labels)) {
+        for (var a = 0; a < src.length && a < 12; a++) rows.push({ label: String(d.labels[a] == null ? '' : d.labels[a]), value: Number(src[a]) });
+      } else {
+        for (var i = 0; i < src.length && i < 12; i++) {
+          var x = src[i];
+          if (x == null) continue;
+          if (typeof x === 'number') { rows.push({ label: '', value: x }); continue; }
+          if (Array.isArray(x)) { rows.push({ label: String(x[0] == null ? '' : x[0]), value: Number(x[1]) }); continue; }
+          if (typeof x === 'object') {
+            var lb = x.label != null ? x.label : (x.name != null ? x.name : (x.key != null ? x.key : ''));
+            var vv = x.value != null ? x.value : (x.count != null ? x.count : (x.n != null ? x.n : NaN));
+            rows.push({ label: String(lb == null ? '' : lb), value: Number(vv) });
+          }
+        }
+      }
+    } else if (Array.isArray(d.labels) && Array.isArray(d.values)) {
+      for (var j = 0; j < d.labels.length && j < 12; j++) rows.push({ label: String(d.labels[j] == null ? '' : d.labels[j]), value: Number(d.values[j]) });
+    }
+    var clean = [];
+    rows.forEach(function (r) {
+      if (!isFinite(r.value) || r.value < 0 || r.value > 1e6) return;
+      clean.push({ label: String(r.label || '').slice(0, 24), value: r.value });
+    });
+    if (!clean.length) return null;
+    return { kind: kind, title: title, unit: unit, rows: clean, max: Number(d.max) > 0 ? Number(d.max) : 0, icon: d.icon ? String(d.icon).slice(0, 2) : '' };
+  }
+  function chartDataSvg(raw) {
+    var c = parseChartData(raw);
+    if (!c) return '';
+    var rows = c.rows, W = 420;
+    var titleTxt = c.title + (c.unit && c.title ? ' (' + c.unit + ')' : '');
+    var ariaTxt = '그래프' + (titleTxt ? ' · ' + titleTxt : '');
+    var parts = [];
+    if (c.kind === 'pictograph') {
+      var rowH = 32, top = c.title ? 34 : 12;
+      var Hp = top + rows.length * rowH + 12;
+      if (titleTxt) parts.push('<text x="' + (W / 2) + '" y="19" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1F2937">' + esc(titleTxt) + '</text>');
+      var icon = c.icon || '●';
+      rows.forEach(function (r, i) {
+        var y = top + i * rowH + 21;
+        parts.push('<text x="12" y="' + y + '" font-size="11.5" font-weight="700" fill="#334155">' + esc(chartShort(r.label)) + '</text>');
+        var shown = Math.min(12, Math.max(0, Math.round(r.value)));
+        for (var k = 0; k < shown; k++) {
+          parts.push('<text x="' + (118 + k * 19) + '" y="' + y + '" font-size="16" fill="#2FA88E">' + esc(icon) + '</text>');
+        }
+        parts.push('<text x="' + (118 + shown * 19 + 6) + '" y="' + y + '" font-size="11.5" font-weight="800" fill="#1F2937">' + esc(chartFmt(r.value) + (c.unit || '') + (r.value > 12 ? ' (아이콘 12개 표시)' : '')) + '</text>');
+      });
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + Hp + '" width="' + W + '" height="' + Hp + '" role="img" aria-label="' + esc(ariaTxt) + '">' + parts.join('') + '</svg>';
+    }
+    var padL = 40, padR = 12, plotH = 136, padT = c.title ? 34 : 14, padB = 30;
+    var maxV = c.max;
+    if (!(maxV > 0)) { var mv = 0; rows.forEach(function (r) { if (r.value > mv) mv = r.value; }); maxV = chartNiceMax(mv); }
+    var H = padT + plotH + padB;
+    if (titleTxt) parts.push('<text x="' + (W / 2) + '" y="19" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1F2937">' + esc(titleTxt) + '</text>');
+    var gridN = 4;
+    if (((maxV / 4) % 1) !== 0 && ((maxV / 5) % 1) === 0) gridN = 5;
+    for (var g = 0; g <= gridN; g++) {
+      var gv = maxV * g / gridN;
+      var gy = padT + plotH - (plotH * g / gridN);
+      parts.push('<line x1="' + padL + '" y1="' + chartFmt(gy) + '" x2="' + (W - padR) + '" y2="' + chartFmt(gy) + '" stroke="#E5EAF1" stroke-width="1"/>');
+      parts.push('<text x="' + (padL - 6) + '" y="' + chartFmt(gy + 3.5) + '" text-anchor="end" font-size="10" fill="#7A8699">' + esc(chartFmt(gv)) + '</text>');
+    }
+    var n = rows.length;
+    var slot = (W - padL - padR) / n;
+    var cxOf = function (i) { return padL + slot * i + slot / 2; };
+    if (c.kind === 'line') {
+      var pts = rows.map(function (r, i) { return chartFmt(cxOf(i)) + ',' + chartFmt(padT + plotH - (r.value / maxV) * plotH); });
+      parts.push('<polyline points="' + pts.join(' ') + '" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>');
+      rows.forEach(function (r, i) {
+        var x = cxOf(i), y = padT + plotH - (r.value / maxV) * plotH;
+        parts.push('<circle cx="' + chartFmt(x) + '" cy="' + chartFmt(y) + '" r="4" fill="#FFFFFF" stroke="#059669" stroke-width="2.5"/>');
+        parts.push('<text x="' + chartFmt(x) + '" y="' + chartFmt(y - 9) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">' + esc(chartFmt(r.value)) + '</text>');
+        parts.push('<text x="' + chartFmt(x) + '" y="' + chartFmt(padT + plotH + 17) + '" text-anchor="middle" font-size="10.5" fill="#475569">' + esc(chartShort(r.label)) + '</text>');
+      });
+    } else {
+      var bw = Math.max(8, Math.min(42, slot * 0.56));
+      rows.forEach(function (r, i) {
+        var x = cxOf(i) - bw / 2;
+        var h = maxV > 0 ? (r.value / maxV) * plotH : 0;
+        var y = padT + plotH - h;
+        if (h > 0) parts.push('<rect x="' + chartFmt(x) + '" y="' + chartFmt(y) + '" width="' + chartFmt(bw) + '" height="' + chartFmt(h) + '" rx="5" fill="#2FA88E"/>');
+        parts.push('<text x="' + chartFmt(cxOf(i)) + '" y="' + chartFmt(y - 5) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">' + esc(chartFmt(r.value)) + '</text>');
+        parts.push('<text x="' + chartFmt(cxOf(i)) + '" y="' + chartFmt(padT + plotH + 17) + '" text-anchor="middle" font-size="10.5" fill="#475569">' + esc(chartShort(r.label)) + '</text>');
+      });
+    }
+    parts.push('<line x1="' + padL + '" y1="' + chartFmt(padT + plotH) + '" x2="' + (W - padR) + '" y2="' + chartFmt(padT + plotH) + '" stroke="#C9D2DE" stroke-width="1.2"/>');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(ariaTxt) + '">' + parts.join('') + '</svg>';
+  }
+  function chartHTML(q) {
+    if (!q || typeof q !== 'object') return '';
+    var rawSvg = q.chartSvg != null ? q.chartSvg : (q.chart_svg != null ? q.chart_svg : (q.chart && typeof q.chart === 'object' ? (q.chart.svg != null ? q.chart.svg : q.chart.chartSvg) : null));
+    var svg = sanitizeChartSvg(rawSvg);
+    if (!svg) {
+      var data = q.chartData != null ? q.chartData : (q.chart_data != null ? q.chart_data : (q.chart && typeof q.chart === 'object' ? q.chart.data : null));
+      svg = chartDataSvg(data);
+    }
+    if (!svg) return '';
+    return '<div class="q-chart" role="group" aria-label="그래프"><div class="q-chart-frame">' + svg + '</div></div>';
+  }
+  function questionStimulusHTML(q) {
+    if (!q || typeof q !== 'object') return '';
+    return passageHTML(q) + chartHTML(q);
+  }
+
   /* ---------- 평가 상세 ---------- */
   function wrongOnlyFiltered(a, list) {
     if (!state.test.wrongOnly) return list;
@@ -2029,6 +2347,7 @@
     return '<article class="qrow' + (acc ? ' accepted' : '') + '" data-qno="' + it.no + '">' +
       '<div class="qr-top"><span class="qr-no tnum">' + it.no + '</span><span class="qr-type">' + esc(it.typeLabel) + '</span>' +
       '<span class="qr-rate" title="정답률"><span class="qr-bar"><i style="width:' + rate + '%"></i></span><b class="tnum">' + rate + '%</b></span></div>' +
+      questionStimulusHTML(it) +
       '<div class="qr-prompt">' + promptHTML + '</div>' +
       '<div class="qr-meta"><span class="qr-tag">개념: ' + esc(it.concept) + '</span><span class="qr-ans">정답 ' + ansHTML + '</span>' +
       '<span class="qr-acts"><button type="button" class="mini-btn" data-action="test-item-expl" data-no="' + it.no + '">해설</button>' +
@@ -2238,6 +2557,7 @@
         return '<article class="qrow live-qrow" data-qno="' + it.no + '">' +
           '<div class="qr-top"><span class="qr-no tnum">' + it.no + '</span><span class="qr-type">' + esc(it.typeLabel) + ' · ' + it.points + '점</span>' +
           '<span class="qr-rate" title="정답률"><span class="qr-bar"><i style="width:' + rate + '%"></i></span><b class="tnum">' + rate + '%</b></span></div>' +
+          questionStimulusHTML(it) +
           '<div class="qr-prompt">' + it.prompt + '</div>' +
           (it.choices && it.choices.length ? '<div class="live-choices">' + it.choices.map(function (ch, i) { return '<span>' + esc(String.fromCharCode(0x2460 + i)) + ' ' + esc(ch) + '</span>'; }).join('') + '</div>' : '') +
           '<div class="qr-meta"><span class="qr-ans">정답 ' + it.answerHTML + '</span></div>' +
@@ -2257,6 +2577,7 @@
       var stAns = (it.student_answer == null || it.student_answer === '') ? '(빈칸)' : (typeof it.student_answer === 'object' ? JSON.stringify(it.student_answer) : String(it.student_answer));
       return '<div class="rw-item live-rw-item" data-verdict="' + esc(it.verdict || '') + '">' +
         '<div class="rw-head"><span class="rw-no tnum">' + esc(String(it.seq)) + '</span><span class="rw-type">' + esc(liveQTypeLabel(it.qtype)) + ' · ' + esc(String(it.points)) + '점</span><span class="rw-verdict ' + vcls + '">' + verdict + '</span></div>' +
+        questionStimulusHTML(it) +
         '<div class="rw-prompt">' + esc(it.prompt || '') + '</div>' +
         (it.choices && it.choices.length ? '<div class="live-choices">' + it.choices.map(function (ch, i) { return '<span>' + esc(String.fromCharCode(0x2460 + i)) + ' ' + esc(ch) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="rw-ans">내 답 <b>' + esc(stAns) + '</b><span class="rw-arrow">→</span> 정답 <b>' + esc(ans) + '</b> · ' + esc(String(it.score)) + '/' + esc(String(it.points)) + '점</div>' +
@@ -2308,6 +2629,7 @@
       var corr = r.corrected && r.corrected[it.no];
       return '<div class="rw-item">' +
         '<div class="rw-head"><span class="rw-no tnum">' + it.no + '</span><span class="rw-type">' + esc(it.typeLabel) + '</span><span class="rw-verdict">● 틀림</span></div>' +
+        questionStimulusHTML(it) +
         '<div class="rw-ans">내 답 ' + wrongAnswerHTML(r, it) + '<span class="rw-arrow">→</span> 정답 <b>' + (it.answerHTML || esc(it.answerText || '')) + '</b>' +
         '<span class="rw-acts"><button type="button" class="mini-btn' + (corr ? ' on' : '') + '" data-action="rw-correct" data-no="' + it.no + '"' + (corr ? ' disabled' : '') + '>' + (corr ? '정답 처리됨' : '정답 처리') + '</button>' +
         '<button type="button" class="mini-btn" data-action="rw-partial" data-no="' + it.no + '">부분 점수</button></span></div>' +
@@ -10451,6 +10773,14 @@
         sel: state.settings.masterSel, undoReady: !!state.settings.masterUndo, preview: state.master.preview, confirm: state.master.confirm,
         grant: state.grant, currencies: GRANT_CURS.map(function (c) { return c.id; })
       });
+    },
+    /* v3.3 — 지문·그래프 공통 안전 렌더러(검증용 읽기 전용 순수 함수) */
+    qSafe: {
+      passageHTML: passageHTML,
+      chartHTML: chartHTML,
+      stimulusHTML: questionStimulusHTML,
+      sanitizeChartSvg: sanitizeChartSvg,
+      chartDataSvg: chartDataSvg
     },
     getRewards: function (clsId, sid) {
       var id = clsId || state.classId;
