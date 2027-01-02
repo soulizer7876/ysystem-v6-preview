@@ -501,8 +501,40 @@
   function addCalendarItem(mockClassId, item) { return saveLocalContract('calendar', mockClassId, item); }
   function saveParentSections(mockClassId, sections) { return saveLocalContract('parentSections', mockClassId, sections); }
 
+  /* =====================================================================
+     실시간 참여형 도구 계약 어댑터 (교실 참여 3종 — 2027-01-02)
+     ---------------------------------------------------------------------
+     · 우리 반 보드(kind 'board') · 질문·의견함(kind 'qna') · 워드클라우드(kind 'wordcloud')
+       → 알파 PR #61 의 live_activities · live_responses 계약 kind 값과 1:1.
+     · 지금은 운영 DB에 live_activities · live_responses RPC 가 없어(계약 준비 중)
+       서버로 보낸 성공을 가장하지 않는다. { ok:false, code:'not_ready', localOnly:true, kind } 로 돌려준다.
+     · PR #61 이 머지되면 LIVE_RPC.publish · LIVE_RPC.respond 두 곳에 rpc(...) 만 꽂으면
+       화면 코드(3종)는 그대로 실시간으로 이어진다.
+     ===================================================================== */
+  var LIVE_KINDS = { board: 'board', qna: 'qna', cloud: 'wordcloud' };
+  var LIVE_RPC = { publish: null, respond: null, subscribe: null };
+  var LIVE_MSG = '이 기기 체험·즉시 모드 · 실시간 연동 준비 중';
+  function liveKindOf(tool) { return LIVE_KINDS[tool] || null; }
+  function liveReady() { return typeof LIVE_RPC.publish === 'function' && typeof LIVE_RPC.respond === 'function'; }
+  function livePublish(tool, mockClassId, activity) {
+    var kind = liveKindOf(tool);
+    if (!kind) return Promise.resolve({ ok: false, code: 'unknown_kind', message: '' });
+    if (typeof LIVE_RPC.publish !== 'function') return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: LIVE_MSG });
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: kind, message: LIVE_MSG });
+    try { return Promise.resolve(LIVE_RPC.publish(cuuid, kind, activity || {})); } catch (e) { return Promise.resolve(normError(e)); }
+  }
+  function liveRespond(tool, mockClassId, activityId, response) {
+    var kind = liveKindOf(tool);
+    if (!kind) return Promise.resolve({ ok: false, code: 'unknown_kind', message: '' });
+    if (typeof LIVE_RPC.respond !== 'function') return Promise.resolve({ ok: false, code: 'not_ready', localOnly: true, kind: kind, message: LIVE_MSG });
+    var cuuid = classUuid(mockClassId);
+    if (!cuuid) return Promise.resolve({ ok: false, code: 'unmapped', localOnly: true, kind: kind, message: LIVE_MSG });
+    try { return Promise.resolve(LIVE_RPC.respond(cuuid, kind, activityId || null, response || {})); } catch (e) { return Promise.resolve(normError(e)); }
+  }
+
   window.YsysTeacherServer = {
-    version: '1.1.0',
+    version: '1.2.0',
     start: start,
     syncAll: syncAll,
     refreshClass: refreshClass,
@@ -530,6 +562,10 @@
     addCalendarItem: addCalendarItem,
     saveParentSections: saveParentSections,
     localContractOf: localContractOf,
+    live: {
+      kinds: LIVE_KINDS, kindOf: liveKindOf, ready: liveReady, publish: livePublish, respond: liveRespond,
+      message: LIVE_MSG, slots: LIVE_RPC
+    },
     rpc: rpc,
     selectRows: selectRows,
     api: {

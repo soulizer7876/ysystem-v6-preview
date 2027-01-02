@@ -140,7 +140,7 @@
       resultStudent: null, nowDismissed: false, explNo: null, itemMsg: {}
     },
     tools: {
-      seg: 'class', sub: 'timer', tvOpen: false, tvChrome: true, tvNames: true, tvScene: 'timer', openCard: null,
+      seg: 'class', sub: 'timer', part: 'board', tvOpen: false, tvChrome: true, tvNames: true, tvScene: 'timer', openCard: null,
       sfx: true, seatOptsOpen: false,
       timer: { total: 300, left: 300, running: false, done: false, sound: true, deadline: 0 }
     },
@@ -1324,7 +1324,7 @@
      ===================================================================== */
   var TOOL_SEGS = [
     { id: 'class', label: '수업 도구' },
-    { id: 'board', label: '우리 반 보드' },
+    { id: 'part', label: '학생 참여' },
     { id: 'tv', label: '전자칠판' }
   ];
   var TOOL_SUBS = [
@@ -1336,7 +1336,7 @@
     { id: 'pulse', label: '신호등·투표', icon: 'traffic' },
     { id: 'done', label: '다 했어요', icon: 'done' }
   ];
-  var DONE_TOOL_IDS = ['seat', 'pick', 'noise', 'traffic', 'poll', 'done'];
+  var DONE_TOOL_IDS = ['seat', 'pick', 'noise', 'traffic', 'poll', 'done', 'board', 'wordcloud', 'slido'];
   var RING_C = 578.05;
 
   /* ---------- 아바타: 실제 픽셀 캐릭터 재사용 (ysystem-v6-preview/assets/our_v2/chars) ---------- */
@@ -3825,6 +3825,964 @@
     toast(D.after ? ('이제 ' + pick.icon + ' ' + pick.label + ' 할 시간이에요') : '추천 활동을 풀었어요');
   }
 
+  /* =====================================================================
+     ③-B 교수·학습 도구 › 학생 참여 3종 (2027-01-02)
+       ① 📌 우리 반 보드 (패들렛형 · live kind 'board')
+       ② 💬 질문·의견함 (슬라이도형 · live kind 'qna')
+       ③ ☁️ 워드클라우드 (멘티미터형 · live kind 'wordcloud')
+     · 기존 분류(수업 도구 / 학생 참여 / 전자칠판) 중 '학생 참여' 세그먼트 안 3탭
+     · 알파 PR #61(live_activities·live_responses) 전이라 '이 기기 체험·즉시 모드'로 완결
+       (teacher_server.js YsysTeacherServer.live 어댑터 — 머지되면 그 한 곳만 연결)
+     ===================================================================== */
+  var TOOL_LIVE_NOTE = '이 기기 체험·즉시 모드 · 실시간 연동 준비 중';
+  var PART_SUBS = [
+    { id: 'board', label: '우리 반 보드', icon: 'board' },
+    { id: 'qna', label: '질문·의견함', icon: 'slido' },
+    { id: 'cloud', label: '워드클라우드', icon: 'cloud' }
+  ];
+  function liveKind(tool) {
+    var S = srv();
+    if (S && S.live && typeof S.live.kindOf === 'function') return S.live.kindOf(tool);
+    return ({ board: 'board', qna: 'qna', cloud: 'wordcloud' })[tool] || null;
+  }
+  function liveNoteHTML() { return '<span class="tool-live-note">' + TOOL_LIVE_NOTE + '</span>'; }
+  function liveTryPublish(tool, payload) {
+    var S = srv();
+    if (!S || !S.live || typeof S.live.publish !== 'function') return;
+    try { var p = S.live.publish(tool, state.classId, payload); if (p && p.then) p.then(function () {}, function () {}); } catch (e) {}
+  }
+  function anonAvatarHTML(seed) {
+    var i = Math.abs(Number(seed) || 0) % AV_BASES.length;
+    return '<span class="av anon" aria-hidden="true"><span class="av-sprite av-' + AV_BASES[i] + '"></span><span class="anon-q">?</span></span>';
+  }
+  function partSubTabsHTML() {
+    var cur = state.tools.part || 'board';
+    return '<div class="subtabs part-subtabs" role="tablist" aria-label="학생 참여 도구">' + PART_SUBS.map(function (s) {
+      var on = cur === s.id;
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="part-sub" data-sub="' + s.id + '">' + ICONS[s.icon] + '<span>' + s.label + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function partViewHTML() {
+    var cur = state.tools.part || 'board';
+    return partSubTabsHTML() + (cur === 'qna' ? qnaToolHTML() : cur === 'cloud' ? cloudToolHTML() : boardToolHTML());
+  }
+
+  /* =====================================================================
+     ① 📌 우리 반 보드 (패들렛형)
+     ===================================================================== */
+  var BOARD = {};
+  var BOARD_DRAFT = { title: '', body: '', color: 'sun', author: '' };
+  var BOARD_COLORS = [
+    { id: 'sun', name: '노랑' }, { id: 'pink', name: '분홍' }, { id: 'mint', name: '민트' },
+    { id: 'sky', name: '하늘' }, { id: 'lav', name: '라벤더' }, { id: 'peach', name: '살구' }
+  ];
+  var BOARD_DEMO_TEXT = [
+    { color: 'sun', title: '우리 동네 한 바퀴 그리기', body: '학교 앞부터 시장까지 그려 봤어요. 버스 정류장도 넣었어요!' },
+    { color: 'pink', title: '겨울 방학 계획 카드', body: '도서관에서 책 10권 읽기! 매일 줄넘기 100개씩 하기.' },
+    { color: 'mint', title: '분수 모형 사진', body: '똑같이 나눈 조각을 색칠했더니 3/4이 됐어요.' },
+    { color: 'sky', title: '좋아하는 책 소개', body: '「마당을 나온 암탉」을 추천해요. 용기 이야기가 멋져요.' },
+    { color: 'lav', title: '우리 모둠 이름', body: '모둠 이름은 「별빛 탐험대」로 정했어요. 잘 부탁해요!' }
+  ];
+  var BOARD_SLOTS = (function () {
+    var out = [], xs = [0, 34.8, 69.6], ys = [1.5, 41, 76.5];
+    for (var r = 0; r < ys.length; r++) for (var c = 0; c < xs.length; c++) out.push({ x: xs[c], y: ys[r] });
+    return out;
+  })();
+  function boardState(clsId) {
+    if (!BOARD[clsId]) {
+      var list = studentsOfClass(clsId);
+      var pickNums = [5, 12, 18, 2, 8];
+      var n = Math.min(BOARD_DEMO_TEXT.length, Math.max(2, Math.min(5, list.length + 1)));
+      var cards = [];
+      for (var i = 0; i < n; i++) {
+        var t = BOARD_DEMO_TEXT[i];
+        var st = list.length ? list[pickNums[i] < list.length ? pickNums[i] : (i % list.length)] : null;
+        var slot = BOARD_SLOTS[i % BOARD_SLOTS.length];
+        cards.push({
+          id: clsId + '-b' + (i + 1), title: t.title, body: t.body, color: t.color,
+          authorId: st ? st.id : '', likes: [3, 2, 4, 1, 2][i] || 0, liked: false, hidden: false, demo: true,
+          x: Math.round((slot.x + ((i % 3) - 1) * 0.9) * 10) / 10, y: Math.round((slot.y + ((i % 2) ? 0.9 : -0.6)) * 10) / 10,
+          z: i + 1, rot: (((i * 37) % 9) - 4) * 0.45
+        });
+      }
+      BOARD[clsId] = { topic: '오늘 우리 반 이야기', mode: 'free', seq: n + 1, z: n + 1, cards: cards };
+    }
+    return BOARD[clsId];
+  }
+  function boardCardOf(clsId, cid) {
+    var cards = boardState(clsId).cards;
+    for (var i = 0; i < cards.length; i++) if (cards[i].id === cid) return cards[i];
+    return null;
+  }
+  function boardVisible(clsId) {
+    return boardState(clsId).cards.filter(function (c) { return !c.hidden; });
+  }
+  function boardNextSlot(B) {
+    if (!B.cards.length) return { x: BOARD_SLOTS[0].x, y: BOARD_SLOTS[0].y };
+    var best = BOARD_SLOTS[0], bestD = -1;
+    for (var i = 0; i < BOARD_SLOTS.length; i++) {
+      var s = BOARD_SLOTS[i], cx = s.x + 15, cy = s.y + 15, d = 1e9;
+      for (var j = 0; j < B.cards.length; j++) {
+        var c = B.cards[j];
+        var dd = Math.abs((c.x + 15) - cx) + Math.abs((c.y + 15) - cy);
+        if (dd < d) d = dd;
+      }
+      if (d > bestD + 0.5) { bestD = d; best = s; }
+    }
+    return best;
+  }
+  function boardAuthorLabel(c) {
+    if (c.authorId === 'teacher') return '선생님';
+    if (c.authorId) { var s = STUD_BY_ID[c.authorId]; if (s) return s.num + '번 ' + s.name; }
+    return '익명';
+  }
+  function boardAuthorAvatar(c) {
+    if (c.authorId === 'teacher') return '<span class="bc-av bc-av-teacher" aria-hidden="true">🍎</span>';
+    if (c.authorId && STUD_BY_ID[c.authorId]) return avatarHTML(STUD_BY_ID[c.authorId], 'bc-av');
+    return anonAvatarHTML(wcHash(c.id || 'x'));
+  }
+  function boardCardInner(c, tv) {
+    var hidden = !!c.hidden;
+    return '<span class="bc-tape" aria-hidden="true"></span>' +
+      '<b class="bc-title">' + esc(c.title) + '</b>' +
+      '<p class="bc-body">' + esc(c.body) + '</p>' +
+      '<span class="bc-foot">' +
+        '<span class="bc-who">' + boardAuthorAvatar(c) + '<span class="bc-who-t">' + esc(boardAuthorLabel(c)) + '</span></span>' +
+        '<span class="bc-acts">' +
+          '<button type="button" class="bc-like' + (c.liked ? ' on' : '') + '" data-action="board-like" data-cid="' + esc(c.id) + '" aria-label="좋아요 ' + c.likes + '개">❤️ <b class="tnum">' + c.likes + '</b></button>' +
+          '<button type="button" class="bc-mini' + (hidden ? ' on' : '') + '" data-action="board-hide" data-cid="' + esc(c.id) + '" aria-label="' + (hidden ? '다시 보이기' : '숨기기') + '" title="' + (hidden ? '다시 보이기' : '숨기기') + '">' + (hidden ? '👁' : '🙈') + '</button>' +
+          '<button type="button" class="bc-mini bc-del" data-action="board-del-ask" data-cid="' + esc(c.id) + '" aria-label="지우기" title="지우기">🗑</button>' +
+        '</span>' +
+      '</span>' +
+      (hidden ? '<span class="bc-hidden-tag">숨김 · 전자칠판에는 안 보여요</span>' : '');
+  }
+  function boardCardHTML(c) {
+    var style = ' data-color="' + esc(c.color) + '" style="--rot:' + (c.rot || 0) + 'deg;left:' + c.x + '%;top:' + c.y + '%;z-index:' + (c.z || 1) + '"';
+    return '<div class="board-card' + (c.hidden ? ' hidden' : '') + '" data-cid="' + esc(c.id) + '"' + style + ' role="button" tabindex="0" data-action="board-open" aria-label="' + esc(c.title + ' · ' + boardAuthorLabel(c) + ' · 크게 보기') + '">' +
+      boardCardInner(c, false) + '</div>';
+  }
+  function boardStageHTML() {
+    var clsId = state.classId, B = boardState(clsId);
+    var cards = B.cards.slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
+    return '<div class="board-stage mode-' + B.mode + '" data-board-stage>' +
+      '<div class="board-canvas">' +
+        (cards.length ? cards.map(boardCardHTML).join('') : '<div class="board-empty">아직 색지가 없어요 · 위에서 첫 카드를 붙여 보세요!</div>') +
+      '</div></div>';
+  }
+  function boardToolHTML() {
+    var clsId = state.classId, B = boardState(clsId), list = studentsOfClass(clsId);
+    var vis = boardVisible(clsId).length, hid = B.cards.length - vis;
+    if (BOARD_DRAFT.author && BOARD_DRAFT.author !== 'teacher' && (!STUD_BY_ID[BOARD_DRAFT.author] || STUD_BY_ID[BOARD_DRAFT.author].classId !== clsId)) BOARD_DRAFT.author = '';
+    var sw = BOARD_COLORS.map(function (col) {
+      var on = BOARD_DRAFT.color === col.id;
+      return '<button type="button" class="bc-swatch' + (on ? ' on' : '') + '" data-action="board-color" data-color="' + col.id + '" data-swatch="' + col.id + '" aria-pressed="' + on + '" aria-label="' + col.name + ' 색지"></button>';
+    }).join('');
+    var aopts = '<option value=""' + (BOARD_DRAFT.author === '' ? ' selected' : '') + '>🙈 익명</option>' +
+      list.map(function (s) { return '<option value="' + s.id + '"' + (BOARD_DRAFT.author === s.id ? ' selected' : '') + '>' + s.num + '번 ' + esc(s.name) + '</option>'; }).join('') +
+      '<option value="teacher"' + (BOARD_DRAFT.author === 'teacher' ? ' selected' : '') + '>🍎 선생님</option>';
+    return '<section class="card board-tool">' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">📌 우리 반 보드</h2>' +
+        '<span class="tool-sub">' + list.length + '명 · 색지에 한마디씩 붙이며 생각을 나눠요</span></div>' + liveNoteHTML() + '</div>' +
+      '<div class="board-compose">' +
+        '<div class="bcmp-row">' +
+          '<input id="boardTitle" class="bcmp-in bcmp-title" type="text" maxlength="24" placeholder="제목 (예: 우리 모둠 이름)" aria-label="색지 제목" value="' + esc(BOARD_DRAFT.title) + '" autocomplete="off">' +
+          '<input id="boardBody" class="bcmp-in bcmp-body" type="text" maxlength="90" placeholder="내용을 한두 줄로 적어요" aria-label="색지 내용" value="' + esc(BOARD_DRAFT.body) + '" autocomplete="off">' +
+        '</div>' +
+        '<div class="bcmp-row2">' +
+          '<span class="bc-colors" role="group" aria-label="색지 고르기">' + sw + '</span>' +
+          '<select class="sel bcmp-author" data-board-author aria-label="작성자 이름">' + aopts + '</select>' +
+          '<button type="button" class="btn primary bcmp-add" data-action="board-add">' + ICONS.plus + '<span>붙이기</span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="board-bar">' +
+        '<div class="seg board-mode" role="tablist" aria-label="보드 정렬">' +
+          '<button type="button" role="tab" aria-selected="' + (B.mode === 'free') + '" class="' + (B.mode === 'free' ? 'on' : '') + '" data-action="board-mode" data-mode="free">자유 배치</button>' +
+          '<button type="button" role="tab" aria-selected="' + (B.mode === 'grid') + '" class="' + (B.mode === 'grid' ? 'on' : '') + '" data-action="board-mode" data-mode="grid">모아 보기</button>' +
+        '</div>' +
+        '<div class="board-topic-row">' +
+          '<span class="btr-label">주제 한 줄</span>' +
+          '<input id="boardTopicIn" class="btr-in" type="text" maxlength="40" aria-label="보드 주제" value="' + esc(B.topic) + '" autocomplete="off">' +
+          '<button type="button" class="btn soft btr-btn" data-action="board-topic-apply">바꾸기</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="board-countline"><span class="bcl-item">카드 <b class="tnum">' + vis + '</b>장</span>' + (hid ? '<span class="bcl-item bcl-hid">🙈 숨긴 카드 <b class="tnum">' + hid + '</b>장 · 나만 보여요</span>' : '') + '<span class="bcl-hint">' + (isMobile() ? '카드를 누르면 크게 보여요' : '카드를 끌어 옮기고, 누르면 크게 보여요') + '</span></div>' +
+      boardStageHTML() +
+      '<div class="board-foot">' +
+        '<button type="button" class="big-go board-go" data-action="board-tv-open">📺 전자칠판으로 크게 보기</button>' +
+        '<button type="button" class="mini2 board-reset-btn" data-action="board-reset-ask">↺ 새 보드 초기화</button>' +
+      '</div>' +
+    '</section>';
+  }
+  function boardAdd() {
+    var clsId = state.classId, B = boardState(clsId);
+    var title = String(BOARD_DRAFT.title || '').trim().slice(0, 24);
+    var body = String(BOARD_DRAFT.body || '').trim().slice(0, 90);
+    var tEl = document.getElementById('boardTitle');
+    if (!title && tEl) title = String(tEl.value || '').trim().slice(0, 24);
+    var bEl = document.getElementById('boardBody');
+    if (!body && bEl) body = String(bEl.value || '').trim().slice(0, 90);
+    if (!title && !body) { toast('제목이나 내용을 먼저 적어 주세요'); var f = document.getElementById('boardTitle'); if (f) { try { f.focus(); } catch (e) {} } return; }
+    if (!title) title = body.slice(0, 16);
+    var slot = B.mode === 'free' || B.mode === 'grid' ? boardNextSlot(B) : { x: 0, y: 0 };
+    var id = clsId + '-b' + (++B.seq);
+    B.z = (B.z || 0) + 1;
+    B.cards.push({
+      id: id, title: title, body: body, color: BOARD_DRAFT.color || 'sun', authorId: BOARD_DRAFT.author || '',
+      likes: 0, liked: false, hidden: false,
+      x: Math.round((slot.x + (Math.random() * 1.6 - 0.8)) * 10) / 10,
+      y: Math.round(Math.max(0, Math.min(69, slot.y + (Math.random() * 1.6 - 0.8))) * 10) / 10,
+      z: B.z, rot: Math.round((Math.random() * 5 - 2.5) * 10) / 10
+    });
+    BOARD_DRAFT.title = ''; BOARD_DRAFT.body = '';
+    state.tools._boardFocus = 'title';
+    state.tools._boardNew = { cls: clsId, id: id };
+    render(); SFX.check();
+    toast('색지를 붙였어요 · 카드를 누르면 크게 보여요');
+    liveTryPublish('board', { action: 'add_card', cardId: id });
+  }
+  function boardLike(cid) {
+    var clsId = state.classId, c = boardCardOf(clsId, cid);
+    if (!c) return;
+    c.likes = (c.likes || 0) + 1; c.liked = true;
+    state.tools._boardLike = { cls: clsId, cid: cid };
+    render(); SFX.pop();
+  }
+  function boardToggleHide(cid) {
+    var clsId = state.classId, c = boardCardOf(clsId, cid);
+    if (!c) return;
+    c.hidden = !c.hidden;
+    render(); SFX.tick();
+    toast(c.hidden ? '카드를 숨겼어요 · 전자칠판에서는 바로 사라져요' : '카드를 다시 보여 줘요');
+  }
+  function boardDelAsk(cid) {
+    var c = boardCardOf(state.classId, cid);
+    if (!c) return;
+    askConfirm({
+      key: 'board-del', danger: true, okLabel: '지우기', data: { cid: cid },
+      title: '이 카드를 지울까요?',
+      lines: ['“' + esc(c.title) + '” 카드를 보드에서 지워요.', '지우면 되돌릴 수 없어요.']
+    });
+  }
+  function doBoardDel(cid) {
+    var clsId = state.classId, B = boardState(clsId);
+    B.cards = B.cards.filter(function (c) { return c.id !== cid; });
+    closeBoardZoom();
+    render(); SFX.uncheck();
+    toast('카드를 지웠어요');
+  }
+  function boardResetAsk() {
+    askConfirm({
+      key: 'board-reset', okLabel: '새 보드 시작', data: {},
+      title: '새 보드로 초기화할까요?',
+      lines: ['보드의 모든 카드를 지우고 빈 보드로 시작해요.', '주제 한 줄은 그대로 두어요.']
+    });
+  }
+  function doBoardReset() {
+    var clsId = state.classId, B = boardState(clsId);
+    B.cards = [];
+    closeBoardZoom();
+    render(); SFX.pop();
+    toast('새 보드를 준비했어요 · 첫 카드를 붙여 보세요');
+  }
+  function boardModeSet(mode) {
+    var B = boardState(state.classId);
+    B.mode = mode === 'grid' ? 'grid' : 'free';
+    render(); SFX.tick();
+  }
+  function boardTopicApply() {
+    var inp = document.getElementById('boardTopicIn');
+    var txt = ((inp && inp.value) || '').slice(0, 40).trim();
+    if (!txt) { toast('주제를 한 줄 적어 주세요'); if (inp) { try { inp.focus(); } catch (e) {} } return; }
+    boardState(state.classId).topic = txt;
+    render(); SFX.tick();
+    toast('보드 주제를 바꿨어요');
+  }
+  function boardAttachDrag() {
+    if (!(state.tab === 'tools' && state.tools.seg === 'part' && (state.tools.part || 'board') === 'board')) return;
+    var B = boardState(state.classId);
+    if (B.mode !== 'free') return;
+    var cv = document.querySelector('#view .board-canvas');
+    if (!cv) return;
+    $$('.board-card', cv).forEach(function (el) {
+      el.addEventListener('pointerdown', function (ev) {
+        if (ev.target.closest && ev.target.closest('button')) return;
+        if (window.matchMedia('(max-width: 1180px)').matches) return;
+        var cid = el.getAttribute('data-cid');
+        var card = boardCardOf(state.classId, cid);
+        if (!card) return;
+        var cr = cv.getBoundingClientRect(), sr = el.getBoundingClientRect();
+        var offX = ev.clientX - sr.left, offY = ev.clientY - sr.top;
+        var moved = false, sx = ev.clientX, sy = ev.clientY, nx = card.x, ny = card.y;
+        try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+        function mv(e2) {
+          var dx = e2.clientX - sx, dy = e2.clientY - sy;
+          if (!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+          if (!moved) {
+            moved = true; el.classList.add('dragging');
+            B.z = (B.z || 0) + 1; card.z = B.z; el.style.zIndex = card.z;
+          }
+          var wPct = sr.width / cr.width * 100, hPct = sr.height / cr.height * 100;
+          nx = Math.max(0, Math.min(100 - wPct, (e2.clientX - cr.left - offX) / cr.width * 100));
+          ny = Math.max(0, Math.min(100 - hPct, (e2.clientY - cr.top - offY) / cr.height * 100));
+          el.style.left = nx.toFixed(1) + '%'; el.style.top = ny.toFixed(1) + '%';
+        }
+        function up() {
+          try { el.releasePointerCapture(ev.pointerId); } catch (e) {}
+          el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+          if (!moved) return;
+          el.classList.remove('dragging');
+          card.x = Math.round(nx * 10) / 10; card.y = Math.round(ny * 10) / 10;
+          state.tools._boardDragJust = true;
+          setTimeout(function () { state.tools._boardDragJust = false; }, 450);
+          SFX.tick();
+        }
+        el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      });
+    });
+  }
+  /* 카드 크게 보기 — 네이티브 <dialog> (전자칠판·교사 화면 공용) */
+  var BOARD_ZOOM = null;
+  function boardZoomEl() {
+    if (BOARD_ZOOM && BOARD_ZOOM.parentNode) return BOARD_ZOOM;
+    var dlg = document.createElement('dialog');
+    dlg.className = 'board-zoom-dlg';
+    dlg.setAttribute('aria-label', '카드 크게 보기');
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) closeBoardZoom(); });
+    document.body.appendChild(dlg);
+    BOARD_ZOOM = dlg;
+    return dlg;
+  }
+  function closeBoardZoom() {
+    if (BOARD_ZOOM && BOARD_ZOOM.open) { try { BOARD_ZOOM.close(); } catch (e) {} }
+  }
+  function openBoardZoom(cid) {
+    var c = boardCardOf(state.classId, cid);
+    if (!c) return;
+    var dlg = boardZoomEl();
+    dlg.classList.toggle('on-tv', !!state.tools.tvOpen);
+    dlg.setAttribute('data-color', c.color || 'sun');
+    dlg.setAttribute('data-hidden', c.hidden ? '1' : '0');
+    dlg.innerHTML = '<div class="bz-card" data-color="' + esc(c.color || 'sun') + '">' +
+      '<span class="bc-tape" aria-hidden="true"></span>' +
+      '<b class="bz-title">' + esc(c.title) + '</b>' +
+      '<p class="bz-body">' + esc(c.body || '') + '</p>' +
+      '<div class="bz-foot">' + boardAuthorAvatar(c) + '<span class="bz-who">' + esc(boardAuthorLabel(c)) + '</span>' +
+      '<span class="bz-like">❤️ ' + (c.likes || 0) + '</span></div>' +
+      '</div>' +
+      '<button type="button" class="bz-close" aria-label="닫기">✕</button>';
+    dlg.querySelector('.bz-close').addEventListener('click', function () { closeBoardZoom(); });
+    try { if (!dlg.open) dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+  }
+  function tvBoardSceneHTML() {
+    var clsId = state.classId, B = boardState(clsId);
+    var cards = boardVisible(clsId).slice().sort(function (a, b) { return (b.z || 0) - (a.z || 0); });
+    var n = cards.length;
+    var cols = n <= 2 ? 2 : n <= 6 ? 3 : n <= 9 ? 3 : 4;
+    var list = cards.slice(0, 9).map(function (c) {
+      return '<div class="tv-bcard" role="button" tabindex="0" data-action="board-open" data-cid="' + esc(c.id) + '" data-color="' + esc(c.color) + '" style="--rot:' + (c.rot || 0) + 'deg">' +
+        '<span class="tvb-tape" aria-hidden="true"></span>' +
+        '<b class="tvb-title">' + esc(c.title) + '</b>' +
+        '<span class="tvb-body">' + esc(c.body || '') + '</span>' +
+        '<span class="tvb-foot">' + boardAuthorAvatar(c) + '<span class="tvb-who">' + esc(boardAuthorLabel(c)) + '</span><span class="tvb-like">❤️ ' + (c.likes || 0) + '</span></span>' +
+        '</div>';
+    }).join('');
+    var more = n > 9 ? '<span class="tvb-more">카드가 더 있어요 · 선생님 화면에서 모아 보기로 모두 볼 수 있어요</span>' : '';
+    return '<div class="tv-center tv-board-center"><div class="tv-board-stage" data-board-stage>' +
+      '<div class="tbs-head"><span class="tbs-kicker">우리 반 보드</span><b class="tbs-topic">📌 ' + esc(B.topic || '오늘 우리 반 이야기') + '</b>' +
+      '<span class="tbs-count">카드 <b class="tnum">' + n + '</b>장 · 누르면 크게 보여요</span></div>' +
+      (n ? '<div class="tbs-grid" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + list + '</div>' : '<div class="tbs-empty">아직 색지가 없어요 · 선생님 화면에서 첫 카드를 붙여 보세요</div>') + more +
+      '</div></div>';
+  }
+
+  /* =====================================================================
+     ② 💬 질문·의견함 (슬라이도형)
+     ===================================================================== */
+  var QNA = {};
+  var QNA_DRAFT = { text: '', author: '' };
+  var QNA_DEMO = [
+    '지구 온난화는 왜 빨리 심해질까요?',
+    '분수를 소수로 바꾸는 방법이 더 쉬운 게 있을까요?',
+    '모둠 발표에서 긴장을 덜 하는 비법이 있나요?',
+    '우리 반 규칙에 하나 더 넣는다면 어떤 게 좋을까요?'
+  ];
+  function qnaState(clsId) {
+    if (!QNA[clsId]) {
+      var list = studentsOfClass(clsId);
+      var items = [], likes = [4, 2, 3, 1], ans = [true, false, false, false];
+      for (var i = 0; i < QNA_DEMO.length; i++) {
+        var st = list.length ? list[(i * 5 + 2) % list.length] : null;
+        items.push({ id: clsId + '-q' + (i + 1), text: QNA_DEMO[i], authorId: st ? st.id : '', likes: likes[i], liked: false, answered: ans[i], hidden: false, at: 100 + i, demo: true });
+      }
+      QNA[clsId] = { sort: 'pop', showAuthors: false, seq: items.length + 1, items: items, focus: null };
+    }
+    return QNA[clsId];
+  }
+  function qnaSorted(clsId) {
+    var Q = qnaState(clsId), arr = Q.items.slice();
+    if (Q.sort === 'new') arr.sort(function (a, b) { return b.at - a.at; });
+    else arr.sort(function (a, b) { return (b.likes - a.likes) || (a.at - b.at); });
+    return arr;
+  }
+  function qnaOf(clsId, qid) {
+    var items = qnaState(clsId).items;
+    for (var i = 0; i < items.length; i++) if (items[i].id === qid) return items[i];
+    return null;
+  }
+  function qnaAuthorText(clsId, q, show) {
+    if (!show) return '익명';
+    if (q.authorId === 'teacher') return '선생님';
+    if (q.authorId) { var s = STUD_BY_ID[q.authorId]; if (s && s.classId === clsId) return s.num + '번 ' + s.name; }
+    return '익명';
+  }
+  function qnaAvatarHTML(clsId, q, show) {
+    if (show) {
+      if (q.authorId === 'teacher') return '<span class="av anon qi-teacher" aria-hidden="true">🍎</span>';
+      if (q.authorId) { var s = STUD_BY_ID[q.authorId]; if (s && s.classId === clsId) return avatarHTML(s, ''); }
+    }
+    return anonAvatarHTML(wcHash(q.id));
+  }
+  function qnaItemHTML(clsId, q, idx) {
+    var Q = qnaState(clsId), show = Q.showAuthors;
+    var who = qnaAuthorText(clsId, q, show);
+    return '<article class="qna-item' + (q.answered ? ' answered' : '') + (q.hidden ? ' hidden' : '') + '" data-qid="' + esc(q.id) + '">' +
+      '<span class="qi-rank tnum" aria-hidden="true">' + (idx + 1) + '</span>' +
+      '<span class="qi-av">' + qnaAvatarHTML(clsId, q, show) + '</span>' +
+      '<div class="qi-body"><p class="qi-text">' + esc(q.text) + '</p>' +
+        '<div class="qi-meta"><span class="qi-who">' + esc(who) + '</span>' +
+          (q.answered ? '<span class="qi-ans">✅ 답변 완료</span>' : '') +
+          (q.hidden ? '<span class="qi-hid">🙈 숨김 · 전자칠판엔 안 보여요</span>' : '') +
+        '</div></div>' +
+      '<div class="qi-acts">' +
+        '<button type="button" class="qi-like' + (q.liked ? ' on' : '') + '" data-action="qna-like" data-qid="' + esc(q.id) + '" aria-label="공감 ' + q.likes + '개 · 공감하기">👍 <b class="tnum">' + q.likes + '</b></button>' +
+        '<button type="button" class="qi-btn qi-done-btn' + (q.answered ? ' on' : '') + '" data-action="qna-answered" data-qid="' + esc(q.id) + '" aria-pressed="' + (!!q.answered) + '">✅ 답변 완료</button>' +
+        '<button type="button" class="qi-btn qi-tv-btn" data-action="qna-focus-tv" data-qid="' + esc(q.id) + '">📺 크게 보기</button>' +
+        '<button type="button" class="qi-btn qi-hide-btn' + (q.hidden ? ' on' : '') + '" data-action="qna-hide" data-qid="' + esc(q.id) + '">' + (q.hidden ? '👁 다시 보이기' : '🙈 숨기기') + '</button>' +
+      '</div>' +
+    '</article>';
+  }
+  function qnaToolHTML() {
+    var clsId = state.classId, Q = qnaState(clsId), list = studentsOfClass(clsId);
+    if (QNA_DRAFT.author && QNA_DRAFT.author !== 'teacher' && (!STUD_BY_ID[QNA_DRAFT.author] || STUD_BY_ID[QNA_DRAFT.author].classId !== clsId)) QNA_DRAFT.author = '';
+    var vis = qnaSorted(clsId).filter(function (q) { return !q.hidden; });
+    var sumLikes = 0; vis.forEach(function (q) { sumLikes += q.likes; });
+    var aopts = '<option value=""' + (QNA_DRAFT.author === '' ? ' selected' : '') + '>🙈 익명</option>' +
+      list.map(function (s) { return '<option value="' + s.id + '"' + (QNA_DRAFT.author === s.id ? ' selected' : '') + '>' + s.num + '번 ' + esc(s.name) + '</option>'; }).join('') +
+      '<option value="teacher"' + (QNA_DRAFT.author === 'teacher' ? ' selected' : '') + '>🍎 선생님</option>';
+    return '<section class="card qna-card">' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">💬 질문·의견함</h2>' +
+        '<span class="tool-sub">' + list.length + '명 · 이름 없이 묻고, 함께 공감해요</span></div>' + liveNoteHTML() + '</div>' +
+      '<div class="qna-compose">' +
+        '<input id="qnaInput" class="qna-in" type="text" maxlength="70" placeholder="궁금한 것이나 하고 싶은 말을 한 줄로 적어요" aria-label="질문" value="' + esc(QNA_DRAFT.text) + '" autocomplete="off">' +
+        '<select class="sel qna-author" data-qna-author aria-label="작성자 이름">' + aopts + '</select>' +
+        '<button type="button" class="btn primary qna-add" data-action="qna-add">질문 올리기</button>' +
+      '</div>' +
+      '<div class="qna-bar">' +
+        '<div class="seg qna-sort" role="tablist" aria-label="질문 정렬">' +
+          '<button type="button" role="tab" aria-selected="' + (Q.sort === 'pop') + '" class="' + (Q.sort === 'pop' ? 'on' : '') + '" data-action="qna-sort" data-sort="pop">🔥 인기 질문</button>' +
+          '<button type="button" role="tab" aria-selected="' + (Q.sort === 'new') + '" class="' + (Q.sort === 'new' ? 'on' : '') + '" data-action="qna-sort" data-sort="new">🕐 최신 질문</button>' +
+        '</div>' +
+        '<button type="button" class="tool-chip qna-authors-btn' + (Q.showAuthors ? ' on' : '') + '" data-action="qna-authors" aria-pressed="' + Q.showAuthors + '">👀 작성자 보기 ' + (Q.showAuthors ? 'ON' : 'OFF') + '</button>' +
+      '</div>' +
+      '<div class="qna-stage">' +
+        '<div class="qna-stage-head"><span class="qsh-title">💬 우리 반이 궁금해요</span><span class="qsh-meta">질문 <b class="tnum">' + vis.length + '</b>개 · 공감 <b class="tnum">' + sumLikes + '</b></span></div>' +
+        '<div class="qna-list" data-qna-list>' + (vis.length ? vis.map(function (q, i) { return qnaItemHTML(clsId, q, i); }).join('') : '<div class="qna-empty">아직 질문이 없어요 · 첫 질문을 올려 보세요!</div>') + '</div>' +
+        (Q.showAuthors ? '<span class="qna-who-note">👀 작성자 보기 ON — 이름은 선생님만 볼 수 있어요</span>' : '') +
+      '</div>' +
+      '<div class="qna-foot"><button type="button" class="big-go qna-go" data-action="qna-tv-open">📺 전자칠판으로 크게 보기</button></div>' +
+    '</section>';
+  }
+  function qnaAdd() {
+    var clsId = state.classId, Q = qnaState(clsId);
+    var txt = String(QNA_DRAFT.text || '').trim().slice(0, 70);
+    var el = document.getElementById('qnaInput');
+    if (el && el.value.trim()) txt = el.value.trim().slice(0, 70);
+    if (!txt) { toast('질문을 한 줄 적어 주세요'); if (el) { try { el.focus(); } catch (e) {} } return; }
+    Q.seq++;
+    var id = clsId + '-q' + Q.seq;
+    Q.items.push({ id: id, text: txt, authorId: QNA_DRAFT.author || '', likes: 0, liked: false, answered: false, hidden: false, at: Date.now() });
+    QNA_DRAFT.text = '';
+    state.tools._qnaFocus = 'input';
+    state.tools._qnaNewId = id;
+    render(); SFX.check();
+    toast('질문을 올렸어요');
+    liveTryPublish('qna', { action: 'add_question', questionId: id });
+  }
+  function qnaLike(qid) {
+    var clsId = state.classId, q = qnaOf(clsId, qid);
+    if (!q) return;
+    var rects = {};
+    $$('#view .qna-item').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      rects[el.getAttribute('data-qid')] = { top: r.top, left: r.left };
+    });
+    q.likes += 1; q.liked = true;
+    state.tools._qnaFlip = { cls: clsId, rects: rects, qid: qid };
+    render(); SFX.pop();
+  }
+  function qnaAnswered(qid) {
+    var clsId = state.classId, q = qnaOf(clsId, qid);
+    if (!q) return;
+    q.answered = !q.answered;
+    render(); SFX.check();
+    toast(q.answered ? '✅ 답변 완료로 표시했어요' : '답변 완료 표시를 풀었어요');
+  }
+  function qnaHide(qid) {
+    var clsId = state.classId, q = qnaOf(clsId, qid);
+    if (!q) return;
+    q.hidden = !q.hidden;
+    if (q.hidden && qnaState(clsId).focus === qid) qnaState(clsId).focus = null;
+    render(); SFX.tick();
+    toast(q.hidden ? '질문을 숨겼어요 · 전자칠판에서는 바로 사라져요' : '질문을 다시 보여 줘요');
+  }
+  function qnaSetSort(s) {
+    qnaState(state.classId).sort = s === 'new' ? 'new' : 'pop';
+    render(); SFX.tick();
+  }
+  function qnaToggleAuthors() {
+    var Q = qnaState(state.classId);
+    Q.showAuthors = !Q.showAuthors;
+    render(); SFX.tick();
+    toast(Q.showAuthors ? '작성자 보기 ON — 선생님만 이름을 볼 수 있어요' : '작성자 보기 OFF — 익명으로 보여요');
+  }
+  function qnaFocusTv(qid) {
+    var clsId = state.classId, Q = qnaState(clsId);
+    if (qid) Q.focus = qid;
+    state.tools.tvScene = 'qna'; state.tools.tvOpen = true; state.tools.tvChrome = true;
+    render();
+  }
+  function qnaTvBack() { qnaState(state.classId).focus = null; render(); }
+  function qnaFlipAnim(fl) {
+    var list = document.querySelector('#view .qna-list');
+    if (!list) return;
+    var movedEls = [];
+    $$('.qna-item', list).forEach(function (el) {
+      var old = fl.rects[el.getAttribute('data-qid')];
+      if (!old) { el.classList.add('qna-new'); return; }
+      var r = el.getBoundingClientRect();
+      var dx = old.left - r.left, dy = old.top - r.top;
+      if (Math.abs(dx) + Math.abs(dy) > 1.5) {
+        el.style.transition = 'none';
+        el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        el.style.zIndex = '3';
+        movedEls.push(el);
+      }
+    });
+    var pop = fl.qid ? list.querySelector('.qna-item[data-qid="' + fl.qid + '"]') : null;
+    if (pop) { pop.classList.add('qna-bumped'); setTimeout(function () { pop.classList.remove('qna-bumped'); }, 700); }
+    if (!movedEls.length) return;
+    void list.offsetWidth;
+    movedEls.forEach(function (el) {
+      el.style.transition = 'transform .58s cubic-bezier(.22,1.3,.36,1), box-shadow .5s';
+      el.style.transform = 'translate(0,0)';
+    });
+    setTimeout(function () {
+      movedEls.forEach(function (el) { el.style.transition = ''; el.style.transform = ''; el.style.zIndex = ''; });
+    }, 640);
+  }
+  function tvQnaSceneHTML() {
+    var clsId = state.classId, Q = qnaState(clsId);
+    var all = qnaSorted(clsId).filter(function (q) { return !q.hidden; });
+    var focus = null;
+    if (Q.focus) focus = all.filter(function (q) { return q.id === Q.focus; })[0] || null;
+    var show = Q.showAuthors;
+    if (focus) {
+      var tlen = focus.text.length;
+      var tcls = tlen > 46 ? ' sm' : tlen > 28 ? ' md' : '';
+      return '<div class="tv-center tv-qna-center"><div class="tv-qna-stage">' +
+        '<div class="tvq-focus">' +
+          '<div class="tvq-bubble-wrap">' +
+            '<div class="tvq-bubble' + (focus.answered ? ' answered' : '') + '" data-qna-bubble>' +
+              '<p class="tvq-bigtext' + tcls + '">' + esc(focus.text) + '</p>' +
+              '<div class="tvq-bigmeta">' +
+                '<span class="tvq-who">' + qnaAvatarHTML(clsId, focus, show) + '<b>' + esc(qnaAuthorText(clsId, focus, show)) + '</b></span>' +
+                '<span class="tvq-like">👍 공감 <b class="tnum">' + focus.likes + '</b></span>' +
+                (focus.answered ? '<span class="tvq-done">✅ 답변 완료</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<span class="tvq-tail" aria-hidden="true"></span>' +
+          '</div>' +
+          '<div class="tvq-actions">' +
+            '<button type="button" class="tvq-btn primary" data-action="qna-like" data-qid="' + esc(focus.id) + '">👍 공감 +1</button>' +
+            '<button type="button" class="tvq-btn' + (focus.answered ? ' on' : '') + '" data-action="qna-answered" data-qid="' + esc(focus.id) + '">✅ ' + (focus.answered ? '답변 완료됨' : '답변 완료') + '</button>' +
+            '<button type="button" class="tvq-btn" data-action="qna-tv-back">↩ 다른 질문 보기</button>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>';
+    }
+    var cards = all.slice(0, 6).map(function (q) {
+      return '<div class="tvq-card' + (q.answered ? ' answered' : '') + '" role="button" tabindex="0" data-action="qna-tv-focus" data-qid="' + esc(q.id) + '">' +
+        '<span class="tvq-card-av">' + qnaAvatarHTML(clsId, q, show) + '</span>' +
+        '<span class="tvq-card-text">' + esc(q.text) + '</span>' +
+        '<span class="tvq-card-meta"><span class="tvq-card-who">' + esc(qnaAuthorText(clsId, q, show)) + '</span><span class="tvq-like">👍 <b class="tnum">' + q.likes + '</b></span>' + (q.answered ? '<span class="tvq-done">✅ 답변 완료</span>' : '') + '</span>' +
+      '</div>';
+    }).join('');
+    return '<div class="tv-center tv-qna-center"><div class="tv-qna-stage">' +
+      '<div class="tvq-head"><b>💬 질문·의견함</b><span>' + (show ? '👀 작성자 보기 ON' : '🙈 익명으로 보여요') + '</span><span class="tvq-head-n">질문 <b class="tnum">' + all.length + '</b>개 · 누르면 크게 보여요</span></div>' +
+      (all.length ? '<div class="tvq-grid">' + cards + '</div>' : '<div class="tvq-empty">아직 질문이 없어요 · 선생님 화면에서 질문을 받아 보세요</div>') +
+      '</div></div>';
+  }
+
+  /* =====================================================================
+     ③ ☁️ 워드클라우드 (멘티미터형) — 겹침 없는 SVG 워드클라우드 엔진
+     ===================================================================== */
+  var CLOUD = {};
+  var CLOUD_DRAFT = { text: '' };
+  var CLOUD_DEMO_TOPIC = '지구 온난화 하면 떠오르는 낱말은?';
+  var CLOUD_DEMO = [['지구', 6], ['환경', 5], ['이산화탄소', 4], ['북극곰', 3], ['더위', 3], ['분리수거', 2], ['나무심기', 2], ['바다', 1], ['태양', 1]];
+  var WC_W = 1000, WC_H = 520, WC_CAP = 30;
+  var WC_HUES = [212, 342, 28, 158, 268, 12, 190, 318, 96, 240];
+  var WC_FONT = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  var WC_CTX = null, WC_CACHE = null;
+  function cloudState(clsId) {
+    if (!CLOUD[clsId]) {
+      var words = CLOUD_DEMO.map(function (p, i) { return { w: p[0], n: p[1], hidden: false, at: i + 1 }; });
+      CLOUD[clsId] = { topic: CLOUD_DEMO_TOPIC, words: words, banned: [], seq: words.length + 1, seed: 1 };
+    }
+    return CLOUD[clsId];
+  }
+  function wcHash(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function cloudNorm(w) {
+    w = String(w == null ? '' : w).replace(/[\s\u00a0]+/g, ' ').trim();
+    w = w.replace(/^[\s,.;:!?'"()\[\]{}<>|/\\·•…~_-]+/, '').replace(/[\s,.;:!?'"()\[\]{}<>|/\\·•…~_-]+$/, '');
+    if (w.length > 12) w = w.slice(0, 12);
+    return w;
+  }
+  function cloudSplit(text) {
+    return String(text || '').split(/[,，、;；\n]+/).map(cloudNorm).filter(function (w) { return !!w; });
+  }
+  function cloudIsBanned(C, w) {
+    for (var i = 0; i < C.banned.length; i++) if (C.banned[i] && w.indexOf(C.banned[i]) >= 0) return true;
+    return false;
+  }
+  function cloudFind(C, w) { for (var i = 0; i < C.words.length; i++) if (C.words[i].w === w) return C.words[i]; return null; }
+  function cloudDisplay(clsId) {
+    var C = cloudState(clsId);
+    var arr = C.words.filter(function (x) { return !x.hidden && x.n > 0 && !cloudIsBanned(C, x.w); });
+    arr.sort(function (a, b) { return (b.n - a.n) || (a.at - b.at); });
+    return arr;
+  }
+  function cloudAdd() {
+    var clsId = state.classId, C = cloudState(clsId);
+    var el = document.getElementById('cloudInput');
+    var raw = (el && el.value) || CLOUD_DRAFT.text || '';
+    var words = cloudSplit(raw);
+    if (!words.length) { toast('낱말을 하나 이상 적어 주세요 · 쉼표(,)로 여러 개 한 번에!'); if (el) { try { el.focus(); } catch (e) {} } return; }
+    if (C.words.length + words.length > 80) { toast('낱말은 80개까지 모을 수 있어요'); return; }
+    var added = [];
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], hit = cloudFind(C, w);
+      if (hit) { hit.n += 1; hit.at = ++C.seq; }
+      else { C.words.push({ w: w, n: 1, hidden: false, at: ++C.seq }); }
+      added.push(w);
+    }
+    CLOUD_DRAFT.text = '';
+    state.tools._cloudFocus = 'input';
+    state.tools._cloudBump = added;
+    render(); SFX.pop();
+    toast(added.length === 1 ? ('“' + added[0] + '” 넣었어요') : (added.length + '개 낱말을 넣었어요'));
+    liveTryPublish('cloud', { action: 'add_words', words: added });
+  }
+  function cloudChip(w) {
+    var C = cloudState(state.classId), hit = cloudFind(C, w);
+    if (!hit) return;
+    hit.n += 1; hit.at = ++C.seq;
+    state.tools._cloudBump = [w];
+    render(); SFX.pop();
+  }
+  function cloudHide(w) {
+    var C = cloudState(state.classId), hit = cloudFind(C, w);
+    if (!hit) return;
+    hit.hidden = !hit.hidden;
+    render(); SFX.tick();
+    toast(hit.hidden ? ('“' + w + '” 낱말을 숨겼어요 · 다시 누르면 보여요') : ('“' + w + '” 낱말을 다시 보여 줘요'));
+  }
+  function cloudBanAdd() {
+    var C = cloudState(state.classId);
+    var el = document.getElementById('cloudBanIn');
+    var w = cloudNorm(((el && el.value) || '').slice(0, 12));
+    if (!w) { toast('가릴 낱말을 적어 주세요'); if (el) { try { el.focus(); } catch (e) {} } return; }
+    if (C.banned.indexOf(w) >= 0) { toast('이미 가리고 있는 낱말이에요'); return; }
+    C.banned.push(w);
+    render(); SFX.tick();
+    toast('“' + w + '” 낱말을 가렸어요 · 화면에서 바로 사라져요');
+  }
+  function cloudBanDel(w) {
+    var C = cloudState(state.classId);
+    C.banned = C.banned.filter(function (x) { return x !== w; });
+    render(); SFX.tick();
+    toast('“' + w + '” 가림을 풀었어요');
+  }
+  function cloudShuffle() {
+    var C = cloudState(state.classId);
+    C.seed = (C.seed || 1) + 1;
+    render(); SFX.pop();
+    toast('낱말 배치를 다시 섞었어요');
+  }
+  function cloudResetAsk() {
+    askConfirm({
+      key: 'cloud-reset', danger: true, okLabel: '초기화', data: {},
+      title: '워드클라우드를 초기화할까요?',
+      lines: ['모은 낱말을 모두 지우고 빈 구름으로 시작해요.', '주제와 가림 낱말 목록은 그대로 두어요.']
+    });
+  }
+  function doCloudReset() {
+    var C = cloudState(state.classId);
+    C.words = []; C.seq = 0;
+    render(); SFX.pop();
+    toast('워드클라우드를 비웠어요');
+  }
+  function cloudTopicApply() {
+    var inp = document.getElementById('cloudTopicIn');
+    var txt = ((inp && inp.value) || '').slice(0, 44).trim();
+    if (!txt) { toast('주제를 한 줄 적어 주세요'); if (inp) { try { inp.focus(); } catch (e) {} } return; }
+    cloudState(state.classId).topic = txt;
+    render(); SFX.tick();
+    toast('워드클라우드 주제를 바꿨어요');
+  }
+  function wcMeasure(text, fs) {
+    if (!WC_CTX) { var c = document.createElement('canvas'); WC_CTX = c.getContext('2d'); }
+    WC_CTX.font = '900 ' + fs + 'px ' + WC_FONT;
+    return WC_CTX.measureText(text).width;
+  }
+  /* 나선형 탐색으로 겹침 0 배치 — 앞 낱말(많이 나온 말)부터 가운데에서 밀려난다 */
+  function wcLayout(words, seed) {
+    var out = [];
+    if (!words.length) return out;
+    var maxN = words[0].n, n = Math.min(words.length, WC_CAP);
+    var lnMax = Math.log(maxN > 1 ? maxN : 2);
+    var gap = 5, pad = 4;
+    for (var i = 0; i < n; i++) {
+      var it = words[i];
+      var t = maxN > 1 ? Math.log(it.n) / lnMax : 1;
+      var fs = maxN > 1 ? Math.round(32 + 72 * Math.pow(Math.max(0, Math.min(1, t)), 0.75)) : 60;
+      while (wcMeasure(it.w, fs) > WC_W * 0.86 && fs > 16) fs = Math.round(fs * 0.86);
+      var placed = null, tryFs = fs;
+      for (var shr = 0; shr < 5 && !placed; shr++) {
+        var wwid = wcMeasure(it.w, tryFs) + 8, hht = tryFs * 1.04 + 6;
+        var a = 0.9 + (seed % 5) * 0.05;
+        var th0 = ((wcHash(it.w) + seed * 7) % 628) / 100;
+        for (var k = 0; k < 3200; k++) {
+          var th = 0.16 * k;
+          var r = a * th;
+          if (r > 640) break;
+          var cx = WC_W / 2 + r * Math.cos(th + th0), cy = WC_H / 2 + r * Math.sin(th + th0) * 0.56;
+          var x0 = cx - wwid / 2, x1 = cx + wwid / 2, y0 = cy - hht / 2, y1 = cy + hht / 2;
+          if (x0 < pad || y0 < pad || x1 > WC_W - pad || y1 > WC_H - pad) continue;
+          var hit = false;
+          for (var j = 0; j < out.length; j++) {
+            var o = out[j];
+            if (x0 < o.x1 + gap && x1 > o.x0 - gap && y0 < o.y1 + gap && y1 > o.y0 - gap) { hit = true; break; }
+          }
+          if (!hit) {
+            placed = { w: it.w, n: it.n, fs: tryFs, x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10, x0: x0, x1: x1, y0: y0, y1: y1, rank: i };
+            break;
+          }
+        }
+        if (!placed && shr === 4) break;
+        if (!placed) tryFs = Math.round(tryFs * 0.84);
+      }
+      if (placed) out.push(placed);
+    }
+    out.forEach(function (p) {
+      var depth = maxN > 1 ? (p.n - 1) / (maxN - 1) : 0.5;
+      var hue = WC_HUES[wcHash(p.w) % WC_HUES.length];
+      p.fill = 'hsl(' + hue + ' ' + Math.round(60 + 24 * depth) + '% ' + Math.round(56 - 16 * depth) + '%)';
+    });
+    return out;
+  }
+  function wcPlacement(clsId) {
+    var C = cloudState(clsId);
+    var words = cloudDisplay(clsId);
+    var key = clsId + '|' + C.seed + '|' + words.map(function (x) { return x.w + ':' + x.n; }).join(',');
+    if (!WC_CACHE || WC_CACHE.key !== key) WC_CACHE = { key: key, list: wcLayout(words, C.seed), words: words };
+    return WC_CACHE;
+  }
+  var WC_MEDALS = ['🥇', '🥈', '🥉'];
+  var WC_SVGS = { page: null, tv: null };
+  function wcMakeSvg(cls) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'wc-svg ' + cls);
+    svg.setAttribute('viewBox', '0 0 1000 520');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', '워드클라우드');
+    svg.setAttribute('data-wc-svg', '');
+    return svg;
+  }
+  function wcPaintSvg(svg, list) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var old = {}, crowns = {}, keep = {}, i;
+    $$('[data-wc-w]', svg).forEach(function (el) { old[el.getAttribute('data-wc-w')] = el; });
+    $$('[data-wc-crown]', svg).forEach(function (el) { crowns[el.getAttribute('data-wc-crown')] = el; });
+    list.forEach(function (p, idx) {
+      keep[p.w] = 1;
+      var el = old[p.w], isNew = !el;
+      if (!el) {
+        el = document.createElementNS(NS, 'text');
+        el.setAttribute('data-wc-w', p.w);
+        el.setAttribute('text-anchor', 'middle');
+        el.setAttribute('dominant-baseline', 'central');
+        el.setAttribute('class', 'wc-word wc-in');
+        el.textContent = p.w;
+        el.style.animationDelay = Math.min(560, idx * 42) + 'ms';
+      }
+      var sig = p.fs + ':' + p.n;
+      if (el.getAttribute('data-sig') !== sig) {
+        if (!isNew) { el.classList.remove('wc-in'); el.classList.remove('wc-bump'); void el.getBoundingClientRect(); el.classList.add('wc-bump'); }
+        el.setAttribute('data-sig', sig);
+        el.setAttribute('font-size', p.fs);
+        el.style.fontSize = p.fs + 'px';
+        el.setAttribute('fill', p.fill);
+      }
+      el.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+      if (!el.parentNode) svg.appendChild(el);
+    });
+    Object.keys(old).forEach(function (w) { if (!keep[w] && old[w].parentNode) old[w].parentNode.removeChild(old[w]); });
+    for (i = 0; i < 3; i++) {
+      var p = list[i], c = crowns[i];
+      if (!p) { if (c && c.parentNode) c.parentNode.removeChild(c); continue; }
+      if (!c) {
+        c = document.createElementNS(NS, 'text');
+        c.setAttribute('data-wc-crown', String(i));
+        c.setAttribute('text-anchor', 'middle');
+        c.setAttribute('dominant-baseline', 'central');
+        c.setAttribute('class', 'wc-crown');
+        c.textContent = WC_MEDALS[i];
+        svg.appendChild(c);
+      }
+      var cfs = Math.max(24, Math.round(p.fs * 0.44));
+      c.setAttribute('font-size', cfs);
+      c.style.fontSize = cfs + 'px';
+      c.style.transform = 'translate(' + Math.round((p.x + (p.x1 - p.x0) / 2 - cfs * 0.55) * 10) / 10 + 'px,' + Math.round((p.y - p.fs * 0.42) * 10) / 10 + 'px)';
+    }
+  }
+  function paintCloud() {
+    ['page', 'tv'].forEach(function (kind) {
+      var host = document.querySelector((kind === 'tv' ? '.tv ' : '#view ') + '[data-wc-host]');
+      if (!host) return;
+      if (!WC_SVGS[kind]) WC_SVGS[kind] = wcMakeSvg(kind === 'tv' ? 'tv-wc-svg' : 'page-wc-svg');
+      if (WC_SVGS[kind].parentNode !== host) { while (host.firstChild) host.removeChild(host.firstChild); host.appendChild(WC_SVGS[kind]); }
+      wcPaintSvg(WC_SVGS[kind], wcPlacement(state.classId).list);
+    });
+  }
+  function cloudWireCount(clsId) {
+    var C = cloudState(clsId), n = 0;
+    C.words.forEach(function (x) { n += x.n; });
+    return n;
+  }
+  function cloudToolHTML() {
+    var clsId = state.classId, C = cloudState(clsId), list = studentsOfClass(clsId);
+    var vis = cloudDisplay(clsId);
+    var total = cloudWireCount(clsId);
+    var top3 = vis.slice(0, 3);
+    var top3HTML = top3.map(function (x, i) {
+      return '<div class="ct3 ct3-' + i + '"><span class="ct3-medal" aria-hidden="true">' + WC_MEDALS[i] + '</span><b class="ct3-word">' + esc(x.w) + '</b><span class="ct3-n tnum">' + x.n + '번</span></div>';
+    }).join('');
+    var chips = C.words.filter(function (x) { return !cloudIsBanned(C, x.w); })
+      .sort(function (a, b) { return (b.n - a.n) || (a.at - b.at); })
+      .map(function (x) {
+        return '<span class="cloud-chip' + (x.hidden ? ' hidden' : '') + '">' +
+          '<button type="button" class="cc-word" data-action="cloud-chip" data-word="' + esc(x.w) + '" aria-label="' + esc(x.w) + ' 한 번 더">' + esc(x.w) + ' <b class="tnum">' + x.n + '</b></button>' +
+          '<button type="button" class="cc-hide' + (x.hidden ? ' on' : '') + '" data-action="cloud-hide" data-word="' + esc(x.w) + '" aria-label="' + (x.hidden ? '다시 보이기' : '숨기기') + '" title="' + (x.hidden ? '다시 보이기' : '숨기기') + '">' + (x.hidden ? '👁' : '🙈') + '</button>' +
+        '</span>';
+      }).join('');
+    var banned = C.banned.map(function (w) {
+      return '<span class="cloud-ban-chip">' + esc(w) + '<button type="button" data-action="cloud-ban-del" data-word="' + esc(w) + '" aria-label="' + esc(w) + ' 가림 풀기">✕</button></span>';
+    }).join('');
+    return '<section class="card cloud-card">' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">☁️ 워드클라우드</h2>' +
+        '<span class="tool-sub">' + list.length + '명 · 많이 나온 낱말일수록 크고 진해져요</span></div>' + liveNoteHTML() + '</div>' +
+      '<div class="cloud-compose">' +
+        '<input id="cloudInput" class="cloud-in" type="text" maxlength="120" placeholder="낱말을 넣고 Enter · 쉼표(,)로 여러 개 한 번에!  예) 환경, 지구, 북극곰" aria-label="낱말 넣기" value="' + esc(CLOUD_DRAFT.text) + '" autocomplete="off">' +
+        '<button type="button" class="btn primary cloud-add" data-action="cloud-add">넣기</button>' +
+      '</div>' +
+      '<div class="cloud-topic-row">' +
+        '<span class="ctr-label">주제</span>' +
+        '<input id="cloudTopicIn" class="ctr-in" type="text" maxlength="44" aria-label="워드클라우드 주제" value="' + esc(C.topic) + '" autocomplete="off">' +
+        '<button type="button" class="btn soft ctr-btn" data-action="cloud-topic-apply">바꾸기</button>' +
+      '</div>' +
+      '<div class="cloud-stage">' +
+        '<div class="cloud-stage-head"><span class="csh-topic">☁️ ' + esc(C.topic) + '</span><span class="csh-meta">낱말 <b class="tnum">' + vis.length + '</b>개 · 모두 <b class="tnum">' + total + '</b>번</span></div>' +
+        '<div class="cloud-canvas-wrap"><div class="cloud-svg-host" data-wc-host></div>' +
+          (vis.length ? '' : '<div class="cloud-empty">아직 낱말이 없어요 · 위에 낱말을 넣어 보세요!</div>') + '</div>' +
+        (top3.length ? '<div class="cloud-top3" aria-label="많이 나온 낱말 TOP 3">' + top3HTML + '</div>' : '') +
+      '</div>' +
+      '<div class="cloud-panels">' +
+        '<div class="cloud-panel"><div class="cp-head"><b>낱말 누르면 +1</b><span>한 번 누를 때마다 횟수가 늘어나요</span></div><div class="cloud-chips">' + (chips || '<span class="cp-empty">아직 낱말이 없어요</span>') + '</div></div>' +
+        '<div class="cloud-panel cloud-ban-panel"><div class="cp-head"><b>가림 낱말</b><span>등록하면 화면에서 바로 가려요</span></div>' +
+          '<div class="cloud-ban-row"><input id="cloudBanIn" class="cloud-ban-in" type="text" maxlength="12" placeholder="예: 욕설, 가린낱말" aria-label="가릴 낱말" autocomplete="off"><button type="button" class="btn soft cloud-ban-btn" data-action="cloud-ban-add">가리기</button></div>' +
+          '<div class="cloud-banlist">' + (banned || '<span class="cp-empty">가린 낱말이 없어요</span>') + '</div></div>' +
+      '</div>' +
+      '<div class="cloud-foot">' +
+        '<button type="button" class="big-go cloud-go" data-action="cloud-tv-open">📺 전자칠판으로 크게 보기</button>' +
+        '<button type="button" class="mini2 cloud-shuffle-btn" data-action="cloud-shuffle">🔀 배치 다시 섞기</button>' +
+        '<button type="button" class="mini2 cloud-reset-btn" data-action="cloud-reset-ask">↺ 초기화</button>' +
+      '</div>' +
+    '</section>';
+  }
+  function tvCloudSceneHTML() {
+    var clsId = state.classId, C = cloudState(clsId);
+    var vis = cloudDisplay(clsId);
+    var total = cloudWireCount(clsId);
+    return '<div class="tv-center tv-cloud-center"><div class="tv-cloud-stage">' +
+      '<div class="tvc-head"><span class="tvc-kicker">☁️ 워드클라우드</span><b class="tvc-topic">' + esc(C.topic) + '</b><span class="tvc-count">낱말 <b class="tnum">' + vis.length + '</b>개 · 모두 <b class="tnum">' + total + '</b>번</span></div>' +
+      '<div class="tvc-body"><div class="cloud-svg-host tv-wc-host" data-wc-host></div>' +
+        (vis.length ? '' : '<div class="tvc-empty">아직 낱말이 없어요 · 선생님 화면에서 낱말을 넣어 보세요</div>') + '</div>' +
+      '</div></div>';
+  }
+
+  /* ---------- 학생 참여 3종 — 렌더 뒤 처리 ---------- */
+  function tools3AfterRender() {
+    if (state.tab === 'tools' && state.tools.seg === 'part' && (state.tools.part || 'board') === 'board') boardAttachDrag();
+    var bf = state.tools._boardFocus;
+    if (bf) {
+      state.tools._boardFocus = null;
+      var bi = document.getElementById('boardTitle');
+      if (bi) { try { bi.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    var bnew = state.tools._boardNew;
+    if (bnew) {
+      state.tools._boardNew = null;
+      if (bnew.cls === state.classId && state.tab === 'tools') {
+        var nel = document.querySelector('#view .board-card[data-cid="' + bnew.id + '"]');
+        if (nel) spawnSparkAt(nel, 8);
+      }
+    }
+    var blike = state.tools._boardLike;
+    if (blike) {
+      state.tools._boardLike = null;
+      if (blike.cls === state.classId && state.tab === 'tools') {
+        var lel = document.querySelector('#view .board-card[data-cid="' + blike.cid + '"] .bc-like');
+        if (lel) spawnSparkAt(lel, 5);
+      }
+    }
+    var fl = state.tools._qnaFlip;
+    if (fl) {
+      state.tools._qnaFlip = null;
+      if (fl.cls === state.classId) qnaFlipAnim(fl);
+    }
+    var qf = state.tools._qnaFocus;
+    if (qf) {
+      state.tools._qnaFocus = null;
+      var qi = document.getElementById('qnaInput');
+      if (qi) { try { qi.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    var qn = state.tools._qnaNewId;
+    if (qn) {
+      state.tools._qnaNewId = null;
+      var qel = document.querySelector('#view .qna-item[data-qid="' + qn + '"]');
+      if (qel) qel.classList.add('qna-new');
+    }
+    var cf = state.tools._cloudFocus;
+    if (cf) {
+      state.tools._cloudFocus = null;
+      var ci = document.getElementById('cloudInput');
+      if (ci) { try { ci.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    paintCloud();
+  }
+
   /* ---------- 전자칠판 TV 무대: 2순위 도구 ---------- */
   function tvNoiseSceneHTML() {
     return '<div class="tv-center tv-noise-center">' + noiseStageHTML('tv') + '</div>';
@@ -3862,6 +4820,16 @@
     state.tools._doneTile = null;
     state.tools._doneAll = null;
     state.tools._noiseDone = null;
+    state.tools._boardNew = null;
+    state.tools._boardLike = null;
+    state.tools._boardFocus = null;
+    state.tools._boardDragJust = false;
+    state.tools._qnaFlip = null;
+    state.tools._qnaFocus = null;
+    state.tools._qnaNewId = null;
+    state.tools._cloudFocus = null;
+    state.tools._cloudBump = null;
+    closeBoardZoom();
     noiseMicStop(true);
   }
   function tvFitScene() {
@@ -4014,6 +4982,8 @@
         if (dStage) { burstConfetti(dStage, 60); burstSparkles(dStage, 20); }
       }
     }
+    /* 2027-01-02 — 학생 참여 3종(우리 반 보드 · 질문·의견함 · 워드클라우드) */
+    tools3AfterRender();
   }
 
   /* =====================================================================
@@ -4100,11 +5070,8 @@
       body = subTabs + live +
         '<div class="sec-row tool-sec-row"><h2>다른 수업 도구</h2><span class="sec-count">준비 중 ' + rest.length + '개</span></div>' +
         '<div class="tool-grid">' + rest.map(toolTileHTML).join('') + '</div>';
-    } else if (seg === 'board') {
-      body = '<div class="card board-preview"><div class="bp-head"><h2 class="card-h">우리 반 보드</h2><span class="tt-soon">준비 중</span></div>' +
-        '<div class="board-frames">' + M.boardSamples.map(function (b) {
-          return '<div class="board-frame"><div class="bf-mat">' + esc(b.text) + '</div><div class="bf-cap"><span class="bf-dot"></span><span>' + esc(b.author) + '</span><span class="bf-time">' + esc(b.time) + '</span></div></div>';
-        }).join('') + '</div></div>';
+    } else if (seg === 'part') {
+      body = partViewHTML();
     } else {
       var clsId = state.classId;
       var sList = studentsOfClass(clsId);
@@ -4120,6 +5087,9 @@
         '<div class="cc-row"><b>바운시 볼 소음계</b><span>' + noiseBandMeta(NOISE_LIVE.band).emoji + ' ' + noiseBandMeta(NOISE_LIVE.band).label + ' · 집중 ' + fmtTime(Math.ceil(noiseState(clsId).left)) + '</span></div>' +
         '<div class="cc-row"><b>이해도 신호등 · 1초 투표</b><span>' + (function () { var Pp = pulseState(clsId); var oo = pulseOpts(Pp); return (Pp.mode === 'traffic' ? '신호등' : '1초 투표') + ' · ' + pulseSum(oo, pulseCounts(Pp)) + '명 응답'; })() + '</span></div>' +
         '<div class="cc-row"><b>다 했어요! 현황판</b><span>' + doneCountOf(clsId) + '/' + sList.length + '명 완료</span></div>' +
+        '<div class="cc-row"><b>우리 반 보드</b><span>' + esc(boardState(clsId).topic) + ' · 카드 ' + boardVisible(clsId).length + '장</span></div>' +
+        '<div class="cc-row"><b>질문·의견함</b><span>질문 ' + qnaSorted(clsId).filter(function (q) { return !q.hidden; }).length + '개 · 공감 ' + qnaSorted(clsId).reduce(function (n, q) { return n + (q.hidden ? 0 : q.likes); }, 0) + '</span></div>' +
+        '<div class="cc-row"><b>워드클라우드</b><span>' + (function () { var ww = cloudDisplay(clsId); return ww.length ? ('낱말 ' + ww.length + '개 · 1등 ' + esc(ww[0].w)) : '낱말 0개'; })() + '</span></div>' +
         '<div class="cc-row"><b>이름</b><span>토글 OFF (아바타만)</span></div></div></div>';
     }
     return '<section class="page page-tools">' +
@@ -4132,7 +5102,7 @@
   /* =====================================================================
      전자칠판 TV 모드 (16:9 전체화면 · 타이머 · 해설 · 자리 · 뽑기 · 체크리스트)
      ===================================================================== */
-  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트', noise: '바운시 볼 소음계', pulse: '이해도 신호등·투표', done: '다 했어요! 현황판' };
+  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트', noise: '바운시 볼 소음계', pulse: '이해도 신호등·투표', done: '다 했어요! 현황판', board: '우리 반 보드', qna: '질문·의견함', cloud: '워드클라우드' };
   function tvSeatSceneHTML() {
     var clsId = state.classId;
     var S = seatState(clsId);
@@ -4198,6 +5168,15 @@
       var Dn = doneState(state.classId);
       center = tvDoneSceneHTML();
       extraActs = '<button type="button" class="tv-chip' + (Dn.showNames ? ' amber' : '') + '" data-action="done-names" aria-pressed="' + Dn.showNames + '">👀 이름 ' + (Dn.showNames ? 'ON' : 'OFF') + '</button>';
+    } else if (scene === 'board') {
+      center = tvBoardSceneHTML();
+    } else if (scene === 'qna') {
+      var Qtv = qnaState(state.classId);
+      center = tvQnaSceneHTML();
+      extraActs = '<button type="button" class="tv-chip' + (Qtv.showAuthors ? ' amber' : '') + '" data-action="qna-authors" aria-pressed="' + Qtv.showAuthors + '">👀 작성자 보기 ' + (Qtv.showAuthors ? 'ON' : 'OFF') + '</button>';
+    } else if (scene === 'cloud') {
+      center = tvCloudSceneHTML();
+      extraActs = '<button type="button" class="tv-chip" data-action="cloud-shuffle">🔀 다시 섞기</button>';
     } else {
       center = '<div class="tv-center">' +
         '<div class="tv-label">' + (t.done ? '시간이 끝났어요!' : '남은 시간') + '</div>' +
@@ -5767,6 +6746,9 @@
       case 'qr-reissue': doReissueQR(d.sid); break;
       case 'promise-del': doPromiseDel(d.id); break;
       case 'done-reset': doDoneReset(); break;
+      case 'board-del': doBoardDel(d.cid); break;
+      case 'board-reset': doBoardReset(); break;
+      case 'cloud-reset': doCloudReset(); break;
     }
     if (state.ui.confirm) { render(); }
   }
@@ -6465,7 +7447,7 @@
     /* TV: 1탭 숨김 (버튼이 아닌 곳을 누르면 크롬 토글) */
     var tvEl = e.target.closest ? e.target.closest('.tv') : null;
     if (tvEl) {
-      var tvBtn = e.target.closest('button');
+      var tvBtn = e.target.closest('button, [data-action]');
       if (!tvBtn) {
         state.tools.tvChrome = !state.tools.tvChrome;
         tvEl.classList.toggle('chrome-hidden', !state.tools.tvChrome);
@@ -6701,7 +7683,7 @@
         case 'master-undo': undoMasterApply(); break;
 
         /* 교수·학습 도구 */
-        case 'tool-seg': if (d.seg !== 'class' && (NOISE_MIC.active || NOISE_MIC.starting)) noiseMicStop(true); state.tools.seg = d.seg; state.tools.openCard = null; render(); break;
+        case 'tool-seg': if (d.seg !== 'class' && (NOISE_MIC.active || NOISE_MIC.starting)) noiseMicStop(true); closeBoardZoom(); state.tools.seg = d.seg; state.tools.openCard = null; render(); break;
         case 'tool-sub': if (state.tools.sub !== d.sub) { toolsCancelTransient(); state.tools.sub = d.sub; } render(); break;
         case 'tool-preview': state.tools.openCard = (state.tools.openCard === d.tool) ? null : d.tool; render(); break;
         case 'tools-sfx': state.tools.sfx = !state.tools.sfx; render(); if (state.tools.sfx) SFX.pop(); toast(state.tools.sfx ? '효과음 켜짐' : '효과음 음소거'); break;
@@ -6756,7 +7738,7 @@
         case 'timer-preset': timerPreset(Number(d.sec)); break;
         case 'timer-mute': state.tools.timer.sound = !state.tools.timer.sound; render(); break;
         case 'tv-open': state.tools.tvScene = state.tools.tvScene === 'explain' && state.tools.tvOpen ? 'explain' : 'timer'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
-        case 'tv-close': state.tools.tvOpen = false; render(); break;
+        case 'tv-close': state.tools.tvOpen = false; closeBoardZoom(); render(); break;
         case 'tv-names': state.tools.tvNames = !state.tools.tvNames; render(); break;
         case 'tv-fullscreen': toggleTvFullscreen(); break;
         /* 바운시 볼 소음계 */
@@ -6781,6 +7763,40 @@
         case 'done-reset-ask': doneResetAsk(); break;
         case 'done-after': donePickAfter(d.val); break;
         case 'done-tv-open': state.tools.tvScene = 'done'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+
+        /* 학생 참여 — ① 📌 우리 반 보드 (패들렛형) */
+        case 'part-sub': if ((state.tools.part || 'board') !== d.sub) { closeBoardZoom(); state.tools.part = d.sub === 'qna' ? 'qna' : d.sub === 'cloud' ? 'cloud' : 'board'; } render(); break;
+        case 'board-color': BOARD_DRAFT.color = d.color; render(); break;
+        case 'board-add': boardAdd(); break;
+        case 'board-like': boardLike(d.cid); break;
+        case 'board-hide': boardToggleHide(d.cid); break;
+        case 'board-del-ask': boardDelAsk(d.cid); break;
+        case 'board-open': if (state.tools._boardDragJust) { state.tools._boardDragJust = false; break; } openBoardZoom(d.cid); break;
+        case 'board-mode': boardModeSet(d.mode); break;
+        case 'board-topic-apply': boardTopicApply(); break;
+        case 'board-reset-ask': boardResetAsk(); break;
+        case 'board-tv-open': closeBoardZoom(); state.tools.tvScene = 'board'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        /* 학생 참여 — ② 💬 질문·의견함 (슬라이도형) */
+        case 'qna-sort': qnaSetSort(d.sort); break;
+        case 'qna-add': qnaAdd(); break;
+        case 'qna-like': qnaLike(d.qid); break;
+        case 'qna-answered': qnaAnswered(d.qid); break;
+        case 'qna-hide': qnaHide(d.qid); break;
+        case 'qna-authors': qnaToggleAuthors(); break;
+        case 'qna-focus-tv': qnaFocusTv(d.qid); break;
+        case 'qna-tv-open': qnaFocusTv(''); break;
+        case 'qna-tv-focus': qnaState(state.classId).focus = d.qid; render(); SFX.tick(); break;
+        case 'qna-tv-back': qnaTvBack(); break;
+        /* 학생 참여 — ③ ☁️ 워드클라우드 (멘티미터형) */
+        case 'cloud-add': cloudAdd(); break;
+        case 'cloud-chip': cloudChip(d.word); break;
+        case 'cloud-hide': cloudHide(d.word); break;
+        case 'cloud-ban-add': cloudBanAdd(); break;
+        case 'cloud-ban-del': cloudBanDel(d.word); break;
+        case 'cloud-shuffle': cloudShuffle(); break;
+        case 'cloud-reset-ask': cloudResetAsk(); break;
+        case 'cloud-topic-apply': cloudTopicApply(); break;
+        case 'cloud-tv-open': state.tools.tvScene = 'cloud'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
 
         /* 우리 반 (독립 탭) */
         case 'go-ourclass': setTab('ourclass'); break;
@@ -6817,6 +7833,13 @@
     if (e.target && e.target.id === 'checkInput' && e.key === 'Enter') { e.preventDefault(); checkAdd(); return; }
     if (e.target && e.target.id === 'pulseQInput' && e.key === 'Enter') { e.preventDefault(); pulseApplyQuestion(); return; }
     if (e.target && e.target.id === 'doneTaskInput' && e.key === 'Enter') { e.preventDefault(); doneApplyTask(); return; }
+    if (e.target && e.target.id === 'boardTopicIn' && e.key === 'Enter') { e.preventDefault(); boardTopicApply(); return; }
+    if (e.target && e.target.id === 'qnaInput' && e.key === 'Enter') { e.preventDefault(); qnaAdd(); return; }
+    if (e.target && e.target.id === 'cloudInput' && e.key === 'Enter') { e.preventDefault(); cloudAdd(); return; }
+    if (e.target && e.target.id === 'cloudTopicIn' && e.key === 'Enter') { e.preventDefault(); cloudTopicApply(); return; }
+    if (e.target && e.target.id === 'cloudBanIn' && e.key === 'Enter') { e.preventDefault(); cloudBanAdd(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.board-card')) { e.preventDefault(); openBoardZoom(e.target.getAttribute('data-cid')); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.tv-bcard, .tvq-card')) { e.preventDefault(); var tk = e.target.getAttribute('data-action'); if (tk === 'board-open') openBoardZoom(e.target.getAttribute('data-cid')); else if (tk === 'qna-tv-focus') { qnaState(state.classId).focus = e.target.getAttribute('data-qid'); render(); SFX.tick(); } return; }
     if (e.key === 'Escape') {
       if (anyOverlayOpen()) { closeAllOverlays(); render(); }
     }
@@ -6828,6 +7851,8 @@
 
   document.addEventListener('change', function (e) {
     var el = e.target;
+    if (el.matches && el.matches('[data-board-author]')) { BOARD_DRAFT.author = el.value || ''; return; }
+    if (el.matches && el.matches('[data-qna-author]')) { QNA_DRAFT.author = el.value || ''; return; }
     if (el.matches && el.matches('[data-master-sel]')) {
       var mk = el.getAttribute('data-master-sel');
       var ms2 = state.settings.masterSel || {};
@@ -6912,6 +7937,10 @@
 
   document.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.id === 'boardTitle') { BOARD_DRAFT.title = t.value; return; }
+    if (t.id === 'boardBody') { BOARD_DRAFT.body = t.value; return; }
+    if (t.id === 'qnaInput') { QNA_DRAFT.text = t.value; return; }
+    if (t.id === 'cloudInput') { CLOUD_DRAFT.text = t.value; return; }
     if (t.matches && t.matches('[data-noise-sens]')) { noiseSensInput(t.value); return; }
     if (t.matches && t.matches('[data-noise-sim]')) { noiseSimInput(t.value); return; }
     if (t.matches && t.matches('[data-reward-reason]')) { state.reward.reason = t.value; return; }
@@ -7108,7 +8137,7 @@
         fold: state.fold, letter: { sid: state.letterSid, compact: state.letterCompact, bw: state.letterBW },
         studentsDrawer: state.students.drawer, studentsTab: state.students.tab,
         test: { view: state.test.view, assessmentId: state.test.assessmentId, seg: state.test.seg, statusFilter: state.test.statusFilter, wrongOnly: state.test.wrongOnly, resultStudent: state.test.resultStudent },
-        tools: { seg: state.tools.seg, tvOpen: state.tools.tvOpen, tvChrome: state.tools.tvChrome, tvNames: state.tools.tvNames, timer: state.tools.timer },
+        tools: { seg: state.tools.seg, part: state.tools.part, tvOpen: state.tools.tvOpen, tvChrome: state.tools.tvChrome, tvNames: state.tools.tvNames, tvScene: state.tools.tvScene, timer: state.tools.timer },
         ourClass: { noticeForm: state.ourClass.noticeForm, editId: state.ourClass.editId, ttPick: state.ourClass.ttPick, weeklyMode: state.ourClass.weeklyMode, driveFile: state.ourClass.driveFile }
       });
     },
@@ -7142,7 +8171,11 @@
         check: { preset: C.preset, items: C.items, celebrated: C.celebrated, editing: C.editing },
         noise: (function () { var N = noiseState(clsId); return { sensitivity: N.sensitivity, sim: N.sim, simMode: N.simMode, targetSec: N.targetSec, left: Math.round(N.left), running: N.running, done: N.done, band: NOISE_LIVE.band, level: Math.round(NOISE_LIVE.level * 100) / 100, micActive: NOISE_MIC.active, micErr: NOISE_MIC.err, balls: NOISE_VIEW.balls.length, airborne: NOISE_VIEW.balls.filter(function (b) { return b.hgt > 1; }).length, canvas: { w: NOISE_VIEW.pw, h: NOISE_VIEW.ph } }; })(),
         pulse: (function () { var Pp = pulseState(clsId); return { mode: Pp.mode, traffic: Pp.traffic.slice(), voteType: Pp.voteType, question: Pp.question, votes: Pp.votes.slice() }; })(),
-        done: (function () { var D = doneState(clsId); return { task: D.task, done: Object.keys(D.done).length, order: D.order.slice(), showNames: D.showNames, celebrated: D.celebrated, after: D.after }; })()
+        done: (function () { var D = doneState(clsId); return { task: D.task, done: Object.keys(D.done).length, order: D.order.slice(), showNames: D.showNames, celebrated: D.celebrated, after: D.after }; })(),
+        part: state.tools.part || 'board',
+        board: (function () { var B = boardState(clsId), v = boardVisible(clsId); return { topic: B.topic, mode: B.mode, count: B.cards.length, visible: v.length, hidden: B.cards.length - v.length, cards: B.cards.map(function (c) { return { id: c.id, title: c.title, body: c.body, color: c.color, likes: c.likes, hidden: !!c.hidden, x: c.x, y: c.y, z: c.z }; }) }; })(),
+        qna: (function () { var Q = qnaState(clsId); return { sort: Q.sort, showAuthors: Q.showAuthors, focus: Q.focus, items: qnaSorted(clsId).map(function (q) { return { id: q.id, text: q.text, likes: q.likes, answered: !!q.answered, hidden: !!q.hidden, authorId: q.authorId, at: q.at }; }) }; })(),
+        cloud: (function () { var C = cloudState(clsId), d = cloudDisplay(clsId), P = wcPlacement(clsId); return { topic: C.topic, words: C.words.map(function (x) { return { w: x.w, n: x.n, hidden: !!x.hidden }; }), banned: C.banned.slice(), display: d.map(function (x) { return { w: x.w, n: x.n }; }), seed: C.seed, placed: P.list.map(function (p) { return { w: p.w, n: p.n, fs: p.fs, x: p.x, y: p.y, x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 }; }) }; })()
       });
     },
     getToolsOf: function (clsId) {
