@@ -2091,7 +2091,7 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
         </div>
         <section class="card room-card" id="roomCard" aria-label="아바타룸 미리보기">
           <div class="room-scene">
-            <img class="room-bg" id="roomBgImg" src="assets/parent/room_bg.png" alt="서윤의 아바타룸 미리보기">
+            <img class="room-bg" id="roomBgImg" src="assets/parent/room_bg.png" alt="서윤의 아바타룸 미리보기" loading="lazy" decoding="async">
             <span class="room-flower" aria-hidden="true"></span>
             <span class="room-av" aria-hidden="true"></span>
             <span class="room-pet" aria-hidden="true">
@@ -2109,13 +2109,13 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
         <div class="sec-row" id="roomItemsHead" style="margin-top:18px"><h2>최근 얻은 것</h2><span class="sec-count">4개</span></div>
         <div class="room-items" id="roomItems">
           <article class="room-item">
-            <div class="ri-vis"><img class="ri-img medal" src="assets/parent/souv_05_01.webp" alt="분수 탐험가 칭호 메달"></div>
+            <div class="ri-vis"><img class="ri-img medal" src="assets/parent/souv_05_01.webp" alt="분수 탐험가 칭호 메달" loading="lazy" decoding="async"></div>
             <span class="subj">칭호</span>
             <b class="ri-name">분수 탐험가</b>
             <span class="ri-meta">12월 27일</span>
           </article>
           <article class="room-item">
-            <div class="ri-vis"><img class="ri-img pixel" src="assets/parent/tro_fishing_mat_gold.png" alt="보물 낚시왕 금빛 트로피"></div>
+            <div class="ri-vis"><img class="ri-img pixel" src="assets/parent/tro_fishing_mat_gold.png" alt="보물 낚시왕 금빛 트로피" loading="lazy" decoding="async"></div>
             <span class="subj">트로피</span>
             <b class="ri-name">보물 낚시왕 · 금빛</b>
             <span class="ri-meta">12월 18일</span>
@@ -2129,7 +2129,7 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
             <span class="ri-meta">11월 2일</span>
           </article>
           <article class="room-item">
-            <div class="ri-vis"><img class="ri-img pixel" src="assets/parent/plant_plant_pot.png" alt="창가 화분"></div>
+            <div class="ri-vis"><img class="ri-img pixel" src="assets/parent/plant_plant_pot.png" alt="창가 화분" loading="lazy" decoding="async"></div>
             <span class="subj">가구</span>
             <b class="ri-name">창가 화분</b>
             <span class="ri-meta">10월 14일</span>
@@ -2139,10 +2139,10 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
         <section class="card hall-card" id="hallCard" aria-label="2층 진열실 미리보기">
           <div class="t-head" style="margin-bottom:10px"><h2>2층 진열실</h2><span class="t-period">트로피 2개 · 소장품 1개</span></div>
           <div class="hall-scene">
-            <img class="hall-bg" src="assets/parent/room_pc_hall2f.png" alt="2층 진열실 미리보기">
-            <span class="hall-item t1"><img src="assets/parent/tro_fishing_mat_gold.png" alt="보물 낚시왕 트로피"><em>보물 낚시왕</em></span>
-            <span class="hall-item t2"><img src="assets/parent/tro_slime_mat_emerald.png" alt="슬라임 진화왕 트로피"><em>슬라임 진화왕</em></span>
-            <span class="hall-item t3"><img class="round" src="assets/parent/item_01_coral_stamp.webp" alt="산호 도장"><em>산호 도장</em></span>
+            <img class="hall-bg" src="assets/parent/room_pc_hall2f.png" alt="2층 진열실 미리보기" loading="lazy" decoding="async">
+            <span class="hall-item t1"><img src="assets/parent/tro_fishing_mat_gold.png" alt="보물 낚시왕 트로피" loading="lazy" decoding="async"><em>보물 낚시왕</em></span>
+            <span class="hall-item t2"><img src="assets/parent/tro_slime_mat_emerald.png" alt="슬라임 진화왕 트로피" loading="lazy" decoding="async"><em>슬라임 진화왕</em></span>
+            <span class="hall-item t3"><img class="round" src="assets/parent/item_01_coral_stamp.webp" alt="산호 도장" loading="lazy" decoding="async"><em>산호 도장</em></span>
             <span class="room-only">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
               구경 전용
@@ -5472,7 +5472,7 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
 
   function albumVisual(vis) {
     if (vis === 'room') {
-      return '<img class="al-img" src="assets/parent/room_bg.png" alt=""><span class="al-av" aria-hidden="true"></span>';
+      return '<img class="al-img" src="assets/parent/room_bg.png" alt="" loading="lazy" decoding="async"><span class="al-av" aria-hidden="true"></span>';
     }
     if (vis === 'fraction') {
       return '<span class="alb-frac" aria-hidden="true"><svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet">' +
@@ -5490,13 +5490,13 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
         '</svg></span>';
     }
     if (vis === 'forest') {
-      return '<img class="al-img forest" src="assets/parent/bg_mobile_autumn.png" alt=""><span class="al-pet" aria-hidden="true">' + PET_SVG + '</span>';
+      return '<img class="al-img forest" src="assets/parent/bg_mobile_autumn.png" alt="" loading="lazy" decoding="async"><span class="al-pet" aria-hidden="true">' + PET_SVG + '</span>';
     }
     if (vis === 'hall') {
-      return '<img class="al-img" src="assets/parent/room_pc_hall2f.png" alt=""><img class="al-tro" src="assets/parent/tro_fishing_mat_gold.png" alt="">';
+      return '<img class="al-img" src="assets/parent/room_pc_hall2f.png" alt="" loading="lazy" decoding="async"><img class="al-tro" src="assets/parent/tro_fishing_mat_gold.png" alt="" loading="lazy" decoding="async">';
     }
     if (vis === 'medal') {
-      return '<img class="al-medal" src="assets/parent/souv_05_01.webp" alt="분수 탐험가 칭호 메달">';
+      return '<img class="al-medal" src="assets/parent/souv_05_01.webp" alt="분수 탐험가 칭호 메달" loading="lazy" decoding="async">';
     }
     return '';
   }
@@ -5509,6 +5509,7 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
     } catch (e) { return fallback; }
   }
   function drawDailyChart() {
+    if (liveModeOn()) return;
     var el = $('#dailyChart');
     if (!el || el.offsetParent === null) return;
     var W = Math.floor(el.clientWidth);
@@ -5543,6 +5544,7 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
   }
 
   function drawAccTrend() {
+    if (liveModeOn()) return;
     var el = $('#accTrendChart');
     if (!el || el.offsetParent === null) return;
     var W = Math.floor(el.clientWidth);
@@ -5580,6 +5582,14 @@ html[data-live="1"] .hero-facts .hero-go { display: none; }
   }
 
   function drawCharts() {
+    if (liveModeOn()) {
+      /* 라이브 모드: 로딩/오류 중 mock 예시 차트 숫자가 새어 나오지 않게 실데이터가 있을 때만 다시 그린다 */
+      if (liveState() === 'ok') {
+        var sm = LIVE.summary || {}, roll = (sm && Array.isArray(sm.rollups_7d)) ? sm.rollups_7d : [];
+        drawLiveDailyChart(roll);
+      }
+      return;
+    }
     drawDailyChart();
     drawAccTrend();
   }

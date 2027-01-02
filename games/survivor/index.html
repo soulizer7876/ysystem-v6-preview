@@ -45,6 +45,10 @@ h1,h2,h3,p{margin:0}
 .title-screen{background:linear-gradient(180deg,rgba(13,26,36,.18) 0%,rgba(15,29,40,.48) 26%,rgba(17,31,43,.84) 56%,#152430 92%),url('assets/title_keyart.webp') center 18%/cover no-repeat;background-color:#152430}
 .arcade-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(21,36,48,.78);border:1px solid rgba(244,239,228,.2);color:#e7eef4;font-size:12.5px;font-weight:700;text-decoration:none;backdrop-filter:blur(6px);transition:border-color .15s,background .15s;z-index:6}
 .arcade-back:hover{border-color:rgba(224,168,69,.6);background:rgba(40,64,84,.9)}
+.arcade-nav{display:flex;align-items:center;gap:6px;z-index:7}
+.arcade-nav.title{position:fixed;left:12px;top:12px}
+.arcade-nav.res{position:absolute;left:14px;top:14px;z-index:7}
+.arcade-back.sys{background:linear-gradient(180deg,rgba(224,168,69,.28),rgba(40,64,84,.9));border-color:rgba(224,168,69,.68);color:#fff3d6;font-weight:800}
 .arcade-back.title{position:fixed;left:12px;top:12px}
 .icon-btn.title-sound{position:fixed;right:12px;top:12px;z-index:6}
 .arcade-back.res{position:absolute;left:14px;top:14px}
@@ -202,6 +206,15 @@ h1,h2,h3,p{margin:0}
 .pause-card h2{font-family:var(--font-d);font-size:26px;font-weight:800;margin:4px 0 6px}
 .pause-desc{font-size:13.5px;color:var(--muted);margin-bottom:16px}
 .pause-btns{display:flex;flex-direction:column;gap:8px}
+.stage-card{text-align:center}
+.stage-card h2{margin:2px 0 4px;font-size:24px;font-weight:900;letter-spacing:-.03em;color:#fff8ea}
+.sc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 10px}
+.sc-grid div{background:rgba(15,29,43,.55);border:1px solid rgba(244,239,228,.12);border-radius:14px;padding:10px 4px}
+.sc-grid b{display:block;font-family:var(--font-d);font-size:20px;font-weight:800;color:var(--gold2)}
+.sc-grid span{display:block;margin-top:2px;font-size:11px;font-weight:700;color:#9fb4c4}
+.sc-next{margin:2px 0 14px;font-size:12.5px;font-weight:800;color:#bcd6ea;line-height:1.45}
+.hud-end{min-height:44px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(224,168,69,.65);background:rgba(21,36,48,.8);color:#ffe9b8;font-family:inherit;font-size:12px;font-weight:900;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;backdrop-filter:blur(4px);pointer-events:auto}
+.hud-end[hidden]{display:none!important}
 .result-screen{background:radial-gradient(circle at 50% 0%,rgba(224,168,69,.18),transparent 55%),linear-gradient(180deg,#182b3b,#0f1c27);display:flex;align-items:center;justify-content:center;padding:16px}
 .result-card{width:min(600px,100%);background:linear-gradient(180deg,#22394c,#192c3c);border:1px solid rgba(224,168,69,.38);border-radius:24px;padding:24px 22px 20px;text-align:center;box-shadow:var(--shadow);animation:cardIn .35s cubic-bezier(.2,1.2,.4,1);margin:auto}
 .r-badge{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.14em;padding:5px 14px;border-radius:999px;background:rgba(224,168,69,.2);color:var(--gold2);border:1px solid rgba(224,168,69,.4)}
@@ -248,7 +261,7 @@ h1,h2,h3,p{margin:0}
 /* ---------- responsive ---------- */
 @media (max-width:760px){
   .title-inner{padding:8px 12px 16px;gap:7px}
-  .arcade-back.title{position:static;margin:10px 12px 0;align-self:flex-start}
+  .arcade-nav.title{position:static;margin:10px 12px 0;align-self:flex-start;max-width:calc(100% - 24px)}
   .brand{padding:0}
   .brand h1{font-size:34px;margin-top:6px}
   .brand .tag{font-size:12.5px;line-height:1.35;padding:0 6px}
@@ -358,9 +371,11 @@ h1,h2,h3,p{margin:0}
       </div>
     </div>
     <div class="hud-row2">
+      <span class="hud-stat" id="hStage">스테이지 1</span>
       <span class="phase-chip" id="hPhase">황혼 들판</span>
       <span class="hud-stat" id="hKills">처치 0</span>
       <span class="hud-stat" id="hCoins">코인 0</span>
+      <button class="hud-end" id="btnEndlessQuit" type="button" hidden aria-label="도전 끝내기">■ 끝내기</button>
       <div class="tech-mini" id="hTech" aria-label="현재 테크"></div>
     </div>
   </div>
@@ -374,7 +389,10 @@ h1,h2,h3,p{margin:0}
 
 <!-- TITLE -->
 <div id="title" class="screen title-screen">
-  <a class="arcade-back title" id="arcadeBackTitle" href="../">← Y 아케이드로</a>
+  <div class="arcade-nav title">
+    <a class="arcade-back sys" id="arcadeSysTitle" href="../../" aria-label="Y 시스템으로 돌아가기">← Y 시스템</a>
+    <a class="arcade-back" id="arcadeBackTitle" href="../" aria-label="Y 아케이드로 돌아가기">← 아케이드</a>
+  </div>
   <button class="icon-btn title-sound" id="btnSoundTitle" type="button" aria-label="소리 켜기/끄기" title="소리">🔊</button>
   <div class="title-inner">
     <header class="brand">
@@ -474,13 +492,37 @@ h1,h2,h3,p{margin:0}
       <button class="btn gold" id="btnResume" type="button">계속하기</button>
       <button class="btn" id="btnRestartP" type="button">다시 도전</button>
       <button class="btn ghost" id="btnTitleP" type="button">직업·과목 바꾸기</button>
+      <button class="btn ghost" id="btnEndRunP" type="button">끝내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- STAGE CLEAR -->
+<div id="stageClearModal" class="modal" hidden>
+  <div class="modal-card stage-card" role="dialog" aria-modal="true" aria-labelledby="scTitle">
+    <span class="p-kicker" id="scKicker">STAGE CLEAR!</span>
+    <h2 id="scTitle">스테이지 1 클리어!</h2>
+    <p class="pause-desc" id="scDesc">제한 시간을 버텨냈어요!</p>
+    <div class="sc-grid">
+      <div><b id="scTime">0:00</b><span>생존 시간</span></div>
+      <div><b id="scKills">0</b><span>처치 수</span></div>
+      <div><b id="scLevel">1</b><span>레벨</span></div>
+      <div><b id="scCoins">0</b><span>보너스 코인</span></div>
+    </div>
+    <p class="sc-next" id="scNext"></p>
+    <div class="pause-btns">
+      <button class="btn gold" id="btnNextStage" type="button">▶ 다음 스테이지</button>
+      <button class="btn ghost" id="btnEndStage" type="button">끝내기</button>
     </div>
   </div>
 </div>
 
 <!-- RESULT -->
 <div id="result" class="screen result-screen" hidden>
-  <a class="arcade-back res" id="arcadeBackResult" href="../">← Y 아케이드로</a>
+  <div class="arcade-nav res">
+    <a class="arcade-back sys" id="arcadeSysResult" href="../../" aria-label="Y 시스템으로 돌아가기">← Y 시스템</a>
+    <a class="arcade-back" id="arcadeBackResult" href="../" aria-label="Y 아케이드로 돌아가기">← 아케이드</a>
+  </div>
   <div class="result-card">
     <div class="r-badge" id="rBadge">VICTORY</div>
     <h2 id="rTitle">별빛 골렘을 물리쳤어요!</h2>
@@ -1327,7 +1369,12 @@ const PHASES = [
   { t: 179, name: '보스 결전', firefly: '#ffb15a', tint: 'rgba(224,100,69,0.07)', overlay: 'rgba(140,40,40,0.10)' }
 ];
 function phaseAt(t) { let p = PHASES[0]; for (const x of PHASES) if (t >= x.t) p = x; return p; }
-function phaseIndex(t) { let i = 0; for (let k = 0; k < PHASES.length; k++) if (t >= PHASES[k].t) i = k; return i; }
+/* 배경 시간대 — 선택한 생존 시간(1·3·5분)에 맞춰 비율로 나눈다(3분이면 기존 60·120·179초와 동일). 무한은 180초 주기 */
+function phaseIndex(t) {
+  const D = (G && isFinite(G.stageLimit)) ? G.stageLimit : 0;
+  const u = D ? Math.min(1, t / D) : ((t % 180) / 180);
+  return u >= 0.94 ? 3 : u >= 0.68 ? 2 : u >= 0.34 ? 1 : 0;
+}
 
 /* ---------- 게임 상태 ---------- */
 const G = {
@@ -1338,7 +1385,8 @@ const G = {
   quiz: { asked: 0, firstTryCorrect: 0, gritTries: 0, gritSuccess: 0, wrongTwice: 0 },
   evolutions: [], usedQ: [], shake: 0, flashT: 0, flashColor: '#ffe08a', magnetAll: 0,
   spawnAcc: 0, nextId: 1, runFrame: 0, lastTs: 0, realTime: 0, phaseIdx: 0, bossChestPending: false,
-  finalDefeated: false, pausedFrom: null, hudT: 0
+  finalDefeated: false, pausedFrom: null, hudT: 0,
+  stage: 1, stageClears: 0, totalTime: 0, durationKey: '3', stageLimit: 180, bossPlan: [], swarmPlan: []
 };
 let player = null;
 const enemies = [];
@@ -1360,7 +1408,8 @@ let orbitAng = 0, orbitHealAcc = 0;
 let fireflySeed = 1;
 const fireflies = [];
 
-const xpNeedFor = lvl => Math.round(8 + (lvl - 1) * 5 + (lvl - 1) * (lvl - 1) * 0.6);
+/* 비선형 XP 곡선 — 초반(Lv.1~5)은 빠르게, 중·후반은 지수적으로 완만하게 커진다 */
+const xpNeedFor = lvl => Math.round(5 * Math.pow(1.34, lvl - 1) + lvl * 2);
 
 /* ---------- 입력 ---------- */
 const keys = new Set();
@@ -1429,18 +1478,20 @@ function newPlayer() {
 function recomputeStats() {
   const c = CLASSES[G.classId], p = player;
   const lv = id => p.passives[id] || 0;
-  const maxHp = c.hp + 15 * lv('lifeFruit');
+  const lb = Math.max(0, G.level - 1), sb = Math.max(0, G.stage - 1); /* 레벨·스테이지 성장 체감 */
+  const maxHp = Math.round(c.hp + 15 * lv('lifeFruit') + c.hp * 0.06 * lb);
   const d = maxHp - p.maxHp;
   if (d > 0) p.hp = Math.min(maxHp, p.hp + d); // 최대 체력 증가분만큼 함께 회복
   p.maxHp = maxHp; p.hp = Math.min(p.hp, p.maxHp);
   p.stats = {
-    speed: c.speed * (1 + 0.08 * lv('boot')),
-    cdMul: 1 / (1 + 0.08 * lv('atkSpeed')),
-    pickupR: 84 * (1 + 0.25 * lv('magnet')),
-    crit: 0.05 + 0.06 * lv('hawkEye'),
-    critMul: 1.6 + 0.12 * lv('hawkEye'),
-    dr: Math.min(0.55, 0.06 * lv('ironShield') + (G.classId === 'knight' ? 0.08 : 0)),
-    regen: 0.5 * lv('lightSpring'),
+    speed: c.speed * (1 + 0.08 * lv('boot') + 0.012 * lb),
+    cdMul: 1 / (1 + 0.08 * lv('atkSpeed') + 0.03 * lb),
+    pickupR: 84 * (1 + 0.25 * lv('magnet') + 0.02 * lb),
+    crit: 0.05 + 0.06 * lv('hawkEye') + 0.005 * lb,
+    critMul: 1.6 + 0.12 * lv('hawkEye') + 0.03 * lb,
+    dmgMul: (1 + 0.04 * lb) * (1 + 0.08 * sb),
+    dr: Math.min(0.55, 0.06 * lv('ironShield') + (G.classId === 'knight' ? 0.08 : 0) + 0.01 * lb),
+    regen: 0.5 * lv('lightSpring') + 0.05 * lb,
     rangeMul: 1 + 0.10 * lv('lens'),
     areaMul: 1 + 0.10 * lv('lens') + (G.classId === 'mage' ? 0.12 : 0)
   };
@@ -1511,9 +1562,55 @@ function addText(x, y, str, color, size, life) {
 }
 function schedule(delay, fn) { timers.push({ t: delay, fn: fn }); }
 
+/* ---------- 생존 시간 · 스테이지 규칙 ---------- */
+const DURATION_TABLE = { '1': 60, '3': 180, '5': 300, 'inf': Infinity };
+function isEndless() { return !isFinite(G.stageLimit); }
+function durationLabel() { return isEndless() ? '무한 도전' : (Math.round(G.stageLimit / 60) + '분 생존'); }
+function durationShort() { return isEndless() ? '무한' : (Math.round(G.stageLimit / 60) + '분'); }
+function stageHpMul() { return 1 + 0.16 * (G.stage - 1); }
+function stageDmgMul() { return 1 + 0.10 * (G.stage - 1); }
+function stageRateMul() { return 1 + 0.12 * (G.stage - 1); }
+function rewardMul() { return (1 + 0.25 * (G.stage - 1)) * (1 + 0.03 * (G.level - 1)); }
+function xpGemMul() { return (1 + 0.07 * (G.level - 1)) * (1 + 0.25 * (G.stage - 1)); }
+function stageFrac(t) { return isFinite(G.stageLimit) ? (t / G.stageLimit) : ((t % 180) / 180); }
+function setDuration(key) {
+  G.durationKey = DURATION_TABLE[String(key)] != null ? String(key) : '3';
+  G.stageLimit = DURATION_TABLE[G.durationKey];
+}
+function bossPlanForStage() {
+  const D = G.stageLimit, base = BOSSES, out = [];
+  if (!isFinite(D)) {
+    for (let c = 0; c < 24; c++) for (let i = 0; i < 3; i++) {
+      const b = base[i], t = 60 * (c * 3 + i + 1) - (c === 0 && i === 2 ? 1 : 0);
+      out.push({ id: b.id + (c ? '#' + c : ''), t: t, kind: b.kind, name: b.name, sub: c ? (b.sub + ' ×' + (c + 1)) : b.sub, cycle: c });
+    }
+    return out;
+  }
+  if (D <= 60) {
+    out.push({ id: 'king', t: Math.max(12, Math.round(D * 0.55)), kind: base[0].kind, name: base[0].name, sub: '중간 보스', cycle: 0 });
+    return out;
+  }
+  const times = [];
+  if (D === 180) times.push(60, 120, 179);
+  else { let t = 60; while (t <= D - 40) { times.push(t); t += 60; } times.push(D - 12); }
+  for (let i = 0; i < times.length; i++) {
+    const isLast = i === times.length - 1, b = base[isLast ? 2 : (i % 3)], cyc = Math.floor(i / 3);
+    out.push({ id: b.id + (cyc ? '#' + cyc : ''), t: times[i], kind: b.kind, name: b.name, sub: cyc ? (b.sub + ' ×' + (cyc + 1)) : b.sub, cycle: cyc });
+  }
+  return out;
+}
+function swarmPlanForStage() {
+  const D = G.stageLimit, out = [];
+  if (!isFinite(D)) { for (let c = 0; c < 24; c++) for (let i = 0; i < SWARMS.length; i++) { const sw = SWARMS[i]; out.push({ t: sw.t + c * 180, kind: sw.kind, n: sw.n, r: sw.r }); } return out; }
+  const k = D / 180;
+  for (let i = 0; i < SWARMS.length; i++) { const sw = SWARMS[i], t = sw.t * k; if (t < D - 3) out.push({ t: t, kind: sw.kind, n: sw.n, r: sw.r }); }
+  return out;
+}
+function buildStagePlans() { G.bossPlan = bossPlanForStage(); G.swarmPlan = swarmPlanForStage(); G.spawned = {}; G.warnDone = {}; G.swarmDone = {}; G.spawnAcc = 0; }
+
 /* ---------- 스폰 ---------- */
 function enemyStats(kind, t) {
-  const hpS = 1 + t / 180 * 1.15, dmgS = 1 + t / 300;
+  const hpS = (1 + Math.min(t, 600) / 180 * 1.15) * stageHpMul(), dmgS = (1 + Math.min(t, 600) / 300) * stageDmgMul();
   switch (kind) {
     case 'slime': return { hp: 20 * hpS, speed: 78, dmg: 8 * dmgS, r: 15, xp: 2, w: 48, h: 48 };
     case 'bat': return { hp: 14 * hpS, speed: 136, dmg: 6 * dmgS, r: 12, xp: 2, w: 48, h: 48 };
@@ -1553,18 +1650,19 @@ const SWARMS = [
 function updateSpawner(dt) {
   const t = G.time;
   if (t < 1.2) return;
-  let rate = 0.95 + t * 0.0135;
+  let rate = (0.95 + Math.min(t, 600) * 0.0135) * stageRateMul();
   if (G.activeBoss) rate *= 0.4;
   const normalCount = enemies.reduce((n, e) => n + (e.boss ? 0 : 1), 0);
   G.spawnAcc += dt * rate;
   while (G.spawnAcc >= 1 && normalCount < 125) {
     G.spawnAcc -= 1;
     const kind = pickType(t);
-    const elite = t > 100 && Math.random() < 0.14;
+    const elite = stageFrac(t) > 0.55 && Math.random() < Math.min(0.3, 0.14 + 0.02 * (G.stage - 1));
     spawnEnemy(kind, undefined, undefined, elite);
   }
-  for (let i = 0; i < SWARMS.length; i++) {
-    const sw = SWARMS[i];
+  const sPlan = G.swarmPlan || [];
+  for (let i = 0; i < sPlan.length; i++) {
+    const sw = sPlan[i];
     if (!G.swarmDone[i] && t >= sw.t) {
       G.swarmDone[i] = true;
       const a0 = rand(TAU);
@@ -1590,10 +1688,14 @@ const BOSS_DEF = {
 function spawnBoss(def) {
   const d = BOSS_DEF[def.kind];
   const a = rand(TAU), dist = 300;
+  const cyc = def.cycle || 0;
+  const bHp = Math.round(d.hp * stageHpMul() * Math.pow(1.25, cyc));
+  const bDmg = Math.round(d.dmg * stageDmgMul() * Math.pow(1.10, cyc));
+  const bXp = Math.round(d.xp * (1 + 0.10 * (G.stage - 1)));
   const e = {
     id: G.nextId++, kind: def.kind, boss: true, bossId: def.id, bossName: def.name, bossSub: def.sub,
     x: player.x + Math.cos(a) * dist, y: player.y + Math.sin(a) * dist, r: d.r, w: d.w, h: d.h,
-    hp: d.hp, maxHp: d.hp, speed: d.speed, dmg: d.dmg, xp: d.xp, elite: false, flash: 0, orbCd: 0, hitCd: 0,
+    hp: bHp, maxHp: bHp, speed: d.speed, dmg: bDmg, xp: bXp, elite: false, flash: 0, orbCd: 0, hitCd: 0,
     kbx: 0, kby: 0, slowT: 0, slowMul: 1, t: 0, dead: false, yOff: 0, dirX: 1,
     state: 'chase', timer: 1.8, subT: 0, enraged: false, patternIdx: 0, jx: 0, jy: 0, tx: 0, ty: 0, jumpT: 0, jumpDur: 0.55,
     shootT: 1.4, summonT: 5, teleT: 6, aimT: 2.2, cvx: 0, cvy: 0, chargeT: 0, chargeDirX: 0, chargeDirY: 0, arc: 0
@@ -1604,7 +1706,7 @@ function spawnBoss(def) {
   Sfx.play('boss'); G.shake = 10;
 }
 function updateBosses(dt) {
-  for (const b of BOSSES) {
+  for (const b of (G.bossPlan || BOSSES)) {
     if (!G.spawned[b.id] && !G.warnDone[b.id] && G.time >= b.t - 3.2) {
       G.warnDone[b.id] = true;
       banner('⚠ ' + b.sub + ' ' + b.name + ' 등장까지 3초!', true, 2000);
@@ -1728,6 +1830,7 @@ function updateBoss(e, dt) {
 function damageEnemy(e, dmg, opts) {
   if (!e || e.dead) return;
   opts = opts || {};
+  dmg *= (player.stats && player.stats.dmgMul) || 1;
   let crit = false;
   if (opts.crit !== false && Math.random() < player.stats.crit) { dmg *= player.stats.critMul; crit = true; }
   dmg = Math.max(1, Math.round(dmg));
@@ -1758,7 +1861,11 @@ function killEnemy(e) {
   }
   const orbVal = e.xp;
   const nOrb = e.elite ? 2 : 1;
-  for (let i = 0; i < nOrb; i++) orbs.push({ x: e.x + rand(-8, 8), y: e.y + rand(-8, 8), val: Math.round(orbVal / nOrb), homing: false, t: rand(6.28), dead: false });
+  const bigChance = Math.min(0.4, 0.03 + 0.012 * (G.level - 1) + 0.05 * (G.stage - 1));
+  for (let i = 0; i < nOrb; i++) {
+    const big = Math.random() < bigChance;
+    orbs.push({ x: e.x + rand(-8, 8), y: e.y + rand(-8, 8), val: Math.max(1, Math.round(orbVal / nOrb * (big ? 3 : 1))), big: big, homing: false, t: rand(6.28), dead: false });
+  }
   if (Math.random() < 0.035) pickups.push({ kind: 'heart', x: e.x, y: e.y, t: 0, r: 14 });
   if (orbs.length > 380) {
     // 오브 합치기 최적화
@@ -2148,7 +2255,7 @@ function updateOrbs(dt) {
       const dx = p.x - o.x, dy = p.y - o.y, d = Math.sqrt(d2) || 1;
       const sp = 260 + o.t * 60;
       o.x += dx / d * sp * dt; o.y += dy / d * sp * dt;
-      if (d < 22) { o.dead = true; gainXp(o.val); Sfx.play('xp'); }
+      if (d < 22) { o.dead = true; gainXp(Math.max(1, Math.round(o.val * xpGemMul()))); Sfx.play('xp'); }
     }
   }
   compact(orbs);
@@ -2180,7 +2287,7 @@ function collectPickup(k) {
   } else if (k.kind === 'magnet') {
     G.magnetAll = 1.3; addText(p.x, p.y - 40, '전체 XP 자석!', '#9be0ff', 15, 1.0); Sfx.play('xp'); burst(p.x, p.y, 16, '#9be0ff', 160, 3, 0.5);
   } else if (k.kind === 'coin') {
-    const v = k.val || 1; G.coins += v; addText(p.x, p.y - 40, '보너스 코인 +' + v, '#f6d27a', 15, 0.9); Sfx.play('xp'); updateHud();
+    const v = Math.max(1, Math.round((k.val || 1) * rewardMul())); G.coins += v; addText(p.x, p.y - 40, '보너스 코인 +' + v, '#f6d27a', 15, 0.9); Sfx.play('xp'); updateHud();
   } else if (k.kind === 'bomb') {
     addText(p.x, p.y - 40, '💥 짧은 폭탄!', '#ffb15a', 16, 0.9); Sfx.play('wave'); G.shake = 14; G.flashT = 0.15; G.flashColor = '#ffd28a';
     waves.push({ x: p.x, y: p.y, r: 20, maxR: 300, speed: 520, hit: new Set(), dmg: 85, kind: 'bomb', knock: 320, slow: 0, dt: 0 });
@@ -2234,7 +2341,11 @@ function compact(arr) { let j = 0; for (let i = 0; i < arr.length; i++) { if (!a
 function update(dt) {
   if (!player) return;
   const p = player;
-  G.time += dt;
+  G.time += dt; G.totalTime += dt;
+  if (isFinite(G.stageLimit) && G.time >= G.stageLimit) {
+    G.time = G.stageLimit;
+    if (!G.pendingQuiz) { stageClear(); return; }
+  }
   const ph = phaseIndex(G.time);
   if (ph !== G.phaseIdx) {
     G.phaseIdx = ph;
@@ -2371,12 +2482,14 @@ function drawOrbs() {
       g.addColorStop(0, 'rgba(155,224,255,0.65)'); g.addColorStop(1, 'rgba(155,224,255,0)');
       ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + dx / d * 34, o.y + dy / d * 34); ctx.stroke();
     }
-    const glow = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, 15);
-    glow.addColorStop(0, 'rgba(140,220,255,0.55)'); glow.addColorStop(1, 'rgba(140,220,255,0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(o.x, o.y, 15, 0, TAU); ctx.fill();
+    const big = !!o.big, rr = big ? 21 : 15;
+    const glow = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, rr);
+    glow.addColorStop(0, big ? 'rgba(255,224,138,0.7)' : 'rgba(140,220,255,0.55)'); glow.addColorStop(1, big ? 'rgba(255,224,138,0)' : 'rgba(140,220,255,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(o.x, o.y, rr, 0, TAU); ctx.fill();
     ctx.translate(o.x, o.y); ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = '#bfeeff'; ctx.fillRect(-4, -4, 8, 8);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(-2 + pulse, -2, 3, 3);
+    const q = big ? 6 : 4;
+    ctx.fillStyle = big ? '#ffe08a' : '#bfeeff'; ctx.fillRect(-q, -q, q * 2, q * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-q / 2 + pulse, -q / 2, q * 0.75, q * 0.75);
     ctx.restore();
   }
 }
@@ -3201,7 +3314,9 @@ function updateHud() {
   $('xpTxt').textContent = Math.floor(G.xp) + ' / ' + G.xpNeed;
   $('hpFill').style.width = clamp(player.hp / player.maxHp * 100, 0, 100) + '%';
   $('hpTxt').textContent = Math.ceil(player.hp) + ' / ' + player.maxHp;
-  $('hTime').textContent = fmtTime(G.time);
+  $('hTime').textContent = isEndless() ? fmtTime(Math.floor(G.totalTime || G.time)) : fmtTime(Math.max(0, Math.ceil(G.stageLimit - G.time)));
+  const hStageEl = $('hStage'); if (hStageEl) hStageEl.textContent = isEndless() ? '무한 모드' : ('스테이지 ' + G.stage);
+  const endQ = $('btnEndlessQuit'); if (endQ) endQ.hidden = !isEndless();
   $('hKills').textContent = '처치 ' + G.kills;
   $('hCoins').textContent = '코인 ' + G.coins;
   const b = G.activeBoss;
@@ -3551,7 +3666,11 @@ function chooseCard(i) {
   const msg = applyCard(c);
   recomputeStats(); updateHud(); renderTechMini();
   $('powerModal').hidden = true; POWER = null;
-  if (wasChest && G.finalDefeated) { endRun(true); return; }
+  if (wasChest && G.finalDefeated) {
+    /* 스테이지 규칙: 최종 보스를 격파해도 바로 끝내지 않고 보너스를 주고 제한 시간까지 이어 간다 */
+    const bossBonus = Math.round(30 * rewardMul()); G.coins += bossBonus; G.finalDefeated = false;
+    addText(player.x, player.y - 70, '최종 보스 격파 보너스 코인 +' + bossBonus, '#ffe08a', 17, 1.6);
+  }
   G.mode = 'playing';
   player.iframe = Math.max(player.iframe, 1.5);
   addText(player.x, player.y - 46, msg, '#ffe08a', 17, 1.4);
@@ -3564,6 +3683,43 @@ function openChest() {
   openPowerups({ kicker: '🪙 황금 보물상자', title: '보물상자를 열었어요! 진화/보상을 고르세요', chest: true });
 }
 
+/* ---------- 스테이지 클리어 · 다음 스테이지 ---------- */
+function stageClear() {
+  if (G.mode !== 'playing') return;
+  G.mode = 'stageclear'; endJoy(); keys.clear(); G.pendingQuiz = false; G.slowmo = 0;
+  $('quizModal').hidden = true; $('powerModal').hidden = true; hideBanner();
+  G.stageClears += 1;
+  const bonus = Math.round(20 * G.stage * rewardMul());
+  G.coins += bonus;
+  $('scKicker').textContent = 'STAGE ' + G.stage + ' CLEAR!';
+  $('scTitle').textContent = '스테이지 ' + G.stage + ' 클리어!';
+  $('scDesc').textContent = durationShort() + ' 생존 성공! ' + (isEndless() ? '' : '제한 시간을 버텨냈어요!');
+  $('scTime').textContent = fmtTime(Math.round(isFinite(G.stageLimit) ? G.stageLimit : G.totalTime));
+  $('scKills').textContent = G.kills;
+  $('scLevel').textContent = G.level;
+  $('scCoins').textContent = '+' + bonus;
+  $('scNext').textContent = '다음 스테이지 ' + (G.stage + 1) + ' — 적 체력 +16% · 스폰 +12% · 코인 보상 +25% (HP 40% 회복)';
+  $('stageClearModal').hidden = false;
+  updateHud();
+  try { Sfx.play('chest'); } catch (e) { }
+}
+function nextStage() {
+  $('stageClearModal').hidden = true;
+  G.stage += 1; G.time = 0; G.phaseIdx = 0; G.finalDefeated = false; G.bossChestPending = false; G.pendingQuiz = false; G.slowmo = 0; G.lastCheckMs = 0;
+  enemies.length = 0; ebullets.length = 0; waves.length = 0; strikes.length = 0; telegraphs.length = 0; bullets.length = 0; orbs.length = 0; pickups.length = 0; timers.length = 0;
+  G.activeBoss = null;
+  buildStagePlans();
+  if (player) {
+    player.hp = Math.min(player.maxHp, Math.round(player.hp + player.maxHp * 0.4));
+    player.iframe = Math.max(player.iframe, 1.5);
+    recomputeStats(); updateHud();
+  }
+  G.mode = 'playing'; G.lastTs = 0;
+  updatePhaseChip(); updateHud(); renderTechMini();
+  banner('🌙 스테이지 ' + G.stage + ' 시작! — ' + (isEndless() ? '끝없이 버텨라!' : (durationShort() + '을 버텨라!')), false, 1900);
+  try { Sfx.play('levelup'); } catch (e) { }
+}
+
 /* ---------- 일시정지 ---------- */
 function pauseGame() { if (G.mode !== 'playing' || G.pendingQuiz) return; G.mode = 'paused'; endJoy(); $('pauseModal').hidden = false; }
 function resumeGame() { if (G.mode !== 'paused') return; $('pauseModal').hidden = true; G.mode = 'playing'; }
@@ -3573,13 +3729,14 @@ function endRun(victory) {
   if (G.mode === 'result') return;
   G.mode = 'result'; G.victory = !!victory; endJoy(); keys.clear();
   if (ARS) { try { ARS.stopBgm(); } catch (e) { } }
-  $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('bossBar').hidden = true; hideBanner();
+  $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('stageClearModal').hidden = true; $('bossBar').hidden = true; hideBanner();
   const p = player, asked = G.quiz.asked, first = G.quiz.firstTryCorrect;
   const rate = asked ? Math.round(first / asked * 100) : 0;
   const summary = {
-    version: '1.0.1', gameId: 'survivor', victory: G.victory, subject: G.subject, grade: G.grade, classId: G.classId, className: CLASSES[G.classId].name,
+    version: '1.1.0', gameId: 'survivor', victory: G.victory, subject: G.subject, grade: G.grade, classId: G.classId, className: CLASSES[G.classId].name,
     unit_id: G.unit || '', unitName: G.unitName || '', publisher: G.publisher,
-    timeSec: Math.round(Math.min(G.time, 999)), kills: G.kills, level: G.level, bossesDefeated: G.bossKills, bonusCoins: G.coins,
+    stage: G.stage, stageClears: G.stageClears, durationKey: G.durationKey, durationSec: isFinite(G.stageLimit) ? G.stageLimit : null,
+    timeSec: Math.round(Math.min(G.totalTime || G.time, 9999)), kills: G.kills, level: G.level, bossesDefeated: G.bossKills, bonusCoins: G.coins,
     evolutions: G.evolutions.slice(), quiz: { asked: asked, firstTryCorrect: first, firstTryRate: rate, gritRetries: G.quiz.gritTries, gritSuccess: G.quiz.gritSuccess, wrongTwice: G.quiz.wrongTwice },
     weapons: Object.keys(p.weapons).map(id => ({ id: id, lv: p.weapons[id].lv, evolved: !!p.weapons[id].evolved })),
     passives: Object.keys(p.passives).map(id => ({ id: id, lv: p.passives[id] })),
@@ -3589,12 +3746,12 @@ function endRun(victory) {
   try { localStorage.setItem('ysys.survivor.lastFinish', JSON.stringify(summary)); } catch (e) { }
   try { if (ARCADE_SYNC) ARCADE_SYNC.finish(summary); } catch (e) { }
   $('rBadge').textContent = victory ? 'VICTORY' : 'GAME OVER';
-  $('rTitle').textContent = victory ? '별빛 골렘을 물리쳤어요!' : (G.bossKills >= 2 ? '책의 수호자까지 버텼어요!' : (G.bossKills >= 1 ? '왕슬라임을 물리쳤어요!' : '아쉽게 쓰러졌어요!'));
-  $('rSub').textContent = G.subject + ' · ' + G.grade + '학년 · ' + CLASSES[G.classId].name + (victory ? ' · 3분 생존 완료' : '');
+  $('rTitle').textContent = victory ? ('스테이지 ' + G.stage + ' 생존 성공!') : (G.bossKills >= 2 ? '책의 수호자까지 버텼어요!' : (G.bossKills >= 1 ? '왕슬라임을 물리쳤어요!' : '아쉽게 쓰러졌어요!'));
+  $('rSub').textContent = G.subject + ' · ' + G.grade + '학년 · ' + CLASSES[G.classId].name + ' · ' + durationLabel() + (G.stage > 1 ? (' · 스테이지 ' + G.stage) : '');
   $('rTime').textContent = fmtTime(summary.timeSec);
   $('rKills').textContent = G.kills;
   $('rLevel').textContent = G.level;
-  $('rBoss').textContent = G.bossKills + ' / 3';
+  $('rBoss').textContent = G.bossKills + '마리';
   $('rFirst').textContent = rate + '%';
   $('rFirstSub').textContent = first + ' / ' + asked + ' 문제';
   $('rGrit').textContent = G.quiz.gritSuccess + '회';
@@ -3616,27 +3773,29 @@ function startRun() {
   if (ARS) { try { ARS.playBgm('bgm_adventure'); } catch (e) { } }
   enemies.length = 0; bullets.length = 0; ebullets.length = 0; orbs.length = 0; pickups.length = 0; waves.length = 0; strikes.length = 0; bolts.length = 0; telegraphs.length = 0; particles.length = 0; numbers.length = 0; texts.length = 0; timers.length = 0;
   WORLD.chunks.clear(); WORLD.destroyed.clear(); WORLD.objects.length = 0; WORLD.decor.length = 0; WORLD.springs.length = 0; WORLD.generated.clear(); springPops.length = 0;
+  G.stageLimit = DURATION_TABLE[G.durationKey] != null ? DURATION_TABLE[G.durationKey] : 180;
   Object.assign(G, {
-    mode: 'playing', time: 0, level: 1, xp: 0, xpNeed: xpNeedFor(1), kills: 0, coins: 0, bossKills: 0, victory: false,
+    mode: 'playing', time: 0, totalTime: 0, stage: 1, stageClears: 0, level: 1, xp: 0, xpNeed: xpNeedFor(1), kills: 0, coins: 0, bossKills: 0, victory: false,
     pendingQuiz: false, slowmo: 0, activeBoss: null, spawned: {}, swarmDone: {}, warnDone: {}, lastCheckMs: 0,
     quiz: { asked: 0, firstTryCorrect: 0, gritTries: 0, gritSuccess: 0, wrongTwice: 0 }, evolutions: [], usedQ: [],
     shake: 0, flashT: 0, magnetAll: 0, spawnAcc: 0, phaseIdx: 0, finalDefeated: false, bossChestPending: false, quizKind: 'level'
   });
+  buildStagePlans();
   player = newPlayer(); recomputeStats(); player.iframe = 1.0;
   orbitAng = 0; orbitHealAcc = 0; cam.x = 0; cam.y = 0;
   initFireflies(); ensureAround(0, 0);
   QUIZ = null; POWER = null;
   $('title').hidden = true; $('result').hidden = true; $('hud').hidden = false;
-  $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('bossBar').hidden = true; hideBanner();
+  $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('stageClearModal').hidden = true; $('bossBar').hidden = true; hideBanner();
   updatePhaseChip(); updateHud(); renderTechMini();
-  banner('🌙 ' + PHASES[0].name + ' — 3분을 버텨라!', false, 1900);
+  banner('🌙 ' + PHASES[0].name + ' — ' + (isEndless() ? '무한 생존 시작!' : (durationShort() + '을 버텨라!')), false, 1900);
   G.lastTs = 0;
   warmBank();   /* 플레이 진입 직후 미리 12문항 선로드 */
 }
 function showTitle() {
   G.mode = 'title'; endJoy(); keys.clear();
   if (ARS) { try { ARS.playBgm('bgm_calm'); } catch (e) { } }
-  $('result').hidden = true; $('hud').hidden = true; $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('bossBar').hidden = true;
+  $('result').hidden = true; $('hud').hidden = true; $('quizModal').hidden = true; $('powerModal').hidden = true; $('pauseModal').hidden = true; $('stageClearModal').hidden = true; $('bossBar').hidden = true;
   $('title').hidden = false; hideBanner();
   updateTitleUI();
 }
@@ -3733,6 +3892,10 @@ function setupTitleUI() {
   $('btnResume').addEventListener('click', resumeGame);
   $('btnRestartP').addEventListener('click', () => { $('pauseModal').hidden = true; startRun(); });
   $('btnTitleP').addEventListener('click', () => { $('pauseModal').hidden = true; showTitle(); });
+  $('btnNextStage').addEventListener('click', nextStage);
+  const bEndStage = $('btnEndStage'); if (bEndStage) bEndStage.addEventListener('click', () => { $('stageClearModal').hidden = true; endRun(true); });
+  const bEndRunP = $('btnEndRunP'); if (bEndRunP) bEndRunP.addEventListener('click', () => { $('pauseModal').hidden = true; endRun(true); });
+  const bEndless = $('btnEndlessQuit'); if (bEndless) bEndless.addEventListener('click', () => endRun(true));
   $('btnRetry').addEventListener('click', () => { $('result').hidden = true; startRun(); });
   $('btnToTitle').addEventListener('click', showTitle);
   $('btnUseAvatar').addEventListener('click', () => {
@@ -3764,6 +3927,7 @@ window.YSYS_SURVIVOR_DEBUG = {
       pendingQuiz: G.pendingQuiz, quiz: JSON.parse(JSON.stringify(G.quiz)), evolutions: G.evolutions.slice(),
       source: QUIZ && QUIZ.q ? QUIZ.q.source : null, hasHash: !!(QUIZ && QUIZ.q && QUIZ.q.answerCheck), lastCheckMs: G.lastCheckMs || null,
       unit: G.unit || '', unitName: G.unitName || '',
+      stage: G.stage, stageLimit: isFinite(G.stageLimit) ? G.stageLimit : null, durationKey: G.durationKey, totalTime: +G.totalTime.toFixed(2), stageClears: G.stageClears, xpNeed: G.xpNeed,
       bank: { baseUrl: BANK.baseUrl, lastQStatus: BANK.lastQStatus, lastCStatus: BANK.lastCStatus, lastMode: BANK.lastMode, lastOkQ: BANK.lastOkQ, lastError: BANK.lastError, calls: BANK.calls, queue: bankQueueCount(), units: BANK.units.length, lastMs: BANK.lastMs, lastOpenMs: BANK.lastOpenMs, lastOpenCached: BANK.lastOpenCached, lastHit: BANK.lastHit, lastQueueLeft: BANK.lastQueueLeft, lastRefilling: BANK.lastRefilling, prefetch: (window.YSYSArcadeBank && window.YSYSArcadeBank.prefetchState) ? window.YSYSArcadeBank.prefetchState(bankOptsFor({})) : null },
       weapons: player ? JSON.parse(JSON.stringify(player.weapons)) : null, passives: player ? Object.assign({}, player.passives) : null,
       iframe: player ? +player.iframe.toFixed(2) : 0, subject: G.subject, grade: G.grade, classId: G.classId, publisher: G.publisher, victory: G.victory, phase: G.phaseIdx,
@@ -3773,7 +3937,7 @@ window.YSYS_SURVIVOR_DEBUG = {
   addXp(n) { if (player && G.mode === 'playing') gainXp(n); },
   grant(id, lv) { if (!player) return; if (WEAPONS[id]) player.weapons[id] = { lv: lv || 1, t: 0.15, evolved: false, alt: 0 }; else if (PASSIVES[id]) player.passives[id] = lv || 1; recomputeStats(); updateHud(); renderTechMini(); },
   setTime(t) { if (G.mode !== 'playing') return; G.time = t; if (player) player.iframe = Math.max(player.iframe, 8); ebullets.forEach(b => b.dead = true); for (const e of enemies) if (!e.boss) e.dead = true; compact(enemies); },
-  spawnBoss(id) { const def = BOSSES.find(b => b.id === id); if (def && !G.spawned[id] && G.mode === 'playing') spawnBoss(def); },
+  spawnBoss(id) { const def = (G.bossPlan || []).find(b => b.id === id) || BOSSES.find(b => b.id === id); if (def && !G.spawned[def.id] && G.mode === 'playing') spawnBoss(def); },
   hurtBoss(dmg) { if (G.activeBoss) damageEnemy(G.activeBoss, dmg, { crit: false }); },
   killBoss() { if (G.activeBoss) damageEnemy(G.activeBoss, 1e7, { crit: false }); },
   killAll() { for (const e of enemies) if (!e.boss) damageEnemy(e, 1e6, { crit: false }); },
@@ -3786,6 +3950,10 @@ window.YSYS_SURVIVOR_DEBUG = {
   pick(i) { chooseCard(i); },
   start(subject, grade, cls) { if (subject) G.subject = subject; if (grade) G.grade = Number(grade); if (cls && CLASSES[cls]) G.classId = cls; startRun(); },
   endRun(victory) { endRun(!!victory); },
+  setDuration(k) { setDuration(k); },
+  clearStage() { if (G.mode === 'playing' && !G.pendingQuiz) stageClear(); },
+  nextStage() { if (G.mode === 'stageclear') nextStage(); },
+  xpNeedFor(lvl) { return xpNeedFor(lvl || 1); },
   title() { showTitle(); },
   avatar() { return { has: !!Avatar.img, source: Avatar.source, name: Avatar.name, useOn: Avatar.useOn, len: Avatar.dataURL ? Avatar.dataURL.length : 0 }; },
   setAvatar(u, name) { const ok = Avatar.set(u, 'debug', name || '테스트 아바타'); Avatar.useOn = true; return ok; },
@@ -3813,6 +3981,15 @@ function boot() {
     window.YSYS_ARCADE_ENTRY_HANDLE = window.YSYSArcadeEntry.init({
       gameId: 'survivor', title: '별빛 서바이벌', emoji: '✨',
       defaults: { subject: 'math', grade: 5, publisher: 'iscream,chunjae,common', unit: '', unitName: '' },
+      extraOptions: [{
+        key: 'time', param: 'time', label: '생존 시간', def: '3',
+        items: [
+          { v: '1', label: '1분', badge: '⏱ 1분' },
+          { v: '3', label: '3분', badge: '⏱ 3분' },
+          { v: '5', label: '5분', badge: '⏱ 5분' },
+          { v: 'inf', label: '무한', badge: '⏱ 무한' }
+        ]
+      }],
       apply: function (cfg) {
         var ko = { math: '수학', eng: '영어', sci: '과학', soc: '사회', kor: '국어' }[cfg.subject];
         if (ko) G.subject = ko;
@@ -3820,6 +3997,7 @@ function boot() {
         var pl = (window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) ? window.YSYSArcadeBank.normalizePublisherList(cfg.publisher) : null;
         if (pl && pl.length) G.publisher = pl.join(',');
         G.unit = cfg.unit || ''; G.unitName = cfg.unitName || '';
+        if (cfg.extra && cfg.extra.time != null) setDuration(cfg.extra.time);
         savePrefs(); updateTitleUI(); refreshUnits();
         try { warmBank({ subject: G.subject, grade: G.grade, unit: G.unit, unitName: G.unitName }); } catch (e) { }
       },

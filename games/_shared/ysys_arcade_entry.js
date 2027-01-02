@@ -125,6 +125,26 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
+  /* 게임별 추가 옵션(예: 별빛 서바이벌 생존 시간) — extraOptions 배열을 정규화한다 */
+  function normExtraOptions(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var g = raw[i]; if (!g || !g.key || !Array.isArray(g.items)) continue;
+      var items = [], k, it;
+      for (k = 0; k < g.items.length; k++) {
+        it = g.items[k]; if (!it) continue;
+        var vv = (it.v != null ? it.v : it.value); if (vv == null) continue;
+        items.push({ v: String(vv), label: it.label != null ? String(it.label) : String(vv), badge: it.badge ? String(it.badge) : '' });
+      }
+      if (!items.length) continue;
+      var dv = (g.def != null) ? String(g.def) : items[0].v, ok = false;
+      for (k = 0; k < items.length; k++) if (items[k].v === dv) ok = true;
+      if (!ok) dv = items[0].v;
+      out.push({ key: String(g.key), param: String(g.param || g.key), label: String(g.label || g.key), items: items, def: dv });
+    }
+    return out;
+  }
 
   function readURLConfig() {
     var o = {};
@@ -148,9 +168,14 @@
     '.yqe-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:44px}',
     '.yqe-back{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border-radius:12px;background:#fff;border:1.5px solid #e2d9c6;color:#3c5063;font-size:13px;font-weight:800;text-decoration:none}',
     '.yqe-back:hover{border-color:#c9a35a}',
+'.yqe-nav{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}',
+'.yqe-back.sys{background:linear-gradient(180deg,#24486a,#17324c);border-color:#17324c;color:#fff8ea;padding:0 14px}',
+'.yqe-back.sys:hover{border-color:#0f2538;filter:brightness(1.08)}',
+'.yqe-back.hub{padding:0 12px}',
+'.yqe-card.pupil .yqe-top{justify-content:center}',
     '.yqe-x{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid #e2d9c6;background:#fff;color:#3c5063;font-size:18px;font-weight:900;cursor:pointer;line-height:1}',
     '.yqe-head{display:flex;align-items:center;gap:12px;margin:2px 0 14px}',
-    '.yqe-emoji{width:56px;height:56px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;font-size:30px;background:linear-gradient(145deg,#233f59,#122638);box-shadow:0 8px 18px rgba(15,29,43,.28)}',
+    '.yqe-emoji{width:56px;height:56px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;font-size:30px;line-height:1;background:linear-gradient(145deg,#ffffff 0%,#fdf3da 55%,#f7e2ab 100%);border:1.5px solid #dfbe6e;box-shadow:0 6px 16px rgba(120,88,24,.22),inset 0 1px 0 #fff}',
     '.yqe-head h1{margin:0;font-size:23px;line-height:1.2;font-weight:900;letter-spacing:-.03em;color:#132333}',
     '.yqe-head p{margin:3px 0 0;font-size:13px;font-weight:700;color:#687b8c;letter-spacing:-.01em}',
     '.yqe-field{display:flex;align-items:flex-start;gap:10px;margin-top:11px}',
@@ -163,6 +188,7 @@
     '.yqe-unit{width:100%;min-height:50px;padding:0 42px 0 14px;border-radius:12px;border:1.5px solid #d9d0bd;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%279%27 viewBox=%270 0 14 9%27><path d=%27M1 1l6 6 6-6%27 fill=%27none%27 stroke=%27%234a5d6f%27 stroke-width=%272%27 stroke-linecap=%27round%27/></svg>") no-repeat right 15px center;color:#22364a;font-size:15px;font-weight:800;font-family:inherit;appearance:none;-webkit-appearance:none}',
     '.yqe-unit:disabled{background-color:#f1ece0;color:#8a97a3}',
     '.yqe-hint{margin:7px 0 0 62px;font-size:12px;font-weight:700;color:#7c8c9b;line-height:1.45}',
+    '.yqe-field.yqe-extra .yqe-flabel{flex:0 0 64px;white-space:nowrap;font-size:12.5px}',
     '.yqe-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}',
     '.yqe-btn{flex:1 1 220px;min-height:56px;padding:0 18px;border-radius:16px;font-family:inherit;font-size:17px;font-weight:900;letter-spacing:-.02em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;transition:transform .07s,filter .12s}',
     '.yqe-btn:active{transform:scale(.98)}',
@@ -211,6 +237,7 @@
     ' .yqe-emoji{width:48px;height:48px;font-size:26px;border-radius:14px}',
     ' .yqe-field{gap:6px;margin-top:9px}',
     ' .yqe-flabel{flex:0 0 44px;padding-top:12px;font-size:13px}',
+    ' .yqe-field.yqe-extra .yqe-flabel{flex:0 0 58px;font-size:12px}',
     ' .yqe-chip{min-height:46px;padding:0 12px;font-size:14.5px}',
     ' .yqe-hint{margin-left:50px}',
     ' .yqe-actions{gap:8px;margin-top:14px}',
@@ -290,6 +317,18 @@
     var title = opts.title || 'Y 아케이드';
     var emoji = opts.emoji || '🎮';
     var LS_KEY = LS_PREFIX + gameId;
+    var EXTRAS = normExtraOptions(opts.extraOptions);
+    function extraItem(group, v) { for (var i = 0; i < group.items.length; i++) if (group.items[i].v === String(v)) return group.items[i]; return null; }
+    function extraBase() { var o = {}; for (var i = 0; i < EXTRAS.length; i++) o[EXTRAS[i].key] = EXTRAS[i].def; return o; }
+    function extraMerge(base, src) { var o = base; if (!src || typeof src !== 'object') return o; for (var i = 0; i < EXTRAS.length; i++) { var g = EXTRAS[i], v = src[g.key]; if (v != null && extraItem(g, v)) o[g.key] = String(v); } return o; }
+    function extraFromURL(base) {
+      var o = base; if (!QS) return o;
+      for (var i = 0; i < EXTRAS.length; i++) {
+        var g = EXTRAS[i], v = QS.get(g.param); if (v == null) v = QS.get(g.key);
+        if (v != null && extraItem(g, String(v).trim())) o[g.key] = String(v).trim();
+      }
+      return o;
+    }
 
     injectCSS();
     document.documentElement.classList.toggle('yqe-teacher', !IS_PUPIL);
@@ -300,7 +339,7 @@
     var cfg;
 
     if (IS_PUPIL) {
-      cfg = { subject: 'all', grade: 'all', publisher: ALL_PUB, unit: '', unitName: '', class: '' };
+      cfg = { subject: 'all', grade: 'all', publisher: ALL_PUB, unit: '', unitName: '', class: '', extra: extraFromURL(extraBase()) };
       // 학생 링크에는 교사 로컬 저장값을 절대 섞지 않는다.
       if (ur.subject) cfg.subject = ur.subject;
       if (ur.grade != null) cfg.grade = ur.grade;
@@ -311,7 +350,7 @@
     } else {
       var d = opts.defaults || {};
       cfg = {
-        subject: 'math', grade: 5, publisher: ALL_PUB, unit: '', unitName: '', class: ''
+        subject: 'math', grade: 5, publisher: ALL_PUB, unit: '', unitName: '', class: '', extra: extraMerge(extraBase(), d.extra)
       };
       if (normSubject(d.subject) && normSubject(d.subject) !== 'all') cfg.subject = normSubject(d.subject);
       if (normGrade(d.grade) && normGrade(d.grade) !== 'all') cfg.grade = normGrade(d.grade);
@@ -327,6 +366,7 @@
           if (typeof saved.unit === 'string') cfg.unit = saved.unit;
           if (typeof saved.unitName === 'string') cfg.unitName = saved.unitName;
           if (typeof saved.class === 'string') cfg.class = saved.class;
+          if (saved.extra) cfg.extra = extraMerge(cfg.extra, saved.extra);
         }
       } catch (e) { }
       if (ur.subject && ur.subject !== 'all') cfg.subject = ur.subject;
@@ -334,6 +374,7 @@
       if (ur.publisher) cfg.publisher = ur.publisher;
       if (ur.unit) { cfg.unit = ur.unit; cfg.unitName = ur.unitName || cfg.unitName || ''; }
       if (ur.class) cfg.class = ur.class;
+      cfg.extra = extraFromURL(cfg.extra);
     }
 
     var startedOnce = false;
@@ -399,10 +440,22 @@
       var subjChips = chipRow('subject', SUBJECTS.map(function (s) { return { k: s.k, label: s.icon + ' ' + s.label }; }));
       var gradeChips = chipRow('grade', GRADES.map(function (g) { return { k: g, label: g + '학년' }; }));
       var pubChips = chipRow('publisher', PUBLISHERS);
+      var extraHtml = '';
+      for (var xi = 0; xi < EXTRAS.length; xi++) {
+        var xg = EXTRAS[xi], chipsX = '';
+        for (var xk = 0; xk < xg.items.length; xk++) {
+          var xx = xg.items[xk], onx = String(cfg.extra[xg.key]) === xx.v;
+          chipsX += '<button type="button" class="yqe-chip' + (onx ? ' on' : '') + '" data-kind="extra" data-ekey="' + esc(xg.key) + '" data-v="' + esc(xx.v) + '" aria-pressed="' + (onx ? 'true' : 'false') + '">' + esc(xx.label) + '</button>';
+        }
+        extraHtml += '<div class="yqe-field yqe-extra"><div class="yqe-flabel">' + esc(xg.label) + '</div><div class="yqe-opts" id="yqeExtraOpts_' + esc(xg.key) + '">' + chipsX + '</div></div>';
+      }
       gate.innerHTML =
         '<div class="yqe-card">' +
           '<div class="yqe-top">' +
-            '<a class="yqe-back" href="../' + (location.search || '') + '">← Y 아케이드</a>' +
+            '<div class="yqe-nav">' +
+              '<a class="yqe-back sys" id="yqeToYSystem" href="../../" aria-label="Y 시스템으로 돌아가기">← Y 시스템</a>' +
+              '<a class="yqe-back hub" id="yqeToArcade" href="../' + (location.search || '') + '" aria-label="Y 아케이드로 돌아가기">← 아케이드</a>' +
+            '</div>' +
             '<button type="button" class="yqe-x" id="yqeClose" aria-label="닫기"' + (startedOnce ? '' : ' hidden') + '>✕</button>' +
           '</div>' +
           '<div class="yqe-head">' +
@@ -414,6 +467,7 @@
           '<div class="yqe-field"><div class="yqe-flabel">출판사</div><div class="yqe-opts" id="yqePubOpts">' + pubChips + '</div></div>' +
           '<div class="yqe-field"><div class="yqe-flabel">단원</div><div class="yqe-opts"><select class="yqe-unit" id="yqeUnitSel" aria-label="단원 선택">' + unitOptionsHTML(null, true) + '</select></div></div>' +
           '<div class="yqe-hint" id="yqeUnitHint"></div>' +
+          extraHtml +
           '<div class="yqe-actions">' +
             '<button type="button" class="yqe-btn qr" id="yqeBtnQr"><span aria-hidden="true">📱</span> 학생 QR 띄우기</button>' +
             '<button type="button" class="yqe-btn go" id="yqeBtnStart"><span aria-hidden="true">▶</span> 게임 시작</button>' +
@@ -479,12 +533,15 @@
             if (i >= 0) { if (cur.length <= 1) return; cur.splice(i, 1); }
             else cur.push(v);
             cfg.publisher = normPublishers(cur.join(','));
+          } else if (kind === 'extra') {
+            var ek = b.getAttribute('data-ekey');
+            if (ek) cfg.extra[ek] = v;
           }
           persistTeacher();
           // 선택 상태만 다시 칠한다(스크롤 유지).
           gate.querySelectorAll('.yqe-chip').forEach(function (x) {
             var kd = x.getAttribute('data-kind'), vv = x.getAttribute('data-v');
-            var on = kd === 'subject' ? (cfg.subject === vv) : kd === 'grade' ? (String(cfg.grade) === String(vv)) : (String(cfg.publisher).split(',').indexOf(vv) >= 0);
+            var on = kd === 'subject' ? (cfg.subject === vv) : kd === 'grade' ? (String(cfg.grade) === String(vv)) : kd === 'extra' ? (String(cfg.extra[x.getAttribute('data-ekey')]) === vv) : (String(cfg.publisher).split(',').indexOf(vv) >= 0);
             x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
           if (kind === 'subject' || kind === 'grade') refreshUnitsUI(false);
@@ -526,14 +583,24 @@
       return '전체 단원';
     }
     function renderPupilGate() {
+      var extraBadges = '';
+      for (var xi = 0; xi < EXTRAS.length; xi++) {
+        var xg = EXTRAS[xi], xit = extraItem(xg, cfg.extra[xg.key]);
+        if (xit) extraBadges += '<span class="yqe-badge" data-extra="' + esc(xg.key) + '">' + esc(xit.badge || (xg.label + ' ' + xit.label)) + '</span>';
+      }
       var badges =
         '<span class="yqe-badge grade">' + esc(gradeLabel(cfg.grade)) + '</span>' +
         '<span class="yqe-badge">' + esc(subjectIcon(cfg.subject) + ' ' + subjectLabel(cfg.subject)) + '</span>' +
         '<span class="yqe-badge unit" id="yqePupilUnit">📘 ' + esc(pupilUnitText()) + '</span>' +
         '<span class="yqe-badge">🏷 ' + esc(publisherLabel(cfg.publisher)) + '</span>' +
+        extraBadges +
         (cfg.class ? '<span class="yqe-badge">🏫 ' + esc(cfg.class) + '</span>' : '');
       gate.innerHTML =
         '<div class="yqe-card pupil">' +
+          '<div class="yqe-top">' +
+            '<a class="yqe-back sys" href="../../" aria-label="Y 시스템으로 돌아가기">← Y 시스템</a>' +
+            '<a class="yqe-back hub" href="../' + (location.search || '') + '" aria-label="Y 아케이드로 돌아가기">← 아케이드</a>' +
+          '</div>' +
           '<div class="yqe-pbadge-k">선생님이 고른 오늘의 학습</div>' +
           '<div class="yqe-head">' +
             '<div class="yqe-emoji" aria-hidden="true">' + esc(emoji) + '</div>' +
@@ -582,6 +649,7 @@
       q.set('publisher', c.publisher || ALL_PUB);
       if (c.unit) { q.set('unit', c.unit); if (c.unitName) q.set('unitName', c.unitName); }
       if (c.class) q.set('class', c.class);
+      for (var xi = 0; xi < EXTRAS.length; xi++) { var g = EXTRAS[xi]; q.set(g.param, (c.extra && c.extra[g.key] != null) ? String(c.extra[g.key]) : g.def); }
       return base + '?' + q.toString();
     }
 
@@ -593,6 +661,7 @@
       var unitTxt = lk ? unitLabelOf(lk) : (c.unitName || c.unit || '전체 단원');
       parts.push(c.unit ? ('📘 ' + unitTxt) : '전체 단원');
       parts.push(publisherLabel(c.publisher));
+      for (var xi = 0; xi < EXTRAS.length; xi++) { var g = EXTRAS[xi], it = extraItem(g, c.extra && c.extra[g.key]); parts.push(g.label + ' ' + (it ? it.label : '')); }
       return parts.join(' · ');
     }
 

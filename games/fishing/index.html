@@ -31,6 +31,8 @@ img{image-rendering:pixelated}
 .screen.scrollable{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .arcade-back{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:9px;background:rgba(13,26,36,.82);border:2px solid rgba(244,239,228,.18);font-size:13px;font-weight:800;color:#dbe6ee;white-space:nowrap;transition:border-color .15s,background .15s}
 .arcade-back:hover{border-color:rgba(224,168,69,.65);background:var(--navy3)}
+.arcade-back.sys{background:linear-gradient(180deg,rgba(224,168,69,.28),rgba(13,26,36,.86));border-color:rgba(224,168,69,.7);color:#ffe9b8;font-weight:800}
+.title-nav{display:flex;align-items:center;gap:6px;min-width:0}
 .btn-gold{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:8px;background:linear-gradient(180deg,#f9d987,#e0a845 62%,#c9912f);color:#22303a;font-family:var(--font-d);font-size:15.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 4px 0 #8a5f1d,0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5);transition:filter .15s,transform .08s}
 .btn-gold:hover{filter:brightness(1.05)}
 .btn-gold:active{transform:translateY(2px);box-shadow:0 2px 0 #8a5f1d,0 4px 10px rgba(0,0,0,.35)}
@@ -499,7 +501,10 @@ body.touch .dpad,.dpad.force{display:block}
 <!-- ============ 타이틀 (v2.0.1 — 키아트 + 직관 3버튼) ============ -->
 <section id="scrTitle" class="screen title-screen show">
   <div class="title-top">
-    <a class="arcade-back" href="../">← 아케이드</a>
+    <div class="title-nav">
+      <a class="arcade-back sys" id="arcadeSysTitle" href="../../" aria-label="Y 시스템으로 돌아가기">← Y 시스템</a>
+      <a class="arcade-back" id="arcadeBackHub" href="../" aria-label="Y 아케이드로 돌아가기">← 아케이드</a>
+    </div>
     <span class="kicker">Y 아케이드 3호 · <span class="ver">v2.0.1</span></span>
   </div>
   <div class="title-bg"><img id="titleHero" src="assets/title_hero.webp" alt="" draggable="false"></div>
@@ -4217,7 +4222,7 @@ window.YS = window.YS || {};
 
   function init() {
     bindEvents();
-    try { var ab = document.querySelector('a.arcade-back'); if (ab) ab.href = '../' + (location.search || ''); } catch (e) { }
+    try { var ab = document.getElementById('arcadeBackHub'); if (ab) ab.href = '../' + (location.search || ''); } catch (e) { }
     if (IS_PUPIL) {
       /* ?pupil=1 학생 모드: 교사 전광판 화면·교사 설정 문구를 남기지 않는다 */
       try {
