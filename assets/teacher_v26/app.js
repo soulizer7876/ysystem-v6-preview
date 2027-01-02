@@ -8562,6 +8562,8 @@
       var Sw2 = srv();
       if (Sw2 && Sw2.saveWeeklyGuide) Sw2.saveWeeklyGuide(state.classId, hw2.current.rows, weekStartStr(), hw2.current.prep || null);
     } else if (action === 'oc-cal-add') {
+      /* v3.0 — 클린 스타트(실계정·미리 보기)에서는 예시 일정을 임의로 넣지 않는다 */
+      if (cleanStartMode()) { toast('학사 일정 추가는 아직 열리지 않았어요 · 준비되면 화면에서 바로 넣을 수 있어요'); return; }
       var newCal = { id: 'cal-new-' + Date.now(), date: '2027-01-20', dateLabel: '1월 20일(수)', title: '겨울방학 마무리 안내', dday: 'D-19' };
       hubOf(state.classId).calendar.push(newCal);
       var Scal = srv();
