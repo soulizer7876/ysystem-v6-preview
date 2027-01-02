@@ -461,7 +461,7 @@
         setUnitHint(units.length ? ('단원 ' + units.length + '개 · 고르지 않으면 전체 단원') : '이 과목·학년은 단원 목록이 없어 전체 단원으로 진행돼요.');
       });
     }
-    function fetchUnitsPeek(subject, grade) { return unitCache[subject + '|' + grade] || []; }
+    function fetchUnitsPeek(subject, grade) { return unitCache[subject + '|' + grade] || null; }
     function setUnitHint(t) { var h = document.getElementById('yqeUnitHint'); if (h) h.textContent = t || ''; }
 
     function bindTeacherGate() {
