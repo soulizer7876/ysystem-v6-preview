@@ -7,6 +7,7 @@
    · v2.6: 학생 3탭 서랍(활동 개요·아바타룸·피드백·보상) · 접기/펼치기 아코디언 · 3·2·1 카운트다운 리듬 · 바로가기 중복 정리 · 가정통신문 4-up 다이어트 · 마스터/AI/Y테스트 확인 안전망
    · v2.7: 맞춤 설문·투표(학생 참여) · 자유 지급·회수 콘솔 · 0083 실서버 저장 배선
    · v2.8: 모바일 8탭 가로 스와이프 · QR 크게 보기(반 고정/활동 전용) · 보드 주제별 열·이전 보드 보관함 · 워드클라우드 빈 하늘 시작
+   · v2.9: 마스터 권한 전면 재구성(지급·회수/권한 해제/약속 선물/최근 기록 4탭 · 접기 제거) · 내부 문구 정리 · 약속 선물 폼/드롭다운 배치 수정 · 프리셋을 수업 설정으로 이동
    · 목 데이터 전용 (외부 요청 0 · localStorage 0)
    ===================================================================== */
 (function () {
@@ -25,7 +26,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   /* ---------- 접기 / 펼치기 아코디언 (v2.6) ---------- */
-  var FOLD_DEFAULT = { weekly: true, cal: true, reward: true, letter: true, qr: true, master: true, parentsec: true };
+  var FOLD_DEFAULT = { weekly: true, cal: true, reward: true, letter: true, qr: true, parentsec: true };
   function foldOpen(id) { return state.fold[id] !== undefined ? !!state.fold[id] : !FOLD_DEFAULT[id]; }
   function foldBtn(id) {
     var open = foldOpen(id);
@@ -157,7 +158,7 @@
     students: { q: '', selected: 'c31-2', drawer: null, tab: 'overview' },
     convenience: { sid: null },
     grant: {},
-    master: { preview: null, confirm: false, pwCond: '', pwReward: 'energy3', presets: {} },
+    master: { tab: 'grant', preview: null, confirm: false, pwCond: '', pwReward: 'energy3', presets: {} },
     sheet: null,
     drafts: {},
     ui: { classSheet: false, aiOpen: false, aiPreview: null, aiError: '', qrOpen: false, qrTab: 'student', qrSubject: 'math', resetOpen: false, confirm: null, ttSheet: false },
@@ -187,7 +188,7 @@
   var REWARDS = {};
   var AUDIT = {
     c31: [
-      { id: 'au-0', at: '1.1 09:05', actor: 'pickle', action: '방 넓히기 일괄 해제', detail: '3학년 2반 22명 · Y님 지시로 피클이 실행', undoable: false, undone: false }
+      { id: 'au-0', at: '1.1 09:05', actor: 'pickle', action: '방 넓히기 일괄 해제', detail: '3학년 2반 22명', undoable: false, undone: false }
     ],
     c42: [], cp1: []
   };
@@ -5841,6 +5842,18 @@
     toast('5과목 설정을 방금 전으로 되돌렸어요');
   }
 
+  function presetCardHTML(clsId) {
+    var preset = state.master.presets[clsId];
+    var info = preset
+      ? '<span class="preset-info"><b>간편 프리셋</b><small>저장됨 · ' + esc(preset.at) + ' · 5과목</small></span>' +
+        '<span class="preset-acts"><button type="button" class="btn soft sm" data-action="master-preset-load">불러오기</button>' +
+        '<button type="button" class="btn soft sm preset-del" data-action="master-preset-del">삭제</button></span>'
+      : '<span class="preset-info"><b>간편 프리셋</b><small>지금 이 반 5과목 설정을 저장해 두고 나중에 그대로 불러와요</small></span>' +
+        '<button type="button" class="btn soft sm" data-action="master-preset-save">지금 이 반 설정 저장</button>';
+    return '<section class="card preset-card" data-table="teacher_class_config_bulk">' +
+      '<div class="preset-row">' + info + '</div></section>';
+  }
+
   function viewSettings() {
     var d = ensureSettingsDraft();
     var clsId = settingsClassId();
@@ -5895,6 +5908,7 @@
       '<div class="scope-row"><span class="scope-chip">진도 범위 · ' + esc(scopeLabel(clsId)) + '</span><span class="scope-now">지금 <b>' + esc(subjectName(subj)) + '</b> 설정을 보고 있어요 — 위 과목 버튼으로 과목을 바꿔요</span></div>' +
       masterBannerHTML +
       masterBarHTML(clsId) +
+      presetCardHTML(clsId) +
       '<div class="card bulk-card">' +
       '<h2 class="sec-title">일괄 정렬 <span class="sl-subj">' + esc(subjectName(subj)) + '</span></h2>' +
       '<div class="bulk-grid' + (showKlass ? ' has-klass' : '') + '">' + subjectField + gradeField + semField + unitField + pubField + '</div>' +
@@ -6149,7 +6163,7 @@
     var head = '<div class="oc-head"><h2>학부모실 노출 섹션</h2><span class="oc-meta">' + on + ' / ' + PARENT_SECTION_KEYS.length + '개 보임</span><span class="oc-head-r">' + foldBtn('parentsec') + '</span></div>';
     if (!open) {
       return '<section class="card oc-card conv-card parsec-card folded" data-table="class_control.sections">' + head +
-        '<div class="fold-sum">급식·테스트·앨범·공지 팝업·바로가기 등 학부모실에 보일 섹션을 켜고 꺼요 — 지금 ' + on + '개 보임</div></section>';
+        '<div class="fold-sum">학부모실에 보일 항목을 켜고 꺼요</div></section>';
     }
     var rows = PARENT_SECTION_KEYS.map(function (k) {
       var c = sec[k.id] !== false;
@@ -6158,7 +6172,6 @@
         '<span class="pw-text"><b>' + esc(k.label) + '</b><em>' + esc(k.desc) + '</em></span></div>';
     }).join('');
     return '<section class="card oc-card conv-card parsec-card" data-table="teacher_ops.parent_sections">' + head +
-      '<p class="oc-note-line">학부모실(학부모 화면)에 보일 10개 섹션을 켜고 꺼요</p>' +
       '<div class="pw-list parsec-list">' + rows + '</div></section>';
   }
   function parentSecToggle(sec) {
@@ -6543,7 +6556,6 @@
       var rows = recent.length ? recent.map(auditRowHTML).join('') : '<div class="oc-empty sm">아직 내역이 없어요</div>';
       histHTML = '<div class="grant-hist"><div class="grant-hist-h"><b>최근 내역</b><span>되돌리기는 1탭</span></div><div class="audit-list grant-audit">' + rows + '</div></div>';
     }
-    var liveNote = liveServer() ? '<p class="grant-live-note">지금은 이 기기에서 미리 보기와 기록만 남겨요 · 서버 재화 반영은 다음 연동에서 열려요</p>' : '';
     return '<div class="grant-console' + (claw ? ' claw' : '') + ' grant-ctx-' + ctx + '" data-grant-console="' + ctx + '">' +
       '<div class="grant-modes" role="tablist" aria-label="지급 또는 회수">' + modeBtns + '</div>' +
       '<div class="grant-row"><span class="grant-lab">대상</span><div class="grant-tgts" role="tablist" aria-label="대상 고르기">' + tgtBtns + '</div></div>' +
@@ -6554,7 +6566,7 @@
         '<label class="grant-floor' + (g.floor ? ' on' : '') + '"><input type="checkbox" data-grant-floor data-gctx="' + ctx + '"' + (g.floor ? ' checked' : '') + '><span>0 미만 방지</span></label></div>' +
       '<div class="grant-preview' + (applyDisabled ? ' off' : '') + '" data-grant-preview><span class="gpv-k">미리 보기</span><span class="gpv-v">' + pvLine + '</span></div>' +
       '<button type="button" class="btn primary grant-apply" data-action="grant-apply" data-gctx="' + ctx + '"' + (applyDisabled ? ' disabled' : '') + '>' + applyLabel + '</button>' +
-      histHTML + liveNote +
+      histHTML +
       '</div>';
   }
   function grantApply(ctx) {
@@ -6859,11 +6871,11 @@
   }
   function auditRowHTML(e) {
     var badge = e.actor === 'pickle'
-      ? '<span class="actor-badge pickle">' + '🤖 피클 실행' + '</span>'
-      : '<span class="actor-badge teacher">교사 직접</span>';
+      ? '<span class="actor-badge pickle">피클</span>'
+      : '<span class="actor-badge teacher">교사</span>';
     var right = (e.undoable && !e.undone)
       ? '<button type="button" class="mini-btn audit-undo" data-action="audit-undo" data-id="' + e.id + '">되돌리기</button>'
-      : '<span class="audit-done">' + (e.undone ? '되돌림' : '기록 전용') + '</span>';
+      : (e.undone ? '<span class="audit-done">되돌림</span>' : '');
     return '<div class="audit-row' + (e.undone ? ' undone' : '') + '" data-audit-id="' + e.id + '" data-actor="' + e.actor + '">' +
       '<div class="audit-top">' + badge + '<b class="audit-act">' + esc(e.action) + '</b><time class="audit-at tnum">' + esc(e.at) + '</time>' + right + '</div>' +
       '<div class="audit-detail">' + esc(e.detail) + '</div></div>';
@@ -6874,51 +6886,51 @@
     var ms = masterStateOf(clsId);
     var list = promisesOf(clsId);
     var audit = auditOf(clsId);
-    var n = scopeStudents().length;
-    var open = foldOpen('master');
-    var head = '<div class="oc-head"><h2>⚡ 마스터 권한</h2><span class="oc-meta">약속 ' + list.length + '개 · 실행 로그 ' + audit.length + '건</span>' +
-      '<span class="oc-head-r">' + foldBtn('master') + '</span></div>';
-    if (!open) {
-      return '<section class="card oc-card master-card folded" data-table="master_audit_log">' + head +
-        '<div class="fold-sum">약속 선물 ' + list.length + '개 · 큰 마스터 권한 2종 · 실행 로그 ' + audit.length + '건 — 펼치면 관리하고 되돌릴 수 있어요</div></section>';
-    }
-    var promiseRows = list.length ? list.map(function (p) {
-      return '<div class="pw-row' + (p.on ? '' : ' off') + '" data-pw-id="' + p.id + '">' +
-        '<button type="button" class="switch" role="switch" aria-checked="' + p.on + '" aria-label="' + esc(p.cond) + ' 약속 선물 켜기" data-action="promise-toggle" data-id="' + p.id + '"></button>' +
-        '<span class="pw-text"><b>' + esc(promiseText(p)) + '</b></span>' +
-        '<button type="button" class="mini-btn pw-del" data-action="promise-del" data-id="' + p.id + '" aria-label="약속 선물 삭제">삭제</button></div>';
-    }).join('') : '<div class="oc-empty">등록한 약속 선물이 없어요</div>';
-    var pwSel = '<span class="sel-wrap pw-reward-wrap"><select class="sel pw-reward-sel" data-pw-reward aria-label="약속 선물 보상">' + Object.keys(PROMISE_REWARDS).map(function (k) {
-      return '<option value="' + k + '"' + (state.master.pwReward === k ? ' selected' : '') + '>' + PROMISE_REWARDS[k].label + '</option>';
-    }).join('') + '</select></span>';
-    var acts = ['room', 'theme'].map(function (id) {
-      var meta = MASTER_ACTS[id];
-      var stateChip = id === 'room' ? (ms.roomUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
-        (ms.themeUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>');
-      return '<div class="ma-row" data-master-act="' + id + '">' +
-        '<span class="ma-ico" aria-hidden="true">' + ICONS[meta.icon] + '</span>' +
-        '<span class="ma-text"><b>' + esc(meta.title) + '</b></span>' + stateChip +
-        '<button type="button" class="btn soft sm ma-go" data-action="master-preview" data-act="' + id + '">미리보기</button></div>';
+    var tab = state.master.tab || 'grant';
+    if (['grant', 'unlock', 'promise', 'log'].indexOf(tab) < 0) tab = 'grant';
+    var head = '<div class="oc-head master-head"><h2>⚡ 마스터 권한</h2></div>';
+    var tabs = [['grant', '지급·회수'], ['unlock', '권한 해제'], ['promise', '약속 선물'], ['log', '최근 기록']].map(function (t) {
+      var on = tab === t[0];
+      return '<button type="button" role="tab" id="master-tab-' + t[0] + '" aria-selected="' + on + '" aria-controls="master-pane-' + t[0] + '" class="' + (on ? 'on' : '') + '" data-action="master-tab" data-mtab="' + t[0] + '">' + t[1] + '</button>';
     }).join('');
-    var auditHTML = audit.length ? audit.map(auditRowHTML).join('') : '<div class="oc-empty">아직 실행 기록이 없어요</div>';
-    var preset = state.master.presets[clsId];
-    var presetHTML = preset
-      ? '<div class="preset-line"><span class="preset-txt">간편 프리셋 · ' + esc(preset.at) + ' · 5과목 · 이 반 설정 그대로</span>' +
-        '<span class="preset-acts"><button type="button" class="mini-btn preset-load" data-action="master-preset-load">불러오기</button>' +
-        '<button type="button" class="mini-btn preset-del" data-action="master-preset-del">삭제</button></span></div>'
-      : '';
-    return '<section class="card oc-card master-card" data-table="master_audit_log">' + head +
-      '<div class="master-sec"><div class="oc-sec-h"><span>약속 선물</span><span class="sec-count tnum">' + list.length + '개</span></div>' +
-      '<div class="pw-list">' + promiseRows + '</div>' +
-      '<div class="pw-add"><input class="pw-cond-in" type="text" maxlength="40" data-pw-cond placeholder="조건 · 예: 수학 1단원 완료 / 월요일 08:30 전원" value="' + esc(state.master.pwCond) + '" aria-label="약속 선물 조건">' + pwSel +
-      '<button type="button" class="btn primary sm pw-add-btn" data-action="promise-add">등록</button></div></div>' +
-      '<div class="master-sec"><div class="oc-sec-h"><span>큰 마스터 권한</span></div>' +
-      '<div class="ma-list">' + acts + '</div></div>' +
-      '<div class="master-sec"><div class="oc-sec-h"><span>자유 지급 · 회수</span><span class="sec-count">재화 8종 · 자유 수량</span></div>' + grantConsoleHTML('master') + '</div>' +
-      '<div class="master-sec"><div class="oc-sec-h"><span>실행 로그</span><button type="button" class="btn soft sm preset-btn" data-action="master-preset-save">지금 이 반 설정 그대로 저장</button></div>' +
-      presetHTML +
-      '<div class="audit-list">' + auditHTML + '</div></div>' +
-      '</section>';
+    var pane;
+    if (tab === 'grant') {
+      pane = '<div class="master-pane" id="master-pane-grant" role="tabpanel" aria-labelledby="master-tab-grant">' + grantConsoleHTML('master') + '</div>';
+    } else if (tab === 'unlock') {
+      var acts = ['room', 'theme'].map(function (id) {
+        var meta = MASTER_ACTS[id];
+        var stateChip = id === 'room' ? (ms.roomUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>') :
+          (ms.themeUnlock ? '<span class="ms-chip on">해제됨</span>' : '<span class="ms-chip">잠김</span>');
+        return '<div class="ma-row" data-master-act="' + id + '">' +
+          '<span class="ma-ico" aria-hidden="true">' + ICONS[meta.icon] + '</span>' +
+          '<span class="ma-text"><b>' + esc(meta.title) + '</b></span>' + stateChip +
+          '<button type="button" class="btn soft sm ma-go" data-action="master-preview" data-act="' + id + '">미리보기</button></div>';
+      }).join('');
+      pane = '<div class="master-pane" id="master-pane-unlock" role="tabpanel" aria-labelledby="master-tab-unlock">' +
+        '<div class="ma-list">' + acts + '</div></div>';
+    } else if (tab === 'promise') {
+      var promiseRows = list.length ? list.map(function (p) {
+        return '<div class="pw-row' + (p.on ? '' : ' off') + '" data-pw-id="' + p.id + '">' +
+          '<button type="button" class="switch" role="switch" aria-checked="' + p.on + '" aria-label="' + esc(p.cond) + ' 약속 선물 켜기" data-action="promise-toggle" data-id="' + p.id + '"></button>' +
+          '<span class="pw-text"><b>' + esc(promiseText(p)) + '</b></span>' +
+          '<button type="button" class="mini-btn pw-del" data-action="promise-del" data-id="' + p.id + '" aria-label="약속 선물 삭제">삭제</button></div>';
+      }).join('') : '<div class="oc-empty sm pw-empty">등록한 약속 선물이 없어요</div>';
+      var pwSel = '<span class="sel-wrap pw-reward-wrap"><select class="sel pw-reward-sel" data-pw-reward aria-label="약속 선물 지급 내용">' + Object.keys(PROMISE_REWARDS).map(function (k) {
+        return '<option value="' + k + '"' + (state.master.pwReward === k ? ' selected' : '') + '>' + PROMISE_REWARDS[k].label + '</option>';
+      }).join('') + '</select></span>';
+      pane = '<div class="master-pane" id="master-pane-promise" role="tabpanel" aria-labelledby="master-tab-promise">' +
+        '<div class="pw-list">' + promiseRows + '</div>' +
+        '<div class="pw-add">' +
+        '<input class="pw-cond-in" type="text" maxlength="40" data-pw-cond placeholder="조건 · 예: 수학 1단원 완료" value="' + esc(state.master.pwCond) + '" aria-label="약속 선물 조건">' +
+        '<div class="pw-add-row">' + pwSel +
+        '<button type="button" class="btn primary sm pw-add-btn" data-action="promise-add">등록</button></div></div></div>';
+    } else {
+      var auditHTML = audit.length ? audit.map(auditRowHTML).join('') : '<div class="oc-empty sm">아직 기록이 없어요</div>';
+      pane = '<div class="master-pane" id="master-pane-log" role="tabpanel" aria-labelledby="master-tab-log">' +
+        '<div class="audit-list">' + auditHTML + '</div></div>';
+    }
+    return '<section class="card oc-card master-card" data-table="master_audit_log" data-master-tab="' + tab + '">' +
+      head + '<div class="master-tabs" role="tablist" aria-label="마스터 권한">' + tabs + '</div>' + pane + '</section>';
   }
   function masterPreviewHTML() {
     var act = state.master.preview;
@@ -7009,11 +7021,11 @@
     if (act === 'room') {
       entry.flags = { roomUnlock: ms.roomUnlock };
       ms.roomUnlock = true;
-      entry.detail = cname + ' ' + list.length + '명 · 방 넓히기 일괄 해제';
+      entry.detail = cname + ' ' + list.length + '명';
     } else if (act === 'theme') {
       entry.flags = { themeUnlock: ms.themeUnlock, constellationUnlock: ms.constellationUnlock };
       ms.themeUnlock = true; ms.constellationUnlock = true;
-      entry.detail = cname + ' ' + list.length + '명 · 특별 테마·성좌 일괄 해제';
+      entry.detail = cname + ' ' + list.length + '명';
     } else {
       return;
     }
@@ -8326,6 +8338,7 @@
         case 'promise-toggle': promiseToggle(d.id); break;
         case 'promise-del': promiseDel(d.id); break;
         case 'promise-add': promiseAdd(); break;
+        case 'master-tab': state.master.tab = ['grant', 'unlock', 'promise', 'log'].indexOf(d.mtab) >= 0 ? d.mtab : 'grant'; render(); SFX.tick(); break;
         case 'master-preview': state.master.preview = d.act; state.master.confirm = false; render(); break;
         case 'master-close': state.master.preview = null; state.master.confirm = false; render(); break;
         case 'master-execute': masterExecute(); break;
