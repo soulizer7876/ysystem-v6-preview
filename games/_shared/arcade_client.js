@@ -52,6 +52,16 @@
  *   · 문항별 도전 횟수·attemptToken 도 sessionStorage 에 둔다(새로고침해도 재도전 상태 유지).
  *   · 실패해도 throw 하지 않고 { ok:false, code, message } 를 돌려준다 — 게임은 내장 문항으로 폴백하면 된다.
  *
+ * v1.4.0 — 국어 지문(passage) 표시 공용 헬퍼 (알파 PR #60 · 마이그레이션 0082)
+ *   · API 문항에 `passage: { id, title?, type?, text }` 가 있으면(국어 지문 트랙) 퀴즈 위에 지문 박스를 그린다.
+ *   · passageOf(q)        정규화된 { id, title, type, text } 또는 null (text 가 공백뿐이면 null)
+ *   · passageHTML(q)      지문 박스 HTML 문자열 또는 '' (passage 없으면 빈 문자열 — 기존 화면과 100% 동일)
+ *   · renderPassage(el,q) el.innerHTML = passageHTML(q); el.hidden = !html.
+ *   · injectPassageStyles(doc?)  <style id="ysys-passage-style"> 1회 주입.
+ *   · 본문·제목·유형 모두 escapeHTML 처리(XSS 안전). 줄바꿈은 CSS white-space:pre-line 으로 살린다.
+ *   · 색·최대높이는 게임 컨테이너의 CSS 변수로 조정:
+ *       --ys-passage-bg · --ys-passage-border · --ys-passage-ink · --ys-passage-sub · --ys-passage-accent · --ys-passage-chip · --ys-passage-max
+ *
  * v1.3.1 — 출판사 아이스크림 API 키 정합(알파 PR #57 · 마이그레이션 0075 `publishers.key` = 'icream')
  *   · 내부 UI·저장 키는 iscream 그대로, 서버로 보내는 publisher 파라미터만 ICREAM_API_KEY(기본 'icream')로 바꿔 보낸다.
  *   · 응답 문항의 출판사 메타(publisher·publisher_key·publisher_refs)는 iscream*·icream* 둘 다 아이스크림 별칭으로 인식.
@@ -942,9 +952,87 @@
     return s;
   }
 
+  /* ==========================================================================
+   * v1.4.0 — 국어 지문(passage) 표시 헬퍼
+   *   · API(0082)는 국어 지문 트랙 문항에 passage:{ id, title?, type?, text } 를 실어 보낸다.
+   *   · passage 가 없거나 text 가 공백뿐이면 아무것도 그리지 않는다(빈 박스·여백 0).
+   *   · 지문 문자열은 모두 escapeMathHTML 로 이스케이프한다(XSS 안전).
+   * ========================================================================== */
+  var YS_PASSAGE_STYLE_ID = 'ysys-passage-style';
+  var YS_PASSAGE_CSS = [
+    '.ys-passage{box-sizing:border-box;margin:0 0 12px;padding:9px 12px 10px;border-radius:13px;border:1.5px solid var(--ys-passage-border,#d9c28e);background:var(--ys-passage-bg,#fff8e6);color:var(--ys-passage-ink,#2a2318);text-align:left;line-height:1.5;text-indent:0}',
+    '.ys-passage *{box-sizing:border-box}',
+    '.ys-passage-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 5px;min-width:0}',
+    '.ys-passage-badge{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.02em;line-height:1.3;color:var(--ys-passage-sub,#7a6a4a);white-space:nowrap}',
+    '.ys-passage-title{min-width:0;font-size:14.5px;font-weight:900;letter-spacing:-.01em;line-height:1.35;color:var(--ys-passage-ink,#2a2318);word-break:keep-all;overflow-wrap:anywhere}',
+    '.ys-passage-type{flex:0 0 auto;margin-left:auto;padding:1px 8px;border-radius:999px;background:var(--ys-passage-chip,rgba(138,106,26,.14));color:var(--ys-passage-accent,#8a6a1a);font-size:11px;font-weight:800;line-height:1.45;white-space:nowrap}',
+    '.ys-passage-body{max-height:210px;max-height:var(--ys-passage-max,min(28dvh,210px));overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:3px;font-size:14.5px;line-height:1.6;letter-spacing:-.005em;color:var(--ys-passage-ink,#2a2318);white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--ys-passage-border,#d9c28e) transparent}',
+    '.ys-passage-body:focus{outline:none}',
+    '.ys-passage-body:focus-visible{outline:2px solid var(--ys-passage-accent,#8a6a1a);outline-offset:2px;border-radius:4px}',
+    '.ys-passage-body::-webkit-scrollbar{width:6px}',
+    '.ys-passage-body::-webkit-scrollbar-thumb{background:var(--ys-passage-border,#d9c28e);border-radius:99px}',
+    '.ys-passage-body::-webkit-scrollbar-track{background:transparent}',
+    '@media (max-width:480px){.ys-passage{margin-bottom:10px;padding:8px 10px 9px;border-radius:12px}.ys-passage-title{font-size:14px}.ys-passage-body{font-size:14px;line-height:1.6}}'
+  ].join('\n');
+
+  function injectPassageStyles(doc) {
+    try {
+      doc = doc || (typeof document !== 'undefined' ? document : null);
+      if (!doc || !doc.head) return false;
+      if (doc.getElementById(YS_PASSAGE_STYLE_ID)) return true;
+      var st = doc.createElement('style');
+      st.id = YS_PASSAGE_STYLE_ID;
+      st.textContent = YS_PASSAGE_CSS;
+      doc.head.appendChild(st);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** passage 객체 정규화 — text 가 문자열이고 공백뿐이 아니면 { id, title, type, text }, 아니면 null. */
+  function normalizePassage(p) {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+    var text = (p.text === undefined || p.text === null) ? '' : String(p.text);
+    if (!text.replace(/\s+/g, '')) return null;
+    return {
+      id: (p.id === undefined || p.id === null) ? '' : String(p.id),
+      title: (p.title === undefined || p.title === null) ? '' : String(p.title).trim(),
+      type: (p.type === undefined || p.type === null) ? '' : String(p.type).trim(),
+      text: text.replace(/\r\n?/g, '\n').replace(/^\n+/, '')   /* 첫 빈 줄은 살짝 정리 */
+    };
+  }
+
+  /** 문항에서 지문 꺼내기 — q.passage 우선, 내부 래퍼(q.arcade.passage)도 호환. 없으면 null. */
+  function passageOf(q) {
+    if (!q || typeof q !== 'object') return null;
+    return normalizePassage(q.passage) || normalizePassage(q.arcade && q.arcade.passage);
+  }
+
+  /** 지문 박스 HTML — passage 없으면 ''(빈 문자열) → 기존 화면과 100% 동일. 모든 문자열 escape 처리. */
+  function passageHTML(q) {
+    var p = passageOf(q);
+    if (!p) return '';
+    var esc = escapeMathHTML;
+    var html = '<div class="ys-passage" role="note" aria-label="지문">';
+    html += '<div class="ys-passage-head"><span class="ys-passage-badge">\uD83D\uDCD6 지문</span>';
+    if (p.title) html += '<span class="ys-passage-title">' + esc(p.title) + '</span>';
+    if (p.type) html += '<span class="ys-passage-type">' + esc(p.type) + '</span>';
+    html += '</div><div class="ys-passage-body" tabindex="0">' + esc(p.text) + '</div></div>';
+    return html;
+  }
+
+  /** 감싸는 컨테이너(el)에 지문 박스를 그린다. 지문이 없으면 비우고 hidden — 여백 0 유지. */
+  function renderPassage(el, q) {
+    if (!el) return false;
+    injectPassageStyles(el.ownerDocument || undefined);
+    var html = passageHTML(q);
+    el.innerHTML = html;
+    try { el.hidden = !html; } catch (e) { }
+    return !!html;
+  }
+
   var api = {
     SPEC: SPEC,
-    version: '1.3.1',
+    version: '1.4.0',
     ICREAM_API_KEY: ICREAM_API_KEY,
     PREFETCH: PREFETCH,
     KOR_EMPTY_MESSAGE: KOR_EMPTY_MESSAGE,
@@ -1078,6 +1166,13 @@
     /** 세로 분수 CSS(<style id="ysys-math-style">)를 문서에 1회 주입. */
     injectMathStyles: injectMathStyles,
     MATH_CSS: YS_MATH_CSS,
+
+    /** v1.4.0 — 국어 지문(passage) 표시 헬퍼. */
+    passageOf: passageOf,
+    passageHTML: passageHTML,
+    renderPassage: renderPassage,
+    injectPassageStyles: injectPassageStyles,
+    PASSAGE_CSS: YS_PASSAGE_CSS,
 
     /** 정답 키 정규화(서버와 같은 규칙) — 게임에서 직접 쓸 일이 있으면 노출. */
     normalizeChoiceKey: normalizeChoiceKey,

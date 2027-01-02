@@ -295,6 +295,9 @@ body[data-screen="play"] .ticker { display: flex; }
   box-shadow: 0 -4px 24px rgba(10, 25, 45, .22), 0 10px 24px rgba(10, 25, 45, .18);
   padding: 9px 12px 11px;
   max-height: 54vh; overflow-y: auto; overscroll-behavior: contain;
+  --ys-passage-bg: #fffdf7; --ys-passage-border: #d9cbb0; --ys-passage-ink: #14243c;
+  --ys-passage-sub: #6a6a5a; --ys-passage-accent: #7a5a12; --ys-passage-chip: #ffe9b0;
+  --ys-passage-max: min(16dvh, 150px);
 }
 .act-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .subj-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--navy); color: #ffe08a; font-size: 12.5px; font-weight: 900; }
@@ -829,6 +832,7 @@ body[data-screen="play"] .ticker { display: flex; }
         <span class="quiz-count" id="quizCount">Q1</span>
         <button class="ghost-btn skip-btn teacher-only yqe-dev-only" id="btnSkipQuiz" type="button" hidden>⏭ 건너뛰기</button>
       </div>
+      <div id="quizPassage" class="q-passage" hidden></div>
       <p class="q-stem" id="quizQ">문제를 준비하고 있어요…</p>
       <div class="choices" id="quizChoices"></div>
       <div class="act-foot">
@@ -1368,7 +1372,8 @@ const QUIZ = QUIZ_RAW.map(it => ({
         type: isOX ? 'OX' : '객관식', difficulty: q.difficulty || '',
         stem: String(q.text), choices: choices, choiceIds: choiceIds,
         answer: undefined, answer_idx: undefined, explanation: '',
-        source: ARCADE_BANK, server: true, answerMode: isOX ? 'ox' : 'choice'
+        source: ARCADE_BANK, server: true, answerMode: isOX ? 'ox' : 'choice',
+        passage: (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.passageOf === 'function') ? window.YSYSArcadeBank.passageOf(q) : null
       };
       if (hm) out.hashMeta = hm;
       return out;
@@ -3881,6 +3886,7 @@ function renderQuestion() {
   $('quizSubj').textContent = q.subject_ko || SUBJ_KO[q.subject] || '문제';
   $('quizMeta').textContent = (q.grade || '') + '학년 · ' + (q.unit_name || q.unit || '단원');
   $('quizCount').textContent = 'Q' + state.qNo;
+  try { if (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.renderPassage === 'function') window.YSYSArcadeBank.renderPassage($('quizPassage'), q); else { $('quizPassage').innerHTML = ''; $('quizPassage').hidden = true; } } catch (e) { }
   $('quizQ').innerHTML = formatMathHTML(q.stem);
   const wrap = $('quizChoices');
   wrap.innerHTML = '';

@@ -149,6 +149,7 @@ h1,h2,h3,p{margin:0}
 .q-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .q-level{font-family:var(--font-d);font-weight:800;color:var(--gold2);font-size:14px}
 .q-progress{margin-top:9px;font-size:12px;font-weight:700;color:var(--gold2);letter-spacing:.01em}
+.quiz-card{--ys-passage-bg:rgba(9,22,34,.62);--ys-passage-border:rgba(237,195,122,.42);--ys-passage-ink:#f6ecd8;--ys-passage-sub:#cbb98f;--ys-passage-accent:#f3cd82;--ys-passage-chip:rgba(237,195,122,.16);--ys-passage-max:min(28dvh,210px)}
 .quiz-card h2{font-family:var(--font-d);font-size:clamp(20px,4.4vw,25px);font-weight:800;letter-spacing:-.025em;line-height:1.5;margin:8px 0 14px;color:#fff8ea;word-break:keep-all}
 .choices{display:flex;flex-direction:column;gap:8px}
 .choice{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;background:rgba(244,239,228,.07);border:1.5px solid rgba(244,239,228,.14);text-align:left;font-size:16px;font-weight:600;line-height:1.5;color:var(--cream);transition:background .12s,border-color .12s,transform .06s;word-break:keep-all}
@@ -489,6 +490,7 @@ h1,h2,h3,p{margin:0}
       <span class="q-level" id="qLevel">Lv.2</span>
     </div>
     <div class="q-progress" id="qProgress">LEVEL UP! 문제를 맞히면 파워업!</div>
+    <div id="qPassage" class="q-passage" hidden></div>
     <h2 id="qText">문제</h2>
     <div class="choices" id="qChoices"></div>
     <div class="explain" id="qExplain" hidden></div>
@@ -4342,7 +4344,8 @@ function normalizeArcadeQuestion(q) {
     id: String(q.id), subject: SUBJ_KO[q.subject] || q.subject || G.subject, grade: q.grade || G.grade,
     q: String(text), text: String(text), choices: choices, answerMode: mode, a: -1, ex: '',
     answerCheck: validAnswerCheck(q.answerCheck), source: 'arcade-bank-v1',
-    unitId: q.unitId || '', unitName: q.unitName || '', type: q.type || '', difficulty: q.difficulty || ''
+    unitId: q.unitId || '', unitName: q.unitName || '', type: q.type || '', difficulty: q.difficulty || '',
+    passage: (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.passageOf === 'function') ? window.YSYSArcadeBank.passageOf(q) : null
   };
 }
 function bankKey(ctx) { return [ctx.subject, Number(ctx.grade), ctx.unit !== undefined ? (ctx.unit || '') : (G.unit || ''), ctx.unitName !== undefined ? (ctx.unitName || '') : (G.unitName || '')].join('|'); }
@@ -4627,6 +4630,7 @@ function openQuiz() {
     QUIZ = { loading: true };
     $('qPill').textContent = G.subject + ' · ' + G.grade + '학년' + (G.unitName ? ' · ' + G.unitName : ''); $('qBank').hidden = true; $('qLevel').textContent = 'Lv.' + G.level;
     $('qProgress').textContent = 'LEVEL UP! 문제를 불러오는 중…'; $('qText').textContent = '…'; $('qChoices').innerHTML = ''; $('qChoices').className = 'choices'; $('qExplain').hidden = true; $('qActions').hidden = true;
+    $('qPassage').innerHTML = ''; $('qPassage').hidden = true;
     res.then(q => {
       const nq = (q && q.source) ? q : normalizeQuestion(q, ctx);
       const pickQ = nq || pickBuiltinQuestion(ctx);
@@ -4658,6 +4662,7 @@ function showQuiz(q) {
   }
   $('qLevel').textContent = 'Lv.' + G.level;
   $('qProgress').textContent = 'LEVEL UP! 정답을 맞히면 파워업 3장!';
+  try { if (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.renderPassage === 'function') window.YSYSArcadeBank.renderPassage($('qPassage'), q); else { $('qPassage').innerHTML = ''; $('qPassage').hidden = true; } } catch (e) { }
   $('qText').innerHTML = fmtMath(q.q);
   $('qFoot').textContent = '맞히면 파워업 3장 · 틀려도 한 번 더 도전할 수 있어요';
   $('qExplain').hidden = true; $('qActions').hidden = true; $('qActions').innerHTML = '';

@@ -395,6 +395,7 @@ img{-webkit-user-drag:none; user-select:none}
 .quiz-count{margin-left:auto; color:var(--gold2); font-weight:800}
 .quiz-track{height:5px; border-radius:99px; background:var(--track); overflow:hidden; margin-bottom:11px}
 .quiz-track i{display:block; height:100%; width:38%; background:linear-gradient(90deg,var(--gold),var(--gold2)); border-radius:99px}
+#scrimQuiz .modal{--ys-passage-bg:rgba(9,22,34,.62);--ys-passage-border:rgba(237,195,122,.42);--ys-passage-ink:#f4efe4;--ys-passage-sub:#b7c4cf;--ys-passage-accent:#f3cd82;--ys-passage-chip:rgba(237,195,122,.16);--ys-passage-max:min(28dvh,210px)}
 .quiz-q{
   margin:0 0 14px; font-size:21px; line-height:1.45; font-weight:800; letter-spacing:-.3px;
   color:var(--title); word-break:keep-all;
@@ -851,6 +852,7 @@ img{-webkit-user-drag:none; user-select:none}
       <span class="quiz-count" id="quizCount">먹이 문제</span>
     </div>
     <div class="quiz-track" aria-hidden="true"><i></i></div>
+    <div id="quizPassage" class="q-passage" hidden></div>
     <p class="quiz-q" id="quizQ">문제</p>
     <div class="choices" id="quizChoices"></div>
     <div class="feedback" id="quizFeedback" hidden></div>
@@ -1935,7 +1937,8 @@ window.__SLIME_DATA__ = {"elements":{"water":{"id":"water","name":"물","tex":"w
       return {
         id: String(q.id), subject: subjLocal, subjectKo: BANK_KO[q.subject] || '문제', grade: Number(q.grade),
         unit: unitName, type: isOX ? 'OX' : 'MC', stem: String(q.text), answer: undefined, choices: choices,
-        explanation: '', live: true, arcade: q
+        explanation: '', live: true, arcade: q,
+        passage: (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.passageOf === 'function') ? window.YSYSArcadeBank.passageOf(q) : null
       };
     }
     function refillBucket(b, want) {
@@ -2116,6 +2119,7 @@ window.__SLIME_DATA__ = {"elements":{"water":{"id":"water","name":"물","tex":"w
     $('quizSubj').className = 'subj-chip ' + q.subject;
     $('quizMeta').textContent = q.grade + '학년 · ' + q.unit + ' · ' + (q.type === 'OX' ? 'OX' : '객관식');
     $('quizCount').textContent = '먹이 문제 #' + ((state.solved | 0) + 1);
+    try { if (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.renderPassage === 'function') window.YSYSArcadeBank.renderPassage($('quizPassage'), q); else { $('quizPassage').innerHTML = ''; $('quizPassage').hidden = true; } } catch (e) { }
     $('quizQ').innerHTML = fmtMath(q.stem);
     const fb = $('quizFeedback'); fb.hidden = true; fb.className = 'feedback'; fb.innerHTML = '';
     const box = $('quizChoices');

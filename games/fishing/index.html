@@ -218,6 +218,7 @@ body.touch .dpad,.dpad.force{display:block}
 
 /* ---------- 퀴즈 모달 ---------- */
 .quiz-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+#quizCard{--ys-passage-bg:#f3e6c4;--ys-passage-border:#c9ae74;--ys-passage-ink:#2a2318;--ys-passage-sub:#6f5a35;--ys-passage-accent:#7a5410;--ys-passage-chip:rgba(138,106,26,.16);--ys-passage-max:min(24dvh,185px)}
 .quiz-q{font-family:var(--font-d);font-size:19px;font-weight:900;line-height:1.7;letter-spacing:-.015em;color:#2a2318;word-break:keep-all;padding:12px 12px;background:#fff8e6;border:2px solid #d9c28e;border-radius:5px;min-height:76px;display:flex;align-items:center}
 .quiz-q-in{display:block;width:100%}
 .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -2187,7 +2188,8 @@ window.YS = window.YS || {};
     var ac = q.answerCheck;
     var answerCheck = (ac && ac.alg === 'sha256-v1' && typeof ac.salt === 'string' && typeof ac.hash === 'string' && /^[0-9a-fA-F]{64}$/.test(ac.hash))
       ? { alg: ac.alg, salt: ac.salt, hash: ac.hash } : null;
-    return { id: q.id, subject: q.subject, grade: q.grade, type: q.type, difficulty: q.difficulty || '', unitName: q.unitName || '', text: q.text, answerMode: modeKey, choices: choices, answerCheck: answerCheck, offline: false, attempt: 0 };
+    var passage = (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.passageOf === 'function') ? window.YSYSArcadeBank.passageOf(q) : null;
+    return { id: q.id, subject: q.subject, grade: q.grade, type: q.type, difficulty: q.difficulty || '', unitName: q.unitName || '', text: q.text, answerMode: modeKey, choices: choices, answerCheck: answerCheck, passage: passage, offline: false, attempt: 0 };
   }
 
   function publisherParam() { try { return loadSettings().publisher || ''; } catch (e) { return ''; } }
@@ -3420,8 +3422,16 @@ window.YS = window.YS || {};
     else if (z.phase === 'correct') foot = '<button class="btn-gold" data-q="reelgo">끌어올리기 →</button>';
     var optCls = (q.answerMode === 'choice' ? '' : (q.answerMode === 'ox' ? ' ox' : ' text'));
     var dis = (z.phase !== 'answering');
+    var passageHtml = '';
+    try {
+      if (window.YSYSArcadeBank && typeof window.YSYSArcadeBank.passageHTML === 'function') {
+        if (typeof window.YSYSArcadeBank.injectPassageStyles === 'function') window.YSYSArcadeBank.injectPassageStyles();
+        passageHtml = window.YSYSArcadeBank.passageHTML(q) || '';
+      }
+    } catch (e) { passageHtml = ''; }
     card.innerHTML = head +
       '<div class="quiz-top">' + quizMeta(q) + '</div>' +
+      passageHtml +
       '<div class="quiz-q"><span class="quiz-q-in">' + fmtMath(q.text) + '</span></div>' +
       '<div class="quiz-opts' + (q.answerMode === 'choice' ? '' : (q.answerMode === 'ox' ? ' ox' : ' text')) + '">' + (q.answerMode === 'text' ? '' : opts) + '</div>' +
       (q.answerMode === 'text' ? opts : '') + fb +
