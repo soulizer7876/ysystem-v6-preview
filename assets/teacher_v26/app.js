@@ -185,7 +185,7 @@
     master: { tab: 'grant', preview: null, confirm: false, pwCond: '', pwReward: 'energy3', presets: {} },
     sheet: null,
     drafts: {},
-    ui: { classSheet: false, aiOpen: false, aiPreview: null, aiError: '', qrOpen: false, qrTab: 'student', qrSubject: 'math', resetOpen: false, confirm: null, ttSheet: false },
+    ui: { classSheet: false, classAddOpen: false, aiOpen: false, aiPreview: null, aiError: '', qrOpen: false, qrTab: 'student', qrSubject: 'math', resetOpen: false, confirm: null, ttSheet: false },
     archive: { year: M.year, step1: false, step2: false, step2At: null, typed: '' }
   };
 
@@ -386,9 +386,19 @@
     M.classes.forEach(function (c) { c.count = classCount(c.id); });
     buildConfigs();
   }
+  var LAST_CLASS_KEY = 'ysys.teacher.lastClassId.v1';
+  var explicitDeepLink = false;
+  function readLastClassId() {
+    try { return window.localStorage.getItem(LAST_CLASS_KEY) || ''; } catch (e) { return ''; }
+  }
+  function saveLastClassId(id) {
+    try { if (id) window.localStorage.setItem(LAST_CLASS_KEY, String(id)); } catch (e) { /* 저장 실패는 무시 */ }
+  }
   function ensureClassSelected() {
     if (M.classes.length && !CLASS_BY_ID[state.classId]) {
-      state.classId = M.classes[0].id;
+      /* v3.2 — 마지막에 보던 학급(없거나 목록에 없으면 첫 학급)으로 바로 선택 */
+      var saved = liveServer() ? readLastClassId() : '';
+      state.classId = (saved && CLASS_BY_ID[saved]) ? saved : M.classes[0].id;
       state.settings.classId = state.classId;
       state.letterClassId = state.classId;
     }
@@ -453,6 +463,7 @@
     var snap = S.snapshot();
     if (!snap || !snap.signedIn) return;
     if (!CLEAN_APPLIED) purgeExamples();
+    var beforeCount = M.classes.length;
     var list = Array.isArray(snap.classes) ? snap.classes : [];
     list.forEach(function (rc) {
       var c = upsertLiveClass(rc);
@@ -470,6 +481,9 @@
     M.students = M.students.filter(function (s) { return !!stuKeep[s.id]; });
     rebuildRegistry();
     ensureClassSelected();
+    if (M.classes.length && liveServer() && !readLastClassId()) saveLastClassId(state.classId);
+    /* v3.2 — 학급이 처음 도착하면 온보딩이 아니라 오늘 화면에서 시작한다(딥링크 ?tab= 은 예외) */
+    if (!beforeCount && M.classes.length && !explicitDeepLink) state.tab = 'today';
   }
 
   /* ---------- class_id 최상위 레이어: 학급별 진도 범위(학기·단원) ---------- */
@@ -1117,6 +1131,8 @@
     M.classes.forEach(function (c) {
       pills += '<button type="button" class="class-pill' + (state.classId === c.id ? ' on' : '') + '" data-class="' + c.id + '" title="' + esc(scopeLabel(c.id)) + '">' + esc(c.name) + '<span class="cnt">' + classCount(c.id) + '명</span></button>';
     });
+    /* v3.2 — PC 알약 스위처에도 학급 메뉴(드롭다운 시트)를 여는 작은 펼침 버튼을 둔다. 새 학급 만들기는 시트 맨 아래 1줄 */
+    pills += '<button type="button" class="class-more" data-action="class-open" aria-label="학급 메뉴" title="학급 메뉴">' + ICONS.chevDown + '</button>';
     pills += '</div>';
 
     var curC = CLASS_BY_ID[state.classId] || M.classes[0];
@@ -1326,6 +1342,35 @@
       '<p class="ob-foot">' + (CLEAN_PARAM ? '미리 보기 모드 · 입력한 내용은 이 화면에서만 쓰여요' : '우리 반은 선생님 계정에만 보여요') + '</p>' +
       '</div></section>';
   }
+  /* v3.2 — 첫 학급 만들기 재노출 방지: 학급 목록 로딩·오류 화면(온보딩 아님) */
+  function viewClassLoading() {
+    return '<section class="page page-onboard"><div class="ob-card ob-state-card" aria-busy="true">' +
+      '<div class="ob-badge" aria-hidden="true">⏳</div>' +
+      '<p class="ob-kicker">Y 시스템 교사실</p>' +
+      '<h1 class="ob-title">학급을 불러오는 중…</h1>' +
+      '<p class="ob-sub">선생님 계정에 연결된 학급을 확인하고 있어요.<br>잠시만 기다려 주세요.</p>' +
+      '<div class="ob-spin" aria-hidden="true"></div>' +
+      '</div></section>';
+  }
+  function viewClassLoadError(load) {
+    var msg = srvErrMsg({ code: load && load.code }, '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+    return '<section class="page page-onboard"><div class="ob-card ob-state-card" role="alert">' +
+      '<div class="ob-badge" aria-hidden="true">⚠️</div>' +
+      '<p class="ob-kicker">Y 시스템 교사실</p>' +
+      '<h1 class="ob-title">학급을 불러오지 못했어요</h1>' +
+      '<p class="ob-sub">' + esc(msg) + '<br>학급을 새로 만들 필요 없어요. 잠시 뒤 다시 시도해 주세요.</p>' +
+      '<button type="button" class="btn primary ob-submit ob-retry" data-action="class-load-retry">다시 시도</button>' +
+      '</div></section>';
+  }
+  function retryClassLoad() {
+    var S = srv();
+    if (!S) { render(); return; }
+    var p = (typeof S.retrySync === 'function') ? S.retrySync() : (typeof S.syncAll === 'function' ? S.syncAll() : null);
+    render();   /* 곧바로 불러오는 중 화면 */
+    if (p && typeof p.then === 'function') {
+      p.then(function () { pullLiveState(); render(); }, function () { pullLiveState(); render(); });
+    }
+  }
   function todayFirstStudentHTML() {
     var head = '<div class="page-head"><div class="ph-left"><h1>오늘</h1><span class="page-date">' + esc(dateLabel()) + '</span></div></div>';
     return '<section class="page page-today page-first-stu">' + head + firstStudentCardHTML() +
@@ -1416,6 +1461,7 @@
         rebuildRegistry();
         state.classId = rc.class_id; state.settings.classId = rc.class_id; state.letterClassId = rc.class_id;
         state.settings.draft = null;
+        saveLastClassId(rc.class_id);
         render();
         toast('「' + name + '」 학급을 만들었어요');
         var P = (S.syncAll && S.syncAll()) || null;
@@ -1428,6 +1474,48 @@
         showObMsg('obMsg', cleanLiveErrText('createClass', res));
       }
     }, function () { if (btn) { btn.disabled = false; btn.textContent = '학급 만들기'; } showObMsg('obMsg', '학급 만들기를 하지 못했어요 · 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+  /* v3.2 — 새 학급 만들기 모달 제출(1학급 이상일 때 드롭다운·학년도에서 연다) */
+  function classAddSubmit() {
+    var nameEl = document.getElementById('caName');
+    var name = (nameEl && nameEl.value || '').trim().slice(0, 20);
+    if (!name) { showObMsg('caMsg', '학급 이름을 적어 주세요 · 예: 우리집'); if (nameEl) nameEl.focus(); return; }
+    var grade = Number((document.getElementById('caGrade') || {}).value || 3);
+    var sem = Number((document.getElementById('caSemester') || {}).value || 1);
+    if (!liveServer()) {
+      addLocalClass(name, grade, sem);
+      state.ui.classAddOpen = false;
+      render();
+      toast('「' + name + '」 학급을 만들었어요');
+      return;
+    }
+    var S = srv();
+    if (!S || !S.api || !S.api.createClass) { showObMsg('caMsg', cleanLiveErrText('createClass', { __missing: true })); return; }
+    showObMsg('caMsg', '');
+    var btn = document.querySelector('[data-action="class-add-submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    S.api.createClass(name, grade, sem).then(function (res) {
+      if (res && res.ok !== false) {
+        var rc = res['class'] || res.classRow || null;
+        if (!rc) rc = { class_id: res.class_id, label: name, grade: grade, semester: sem, lecture_year: (M.year || 2027) };
+        upsertLiveClass(rc);
+        rebuildRegistry();
+        state.classId = rc.class_id; state.settings.classId = rc.class_id; state.letterClassId = rc.class_id;
+        state.settings.draft = null;
+        state.ui.classAddOpen = false;
+        saveLastClassId(rc.class_id);
+        render();
+        toast('「' + name + '」 학급을 만들었어요');
+        var P = (S.syncAll && S.syncAll()) || null;
+        if (P && P.then) P.then(function () { pullLiveState(); render(); }, function () {});
+      } else if (isMissingRpc(res)) {
+        if (btn) { btn.disabled = false; btn.textContent = '학급 만들기'; }
+        showObMsg('caMsg', cleanLiveErrText('createClass', { __missing: true }));
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = '학급 만들기'; }
+        showObMsg('caMsg', cleanLiveErrText('createClass', res));
+      }
+    }, function () { if (btn) { btn.disabled = false; btn.textContent = '학급 만들기'; } showObMsg('caMsg', '학급 만들기를 하지 못했어요 · 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); });
   }
   function nextStudentNo(clsId) {
     var list = studentsOfClass(clsId), max = 0;
@@ -7049,6 +7137,18 @@
     var S = srv();
     return !!(S && typeof S.isSignedIn === 'function' && S.isSignedIn());
   }
+  /* v3.2 — 실계정 학급 로딩 상태: idle/loading 은 '불러오는 중', error 는 '다시 시도'.
+     ready 는 서버가 teacher_my_classes 를 ok:true 로 돌려줬을 때만 된다(0학급이면 온보딩 허용). */
+  function liveLoadState() {
+    var live = (window.__YSYS_TEACHER_LIVE__ === true) || liveServer();
+    if (!live) return { live: false, status: 'ready', code: null };
+    var S = srv();
+    if (!S || typeof S.snapshot !== 'function') return { live: true, status: 'error', code: 'not_ready' };
+    var snap = S.snapshot() || {};
+    var st = snap.syncState || 'idle';
+    if (st === 'idle') st = 'loading';
+    return { live: true, status: st, code: snap.syncError || snap.lastError || null };
+  }
   /* 0083(PR #61) 실서버 저장 배선 이후 — 실계정 모드에서는 서버에 저장되고,
      데모/오프라인에서는 기기에만 임시 저장된다. 저장 결과는 각 저장 동작이 응답을 보고 정직하게 알린다. */
   function localOnlyNote() { return ''; }
@@ -7128,6 +7228,8 @@
     unmapped: '아직 서버와 반·학생 연결을 준비 중이에요. 잠시 뒤 다시 시도해 주세요.',
     not_signed_in: '교사 로그인이 필요해요.',
     not_ready: '서버 연결을 준비하지 못했어요.',
+    module_error: '서버 연결을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+    timeout: '서버 응답이 늦어지고 있어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
     network_error: '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.',
     forbidden: '담당 반에서만 할 수 있어요.',
     class_archived: '보관된 반이에요.',
@@ -8052,7 +8154,7 @@
         lrows = LIVE_GRANT.actions.map(liveActionRowHTML).join('');
       }
       pane = '<div class="master-pane" id="master-pane-log" role="tabpanel" aria-labelledby="master-tab-log">' +
-        '<div class="live-log-note">서버 기록(teacher_actions · master_audit_log) · 최신 50건 · 되돌리기는 1탭</div>' +
+        '<div class="live-log-note">최근 50건 · 되돌리기는 1탭</div>' +
         '<div class="audit-list live-audit-list">' + lrows + '</div></div>';
     } else {
       var auditHTML = audit.length ? audit.map(auditRowHTML).join('') : '<div class="oc-empty sm">아직 기록이 없어요</div>';
@@ -8231,6 +8333,13 @@
     var inner = cls === 'done' ? ICONS.check : num;
     return '<div class="step ' + cls + '"><span class="step-dot">' + inner + '</span><span class="step-label"><span class="lf">' + full + '</span><span class="ls">' + short + '</span></span></div>';
   }
+  /* v3.2 — 학년도 탭의 학급 관리(새 학급 만들기 입구 1줄) — 메인 화면에는 상주시키지 않는다 */
+  function classMgmtHTML() {
+    return '<section class="card class-mgmt-card" data-card="class-mgmt">' +
+      '<div class="oc-head"><h2>학급 관리</h2><span class="oc-meta">' + M.classes.length + '개 학급</span>' +
+      '<span class="oc-head-r"><button type="button" class="btn soft sm" data-action="class-add-open">+ 새 학급 만들기</button></span></div>' +
+      '<div class="cm-note">학급이 더 필요할 때만 만들어요. 보통은 학년도마다 한 번이면 충분해요.</div></section>';
+  }
   function viewArchive() {
     var a = state.archive;
     var phrase = (a.year + 1) + '학년도 시작';
@@ -8261,6 +8370,7 @@
 
     return '<section class="page page-archive">' +
       '<div class="page-head"><div class="ph-left"><h1>학년도</h1></div></div>' +
+      classMgmtHTML() +
       '<div class="card arch-card">' +
       '<div class="arch-head"><div class="arch-year tnum">' + a.year + '<small>학년도</small></div><div class="arch-meta">' + M.classes.length + '개 학급 · ' + M.students.length + '명</div></div>' +
       stepper + '<div class="asteps">' + step1 + step2 + step3 + '</div></div></section>';
@@ -8337,7 +8447,26 @@
       '<div class="backdrop" data-action="class-close"></div>' +
       '<div class="menu-sheet" role="dialog" aria-modal="true" aria-label="학급 선택"><div class="sheet-handle"></div><div class="menu-title">학급 — 바꾸면 8개 탭이 모두 이 학급 내용으로 바뀌어요</div>' +
       M.classes.map(item).join('') +
+      '<button type="button" class="menu-item menu-item--add" data-action="class-add-open"><span class="menu-add-label">+ 새 학급 만들기</span></button>' +
       '</div></div>';
+  }
+  /* v3.2 — 새 학급 만들기 모달(1학급 이상일 때만 드롭다운 맨 아래·학년도 학급 관리에서 연다) */
+  function classAddModalHTML() {
+    if (!state.ui.classAddOpen) return '';
+    var grades = [3, 4, 5, 6].map(function (g) { return '<option value="' + g + '"' + (g === 3 ? ' selected' : '') + '>' + g + '학년</option>'; }).join('');
+    return '<div class="overlay" data-overlay="classadd"><div class="backdrop" data-action="class-add-close"></div>' +
+      '<div class="modal sm class-add-modal" role="dialog" aria-modal="true" aria-label="새 학급 만들기">' +
+      '<div class="modal-head"><h2 class="modal-title">새 학급 만들기</h2><button type="button" class="icon-btn" data-action="class-add-close" aria-label="닫기">' + ICONS.close + '</button></div>' +
+      '<p class="ca-sub">학급 이름과 학년만 정하면 바로 열려요.</p>' +
+      '<div class="ob-form" role="form" aria-label="새 학급 만들기">' +
+      '<label class="ob-field"><span>학급 이름</span><input id="caName" class="ob-in" type="text" maxlength="20" autocomplete="off" placeholder="예: 우리집" aria-label="학급 이름"></label>' +
+      '<div class="ob-row">' +
+      '<label class="ob-field"><span>학년</span><span class="sel-wrap"><select id="caGrade" class="sel" aria-label="학년">' + grades + '</select></span></label>' +
+      '<label class="ob-field"><span>학기</span><span class="sel-wrap"><select id="caSemester" class="sel" aria-label="학기"><option value="1" selected>1학기</option><option value="2">2학기</option></select></span></label>' +
+      '</div>' +
+      '<p class="ob-msg" id="caMsg" role="alert" hidden></p>' +
+      '<div class="modal-acts"><button type="button" class="btn soft" data-action="class-add-close">취소</button><button type="button" class="btn primary" data-action="class-add-submit">학급 만들기</button></div>' +
+      '</div></div></div>';
   }
 
   function aiModalHTML() {
@@ -8457,14 +8586,14 @@
     return html.replace(/class="([^"]*)"/, function (m, c) { return 'class="' + c + ' instant"'; });
   }
   function anyOverlayOpen() {
-    return !!(state.students.drawer || state.ui.classSheet || state.ui.aiOpen || state.ui.qrOpen || state.ui.resetOpen ||
+    return !!(state.students.drawer || state.ui.classSheet || state.ui.classAddOpen || state.ui.aiOpen || state.ui.qrOpen || state.ui.resetOpen ||
       state.test.resultStudent || state.guardianOpen || state.letterOpen || state.accountOpen ||
       state.test.createOpen || state.tools.tvOpen || state.tools.seatOptsOpen || state.master.preview ||
       state.ui.confirm || state.ourClass.ttSheet);
   }
   function renderOverlays() {
     var cur = {
-      stu: !!state.students.drawer, 'class': state.ui.classSheet, ai: state.ui.aiOpen, qr: state.ui.qrOpen, reset: state.ui.resetOpen,
+      stu: !!state.students.drawer, 'class': state.ui.classSheet, classadd: !!state.ui.classAddOpen, ai: state.ui.aiOpen, qr: state.ui.qrOpen, reset: state.ui.resetOpen,
       result: !!state.test.resultStudent, guardian: state.guardianOpen,
       letter: state.letterOpen, account: state.accountOpen, create: state.test.createOpen,
       seatopt: state.tools.seatOptsOpen, master: !!state.master.preview, confirm: !!state.ui.confirm
@@ -8472,6 +8601,7 @@
     var html = '';
     if (cur.stu) html += instantize(stuDrawerHTML(), 'stu', prevOverlays);
     if (cur['class']) html += instantize(classSheetHTML(), 'class', prevOverlays);
+    if (cur.classadd) html += instantize(classAddModalHTML(), 'classadd', prevOverlays);
     if (cur.ai) html += instantize(aiModalHTML(), 'ai', prevOverlays);
     if (cur.qr) html += instantize(qrModalHTML(), 'qr', prevOverlays);
     if (cur.reset) html += instantize(resetModalHTML(), 'reset', prevOverlays);
@@ -8716,6 +8846,14 @@
     renderChrome();
     if (liveServer()) liveRenderHooks();
     var v = $('#view');
+    /* v3.2 — 실계정: 학급 목록을 확인하기 전에는 절대 온보딩(첫 학급 만들기)으로 떨어지지 않는다.
+       불러오는 중이면 로딩, 서버 오류·시간 초과면 다시 시도 화면을 보여 준다. */
+    var load = liveLoadState();
+    if (load.live && !M.classes.length && load.status !== 'ready') {
+      v.innerHTML = load.status === 'error' ? viewClassLoadError(load) : viewClassLoading();
+      renderOverlays();
+      return;
+    }
     if (!M.classes.length) { v.innerHTML = viewOnboard(); renderOverlays(); return; }
     if (state.tab === 'today') v.innerHTML = viewToday();
     else if (state.tab === 'ourclass') v.innerHTML = viewOurClass();
@@ -8746,6 +8884,7 @@
   function closeAllOverlays() {
     state.students.drawer = null;
     state.ui.classSheet = false;
+    state.ui.classAddOpen = false;
     state.ui.aiOpen = false;
     state.ui.qrOpen = false;
     state.ui.resetOpen = false;
@@ -8776,6 +8915,7 @@
     if (state.classId === id) { state.ui.classSheet = false; render(); return; }
     /* 학급을 바꾸면 8개 탭이 모두 이 학급 내용으로 바뀐다 (우리 반 데이터까지) */
     state.classId = id;
+    if (liveServer()) saveLastClassId(id);
     state.settings.classId = id;
     state.settings.draft = null;
     state.neisDemo = null;
@@ -9699,11 +9839,17 @@
     else if (a === 'v30-invite') { e.preventDefault(); checklistInvite(); }
     else if (a === 'v30-copy-invite') { e.preventDefault(); checklistCopyInvite(); }
     else if (a === 'v30-dismiss-start') { e.preventDefault(); state.startDismissed = true; render(); }
+    /* v3.2 — 학급 로딩 다시 시도 · 새 학급 만들기(드롭다운 맨 아래·학년도 학급 관리) */
+    else if (a === 'class-load-retry') { e.preventDefault(); retryClassLoad(); }
+    else if (a === 'class-add-open') { e.preventDefault(); state.ui.classSheet = false; state.ui.classAddOpen = true; render(); }
+    else if (a === 'class-add-close') { e.preventDefault(); state.ui.classAddOpen = false; render(); }
+    else if (a === 'class-add-submit') { e.preventDefault(); classAddSubmit(); }
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || !e.target) return;
     if (e.target.id === 'obName') { e.preventDefault(); onboardCreate(); }
+    else if (e.target.id === 'caName') { e.preventDefault(); classAddSubmit(); }
     else if (e.target.id === 'fsName' || e.target.id === 'fsNo') { e.preventDefault(); studentAddSubmit(); }
   });
 
@@ -9987,6 +10133,12 @@
     setTimeout(function () { $$('.mod-card').forEach(function (c) { c.classList.remove('flash'); }); }, 950);
   }
 
+  /* v3.2 — 실서버 어댑터가 학급 목록을 ready/error 로 확정하면 화면을 다시 그린다 */
+  window.addEventListener('ysys-teacher-sync', function () {
+    pullLiveState();
+    render();
+  });
+
   /* =====================================================================
      시작
      ===================================================================== */
@@ -10015,6 +10167,7 @@
     var qt = queryTab();
     if (qt) {
       state.tab = qt;
+      explicitDeepLink = true;
       if (qt === 'settings') syncSettingsScope();
       if (qt === 'students') ensureSelection();
     }

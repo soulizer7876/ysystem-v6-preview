@@ -5135,3 +5135,46 @@ select.grant-cur { width: 100%; }
 @media (max-width: 640px) {
   .live-test-detail .td-head-acts { width: 100%; margin-top: 8px; }
 }
+
+/* =====================================================================
+   v3.2 — 첫 학급 온보딩 재노출 방지(로딩·오류 상태) · 새 학급 만들기 입구
+   ===================================================================== */
+.ob-state-card .ob-sub { margin-bottom: 18px; }
+.ob-spin {
+  width: 30px; height: 30px; margin: 2px auto 0; border-radius: 50%;
+  border: 3px solid var(--line); border-top-color: var(--blue);
+  animation: obSpin .8s linear infinite;
+}
+@keyframes obSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ob-spin { animation: none; } }
+.ob-retry { display: block; max-width: 260px; margin: 0 auto; }
+
+/* 학급 선택 드롭다운 맨 아래 — 작은 + 새 학급 만들기 1줄 */
+.menu-item--add {
+  min-height: 46px; height: 46px; margin-top: 6px; padding: 0 10px;
+  border-top: 1px solid var(--line-2); border-radius: 0 0 14px 14px;
+  font-size: 13.5px; font-weight: 800; color: var(--blue-strong);
+}
+.menu-item--add:hover { background: var(--blue-weak); }
+.menu-add-label { display: inline-flex; align-items: center; gap: 4px; }
+
+/* 새 학급 만들기 모달 */
+.ca-sub { margin: -8px 0 14px; font-size: 13px; font-weight: 600; color: var(--ink-3); line-height: 1.55; }
+.class-add-modal .ob-in { height: 48px; font-size: 15.5px; }
+.class-add-modal .ob-field .sel { height: 48px; font-size: 14.5px; border-radius: 12px; }
+.class-add-modal .modal-acts { margin-top: 16px; }
+.class-add-modal .ob-msg { margin-top: 2px; }
+
+/* 학년도 탭 — 학급 관리 1줄 */
+.class-mgmt-card { padding: 16px 18px; margin-bottom: 14px; }
+.class-mgmt-card .oc-head { margin-bottom: 0; }
+.class-mgmt-card .oc-head-r .btn { min-height: 38px; white-space: nowrap; }
+.class-mgmt-card .cm-note { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); line-height: 1.5; }
+
+/* PC 알약 스위처 끝 — 학급 메뉴(드롭다운 시트) 펼침 버튼 */
+.class-more {
+  width: 36px; height: 40px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ink-3); display: grid; place-items: center; cursor: pointer; flex: none;
+}
+.class-more:hover { background: var(--bg); color: var(--ink); }
+.class-more .ic { width: 16px; height: 16px; }

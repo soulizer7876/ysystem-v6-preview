@@ -17,6 +17,10 @@
      Y 테스트 teacher_create_assessment · teacher_publish_assessment · teacher_list_assessments · teacher_get_assessment_results
      자유 지급·회수 teacher_grant_or_clawback · teacher_reverse_action · teacher_list_teacher_actions
      실계정 모드(window.__YSYS_TEACHER_LIVE__ === true)에서만 부르고, 데모·게이트 전에는 { ok:false, code:'not_ready', localOnly:true }.
+   · v1.6.0 (첫 학급 만들기 재노출 방지): syncState(idle|loading|ready|error)·syncError 를 스냅샷에 두고,
+     teacher_my_classes 가 정상 응답(ok:true)했을 때만 ready(0학급 → 온보딩 허용)가 된다. 호출은 시간 제한(withTimeout)으로
+     묶어 지연·무응답이 오류 상태로 확정되게 하고, ready/error/done 때 window 에 ysys-teacher-sync 이벤트를 보낸다.
+     상세(반 학생 접근) 조회가 실패해도 학급 목록은 ready 로 유지하며, retrySync() 로 부팅에 막히지 않고 다시 시도할 수 있다.
    ===================================================================== */
 (function () {
   'use strict';
@@ -43,6 +47,8 @@
     qrTickets: {},        /* mock studentId → { token, ticket_id, expires_at } */
     inviteTokens: {},     /* mock studentId → { token, invite_id, guardian_label, family_key } */
     sessions: {},         /* mock studentId → [ parent_sessions rows ] */
+    syncState: 'idle',    /* idle | loading | ready | error — ready 는 teacher_my_classes 가 ok:true 로 끝난 뒤에만 */
+    syncError: null,
     lastError: null
   };
 
@@ -191,38 +197,93 @@
   }
 
   /* ---------------- 동기화(로그인 직후 1회 + 수동 새로고침) ---------------- */
+  /* 동기화 호출 상한 — 무응답으로 화면이 영원히 대기하지 않게 한다(기본 12초). 검증에서 짧게 바꿀 수 있다. */
+  function syncTimeoutMs() {
+    var v = Number(window.__YSYS_SYNC_TIMEOUT_MS__);
+    return (isFinite(v) && v > 0) ? v : 12000;
+  }
+  function withTimeout(promise, ms, label) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return; done = true;
+        resolve({ ok: false, code: 'timeout', message: String(label || 'timeout') });
+      }, ms);
+      Promise.resolve(promise).then(function (v) {
+        if (done) return; done = true; clearTimeout(timer); resolve(v);
+      }, function (e) {
+        if (done) return; done = true; clearTimeout(timer); resolve(normError(e, 'network_error'));
+      });
+    });
+  }
+  function notifySync(stage) {
+    try {
+      if (typeof window.CustomEvent === 'function' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new window.CustomEvent('ysys-teacher-sync', { detail: { stage: stage, state: S.syncState, error: S.syncError } }));
+      }
+    } catch (e) { /* 알림 실패는 동기화를 막지 않는다 */ }
+  }
+  var syncSeq = 0;
+
   /* 실제 동기화 — bootPromise 를 기다리지 않는다.
-     start() 의 부팅 체인(bootPromise) 안에서 불려도 순환 대기(데드락)가 없도록 부팅과 분리한다. */
+     start() 의 부팅 체인(bootPromise) 안에서 불려도 순환 대기(데드락)가 없도록 부팅과 분리한다.
+     · teacher_my_classes 가 ok:true 로 끝나고 0학급일 때만 ready + classes 0(온보딩 허용).
+     · 호출 오류·시간 초과는 error 로 확정한다 — 빈 목록으로 오판해 온보딩을 띄우지 않는다.
+     · 학급 목록이 도착하면 반 학생 접근을 마친 뒤 ready 로 알리고, 운영 묶음·제어·카탈로그는 뒤이어 채운다. */
   function syncAllInternal() {
-    return rpc('teacher_my_classes', {}).then(function (res) {
-      if (!res || res.ok === false) { S.lastError = res ? res.code : 'error'; return res; }
-      S.classes = Array.isArray(res.classes) ? res.classes : [];
+    var seq = ++syncSeq;
+    S.syncState = 'loading';
+    S.syncError = null;
+    var primary = withTimeout(rpc('teacher_my_classes', {}), syncTimeoutMs(), 'teacher_my_classes');
+    return primary.then(function (res) {
+      if (seq !== syncSeq) return res;
+      if (!res || res.ok === false || !Array.isArray(res.classes)) {
+        var bad = (res && res.ok === false) ? res : { ok: false, code: 'invalid_response', message: '' };
+        S.syncState = 'error';
+        S.syncError = String(bad.code || 'error');
+        S.lastError = S.syncError;
+        notifySync('error');
+        return bad;
+      }
+      S.classes = res.classes;
       rebuildClassMap();
       var uuids = Object.keys(S.classMap).map(function (k) { return S.classMap[k]; });
-      /* 매핑된 반만 상세 동기화(호출 최소화) */
+      /* 매핑된 반만 상세 동기화(호출 최소화) — 실패해도 학급 목록 자체는 유효하다 */
       var tasks = uuids.map(function (uuid) {
-        return rpc('teacher_class_access', { p_class_id: uuid }).then(function (ar) { S.access[uuid] = ar; return ar; });
+        return withTimeout(rpc('teacher_class_access', { p_class_id: uuid }), syncTimeoutMs(), 'teacher_class_access').then(function (ar) {
+          if (seq === syncSeq) S.access[uuid] = ar;
+          return ar;
+        });
       });
       return Promise.all(tasks).then(function () {
+        if (seq !== syncSeq) return res;
         rebuildStudentMap();
+        S.syncState = 'ready';
+        S.syncError = null;
+        S.lastError = null;
+        notifySync('ready');
         if (!uuids.length) return res;
         var u0 = uuids[0];
         /* 0083 교사 운영 묶음(시간표·링크·학사일정·학부모실 섹션) — 실계정 모드에서만, 실패해도 동기화는 계속 */
         var opsTasks = liveModeOn() ? uuids.map(function (uuid) {
-          return rpc('teacher_get_class_ops_bundle', { p_class_id: uuid }).then(function (br) {
-            if (br && br.ok !== false) S.ops[uuid] = br;
+          return withTimeout(rpc('teacher_get_class_ops_bundle', { p_class_id: uuid }), syncTimeoutMs(), 'teacher_get_class_ops_bundle').then(function (br) {
+            if (seq === syncSeq && br && br.ok !== false) S.ops[uuid] = br;
           }, function () {});
         }) : [];
         return Promise.all([
-          rpc('get_class_control', { p_class_id: u0 }).then(function (cr) { S.control[u0] = cr; }),
-          rpc('get_unit_catalog', { p_grade: null, p_semester: null, p_subject: null }).then(function (ur) { if (ur && ur.ok !== false) S.catalog = ur; })
-        ].concat(opsTasks)).then(function () { return res; });
+          withTimeout(rpc('get_class_control', { p_class_id: u0 }), syncTimeoutMs(), 'get_class_control').then(function (cr) { if (seq === syncSeq) S.control[u0] = cr; }),
+          withTimeout(rpc('get_unit_catalog', { p_grade: null, p_semester: null, p_subject: null }), syncTimeoutMs(), 'get_unit_catalog').then(function (ur) { if (seq === syncSeq && ur && ur.ok !== false) S.catalog = ur; })
+        ].concat(opsTasks)).then(function () { if (seq === syncSeq) notifySync('done'); return res; });
       });
     }).then(function (res) {
-      if (res && res.ok !== false) S.lastError = null;
+      if (res && res.ok !== false && seq === syncSeq) S.lastError = null;
       return res;
     }, function (e) {
+      if (seq !== syncSeq) return { ok: false, code: 'sync_failed', message: '' };
+      S.syncState = 'error';
+      S.syncError = 'sync_failed';
       S.lastError = 'sync_failed';
+      notifySync('error');
       return { ok: false, code: 'sync_failed', message: String((e && e.message) || '') };
     });
   }
@@ -252,14 +313,28 @@
     });
   }
 
-  function start() {
-    if (started) return bootPromise || Promise.resolve(null);
-    started = true;
+  function beginBoot() {
     var c = initClient();
-    if (!c) { S.lastError = 'module_error'; return Promise.resolve(null); }
+    if (!c) {
+      S.signedIn = false;
+      S.lastError = 'module_error';
+      S.syncState = 'error';
+      S.syncError = 'module_error';
+      notifySync('error');
+      return Promise.resolve(null);
+    }
+    S.syncState = 'loading';
+    S.syncError = null;
     bootPromise = Promise.resolve(c.auth.getSession()).then(function (r) {
       var ses = r && r.data && r.data.session;
-      if (!ses || !ses.access_token) { S.signedIn = false; S.lastError = 'not_signed_in'; return null; }
+      if (!ses || !ses.access_token) {
+        S.signedIn = false;
+        S.lastError = 'not_signed_in';
+        S.syncState = 'error';
+        S.syncError = 'not_signed_in';
+        notifySync('error');
+        return null;
+      }
       S.signedIn = true;
       var u = ses.user || {};
       S.userId = u.id || '';
@@ -275,8 +350,27 @@
         }
         return syncAllInternal();
       }, function () { return syncAllInternal(); });
-    }, function () { S.signedIn = false; return null; });
+    }, function () {
+      S.signedIn = false;
+      S.lastError = 'not_signed_in';
+      S.syncState = 'error';
+      S.syncError = 'not_signed_in';
+      notifySync('error');
+      return null;
+    });
     return bootPromise;
+  }
+
+  function start() {
+    if (started) return bootPromise || Promise.resolve(null);
+    started = true;
+    return beginBoot();
+  }
+
+  /* 다시 시도 — 부팅(getSession)이 막혀 있어도 세션 확인부터 새로 시작한다. */
+  function retrySync() {
+    if (!S.signedIn) return beginBoot();
+    return syncAllInternal();
   }
 
   /* ---------------- 0075·0076 제어 ---------------- */
@@ -805,9 +899,10 @@
   }
 
   window.YsysTeacherServer = {
-    version: '1.5.0',
+    version: '1.6.0',
     start: start,
     syncAll: syncAll,
+    retrySync: retrySync,
     refreshClass: refreshClass,
     snapshot: function () { return S; },
     isSignedIn: function () { return !!S.signedIn; },
