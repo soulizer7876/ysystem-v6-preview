@@ -12,6 +12,9 @@
            teacher_list_assessments·teacher_get_assessment_results) + 자유 지급·회수·1탭 되돌리기·최근 기록(teacher_grant_or_clawback·
            teacher_reverse_action·teacher_list_teacher_actions). 실계정(__YSYS_TEACHER_LIVE__)에서만 RPC · 실패 시 거짓 성공 토스트 금지 ·
            xp·coin 만 원장 연동, 나머지 6종은 '지갑 없음(기록됨)' 정직 표기. 데모/목 흐름은 그대로.
+   · v3.2: 0076 class_control 실시간 배선 — 수업 설정 4곳(toggleModule·stepModule·setModSeg·applyBulk)을 apply_control_command
+           (set_content·patch_module·set_adventure·patch_global)로 저장해 학생실 student_pull(30초)에 반영한다. 실계정에서만 RPC ·
+           응답 성공 확인 뒤에만 저장 토스트 · 실패 시 로컬 롤백+안내 · 0076 modes.content 5키 밖(arcade 등)은 not_ready.
    · v3.0: 실전 클린 스타트 — 실계정(__YSYS_TEACHER_LIVE__)·?mode=clean 에서 예시 데이터 0건(학급·학생·공지·평가·설문·보드·질문·낱말·약속·로그·프리셋) ·
            첫 학급 만들기 온보딩(우리집) · 첫 학생 받기 + 3단계 시작 체크리스트(학생 등록 → QR·가정통신문 → 보호자 초대) ·
            실계정 학급/학생은 DB(teacher_my_classes · teacher_class_access)만 표시 · 학급 만들기/학생 등록 RPC 가 없으면 정직 안내(거짓 성공 금지)
@@ -7048,6 +7051,79 @@
     };
   }
 
+  /* =====================================================================
+     0076 class_control 실시간 배선 — 교사실 수업 설정 → 학생실 student_pull(30초) 반영
+     ---------------------------------------------------------------------
+     · 4곳(toggleModule · stepModule · setModSeg · applyBulk)의 로컬 변경을
+       apply_control_command RPC(set_content · patch_module · set_adventure · patch_global)로 저장한다.
+     · 실계정 모드(liveServer())에서만 RPC 를 보낸다 — 데모/목 흐름은 기존 로컬 동작 그대로.
+     · 실계정: 응답 성공(results[이 반].ok === true) 뒤에만 저장 성공 토스트 · 실패하면 로컬을 되돌리고 안내.
+     · 0076 modes.content 허용 키는 map·lt·tower·adventure·our 5개뿐 —
+       Y 아케이드(arcade)처럼 서버 키가 없는 모듈은 실계정에서 not_ready 로 막고 거짓 성공을 띄우지 않는다.
+     ===================================================================== */
+  var CT_MODULE = {
+    map:    { srv: 'learningMap',   content: 'map',       label: '배움 지도' },
+    lt:     { srv: 'littleTeacher', content: 'lt',        label: '꼬마 선생님' },
+    tower:  { srv: 'tower',         content: 'tower',     label: '무한의 탑' },
+    angae:  { srv: 'adventure',     content: 'adventure', label: '별빛 항해록' },
+    arcade: { srv: null,            content: null,        label: 'Y 아케이드' }
+  };
+  /* 교사실 난이도(easy/normal/hard) → 0076 littleTeacher.difficulty(basic/standard/advanced) */
+  var CT_LT_DIFF = { easy: 'basic', normal: 'standard', hard: 'advanced' };
+  var CT_OPS = {};
+  function ctOpBegin(key) { CT_OPS[key] = (CT_OPS[key] || 0) + 1; return CT_OPS[key]; }
+  function ctOpCurrent(key, seq) { return CT_OPS[key] === seq; }
+  function ctModuleMeta(key) { return CT_MODULE[key] || null; }
+  function ctNotReady(key) {
+    var meta = ctModuleMeta(key);
+    return (meta ? meta.label : String(key)) + '는 아직 서버로 저장할 수 없어요 · 준비 중이에요';
+  }
+  /* 교사실 단원 index(0부터) → 0075 unit_id(curr_g{3-6}_s{1-2}_{kor|math|soc|sci|eng}_NN) */
+  function ctUnitId(grade, semester, subj, unitIdx) {
+    var g = Number(grade), s = Number(semester), n = Number(unitIdx) + 1;
+    if (!(g >= 3 && g <= 6) || (s !== 1 && s !== 2) || !(n >= 1 && n <= 99)) return null;
+    return 'curr_g' + g + '_s' + s + '_' + subj + '_' + (n < 10 ? '0' + n : String(n));
+  }
+  function ctIdemKey(clsId, tag) {
+    var r = Math.floor(Math.random() * 0x7fffffff).toString(36);
+    return ('ctl-' + String(tag || 'x') + '-' + String(clsId || '').slice(0, 8) + '-' + Date.now().toString(36) + '-' + r).slice(0, 120);
+  }
+  /* apply_control_command 호출 — 응답의 이 반 결과까지 확인해 { ok:true, res, result } | { ok:false, code, message } 로 돌려준다 */
+  function ctApply(clsId, command, instruction, done) {
+    var S = srv();
+    var cu = S && typeof S.classUuid === 'function' ? S.classUuid(clsId) : null;
+    if (!S || !S.api || typeof S.api.applyControlCommand !== 'function') {
+      done({ ok: false, code: 'not_ready', message: '' });
+      return;
+    }
+    if (!cu) { done({ ok: false, code: 'unmapped', message: '이 학급은 아직 서버 학급과 연결되지 않았어요.' }); return; }
+    var p;
+    try {
+      p = S.api.applyControlCommand([cu], command, ctIdemKey(clsId, command && command.type), instruction || null, 'console', null);
+    } catch (e) {
+      p = { ok: false, code: 'network_error', message: '' };
+    }
+    Promise.resolve(p).then(function (res) {
+      if (res && res.ok === true && Array.isArray(res.results)) {
+        var mine = null;
+        res.results.forEach(function (r) {
+          if (r && r.class_id && String(r.class_id).toLowerCase() === String(cu).toLowerCase()) mine = r;
+        });
+        if (mine && mine.ok === true) { done({ ok: true, res: res, result: mine }); return; }
+        if (mine) { done({ ok: false, code: mine.code || 'error', message: mine.message || '' }); return; }
+      }
+      var bad = (res && typeof res === 'object') ? res : { ok: false, code: 'invalid_response', message: '' };
+      if (bad.ok === true) bad = { ok: false, code: 'invalid_response', message: '' };
+      done(bad);
+    }, function () { done({ ok: false, code: 'network_error', message: '' }); });
+  }
+  function ctFailToast(res) {
+    return '저장하지 못해 되돌렸어요 · ' + srvErrMsg(res, '잠시 뒤 다시 시도해 주세요');
+  }
+  function ctOkToast(text) {
+    return text + ' · 저장했어요 · 학생 화면에 곧 반영돼요';
+  }
+
   function applyBulk() {
     var clsId = settingsClassId(), subj = state.subject;
     var d = ensureSettingsDraft();
@@ -7056,6 +7132,7 @@
     var units = unitsForClass(clsId, subj, d.semester);
     var unitIdx = Math.max(0, Math.min(units.length - 1, Number(d.unitIdx)));
     var prev = clone(cfg);
+    var prevBanner = state.settings.banners[clsId + ':' + subj] || null;
     var mods = defaultModules(subj, Number(d.grade));
     mods.angae = prev.modules.angae;
     M.modules.forEach(function (m) { mods[m.key].enabled = prev.modules[m.key].enabled; });
@@ -7068,8 +7145,32 @@
     };
     state.settings.flashAll = Date.now();
     render();
-    toast('4개 콘텐츠 정렬 완료');
-    setTimeout(function () { $$('.mod-card').forEach(function (c) { c.classList.remove('flash'); }); }, 950);
+    var flashOff = function () { setTimeout(function () { $$('.mod-card').forEach(function (c) { c.classList.remove('flash'); }); }, 950); };
+    if (!liveServer()) {
+      toast('4개 콘텐츠 정렬 완료');
+      flashOff();
+      return;
+    }
+    /* 실계정 — patch_global 로 학년·학기·주과목·출판사·단원을 서버(class_control)에 저장 */
+    var grade = Number(cfg.global.grade), sem = Number(cfg.global.semester);
+    var set = { grade: grade, semester: sem, mainSubject: subj, publishers: {}, units: {} };
+    set.publishers[subj] = d.publisher;
+    var unitId = ctUnitId(grade, sem, subj, unitIdx);
+    if (unitId) set.units[subj] = unitId;
+    var cmd = { type: 'patch_global', set: set };
+    var fieldKey = clsId + '|bulk';
+    var op = ctOpBegin(fieldKey);
+    ctApply(clsId, cmd, '교사실 수업 설정 · ' + subjectName(subj) + ' 일괄 정렬', function (res) {
+      if (!ctOpCurrent(fieldKey, op)) return;
+      if (res.ok) { toast(ctOkToast('4개 콘텐츠 정렬 완료')); flashOff(); return; }
+      if (configs[clsId]) configs[clsId][subj] = prev;
+      if (prevBanner) state.settings.banners[clsId + ':' + subj] = prevBanner;
+      else delete state.settings.banners[clsId + ':' + subj];
+      state.settings.draft = clone(prev.global);
+      state.settings.flashAll = 0;
+      render();
+      toast(ctFailToast(res));
+    });
   }
   function undoBulk() {
     var clsId = settingsClassId(), subj = state.subject;
@@ -7082,9 +7183,29 @@
     toast('되돌렸어요');
   }
   function toggleModule(key) {
-    var cfg = configs[settingsClassId()][state.subject];
-    cfg.modules[key].enabled = !cfg.modules[key].enabled;
+    var clsId = settingsClassId(), subj = state.subject;
+    var cfg = configs[clsId][subj];
+    var live = liveServer();
+    var meta = ctModuleMeta(key);
+    if (live && (!meta || !meta.content)) { toast(ctNotReady(key)); return; }
+    var prev = !!cfg.modules[key].enabled;
+    var next = !prev;
+    cfg.modules[key].enabled = next;
     render();
+    if (!live) return;
+    /* 실계정 — set_content 로 이 모듈 켜짐/꺼짐을 서버(class_control.modes.content)에 저장 */
+    var cmd = { type: 'set_content', content: {} };
+    cmd.content[meta.content] = next;
+    var fieldKey = clsId + '|content:' + meta.content;
+    var op = ctOpBegin(fieldKey);
+    ctApply(clsId, cmd, '교사실 수업 설정 · ' + meta.label + ' ' + (next ? '켜기' : '끄기'), function (res) {
+      if (!ctOpCurrent(fieldKey, op)) return;
+      if (res.ok) { toast(ctOkToast(meta.label + (next ? ' 켬' : ' 끔'))); return; }
+      var cur = configs[clsId] && configs[clsId][subj] && configs[clsId][subj].modules[key];
+      if (cur) cur.enabled = prev;
+      render();
+      toast(ctFailToast(res));
+    });
   }
   function resetModule(key) {
     var cfg = configs[settingsClassId()][state.subject];
@@ -7094,8 +7215,12 @@
     render();
   }
   function stepModule(key, dir, field) {
-    var cfg = configs[settingsClassId()][state.subject];
+    var clsId = settingsClassId(), subj = state.subject;
+    var cfg = configs[clsId][subj];
     var c = cfg.modules[key];
+    var live = liveServer();
+    var modMeta = ctModuleMeta(key);
+    if (live && (!modMeta || !modMeta.srv)) { toast(ctNotReady(key)); return; }
     var f, min, max, step;
     if (key === 'angae') {
       f = field; step = 1;
@@ -7104,21 +7229,78 @@
       min = meta.min; max = meta.max;
     } else {
       var m = MOD_BY_KEY[key];
+      if (!m || m.ctl !== 'stepper') return;
       f = m.ctlKey; min = m.min; max = m.max; step = m.step;
     }
-    c[f] = Math.max(min, Math.min(max, (Number(c[f]) || 0) + Number(dir) * step));
+    var prev = c[f];
+    var next = Math.max(min, Math.min(max, (Number(c[f]) || 0) + Number(dir) * step));
+    c[f] = next;
     render();
+    if (!live || next === prev) return;
+    /* 실계정 — 별빛 항해록은 set_adventure, 배움 지도·무한의 탑은 patch_module */
+    var cmd, fieldKey, what;
+    if (key === 'angae') {
+      cmd = { type: 'set_adventure', cfg: {} };
+      cmd.cfg[f] = next;
+      fieldKey = clsId + '|adv:' + f;
+      what = '별빛 항해록 ' + ({ constellationMax: '열린 성좌', dailyEntries: '하루 관문' }[f] || f);
+    } else if (key === 'map') {
+      cmd = { type: 'patch_module', module: 'learningMap', cfg: { dailyCap: next } };
+      fieldKey = clsId + '|mod:learningMap:dailyCap';
+      what = '배움 지도 하루 문항';
+    } else if (key === 'tower') {
+      cmd = { type: 'patch_module', module: 'tower', cfg: { floorCap: next } };
+      fieldKey = clsId + '|mod:tower:floorCap';
+      what = '무한의 탑 하루 층수';
+    } else { return; }
+    var op = ctOpBegin(fieldKey);
+    ctApply(clsId, cmd, '교사실 수업 설정 · ' + what + ' ' + next, function (res) {
+      if (!ctOpCurrent(fieldKey, op)) return;
+      if (res.ok) { toast(ctOkToast(what + ' ' + next)); return; }
+      var cur = configs[clsId] && configs[clsId][subj] && configs[clsId][subj].modules[key];
+      if (cur) cur[f] = prev;
+      render();
+      toast(ctFailToast(res));
+    });
   }
   function setModSeg(key, field, val) {
-    var cfg = configs[settingsClassId()][state.subject];
+    var clsId = settingsClassId(), subj = state.subject;
+    var cfg = configs[clsId][subj];
     var m = MOD_BY_KEY[key];
     var f = field || (m && m.ctlKey);
+    var live = liveServer();
+    var modMeta = ctModuleMeta(key);
+    if (live && (!modMeta || !modMeta.srv)) { toast(ctNotReady(key)); return; }
     if (key === 'angae') {
       if (f === 'gradeBand' && val !== '3-4' && val !== '5-6') return;
       if (f === 'openMode' && !ANGAE_OPEN.some(function (o) { return o.id === val; })) return;
     }
+    if (key === 'lt' && !CT_LT_DIFF[val]) return;
+    var prev = cfg.modules[key][f];
     cfg.modules[key][f] = val;
     render();
+    if (!live || prev === val) return;
+    /* 실계정 — 별빛 항해록(학년 밴드·개방)은 set_adventure, 꼬마 선생님 난이도는 patch_module */
+    var cmd, fieldKey, what;
+    if (key === 'angae') {
+      cmd = { type: 'set_adventure', cfg: {} };
+      cmd.cfg[f] = val;
+      fieldKey = clsId + '|adv:' + f;
+      what = '별빛 항해록 ' + (f === 'gradeBand' ? ('학년 밴드 ' + angaeBandName(val)) : f === 'openMode' ? ('개방 ' + angaeOpenName(val)) : f);
+    } else if (key === 'lt') {
+      cmd = { type: 'patch_module', module: 'littleTeacher', cfg: { difficulty: CT_LT_DIFF[val] } };
+      fieldKey = clsId + '|mod:littleTeacher:difficulty';
+      what = '꼬마 선생님 난이도 ' + ((MOD_BY_KEY.lt.options.filter(function (o) { return o.id === val; })[0] || {}).name || val);
+    } else { return; }
+    var op = ctOpBegin(fieldKey);
+    ctApply(clsId, cmd, '교사실 수업 설정 · ' + what, function (res) {
+      if (!ctOpCurrent(fieldKey, op)) return;
+      if (res.ok) { toast(ctOkToast(what)); return; }
+      var cur = configs[clsId] && configs[clsId][subj] && configs[clsId][subj].modules[key];
+      if (cur) cur[f] = prev;
+      render();
+      toast(ctFailToast(res));
+    });
   }
 
   /* =====================================================================
@@ -7280,7 +7462,7 @@
     cannot_reverse_reverse: '되돌리기 기록은 다시 되돌릴 수 없어요.',
     already_reversed: '이미 되돌린 기록이에요.',
     not_applied: '실제로 반영되지 않은 기록은 되돌릴 수 없어요.',
-    PGRST202: '서버에 이 기능(0085)이 아직 준비되지 않았어요.'
+    PGRST202: '서버에 이 기능이 아직 준비되지 않았어요.'
   };
   function srvErrMsg(res, fallback) {
     var code = res && res.code ? String(res.code) : '';
