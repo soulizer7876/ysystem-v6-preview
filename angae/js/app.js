@@ -322,12 +322,22 @@
       return '<button type="button" class="band-chip' + (cur === b ? ' on' : '') + '" data-band="' + b + '" aria-pressed="' + (cur === b) + '">' + esc(RN ? RN.bandLabel(b) : b) + '</button>';
     }).join('');
   }
-  function bandPoolCount(band) {
+  function bandPoolFor(band, log) {
     var FACT = getFact();
-    if (!FACT || !FACT.q) return 0;
-    if (band === 'all') return FACT.q.length;
-    return FACT.q.filter(function (q) { return ((q && (q.vb || q.gb)) || null) === band; }).length;
+    if (!FACT || !FACT.q) return [];
+    if (band !== '3-4' && band !== '5-6') return FACT.q;
+    var bandOfQ = function (q) { return (q && (q.vb || q.gb)) || null; };
+    var sameB = FACT.q.filter(function (q) { return bandOfQ(q) === band; });
+    if (sameB.length < 400) {
+      var otherB = band === '3-4' ? '5-6' : '3-4';
+      if (log) { try { console.info('[angae] band pool <400 → fallback', band, sameB.length); } catch (e) { } }
+      sameB = sameB.concat(FACT.q.filter(function (q) { return bandOfQ(q) === otherB; }));
+    }
+    /* 3-4 밴드는 '상' 난이도를 출제 후보에서 뺀다 — 화면 출제 풀 숫자도 같은 배열 길이를 쓴다 */
+    if (band === '3-4') { var noHigh = sameB.filter(function (q) { return q.d !== '상'; }); if (noHigh.length >= 40) sameB = noHigh; }
+    return sameB;
   }
+  function bandPoolCount(band) { return bandPoolFor(band, false).length; }
   function bindBandCtrl(el, after) {
     $$('[data-band]', el).forEach(function (b) {
       b.addEventListener('click', function (e) {
@@ -1700,22 +1710,16 @@
       var ch5 = $('.choices', sc); if (!ch5) return null;
       conf = { list: ch5, pagesKey: 'forkPages', pageKey: 'forkPage', base: 0, hideOnLater: [$('.fork-head', sc)] };
     } else if (ph === 'B3' && r.duel && !r.duel.done && !r.duel.answered) {
-      /* 결투 문항(아주 좁고 짧은 화면): 위기 대사·질문·보기를 낱개 블록으로 쪽 나눔 */
+      /* 결투 문항: 위기 대사·문제 카드(.qcard = 문제+보기 한 묶음)를 낱개 블록으로 쪽 나눔.
+         문제와 보기는 절대 갈라지지 않는다 — 390·360에서는 통째로 한 쪽에 들어가 쪽 나눔이 아예 없다. */
       var qb = [];
       Array.prototype.slice.call(sc.children).forEach(function (c) {
-        if (c.classList && c.classList.contains('qcard')) {
-          Array.prototype.slice.call(c.children).forEach(function (cc) {
-            if (cc.classList && (cc.classList.contains('qopts') || cc.classList.contains('qox'))) {
-              Array.prototype.slice.call(cc.children).forEach(function (o) { qb.push(o); });
-            } else if (cc.classList && cc.classList.contains('btn-row')) { /* 주 버튼 줄은 빼고 */ }
-            else qb.push(cc);
-          });
-        } else if (c.classList && c.classList.contains('beat-tag')) { /* 장식 */ }
+        if (c.classList && c.classList.contains('qcard')) { qb.push(c); }
+        else if (c.classList && c.classList.contains('beat-tag')) { /* 장식 */ }
         else qb.push(c);
       });
       if (qb.length < 2) return null;
-      var hasCrisis = !!(qb[0] && qb[0].classList && qb[0].classList.contains('crisis'));
-      conf = { list: sc, blocks: qb, pagesKey: 'b3Pages', pageKey: 'b3Page', base: 0, hideOnLater: [], slack: 4, firstAlone: hasCrisis };
+      conf = { list: sc, blocks: qb, pagesKey: 'b3Pages', pageKey: 'b3Page', base: 0, hideOnLater: [], slack: 4, firstAlone: false };
     } else if (ending && !r.bad) {
       conf = { list: sc, pagesKey: 'endPages', pageKey: 'endPage', base: 0, hideOnLater: [], tailSticky: true };
     } else return null;
@@ -1738,14 +1742,8 @@
       if (conf.list !== sc) top = Math.max(0, Math.round(conf.list.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop));
       var heights = blocks.map(function (b) { return b.getBoundingClientRect().height; });
       var pageAvail = Math.max(140, avail - top - (conf.slack || 0));
-      if (conf.firstAlone) {
-        /* 위기 대사는 첫 쪽에 혼자 — 다음 쪽부터 질문+보기 (질문·보기가 한 화면에 함께 보이도록) */
-        var restPg = packBlockPages(heights.slice(1), gap, pageAvail).map(function (pg) { return pg.map(function (n) { return n + 1; }); });
-        pages = [[0]].concat(restPg);
-      } else {
-        pages = packBlockPages(heights, gap, pageAvail);
-        if (conf.tailSticky) pages = packTailSticky(heights, gap, pageAvail, pages, conf.tailStart);
-      }
+      pages = packBlockPages(heights, gap, pageAvail);
+      if (conf.tailSticky) pages = packTailSticky(heights, gap, pageAvail, pages, conf.tailStart);
       if (pages.length < 2) { prims.forEach(function (b) { b.style.display = ''; }); return null; }
       r[conf.pagesKey] = pages; save();
     }
@@ -2258,18 +2256,7 @@
     /* Phase 2 §5.2 — 하드 밴드 게이트: bandOf(q)=q.vb||q.gb||null · null 문항은 절대 통과 금지
      · 같은 밴드 풀이 400 미만일 때만 반대 밴드 폴백(로그만) · 3-4 밴드는 '상' 난이도를 1차 후보에서 제외(풀 부족 시 허용) */
     var band = (S && S.band) || 'all';
-    var bandPool = FACT.q;
-    if (band === '3-4' || band === '5-6') {
-      var bandOfQ = function (q) { return (q && (q.vb || q.gb)) || null; };
-      var sameB = FACT.q.filter(function (q) { return bandOfQ(q) === band; });
-      if (sameB.length < 400) {
-        var otherB = band === '3-4' ? '5-6' : '3-4';
-        try { console.info('[angae] band pool <400 → fallback', band, sameB.length); } catch (e) { }
-        sameB = sameB.concat(FACT.q.filter(function (q) { return bandOfQ(q) === otherB; }));
-      }
-      bandPool = sameB;
-      if (band === '3-4') { var noHigh = bandPool.filter(function (q) { return q.d !== '상'; }); if (noHigh.length >= 40) bandPool = noHigh; }
-    }
+    var bandPool = bandPoolFor(band, true);
     var all = bandPool;
     var mcAll = all.filter(function (q) { return q.t === 'MC'; });
     var oxAll = all.filter(function (q) { return q.t === 'OX'; });

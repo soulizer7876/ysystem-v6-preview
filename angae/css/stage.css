@@ -388,23 +388,24 @@
   .lock-why{font-size:10px;margin-top:1px;}
   .panel{padding:7px 8px;}
   .gate-tag small{font-size:10px;}
-  .qtext{font-size:12px;line-height:1.34;}
-  .qcard{padding:6px 7px;gap:4px;}
-  .duel-head .chip.sm.gold,.duel-head .chip.sm.sub,.duel-head .chip.sm.dtype{display:none;}
+  .qtext{font-size:14px;line-height:1.38;}
+  .qcard{padding:7px 8px;gap:5px;}
+  /* 과목·단원 칩은 유지하고 난이도 칩만 접는다 */
+  .duel-head .chip.sm.dtype{display:none;}
   .qcard.answered{padding:5px 6px;gap:3px;}
-  .qcard.answered .qtext{font-size:11.5px;line-height:1.28;}
-  .qcard.answered .qopts{gap:3px;}
-  .qcard.answered .qopt{padding:3px 6px;gap:5px;font-size:10.8px;line-height:1.22;}
-  .qcard.answered .qopt .okey{width:18px;height:18px;flex:0 0 18px;font-size:9.5px;}
-  .qcard.answered .verdict{padding:4px 6px;gap:2px;font-size:10.8px;line-height:1.3;}
-  .qcard.answered .verdict .vh{font-size:11.2px;}
-  .qcard.answered .verdict .src{font-size:10px;}
-  .qopts{gap:3px;}
-  .qopt{padding:3px 6px;gap:5px;font-size:11.2px;line-height:1.25;}
-  .qopt .okey{width:17px;height:17px;flex:0 0 17px;font-size:9.5px;border-radius:6px;}
-  .verdict{padding:5px 7px;font-size:11.5px;line-height:1.36;gap:2px;}
-  .verdict .vh{font-size:12px;}
-  .verdict .src{font-size:10px;}
+  .qcard.answered .qtext{font-size:13.5px;line-height:1.32;}
+  .qcard.answered .qopts{gap:4px;}
+  .qcard.answered .qopt{padding:4px 6px;gap:6px;font-size:13px;line-height:1.3;}
+  .qcard.answered .qopt .okey{width:20px;height:20px;flex:0 0 20px;font-size:10.5px;}
+  .qcard.answered .verdict{padding:5px 7px;gap:3px;font-size:12.5px;line-height:1.36;}
+  .qcard.answered .verdict .vh{font-size:13px;}
+  .qcard.answered .verdict .src{font-size:11px;}
+  .qopts{gap:4px;}
+  .qopt{padding:5px 7px;gap:6px;font-size:13px;line-height:1.32;}
+  .qopt .okey{width:20px;height:20px;flex:0 0 20px;font-size:10.5px;border-radius:6px;}
+  .verdict{padding:6px 8px;font-size:12.5px;line-height:1.4;gap:3px;}
+  .verdict .vh{font-size:13px;}
+  .verdict .src{font-size:11px;}
   .quote{font-size:13px;line-height:1.42;padding:6px 8px;}
   .narr.crisis{display:block;-webkit-line-clamp:unset;overflow:visible;}
   .mirror-q{font-size:14px;line-height:1.35;}

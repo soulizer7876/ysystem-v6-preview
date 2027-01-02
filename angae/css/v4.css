@@ -273,6 +273,10 @@ body[data-screen="story"] #scr-story{width:100%;max-width:1180px;height:100dvh;m
 .v4-stage .v4-choice .badge{font-size:9.5px;padding:1px 5px;letter-spacing:-.01em;white-space:normal;line-height:1.35;}
 @media(min-width:960px){ .v4-stage .v4-choice .ctext{font-size:13.5px;line-height:1.45;} .v4-stage .v4-choice .badge{font-size:10.5px;white-space:nowrap;} }
 @media(max-width:959px){
+  /* 폰: 무대 아트 44% → 31% — 390 +109px · 360 +104px 본문 확보(4지선다 1쪽 통합·분기 선택지 3개 한 화면) */
+  .v4-topzone{flex:0 0 31%;}
+  .v4-stage .panel{flex:1 1 69%;}
+  .v4-topzone .keeper-box{width:min(22vw,96px);}
   .v4-stage #story-scroll{padding:6px 11px 6px;gap:6px;}
   .v4-stage .beat-tag{font-size:11px;}
   .v4-stage .v4-choice{padding:7px 8px;gap:4px;border-radius:14px;}
@@ -429,4 +433,15 @@ body[data-screen="story"] #scr-story{width:100%;max-width:1180px;height:100dvh;m
   html.is-embed .v4r-rows li{padding:6px 9px;}
   html.is-embed .v4r-rows .rv{font-size:12px;line-height:1.45;}
   html.is-embed .v4r-ok{margin-top:7px;min-height:46px;}
+}
+
+/* ── 터치 타깃 최소 44px — 보이는 크기는 유지하고 ::before 히트 영역만 확장 ───────────────── */
+.v4-pill, .v4g-chips .mini-chip, .band-chip, .q-tts, .tts-btn{position:relative;}
+.v4-pill::before{content:'';position:absolute;inset:-5px;border-radius:inherit;}
+.v4g-chips .mini-chip::before{content:'';position:absolute;left:-2px;right:-2px;top:-5px;bottom:-5px;border-radius:999px;}
+.band-chip::before{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:44px;transform:translateY(-50%);border-radius:999px;}
+.q-tts::before, .tts-btn::before{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:44px;transform:translateY(-50%);border-radius:999px;}
+@media(max-width:959px){
+  /* 상단 무대 HUD — 터치 40px 이상 확보(무대 31% 안에 들어오는 높이) */
+  .v4-stage .hud-stat, .v4-stage .hud-badge{min-height:40px;}
 }

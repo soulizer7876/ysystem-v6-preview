@@ -80,7 +80,7 @@
   /* 로비는 문항 은행을 쓰지 않는다 → 첫 테마 입장 시에만 두 파일을 병렬 <script>로 주입한다(로비 첫 로드 380KB gz 절감).
      · 파일 경로 · ?v= 쿼리 · 전역 이름(window.V5_BANK · window.FACT_BANK)은 정적 태그 시절과 동일하게 유지한다.
      · Promise 캐시로 중복 요청을 막고, 실패하면 캐시를 비워 다시 시도할 수 있게 한다. */
-  var BANK_VERSION = '20261231.4';
+  var BANK_VERSION = '20270102.1';
   var BANKS = [
     { key: 'V5_BANK', src: 'data/v5bank.js?v=' + BANK_VERSION },
     { key: 'FACT_BANK', src: 'data/factbank.js?v=' + BANK_VERSION }
