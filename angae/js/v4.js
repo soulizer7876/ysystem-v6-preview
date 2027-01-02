@@ -148,7 +148,8 @@
     $$('.cons-tab', el).forEach(function (b) {
       var id = b.getAttribute('data-cons') || '';
       var f = id.indexOf('constellation_') === 0 ? id : ('constellation_' + id);
-      var u; try { u = new URL('img/constellations/bg_' + f + '.webp', document.baseURI).href; } catch (e) { u = 'img/constellations/bg_' + f + '.webp'; }
+      var bgp = 'img/constellations/bg_' + f + '.webp' + (window.ANGAE_ASSET_V ? '?v=' + encodeURIComponent(window.ANGAE_ASSET_V) : '');
+      var u; try { u = new URL(bgp, document.baseURI).href; } catch (e) { u = bgp; }
       b.style.setProperty('--cbg', 'url("' + u + '")');
     });
     if ($('.v4l-hero', el)) return;

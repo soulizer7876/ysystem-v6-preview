@@ -1090,6 +1090,18 @@
   }
 
   /* ────────────────────────────── 표지 ────────────────────────────── */
+  /* 표지 하단 4칩 — 390·360 폭에서도 1줄(nowrap)로 들어가도록 짧은 라벨과 여백 없는 숫자 표기를 쓴다.
+     전체 라벨(결말 도감 등)은 title·aria-label 로 보존한다. */
+  function coverStatsHTML() {
+    var g = clearedCount(), en = S.dex.endingsSeen.length, et = IT.endings.length;
+    var itc = S.sheet.items.length, is = IT.souvenirs.length, cn = S.sheet.companions.length, ct = IT.companions.length;
+    return '<div class="cover-stats">' +
+      '<span class="chip teal" title="관문 ' + g + ' / 10">관문 ' + g + '/10</span>' +
+      '<span class="chip" title="결말 도감 ' + en + ' / ' + et + '" aria-label="결말 도감 ' + en + ' / ' + et + '">결말 ' + en + '/' + et + '</span>' +
+      '<span class="chip" title="기념품 ' + itc + ' / ' + is + '">기념품 ' + itc + '/' + is + '</span>' +
+      '<span class="chip" title="동료 ' + cn + ' / ' + ct + '">동료 ' + cn + '/' + ct + '</span>' +
+      '</div>';
+  }
   function renderCover() {
     if (rnOn()) { renderCoverRenewal(); return; }
     var el = $('#scr-cover');
@@ -1112,12 +1124,7 @@
     if (hasRun) html += '<button type="button" class="btn" id="btn-fresh">처음부터 새 모험</button>';
     if (S.themeCleared) html += '<button type="button" class="btn" id="btn-revoyage">' + esc(cp.revoyageLabel || '다시 걷기') + '</button>';
     html += '</div>';
-    html += '<div class="cover-stats">';
-    html += '<span class="chip teal">관문 ' + clearedCount() + ' / 10</span>';
-    html += '<span class="chip">결말 도감 ' + seen + ' / ' + IT.endings.length + '</span>';
-    html += '<span class="chip">기념품 ' + S.sheet.items.length + ' / ' + IT.souvenirs.length + '</span>';
-    html += '<span class="chip">동료 ' + S.sheet.companions.length + ' / ' + IT.companions.length + '</span>';
-    html += '</div>';
+    html += coverStatsHTML();
     /* 의뢰소 이름은 길 수 있어(예: 시계탑 역 소포 접수대) 좁은 폭 3열 버튼에 넣으면 잘린다 — 라벨은 짧은 고정 문구, 전체 이름은 aria-label·title로 */
     var msLbl = '의뢰소 ' + (S.themeCleared ? '열기' : '미리 보기');
     html += '<div class="cover-links"><button type="button" class="btn small cover-link" id="btn-go-record">여정 기록</button>' + (ms ? '<button type="button" class="btn small cover-link" id="btn-go-mapshop" aria-label="' + esc('거점 의뢰소 ' + ms.name + ' ' + (S.themeCleared ? '열기' : '미리 보기')) + '" title="' + esc('거점 의뢰소 · ' + ms.name) + '">' + esc(msLbl) + '</button>' : '') + '<button type="button" class="btn small cover-link" id="btn-go-lobby">테마 목록</button></div>';
@@ -1167,12 +1174,7 @@
     if (hasRun) html += '<button type="button" class="btn" id="btn-fresh">처음부터 새 모험</button>';
     if (S.themeCleared) html += '<button type="button" class="btn" id="btn-revoyage">' + esc(cp.revoyageLabel || '다시 걷기') + '</button>';
     html += '</div>';
-    html += '<div class="cover-stats">';
-    html += '<span class="chip teal">관문 ' + clearedCount() + ' / 10</span>';
-    html += '<span class="chip">결말 도감 ' + seen + ' / ' + IT.endings.length + '</span>';
-    html += '<span class="chip">기념품 ' + S.sheet.items.length + ' / ' + IT.souvenirs.length + '</span>';
-    html += '<span class="chip">동료 ' + S.sheet.companions.length + ' / ' + IT.companions.length + '</span>';
-    html += '</div>';
+    html += coverStatsHTML();
     var msLbl = '의뢰소 ' + (S.themeCleared ? '열기' : '미리 보기');
     html += '<div class="cover-links"><button type="button" class="btn small cover-link" id="btn-go-record">여정 기록</button>' + (ms ? '<button type="button" class="btn small cover-link" id="btn-go-mapshop" aria-label="' + esc('거점 의뢰소 ' + ms.name + ' ' + (S.themeCleared ? '열기' : '미리 보기')) + '" title="' + esc('거점 의뢰소 · ' + ms.name) + '">' + esc(msLbl) + '</button>' : '') + '<button type="button" class="btn small cover-link" id="btn-go-lobby">테마 목록</button></div>';
     html += '</div></div>';

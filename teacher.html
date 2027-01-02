@@ -66,7 +66,7 @@ body.auth-lock>*:not(#tAuthGate){display:none!important}
 </div>
 <div id="overlays"></div>
 <div id="toast" class="toast" hidden></div>
-<script src="assets/teacher_v26/qrcode.min.js"></script>
+<!-- qrcode.min.js(20.9KB)는 첫 화면에 쓰지 않아 app.js 가 QR을 처음 그릴 때 지연 로드한다(경량화) -->
 <script src="assets/teacher_v26/mock_data.js"></script>
 <script src="assets/teacher_v26/teacher_server.js"></script>
 <script src="assets/teacher_v26/app.js"></script>

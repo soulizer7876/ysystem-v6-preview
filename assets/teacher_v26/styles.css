@@ -1811,6 +1811,10 @@ button:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
   transition: background .15s;
 }
 .ql-chip:hover { background: var(--tab-weak); }
+/* 교사실 → 학생실 열기 (새 탭 · from=teacher) — 바로가기 칩 중 이 개념만 색으로 구분 */
+.ql-chip--student { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; background: var(--tab); border-color: var(--tab); color: #fff; }
+.ql-chip--student:hover { background: var(--tab-strong); border-color: var(--tab-strong); color: #fff; }
+.ql-chip--student:focus-visible { outline: 2px solid var(--tab); outline-offset: 2px; }
 .glance-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .gchip {
   display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 999px;

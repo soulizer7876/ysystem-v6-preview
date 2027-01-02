@@ -965,7 +965,9 @@
       '<div class="quick-links" aria-label="바로가기">' +
       [['ourclass', '우리 반'], ['test', 'Y 테스트'], ['students', '학생·피드백'], ['tools', '교수·학습 도구']].map(function (q) {
         return '<button type="button" class="ql-chip" data-tab="' + q[0] + '">' + q[1] + '</button>';
-      }).join('') + '</div></section>';
+      }).join('') +
+      '<a class="ql-chip ql-chip--student" href="' + esc(studentRoomUrl()) + '" target="_blank" rel="noopener" title="학생실을 새 탭에서 열기 · 교사 미리보기(기록 저장 안 됨)">학생실 열기 ↗</a>' +
+      '</div></section>';
 
     var top = glanceTop(list);
     var gchips = '';
@@ -6675,6 +6677,25 @@
     if (S && S.urls && S.urls.student) return S.urls.student(tok);
     return 'index.html?p=' + encodeURIComponent(tok) + '&pupil=1';
   }
+  /* 교사실 → 학생실 열기 — 교사가 교사실에서 새 탭으로 직접 여는 링크에만 from=teacher 를 붙인다.
+     학생 QR(studentUrl·?p=<토큰>&pupil=1)과 학생 참여 QR(qrLiveClassUrl)에는 절대 붙이지 않는다
+     (아이 화면에 교사실 복귀 버튼이 뜨면 안 됨). as_teacher=1 미리보기(기록 미저장)를 유지하고,
+     searchParams.set 으로 기존 쿼리를 보존하면서 중복 없이 한 번만 넣는다. */
+  function studentRoomUrl() {
+    try {
+      var u = new URL('index.html', location.href);
+      u.searchParams.set('as_teacher', '1');
+      u.searchParams.set('from', 'teacher');
+      return u.href;
+    } catch (e) { return 'index.html?as_teacher=1&from=teacher'; }
+  }
+  /* 학생실 링크를 교사가 새 탭으로 여는 용도인지 판별 — QR·참여 링크의 from=teacher 오염을 막는 가드 */
+  function isTeacherOpenedStudentLink(url) {
+    try {
+      var u = new URL(url, location.href);
+      return u.searchParams.get('p') == null && u.searchParams.get('pupil') !== '1' && u.searchParams.get('from') === 'teacher';
+    } catch (e) { return false; }
+  }
   function studentIssued(s) {
     if (liveServer()) return !!studentToken(s);
     return !!s.qrIssued;
@@ -7827,8 +7848,32 @@
   }
 
   /* ---------- QR 그리기 ---------- */
+  /* 경량화 — qrcode.min.js(20.9KB)는 첫 화면에는 쓰지 않으므로 QR을 처음 그릴 때 한 번만 불러온다.
+     로드가 끝나면 대기 중이던 [data-qr]와 크게 보기 QR을 다시 그린다. (실패 시 다음 요구에 다시 시도) */
+  var qrLibState = 0; /* 0 없음 · 1 로딩 중 · 2 준비됨 */
+  var qrLibPromise = null;
+  function ensureQrLib() {
+    if (window.qrcode) { qrLibState = 2; return Promise.resolve(true); }
+    if (qrLibState === 1 && qrLibPromise) return qrLibPromise;
+    qrLibState = 1;
+    qrLibPromise = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = 'assets/teacher_v26/qrcode.min.js';
+      s.async = true;
+      s.onload = function () {
+        qrLibState = 2;
+        try { paintQRs(); } catch (e) { }
+        if (QR_LIVE.open) { try { paintQrLive(); } catch (e2) { } }
+        resolve(true);
+      };
+      s.onerror = function () { qrLibState = 0; qrLibPromise = null; resolve(false); };
+      document.head.appendChild(s);
+    });
+    return qrLibPromise;
+  }
   var qrCache = {};
   function qrSvg(text) {
+    if (!window.qrcode) { ensureQrLib(); return '<div class="qr-fail" aria-hidden="true"></div>'; }
     if (qrCache[text]) return qrCache[text];
     var svg;
     try {
@@ -7846,7 +7891,10 @@
     return svg;
   }
   function paintQRs() {
-    $$('[data-qr]').forEach(function (el) {
+    var nodes = $$('[data-qr]');
+    if (!nodes.length) return;
+    if (!window.qrcode) { ensureQrLib(); return; } /* 라이브러리 도착 후 ensureQrLib onload 가 다시 호출 */
+    nodes.forEach(function (el) {
       var url = el.getAttribute('data-qr-url');
       if (!url) return;
       if (el.getAttribute('data-qr-painted') === url) return;
@@ -9341,6 +9389,9 @@
   window.__TOSS_TEACHER__ = {
     /* 서버 첫 동기화가 끝난 뒤 teacher.html 이 부른다 — 매핑·발급 토큰을 화면에 다시 반영 */
     refresh: function () { pullLiveState(); render(); },
+    /* 교사실 → 학생실 링크(항상 from=teacher · as_teacher=1) — 미리보기·검증용 */
+    studentRoomUrl: studentRoomUrl,
+    isTeacherOpenedStudentLink: isTeacherOpenedStudentLink,
     getState: function () {
       return clone({
         tab: state.tab, subject: state.subject, classId: state.classId, neisDemo: state.neisDemo,
