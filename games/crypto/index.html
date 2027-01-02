@@ -3763,7 +3763,7 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       box.appendChild(row);
     });
   }
-  function openIntel() { renderIntel(); $('scrimIntel').hidden = false; Sound.open(); }
+  function openIntel() { renderIntel(); $('scrimIntel').hidden = false; Sound.tap(); }
   function closeIntel() { $('scrimIntel').hidden = true; }
 
   /* ───────────── 도움말 (규칙은 여기에만 · 점수 구간 숫자는 쓰지 않는다) ───────────── */
@@ -3773,11 +3773,11 @@ window.__CRYPTO_DATA__ = {"meta":{"name":"CryptoHackKR_V1_3","title":"암호를 
       odds.innerHTML = REWARD_ORDER.map(k => '<li><b>' + esc(REWARDS[k].name) + '</b> ' + REWARDS[k].w + '%' + (k === 'patch' ? ' <small>노출 시 10%</small>' : '') + '</li>').join('');
     }
   }
-  function openHelp() { renderHelp(); $('scrimHelp').hidden = false; Sound.open(); }
+  function openHelp() { renderHelp(); $('scrimHelp').hidden = false; Sound.tap(); }
   function closeHelp() { $('scrimHelp').hidden = true; }
 
   /* ───────────── 모바일 순위 서랍 ───────────── */
-  function openSide() { $('side').classList.add('open'); $('sideScrim').hidden = false; Sound.open(); }
+  function openSide() { $('side').classList.add('open'); $('sideScrim').hidden = false; Sound.tap(); }
   function closeSide() { $('side').classList.remove('open'); $('sideScrim').hidden = true; }
 
   /* ───────────── 피버 타임 (자동 글자 공개 없음) ───────────── */

@@ -903,26 +903,34 @@ img.brand-mark{
 }
 #toast.on{transform:translate(-50%,0); opacity:1}
 
-/* ---- 오프닝 타이틀 로고 ---- */
-.m00-title{padding:0 12px; z-index:2}
+/* ---- 오프닝 타이틀 로고 (2027-01-02 — 생성형 타이포그래픽 로고 + 금빛 휘광) ---- */
+.m00-title{padding:0 12px; z-index:2;
+  background:radial-gradient(ellipse 64% 54% at 50% 50%, rgba(9,20,38,.46) 0%, rgba(9,20,38,.20) 56%, rgba(9,20,38,0) 100%)}
 .m00-title:before{display:none}
 .m00-title-logo{
-  display:block; width:min(94vw, 470px); height:auto; margin:0 auto;
-  filter:drop-shadow(0 12px 22px rgba(30,20,10,.45)) drop-shadow(0 0 18px rgba(255,232,170,.35));
+  display:block; width:min(86vw, 420px); height:auto; margin:0 auto;
+  filter:drop-shadow(0 14px 26px rgba(8,16,34,.55)) drop-shadow(0 0 28px rgba(255,214,120,.42));
+  animation:m00LogoGlow 3.6s ease-in-out infinite;
 }
+@keyframes m00LogoGlow{0%,100%{filter:drop-shadow(0 14px 26px rgba(8,16,34,.55)) drop-shadow(0 0 24px rgba(255,214,120,.36))}50%{filter:drop-shadow(0 14px 26px rgba(8,16,34,.55)) drop-shadow(0 0 38px rgba(255,226,150,.62))}}
 .m00-title-sub{
-  margin-top:2px; font-size:14.5px; font-weight:800; color:#fff8e6; letter-spacing:.03em;
-  -webkit-text-stroke:2px rgba(46,28,10,.62); paint-order:stroke fill;
-  text-shadow:0 1px 0 rgba(30,18,6,.9),0 2px 6px rgba(0,0,0,.75),0 0 14px rgba(20,12,4,.7); text-align:center;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  margin:10px auto 0; padding:5px 16px 6px; border-radius:999px;
+  background:linear-gradient(180deg, rgba(18,34,56,.86), rgba(9,20,36,.9));
+  border:1.5px solid rgba(255,224,150,.62);
+  box-shadow:0 8px 18px rgba(6,16,30,.35), inset 0 1px 0 rgba(255,255,255,.16);
+  font-size:14px; font-weight:800; color:#ffe9b0; letter-spacing:.04em;
+  -webkit-text-stroke:0; text-shadow:0 1px 2px rgba(0,0,0,.55); text-align:center; white-space:nowrap;
 }
 @keyframes m00TitleUp{from{opacity:1;transform:scale(1.03) translateY(0)}to{opacity:1;transform:scale(1) translateY(-32vh)}}
 @keyframes m00TitleOut{from{opacity:1;transform:scale(1) translateY(-32vh)}to{opacity:0;transform:scale(1.06) translateY(-32vh)}}
 .m00-pick{top:30%; padding:0 12px}
-.m00-pick-card.parchment{max-width:440px; gap:7px; padding:4px 2px 4px; border-width:22px; filter:drop-shadow(0 14px 28px rgba(0,0,0,.48))}
-.m00-pick .set-label{font-size:12px; font-weight:800; color:var(--paper-ink-2); margin:0}
+.m00-pick-card.parchment{max-width:452px; gap:8px; padding:6px 4px 6px; border-width:22px; filter:drop-shadow(0 16px 30px rgba(0,0,0,.5)) drop-shadow(0 0 18px rgba(255,214,120,.22))}
+.m00-pick .set-label{font-family:var(--font-display); font-size:13.5px; font-weight:800; color:var(--paper-ink); margin:2px 0 0; letter-spacing:-.01em; display:flex; align-items:center; gap:6px}
+.m00-pick .set-label:before{content:'✦'; font-family:var(--font-sans); font-size:10px; color:#c98a10; line-height:1}
 .m00-pick .chip-row{gap:5px}
-.m00-pick .chip-btn{flex:1 1 0; min-width:0; padding:0; font-size:12.5px; letter-spacing:-.02em; border-width:10px 8px; min-height:46px}
-.m00-pick .btn-ribbon{margin-top:1px}
+.m00-pick .chip-btn{flex:1 1 0; min-width:0; padding:0; font-size:13px; letter-spacing:-.02em; border-width:10px 8px; min-height:48px}
+.m00-pick .btn-ribbon{margin-top:2px; font-size:18.5px; min-height:56px}
 .pick-note{font-size:11.5px; color:var(--paper-ink-2)}
 
 /* ---- V2.4 문항 풀이 중 상/하 분리 (모바일 <1024) ---- */
@@ -989,10 +997,10 @@ img.brand-mark{
   .tnode.t-boss .tnode-img img{width:32px; height:32px}
   .tnode-num{font-size:10px; line-height:15px}
   #sideInfo{left:116px; bottom:24px; width:160px; padding:0 2px 2px; border-width:16px 14px}
-  .m00-title-logo{width:min(52vw, 520px)}
+  .m00-title-logo{width:min(46vw, 500px)}
   .m00-pick{top:36%}
   .m00-pick-card.parchment{max-width:500px; padding:6px 4px 6px}
-  .m00-title-sub{font-size:17px}
+  .m00-title-sub{font-size:16px}
   .bubble{max-width:250px; font-size:12.5px; padding:0 2px 2px}
 }
 @media (max-width: 1023px){
@@ -1082,11 +1090,11 @@ img.brand-mark{
 #m00.exiting .m00-pick{animation:m00PickOut .28s ease both;pointer-events:none}
 @keyframes v63TitleIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes v63TitleOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-10vh) scale(1.05)}}
-#m00 .m00-title-logo{width:min(96vw,480px);filter:drop-shadow(0 14px 26px rgba(24,14,4,.62)) drop-shadow(0 0 24px rgba(255,224,150,.58)) saturate(1.08) contrast(1.05)}
-#m00 .m00-title-sub{font-size:16px;-webkit-text-stroke:2.5px rgba(40,24,8,.75);text-shadow:0 1px 0 rgba(26,15,5,.95),0 2px 8px rgba(0,0,0,.82),0 0 16px rgba(20,12,4,.75)}
+#m00 .m00-title-logo{width:min(84vw,420px)}
+#m00 .m00-title-sub{font-size:14.5px}
 @media (min-width:1024px){
-  #m00 .m00-title-logo{width:min(54vw,560px)}
-  #m00 .m00-title-sub{font-size:19px}
+  #m00 .m00-title-logo{width:min(46vw,520px)}
+  #m00 .m00-title-sub{font-size:16.5px}
 }
 /* 하단 내비 = 본체와 같은 픽셀 아이콘(부모 .mobile-bottom 이 모바일 하단 내비를 맡는다) */
 #tabbar .v63-tb-ico{display:block;width:25px;height:25px;image-rendering:pixelated;object-fit:contain;pointer-events:none}
@@ -1210,7 +1218,7 @@ img.brand-mark{
   <div class="m00-layer m00-wall"><div class="wall-run"></div></div>
   <div class="m00-layer m00-flags" id="m00Flags"></div>
   <div class="m00-layer m00-clouds"><div class="cloud-pane cloud-l"></div><div class="cloud-pane cloud-c"></div><div class="cloud-pane cloud-r"></div></div>
-  <div class="m00-title"><img class="m00-title-logo" id="m00TitleLogo" src="assets/ui/title_logo_tower.webp" alt="무한의 탑"><div class="m00-title-sub" id="m00TitleSub"></div></div>
+  <div class="m00-title"><img class="m00-title-logo" id="m00TitleLogo" src="assets/ui/title_logo_tower_v2.webp" alt="무한의 탑" width="840" height="581"><div class="m00-title-sub" id="m00TitleSub"></div></div>
   <div class="m00-pick" id="m00Pick" aria-label="학년과 과목 선택">
     <div class="m00-pick-card parchment">
       <div class="entry-panel-inner" id="entryInner"></div>
@@ -1429,7 +1437,7 @@ const TOWER_BALANCE_CONFIG = {
   assets: {
     m00: ['assets/m00/m00_tower_base_avatar.webp','assets/m00/m00_tower_wall_tile.webp','assets/m00/m00_clouds_foreground.webp','assets/m00/m00_sky_horizon.webp'],
     ui: ['assets/ui/icon_lantern.webp','assets/ui/icon_flag_safe.webp','assets/ui/icon_chest_treasure.webp','assets/ui/icon_ticket_scroll.webp','assets/ui/icon_star.webp','assets/ui/icon_challenge_banner.webp',
-      'assets/ui/icon_tower_emblem.webp','assets/ui/title_logo_tower.webp','assets/ui/ui_panel_parchment.webp','assets/ui/ui_button_ribbon.webp',
+      'assets/ui/icon_tower_emblem.webp','assets/ui/title_logo_tower_v2.webp','assets/ui/ui_panel_parchment.webp','assets/ui/ui_button_ribbon.webp',
       'assets/ui/ui_panel_question.webp','assets/ui/ui_choice_pill.webp','assets/ui/ui_badge_ribbon.webp']
   },
   /* V2.5 고층 ‘상’ 자동 완충·쿨다운 정책 — questionProvider(window.YSYS_TOWER_ADAPTERS.questionProvider)가 사용 */

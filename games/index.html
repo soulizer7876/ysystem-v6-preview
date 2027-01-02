@@ -129,7 +129,7 @@ window.YSYS_HUB_GAMES = [
   { id: 'slime', order: 20, enabled: true, title: '슬라임 진화 머지', tagline: '먹이고 합치는 175종 슬라임 진화 도감', category: '퍼즐', accentFrom: '#10B981', accentTo: '#34D399', accentText: '#04231A', thumb: './_hub/thumb_slime.webp', href: './slime/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: '' },
   { id: 'fishing', order: 30, enabled: true, title: '보물 낚시왕', tagline: '찌를 던져 월척! 48종 도트 물고기 도감', category: '수집', accentFrom: '#0EA5E9', accentTo: '#2DD4BF', accentText: '#04222B', thumb: './_hub/thumb_fishing.webp', href: './fishing/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: '' },
   { id: 'crypto', order: 40, enabled: true, title: '암호를 지켜라!', tagline: '문제로 점수 쌓고 친구 암호를 해킹!', category: '대결', accentFrom: '#A855F7', accentTo: '#22D3EE', accentText: '#140E2A', thumb: './_hub/thumb_crypto.webp', href: './crypto/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: '' },
-  { id: 'castle', order: 50, enabled: true, title: '뚝딱 성 공성전', tagline: '성 쌓고 투석기로 와르르! 3D 공성 배틀', category: '액션', accentFrom: '#F59E0B', accentTo: '#FB7185', accentText: '#2A1405', thumb: './_hub/thumb_castle.webp', href: './castle/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: 'NEW' }
+  { id: 'castle', order: 50, enabled: true, title: '뚝딱 공성전', tagline: '성 쌓고 투석기로 와르르! 3D 공성 배틀', category: '액션', accentFrom: '#F59E0B', accentTo: '#FB7185', accentText: '#2A1405', thumb: './_hub/thumb_castle.webp', href: './castle/', subjects: ['국어', '수학', '영어', '과학', '사회'], tag: 'NEW' }
 ];
 </script>
 
@@ -191,12 +191,7 @@ window.YSYS_HUB_GAMES = [
       try { var on = ARS.toggleSfx(); syncHubSound(); if (on) ARS.play('ui_toggle'); } catch (e) { }
     }
   });
-  /* 게임 카드·뒤로가기 링크를 누를 때 클릭/열기 효과음 */
-  document.addEventListener('pointerdown', function (e) {
-    if (!ARS) return;
-    var t = e.target && e.target.closest ? e.target.closest('a.gplay, a.thumb, a.back-link') : null;
-    if (t) { try { ARS.play(t.classList.contains('back-link') ? 'ui_click' : 'ui_open'); } catch (er) { } }
-  }, { capture: true, passive: true });
+  /* 카드·뒤로가기 같은 화면 이동에는 효과음을 넣지 않는다 (Y 피드백 2027-01-02 — 이동할 때마다 나던 'ui_open' 스윕음 제거) */
 
   /* ── 색상 유틸 (보더용 톤 블렌드) ── */
   function hexToRgb(h) {
@@ -450,7 +445,7 @@ window.YSYS_HUB_GAMES = [
     if (r.level != null || r.kills != null) return null; /* 별빛 서바이벌 형식은 별도 렌더 */
     return r;
   }
-  function gameTitle(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i].title; return { survivor: '별빛 서바이벌', slime: '슬라임 진화 머지', fishing: '보물 낚시왕', crypto: '암호를 지켜라!', castle: '뚝딱 성 공성전' }[id] || '게임'; }
+  function gameTitle(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i].title; return { survivor: '별빛 서바이벌', slime: '슬라임 진화 머지', fishing: '보물 낚시왕', crypto: '암호를 지켜라!', castle: '뚝딱 공성전' }[id] || '게임'; }
   function toNum(v) { if (typeof v === 'number' && isFinite(v)) return v; if (v != null && v !== '' && isFinite(Number(v))) return Number(v); return null; }
   function recEl(id) { return document.querySelector('[data-record="' + id + '"]'); }
   function showRec(el, html) { if (!el) return; el.innerHTML = html; el.hidden = false; }

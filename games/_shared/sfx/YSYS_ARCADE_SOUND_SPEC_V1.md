@@ -101,9 +101,11 @@ games/_shared/sfx/
 - **GAME 01 별빛 서바이벌**: `ui_click`·`countdown_tick`·`upgrade`·`fever_start`·`impact_hit`·`coin`·`game_win`/`game_end` + `bgm_fever`/`bgm_adventure`
 - **GAME 02 슬라임 진화 머지**: `ui_click`·`ui_toggle`·`reward_pop`·`reward_jackpot`·`quiz_correct`·`quiz_wrong`·`explosion`·`game_win` + `bgm_calm`
 - **GAME 03 보물 낚시왕**: `ui_click`·`impact_hit`·`reward_pop`·`coin`·`reward_jackpot`·`fever_start`·`game_win` + `bgm_adventure`
-- **GAME 04 암호를 지켜라**: `ui_click`·`ui_open`·`quiz_correct`·`quiz_wrong`·`ui_error`·`countdown_tick`·`phase_start`·`game_win` + `bgm_fever`
-- **GAME 05 뚝딱 성 공성전**: `block_wood`·`block_stone`·`block_gold`·`impact_hit`·`impact_break`·`explosion`·`repair`·`upgrade`·`phase_start`·`fever_start`·`game_win` + `bgm_adventure`
-- **허브**: `ui_toggle`·`ui_open`·`ui_click` (BGM은 원하면 `bgm_calm`)
+- **GAME 04 암호를 지켜라**: `ui_click`·`quiz_correct`·`quiz_wrong`·`ui_error`·`countdown_tick`·`phase_start`·`game_win` + `bgm_fever`
+- **GAME 05 뚝딱 공성전**: `block_wood`·`block_stone`·`block_gold`·`impact_hit`·`impact_break`·`explosion`·`repair`·`upgrade`·`phase_start`·`fever_start`·`game_win` + `bgm_adventure`
+- **허브**: `ui_toggle` (효과음 토글만; BGM은 원하면 `bgm_calm`)
+
+> **2027-01-02 Y 피드백 — 이동 효과음(`ui_open` 스윕) 제거**: 허브의 카드·뒤로가기 이동, 암호를 지켜라의 패널 열기에서 `ui_open`(open_002 · 650→5850Hz 상승 스윕, "뷰잉")을 빼고 `ui_click`(암호 패널) 또는 무음(허브 이동)으로 바꿨다. `ui_open`은 이제 보물 낚시왕의 찌 던지기(`cast`)에만 남는다. 정답·오답·획득·타격 등 게임 핵심 효과음은 그대로다.
 
 ---
 

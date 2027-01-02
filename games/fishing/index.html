@@ -77,6 +77,9 @@ img{image-rendering:pixelated}
 .title-main{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .brand h1{font-family:var(--font-d);font-size:clamp(44px,13vw,64px);font-weight:900;letter-spacing:-.045em;line-height:1.04;color:#fff8ea;text-shadow:0 4px 0 #0c1a26,0 2px 0 #0c1a26,0 14px 34px rgba(0,0,0,.65);text-align:center}
 .brand h1 em{font-style:normal;color:var(--gold2)}
+/* V2.1 — 생성형 타이포그래픽 타이틀 로고(보물 낚시왕) */
+.brand .title-logo{display:block;width:min(88vw,440px);height:auto;margin:0 auto;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(255,214,120,.18));user-select:none;-webkit-user-drag:none}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .title-stats{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap}
 .tchip{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;background:rgba(10,22,32,.78);border:1.5px solid rgba(244,239,228,.16);font-size:12.5px;font-weight:800;color:#cddce7;white-space:nowrap}
 .tchip b{color:#fff3d6;font-weight:900}
@@ -103,6 +106,7 @@ img{image-rendering:pixelated}
   .title-inner{margin:-54px auto 0;padding:0 28px 24px}
   .title-main{gap:14px}
   .brand h1{font-size:clamp(56px,5.6vw,88px)}
+  .brand .title-logo{width:min(46vw,540px)}
   .mode-grid{flex-direction:row;gap:14px;max-width:940px;margin-top:2px}
   .mode-card{flex:1;flex-direction:column;align-items:center;text-align:center;min-height:0;padding:18px 12px 16px;gap:8px}
   .mode-card .mc-go{display:none}
@@ -510,7 +514,7 @@ body.touch .dpad,.dpad.force{display:block}
   <div class="title-bg"><img id="titleHero" src="assets/title_hero.webp" alt="" draggable="false"></div>
   <div class="title-inner">
     <div class="title-main">
-      <header class="brand"><h1>보물 <em>낚시왕</em></h1></header>
+      <header class="brand"><h1 class="sr-only">보물 낚시왕</h1><img class="title-logo" id="titleLogo" src="assets/title_logo.webp" alt="보물 낚시왕" width="840" height="360" draggable="false"></header>
       <div class="title-stats">
         <span class="tchip">📖 도감 <b id="tDex">0/48</b></span>
         <span class="tchip">🪙 <b id="tCoins">0</b> 코인</span>
@@ -4254,7 +4258,7 @@ window.YS = window.YS || {};
     /* 공통 진입 게이트 — 교사 설정 맨 앞 · 학생 QR 바로 진입 */
     if (window.YSYSArcadeEntry) {
       window.YSYS_ARCADE_ENTRY_HANDLE = window.YSYSArcadeEntry.init({
-        gameId: 'fishing', title: '보물 낚시왕', emoji: '🎣',
+        gameId: 'fishing', title: '보물 낚시왕', emoji: '🎣', logo: './assets/title_logo.webp',
         defaults: { subject: 'math', grade: 5, publisher: 'iscream,chunjae,common', unit: '', unitName: '' },
         apply: function (cfg) {
           var map = { math: 'math', eng: 'english', sci: 'science', soc: 'social', kor: 'kor' };

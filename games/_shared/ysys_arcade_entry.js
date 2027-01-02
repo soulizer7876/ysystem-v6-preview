@@ -2,7 +2,7 @@
    YSY 아케이드 공통 진입 — 교사 설정 게이트 + 학생 QR (2027-01-02)
    games/_shared/ysys_arcade_entry.js  ·  의존성: arcade_client.js, qrcode.js(로컬)
 
-   모든 게임(별빛 서바이벌·슬라임 진화 머지·뚝딱 성 공성전·암호를 지켜라!·보물 낚시왕)이
+   모든 게임(별빛 서바이벌·슬라임 진화 머지·뚝딱 공성전·암호를 지켜라!·보물 낚시왕)이
    같은 URL 파라미터 규격과 같은 첫 화면을 쓰도록 공통 모듈로 뺐다.
 
    ■ 공통 URL 파라미터 규격 (QR · 링크 공통)
@@ -178,6 +178,13 @@
     '.yqe-emoji{width:56px;height:56px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;font-size:30px;line-height:1;background:linear-gradient(145deg,#ffffff 0%,#fdf3da 55%,#f7e2ab 100%);border:1.5px solid #dfbe6e;box-shadow:0 6px 16px rgba(120,88,24,.22),inset 0 1px 0 #fff}',
     '.yqe-head h1{margin:0;font-size:23px;line-height:1.2;font-weight:900;letter-spacing:-.03em;color:#132333}',
     '.yqe-head p{margin:3px 0 0;font-size:13px;font-weight:700;color:#687b8c;letter-spacing:-.01em}',
+    '.yqe-head.has-logo{flex-direction:column;align-items:flex-start;gap:5px;margin:2px 0 12px}',
+    '.yqe-head .yqe-logo{display:block;width:min(100%,330px);height:auto;max-width:100%;min-width:0;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 4px 9px rgba(40,28,8,.16))}',
+    '.yqe-head-tx{min-width:0;width:100%}',
+    '.yqe-head.has-logo p{margin:0}',
+    '.yqe-head .yqe-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}',
+    '.yqe-card.pupil .yqe-head.has-logo{align-items:center}',
+    '.yqe-card.pupil .yqe-head .yqe-logo{width:min(88%,310px)}',
     '.yqe-field{display:flex;align-items:flex-start;gap:10px;margin-top:11px}',
     '.yqe-flabel{flex:0 0 52px;padding-top:13px;font-size:13.5px;font-weight:900;color:#4a5d6f;letter-spacing:-.01em}',
     '.yqe-opts{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:7px;min-width:0}',
@@ -235,6 +242,8 @@
     ' .yqe-card{padding:16px 15px 15px;border-radius:22px}',
     ' .yqe-head h1{font-size:20px}',
     ' .yqe-emoji{width:48px;height:48px;font-size:26px;border-radius:14px}',
+    ' .yqe-head .yqe-logo{width:min(84%,290px)}',
+    ' .yqe-card.pupil .yqe-head .yqe-logo{width:min(88%,290px)}',
     ' .yqe-field{gap:6px;margin-top:9px}',
     ' .yqe-flabel{flex:0 0 44px;padding-top:12px;font-size:13px}',
     ' .yqe-field.yqe-extra .yqe-flabel{flex:0 0 58px;font-size:12px}',
@@ -316,6 +325,20 @@
     var gameId = opts.gameId || 'arcade';
     var title = opts.title || 'Y 아케이드';
     var emoji = opts.emoji || '🎮';
+    /* opts.logo — 생성형 타이포그래픽 타이틀 이미지(선택). 있으면 이모지+글자 대신 로고 그림을 보여 준다. */
+    var logo = opts.logo ? String(opts.logo) : '';
+    function headHTML(sub) {
+      if (logo) {
+        return '<div class="yqe-head has-logo">' +
+          '<img class="yqe-logo" src="' + esc(logo) + '" alt="' + esc(title) + '">' +
+          '<div class="yqe-head-tx"><h1 class="yqe-sr">' + esc(title) + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' +
+        '</div>';
+      }
+      return '<div class="yqe-head">' +
+        '<div class="yqe-emoji" aria-hidden="true">' + esc(emoji) + '</div>' +
+        '<div><h1>' + esc(title) + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' +
+      '</div>';
+    }
     var LS_KEY = LS_PREFIX + gameId;
     var EXTRAS = normExtraOptions(opts.extraOptions);
     function extraItem(group, v) { for (var i = 0; i < group.items.length; i++) if (group.items[i].v === String(v)) return group.items[i]; return null; }
@@ -458,10 +481,7 @@
             '</div>' +
             '<button type="button" class="yqe-x" id="yqeClose" aria-label="닫기"' + (startedOnce ? '' : ' hidden') + '>✕</button>' +
           '</div>' +
-          '<div class="yqe-head">' +
-            '<div class="yqe-emoji" aria-hidden="true">' + esc(emoji) + '</div>' +
-            '<div><h1>' + esc(title) + '</h1><p>학년·과목·단원을 고르고 게임을 시작하세요</p></div>' +
-          '</div>' +
+          headHTML('학년·과목·단원을 고르고 게임을 시작하세요') +
           '<div class="yqe-field"><div class="yqe-flabel">과목</div><div class="yqe-opts" id="yqeSubjOpts">' + subjChips + '</div></div>' +
           '<div class="yqe-field"><div class="yqe-flabel">학년</div><div class="yqe-opts" id="yqeGradeOpts">' + gradeChips + '</div></div>' +
           '<div class="yqe-field"><div class="yqe-flabel">출판사</div><div class="yqe-opts" id="yqePubOpts">' + pubChips + '</div></div>' +
@@ -602,10 +622,7 @@
             '<a class="yqe-back hub" href="../' + (location.search || '') + '" aria-label="Y 아케이드로 돌아가기">← 아케이드</a>' +
           '</div>' +
           '<div class="yqe-pbadge-k">선생님이 고른 오늘의 학습</div>' +
-          '<div class="yqe-head">' +
-            '<div class="yqe-emoji" aria-hidden="true">' + esc(emoji) + '</div>' +
-            '<div><h1>' + esc(title) + '</h1></div>' +
-          '</div>' +
+          headHTML('') +
           '<div class="yqe-badges">' + badges + '</div>' +
           '<button type="button" class="yqe-btn go" id="yqeBtnStart"><span aria-hidden="true">▶</span> 게임 시작</button>' +
           '<p class="yqe-pnote">설정 없이 바로 시작해요!</p>' +
