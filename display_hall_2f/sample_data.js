@@ -28,7 +28,7 @@
   var TROPHIES = [
     T({ id: 'tr-0047', serial: '#0047', serial_no: 47, game_id: 'siege', student_id: STUDENT_ID,
       display_name: '김서윤', won_on: '2026-12-29', won_at: '2026-12-29T19:42:00+09:00', score: 980,
-      room_title: '뚝딱 성 공성전', unit_label: '수학 4단원',
+      room_title: '뚝딱 공성전', unit_label: '수학 4단원',
       material: 'mat_opal', gem: 'gem_ruby', ribbon: 'ribbon_crimson', aura: 'aura_rainbow',
       rarity: 'legendary', visual_seed: 4701 }),
     T({ id: 'tr-0046', serial: '#0046', serial_no: 46, game_id: 'survivor', student_id: STUDENT_ID,
@@ -58,7 +58,7 @@
       rarity: 'common', visual_seed: 3906 }),
     T({ id: 'tr-0035', serial: '#0035', serial_no: 35, game_id: 'siege', student_id: STUDENT_ID,
       display_name: '김서윤', won_on: '2026-12-04', won_at: '2026-12-04T19:15:00+09:00', score: 540,
-      room_title: '뚝딱 성 공성전', unit_label: '사회 1단원',
+      room_title: '뚝딱 공성전', unit_label: '사회 1단원',
       material: 'mat_bronze', gem: 'gem_none', ribbon: 'ribbon_none', aura: 'aura_none',
       rarity: 'common', visual_seed: 3507 })
   ];

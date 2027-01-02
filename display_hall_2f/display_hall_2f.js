@@ -65,7 +65,7 @@
     slime: { ko: '슬라임 진화 머지', short: '슬라임', gem: [24, 9.5], gs: 6.5, ribbonDy: 0 },
     fishing: { ko: '보물 낚시왕', short: '낚시왕', gem: [22, 22], gs: 7, ribbonDy: 0 },
     crypto: { ko: '암호를 지켜라!', short: '암호 지켜라', gem: [24, 25], gs: 9, ribbonDy: 4 },
-    siege: { ko: '뚝딱 성 공성전', short: '공성전', gem: [24, 15], gs: 9, ribbonDy: -1 }
+    siege: { ko: '뚝딱 공성전', short: '공성전', gem: [24, 15], gs: 9, ribbonDy: -1 }
   };
   var MATERIALS = ['mat_gold', 'mat_rose_gold', 'mat_silver', 'mat_bronze', 'mat_sapphire',
     'mat_emerald', 'mat_amethyst', 'mat_crystal', 'mat_opal'];
