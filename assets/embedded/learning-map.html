@@ -822,6 +822,7 @@ body[data-motion=rail] .is-sailing img,body[data-motion=ground] .is-sailing img{
 
 .gw-num[data-xp]::after{content:attr(data-xp);position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;font:900 17px/1.25 Pretendard,sans-serif;background:#30273a;color:#ffe568;border:2px solid #ffda56;border-radius:9px;padding:2px 6px;box-shadow:0 3px 0 #17253870;pointer-events:none}
 .gw-num.left-xp:after{left:auto;right:calc(100% + 4px)}
+.gw-num.is-done[data-xp]::after{background:#15342b;color:#a9f2c9;border-color:#5fd39a;box-shadow:0 3px 0 #0d201a70}
 #ship.ship,.world .ship{width:96px!important;height:96px!important;pointer-events:none}
 
 @keyframes beacon43{to{transform:scale(1.13);opacity:.65}}
@@ -1616,7 +1617,7 @@ function festival46(el,k,still){
  }requestAnimationFrame(play)
 }
 
-const oldKeepers=keepers.slice();window.VoyageLearning={padlock,why(slot){return !assignment().open||!gate(slot)?.open?'선생님이 아직 열지 않은 관문이에요.':slot===slots[9]?'1~8관문과 오답 쉼터를 마치면 열려요.':slot===slots[8]?'1~8관문에 먼저 도전해 주세요.':'앞 관문을 마치면 열려요.'},release(ids){if(!teacherAllowed()||npc)return;for(const id of ids)assignment(id).open=true;save();refresh();document.dispatchEvent(new Event('voyage-settings'))},gateXP(slot){return isPassed(slot)?Number((slot===slots[8]?profile().reviewBonus:profile().rewarded?.[slot])||0):null},retheme(){M.gateways.forEach((g,i)=>{names[i]=g.title;keepers[i]=g.keeperName||oldKeepers[i]})},openTeacher,trainingStatus,stage:slot=>gate(slot)?.stage,exitTeacherPreview,claimAttendance:(date,amount)=>{if(teacherPreview)return false;state.attendance=C.claimAttendance(state.attendance,date,amount);save();refresh();return true},snapshot:sigmaSnapshot,isPassed,isEnabled:enabled,count:s=>pool(s).length,open,refresh,bankSize:bank.length,recommended:()=>slots.find(s=>enabled(s)&&!isPassed(s))};
+const oldKeepers=keepers.slice();window.VoyageLearning={padlock,why(slot){return !assignment().open||!gate(slot)?.open?'선생님이 아직 열지 않은 관문이에요.':slot===slots[9]?'1~8관문과 오답 쉼터를 마치면 열려요.':slot===slots[8]?'1~8관문에 먼저 도전해 주세요.':'앞 관문을 마치면 열려요.'},release(ids){if(!teacherAllowed()||npc)return;for(const id of ids)assignment(id).open=true;save();refresh();document.dispatchEvent(new Event('voyage-settings'))},gateXP(slot){return isPassed(slot)?Number((slot===slots[8]?profile().reviewBonus:profile().rewarded?.[slot])||0):null},gateDone(slot){if(!isPassed(slot))return false;const i=slots.indexOf(slot);if(i<0)return false;if(i===8)return true;const p=profile(),st=state.settings||{},g=gate(slot);const needGate=Math.max(0,Number(payout(i)||0)-Number(p.rewarded?.[slot]||0)),needQ=Math.max(0,(Number(g&&g.count)||0)*(Number(st.questionXP)||0)-Number(p.gateQuestionXP?.[slot]||0));return needGate<=0&&needQ<=0},retheme(){M.gateways.forEach((g,i)=>{names[i]=g.title;keepers[i]=g.keeperName||oldKeepers[i]})},openTeacher,trainingStatus,stage:slot=>gate(slot)?.stage,exitTeacherPreview,claimAttendance:(date,amount)=>{if(teacherPreview)return false;state.attendance=C.claimAttendance(state.attendance,date,amount);save();refresh();return true},snapshot:sigmaSnapshot,isPassed,isEnabled:enabled,count:s=>pool(s).length,open,refresh,bankSize:bank.length,recommended:()=>slots.find(s=>enabled(s)&&!isPassed(s))};
 })();
 
 
@@ -2479,11 +2480,12 @@ for(const type of ['pointerdown','keydown','wheel'])document.addEventListener(ty
         gw._label.querySelector('.gl-sub').textContent = gw.label.sub;
         gw._node.classList.toggle('is-learned', YCurriculum.isDone(gw.unit_id));
         gw._node.classList.toggle('is-optional', !window.VoyageLearning.isEnabled(gw.unit_id, info.enabled));
-        const score=window.VoyageLearning.gateXP(gw.unit_id), num=gw._node.querySelector('.gw-num');
-        if(score===null)delete num.dataset.xp;else num.dataset.xp=score+' XP';
+        const score=window.VoyageLearning.gateXP(gw.unit_id), done=score!==null&&window.VoyageLearning.gateDone(gw.unit_id), num=gw._node.querySelector('.gw-num');
+        if(score===null)delete num.dataset.xp;else num.dataset.xp=score+(done?' XP · 완료':' XP');
+        num.classList.toggle('is-done',!!done);
         const [x,y]=gw.px, [dx,dy]=gw.dock_px;
         num.classList.toggle('left-xp', x>S.W-138 || (x>140&&dx>x&&dx-x<155&&Math.abs(dy-y)<76));
-        gw._node.setAttribute('aria-label', pad2(gw.order)+' '+gw.title+' · '+gw.label.sub+(score===null?'':' · '+score+' XP'));
+        gw._node.setAttribute('aria-label', pad2(gw.order)+' '+gw.title+' · '+gw.label.sub+(score===null?'':' · '+score+' XP'+(done?' 완료':'')));
       }
     });
   }

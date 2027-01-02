@@ -30,8 +30,6 @@
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;word-break:keep-all;overflow-wrap:break-word}
 button{font-family:inherit;color:inherit;touch-action:manipulation;word-break:keep-all}
-.embed .bottomnav{display:none}
-.embed #app{padding-bottom:0}
 [hidden]{display:none !important}
 .px{image-rendering:pixelated;image-rendering:crisp-edges;display:block;flex:none}
 :focus-visible{outline:2px solid var(--gold-l2);outline-offset:2px}
@@ -139,7 +137,6 @@ button{font-family:inherit;color:inherit;touch-action:manipulation;word-break:ke
 .sheet{position:fixed;left:0;right:0;bottom:calc(58px + var(--safe-b));z-index:50;max-height:calc(88dvh - 58px - var(--safe-b));display:flex;flex-direction:column;
   background:linear-gradient(180deg,#182a3a 0%,#12212e 100%);border-top:2px solid #e2b877;border-radius:20px 20px 0 0;
   box-shadow:0 -12px 40px rgba(0,0,0,.6);animation:sheetIn .26s cubic-bezier(.2,.9,.3,1) both;padding-bottom:4px}
-.embed .sheet{bottom:0;max-height:88dvh}
 @keyframes sheetIn{from{transform:translateY(28px);opacity:.4}to{transform:none;opacity:1}}
 .sheet-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px 14px;
   border-bottom:1px solid rgba(237,195,122,.16)}
@@ -546,7 +543,7 @@ button{font-family:inherit;color:inherit;touch-action:manipulation;word-break:ke
   // ── 실행 모드 플래그 ─────────────────────────────────────────
   const QS = new URLSearchParams(location.search || '');
   const DEV = QS.get('dev') === '1';                       // 검증 도구·내부 ID 는 ?dev=1 에서만
-  const EMBED = QS.get('embed') === '1';                   // 본체 임베드 시 자체 4탭 크롬 숨김
+  const EMBED = QS.get('embed') === '1';                   // 본체 풀화면 임베드 표시(자체 4탭·시트는 그대로 유지 — V6.13)
   const VERSION = '3.3';
 
   // ── 상수 ──────────────────────────────────────────────────────
@@ -2775,7 +2772,6 @@ button{font-family:inherit;color:inherit;touch-action:manipulation;word-break:ke
   // ── 초기화 ────────────────────────────────────────────────────
   function init() {
     RT.stage = $('#stage'); RT.canvas = $('#game'); RT.ctx = RT.canvas.getContext('2d');
-    if (EMBED) $('#app').classList.add('embed');
     if (DEV && $('#helpTools')) $('#helpTools').hidden = false;
     loadState(); syncAp();
     loadSprites().then(() => {

@@ -739,25 +739,25 @@ body.y6-route-our #y6OurSlot,body.y6-route-our .y6-plugin-slot.y6-our-slot{posit
 body.y6-route-our #y6OurPersist{visibility:visible;opacity:1;pointer-events:auto}
 #y6OurPersist .y6-our-frame{display:block;width:100%;height:100%;border:0;background:#152430}
 body.y6-route-our .y6-our-frame{display:block;width:100%;height:100%;border:0;background:#152430}
-.y6-our-bar{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:4px;height:48px;min-height:48px;padding:0 7px;background:#152430;color:#f4efe4;border-bottom:1px solid #2b3f4e;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;white-space:nowrap;pointer-events:auto;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+.y6-our-bar{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:3px;height:48px;min-height:48px;padding:0 6px;background:linear-gradient(180deg,#16293a 0%,#101d26 100%);color:#f4efe4;border-bottom:1px solid rgba(224,168,69,.24);box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;white-space:nowrap;pointer-events:auto;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
 .y6-our-bar::-webkit-scrollbar{display:none}
-.y6-our-chip{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:36px;min-height:36px;padding:0 7px;border-radius:9px;border:1px solid #354d60;background:#1d2f3e;color:#e9eff4;font-family:inherit;font-size:12.5px;font-weight:750;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;line-height:1;box-sizing:border-box}
-.y6-our-chip:hover{background:#223646;border-color:#4a6478}
+.y6-our-chip{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:36px;min-height:36px;padding:0 7px;border-radius:12px;border:1px solid rgba(224,168,69,.24);background:linear-gradient(180deg,#1e3547 0%,#152838 100%);color:#f4efe4;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.28);font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;line-height:1;box-sizing:border-box}
+.y6-our-chip:hover{background:linear-gradient(180deg,#27465c 0%,#1a3247 100%);border-color:rgba(237,195,122,.48)}
 .y6-our-chip:active{transform:translateY(1px)}
 .y6-our-chip:focus-visible{outline:3px solid #e0a845;outline-offset:1px}
-.y6-our-chip svg{width:15px;height:15px;flex:none;color:#b7c4cf}
-.y6-our-chip b{font-weight:800;font-variant-numeric:tabular-nums}
-.y6-our-chip--gold{border-color:rgba(237,195,122,.42);background:#1a2c38;color:#edc37a}
-.y6-our-chip--gold svg{color:#edc37a}
+.y6-our-chip svg{width:15px;height:15px;flex:none;color:#e6c07a}
+.y6-our-chip b{font-weight:820;font-variant-numeric:tabular-nums}
+.y6-our-chip--gold{border-color:rgba(237,195,122,.46);background:linear-gradient(180deg,#3a3320 0%,#26301f 100%);color:#f4d69d;box-shadow:inset 0 1px 0 rgba(255,236,190,.16),0 1px 2px rgba(0,0,0,.3)}
+.y6-our-chip--gold svg{color:#f4d69d}
 .y6-our-chip--icon{width:34px;min-width:34px;padding:0}
-.y6-our-chip--ghost{background:transparent;border-color:transparent;color:#9fb2c1}
+.y6-our-chip--ghost{background:transparent;border-color:transparent;color:#9fb2c1;box-shadow:none}
 .y6-our-chip--ghost:hover{background:#1d2f3e;border-color:#354d60}
 .y6-our-chip--ghost svg{color:#9fb2c1}
-.y6-our-chip[aria-pressed="false"]{color:#8fa3b3;border-color:#2b3f4e;background:#16252f}
-.y6-our-chip[aria-pressed="false"] svg{color:#7f93a3}
+.y6-our-chip[aria-pressed="false"]{color:#9badbb;border-color:rgba(224,168,69,.16);background:#12212d}
+.y6-our-chip[aria-pressed="false"] svg{color:#8b9dab}
 .y6-our-chip[hidden]{display:none!important}
 .y6-our-bar-gap{flex:1 1 auto;min-width:4px}
-@media(max-width:380px){.y6-our-bar{gap:3px;padding:0 5px}.y6-our-chip{padding:0 7px;font-size:12px;gap:3px}.y6-our-chip--icon{width:32px;min-width:32px;padding:0}}
+@media(max-width:380px){.y6-our-bar{gap:2px;padding:0 4px}.y6-our-chip{padding:0 6px;font-size:12px;gap:3px}.y6-our-chip--icon{width:32px;min-width:32px;padding:0}}
 .y6-our-stage{position:relative;flex:1;min-height:0;background:transparent;pointer-events:none}
 .y6-our-loading{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 22%,#1d3345 0%,#152430 58%,#101d26 100%);color:#f4efe4;opacity:1;transition:opacity .26s ease;pointer-events:auto;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
 .y6-our-loading.is-out{opacity:0;pointer-events:none}
@@ -845,11 +845,11 @@ body.y6-route-our .y6-our-frame{display:block;width:100%;height:100%;border:0;ba
  /* ③ 「우리」 상단 바 — 62px · 15.5px · 44px 탭형 버튼 */
  :root{--y6-our-bar-h:62px}
  #y6OurBar{height:62px;min-height:62px;padding:0 18px;gap:8px;border-bottom:1px solid #314658}
- .y6-our-bar .y6-our-chip{height:44px;min-height:44px;padding:0 17px;border-radius:11px;font-size:15.5px;font-weight:800;gap:8px;letter-spacing:-.015em}
+ .y6-our-bar .y6-our-chip{height:44px;min-height:44px;padding:0 17px;border-radius:14px;font-size:15.5px;font-weight:800;gap:8px;letter-spacing:-.015em}
  .y6-our-bar .y6-our-chip svg{width:21px;height:21px}
  .y6-our-bar .y6-our-chip--icon{width:46px;min-width:46px;padding:0}
- .y6-our-bar .y6-our-chip--gold{background:#1a2d3b}
- .y6-our-bar .y6-our-chip:hover{background:#263e50;border-color:#58748a}
+ .y6-our-bar .y6-our-chip--gold{background:linear-gradient(180deg,#3a3320 0%,#26301f 100%)}
+ .y6-our-bar .y6-our-chip:hover{background:linear-gradient(180deg,#2b4c63 0%,#1c374f 100%);border-color:rgba(237,195,122,.55)}
  .y6-our-bar .y6-our-bar-gap{min-width:12px}
 }
 
@@ -878,6 +878,10 @@ body.y6-route-our .y6-our-frame{display:block;width:100%;height:100%;border:0;ba
 a.lab-open.y67-teacher-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box;background:#1c3b45;color:#ffe8ad;border:1px solid #e0a845;font-weight:760;letter-spacing:.01em}
 a.lab-open.y67-teacher-link:hover{background:#25505c;color:#fff3c8}
 a.lab-open.y67-teacher-link:focus-visible{outline:2px solid #f3d08a;outline-offset:2px}
+a.lab-open.y67-teacher-back{border-radius:999px;padding:5px 11px;font-size:13px;background:rgba(224,168,69,.14);color:#ffe7b0;min-height:38px}
+@media(max-width:480px){body.y67-from-teacher .mobile-chrome .brand>span:last-child{display:none}}
+/* from=teacher 동선에서는 상단 슬림 '← 교사실' 하나만 — 옛 플로팅 복귀 배지는 숨긴다 */
+body.y67-from-teacher #y67TeacherBack{display:none!important}
 
 /* 2) ← 교사실로 돌아가기 플로팅 배지 (교사 미리보기 전용, ?pupil=1이면 DOM 없음) */
 #y67TeacherBack{position:fixed;right:18px;bottom:18px;z-index:9400;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:#e0a845;color:#1a2b36;font-family:Pretendard,system-ui,'Malgun Gothic',sans-serif;font-weight:820;font-size:14.5px;letter-spacing:-.01em;text-decoration:none;border:1px solid #f6d99c;box-shadow:0 10px 26px rgba(0,0,0,.42);white-space:nowrap}
@@ -953,13 +957,8 @@ body.y67-hide-teacher #y67TeacherBack{display:none!important}
 /* V6.9 — 홈 유틸리티 줄: 옛 게임·상점 버튼 제거 후 출처 버튼만 차분하게 */
 .utility.utility--clean{padding-top:10px;justify-content:flex-end}
 .utility.utility--clean .credits{margin-left:auto;opacity:.62}
-/* V6.9.1 — 홈 유틸리티 줄: Y 아케이드 입구 버튼 1개 복원 (상점 버튼은 복원하지 않음) */
-.utility.utility--clean>button[data-action="arcade"]{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #e0a845;background:rgba(224,168,69,.13);color:#ffe7b0;font-weight:800;font-size:16px;letter-spacing:-.01em;transition:background .15s,color .15s,border-color .15s}
-.utility.utility--clean>button[data-action="arcade"]:hover{background:#e0a845;color:#1b2a35}
-.utility.utility--clean>button[data-action="arcade"]:focus-visible{outline:2px solid #f3d08a;outline-offset:2px}
-.utility.utility--clean>button[data-action="arcade"] .pixel{width:26px;height:26px}
-.utility.utility--clean>button[data-action="arcade"] .arrow{font-size:18px;line-height:1}
-.utility.utility--clean>button.credits:nth-child(2){background:transparent!important}
+/* V6.9.1 → V6.13 — 홈 유틸리티 줄의 중복 Y 아케이드·학급코드 입장 버튼은 정리(아케이드는 하단 6탭, 학급코드 입장은 내 프로필 안으로 이동) */
+.utility.utility--clean .credits{margin-left:auto;opacity:.62}
 
 /* V6.10 — 별빛 항해록 Phase 1 호스트 슬롯(플러그인 활성 시에만 표시) */
 body.y6-route-angae{overflow:hidden}
@@ -974,6 +973,17 @@ body.y6-route-angae .screen{min-height:100dvh!important}
 body.y6-route-angae #y6AngaePersist{visibility:visible;opacity:1;pointer-events:auto}
 #y6AngaePersist .y6-angae-frame{display:block;width:100%;height:100%;border:0;background:#152430}
 @media(max-width:520px){#y6AngaeBar .y6-angae-name{font-size:14px}}
+
+/* V6.13 — 별빛 항해록 · 펫 어드벤처 풀화면: 본체 상단 크롬·사이드바·하단 6탭을 숨기고 슬림 바 + 무대가 화면 전체를 쓴다 */
+body.y6-route-angae .side-chrome,body.y6-route-angae .mobile-chrome,body.y6-route-angae .mobile-bottom,
+body.y6-route-angae .screen .side-chrome,body.y6-route-angae .screen .mobile-chrome,body.y6-route-angae .screen .mobile-bottom,
+body.y6-route-petadv .side-chrome,body.y6-route-petadv .mobile-chrome,body.y6-route-petadv .mobile-bottom,
+body.y6-route-petadv .screen .side-chrome,body.y6-route-petadv .screen .mobile-chrome,body.y6-route-petadv .screen .mobile-bottom{display:none!important}
+body.y6-route-angae .screen.skin-v5 .content,body.y6-route-angae .screen:has(.module-page) .content,
+body.y6-route-petadv .screen.skin-v5 .content,body.y6-route-petadv .screen:has(.module-page) .content{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body.y6-route-angae .y6-plugin-slot.y6-adventure-slot,body.y6-route-petadv .y6-plugin-slot.y6-adventure-slot{top:0!important;left:0!important;bottom:0!important}
+body.y6-route-angae #y6AngaePersist{top:var(--y6-angae-bar-h,48px)!important;left:0!important;bottom:0!important}
+body.y6-route-angae #y6AngaeBar,body.y6-route-petadv #y6AngaeBar{background:linear-gradient(180deg,#16293a 0%,#101d26 100%);border-bottom:1px solid rgba(224,168,69,.26)}
 
 <style id="ysysV612Css">
 /* ============================================================
@@ -1169,7 +1179,14 @@ function freshProgress(){return {passed:{},wrong:[],seen:{},sessions:{},xp:0,coi
 function ledgerState(){try{const v=JSON.parse(root.localStorage.getItem(LEARNING_STORE)||'null');if(v?.assignments){if(!v.settings.v51){for(let [key,a,b] of [['questionXP',10,4],['gateXP',100,40],['finalXP',500,150],['trainingLimit',20,15]])if(v.settings[key]===a)v.settings[key]=b;v.settings.v51=true}if(!v.settings.ed45){if(v.settings.finalXP===1000)v.settings.finalXP=500;v.settings.ed45=true}ledgerMemory=v}}catch(_){}return ledgerMemory||{assignments:{},profiles:{},attendance:freshProgress(),training:freshProgress(),settings:{v51:true,attendance:10,questionXP:4,gritXP:10,gateXP:40,finalXP:150,ed45:true,coin:3,trainingLimit:15,trainingXP:2}}}
 function ledgerTotals(){if(conf.student.id!=='demo-01')return {xp:finite(conf.student.xp),coin:finite(conf.student.coins),attendance:0};let l=ledgerState(),r0=record();return Object.values(l.profiles||{}).reduce((a,p)=>({xp:a.xp+finite(p.xp),coin:a.coin+finite(p.coin),attendance:a.attendance}),{xp:finite(r0.wallet51?.xp)+finite(l.attendance?.xp)+finite(l.training?.xp)+finite(r0.lt?.v92?.total)+finite(r0.towerEarn51?.totalXp),coin:finite(conf.student.coins)+finite(l.attendance?.coin)+finite(r0.towerEarn51?.totalCoin),attendance:finite(l.attendance?.xp)});}
 function claimed(){return conf.attendance.managed?Boolean(conf.attendance.claimedToday):conf.student.id==='demo-01'?Boolean(ledgerState().attendance?.attendanceDays?.[dateKey()]):Boolean(record().claimed?.[dateKey()])}
-let roomFrame,roomOwner,roomPic,roomIcon,roomReady=false,roomNet=0;
+let roomFrame,roomOwner,roomPic,roomIcon,roomReady=false,roomNet=0,roomPreviewTimer=0,roomPreviewDirty=false;
+/* V6.13 경량화 — 1280x960 미리보기 변환(roomPreview)을 아바타룸 진입 순간에서 떼어내고, 방을 나온 뒤 유휴 시간에 한 번만 갱신한다 */
+function queueRoomPreview(ms){
+ if(!roomReady)return;
+ if(route==='room'||route==='shop'){roomPreviewDirty=true;return}
+ clearTimeout(roomPreviewTimer);
+ roomPreviewTimer=setTimeout(function(){roomPreviewTimer=0;if(!roomReady)return;if(route==='room'||route==='shop'){roomPreviewDirty=true;return}roomPreviewDirty=false;roomSync()},ms||220);
+}
 function bootRoom(){
  if(!doc)return;
  const visible=route==='room'||route==='shop';
@@ -1178,20 +1195,21 @@ function bootRoom(){
   roomFrame=doc.createElement('iframe');roomFrame.id='roomModule';roomFrame.title='아바타룸과 상점';roomFrame.hidden=!visible;
   root.RoomHost={proof:proof51,book51:book46,get pin51(){if(pinCache51===undefined)pinCache51=record().pin51??null;return pinCache51},debit51:noteWallet51,get proofs51(){return record().ad5?.proofs51||{}}, 
    get name(){return roomLabel()},get portrait(){return record().face44},get cycles(){return record().sprout?.cycles||0},flower:i=>plantPicture(30,i),pay:xpTrade,get base(){return ledgerTotals().coin},get xp(){return xp()},get student(){return conf.student.name},
-   get fromAdventure(){return returnToVoyage},get tab(){return route==='shop'?shop45:'bag'},get landscape(){return record().landscape||[0,0]},views:views45,setView(i){let v=record();v.landscape=[i,0];persist(v)},get flowers(){return flora},studentView(){if(npcMode)switchRole(false,'room')},redraw(){if(roomReady)roomSync()},npc:npcMode,get options(){try{var ct=root.YSYS_CONTROL_TOWER;if(ct){var av=ct.effective('avatarOur')||{},ad=ct.effective('adventure')||{},tn=ct.timeNow?ct.timeNow():null;return Object.assign({},options,{shopSeasonal:av.shopSeasonal!==false,season:(tn&&tn.season)||'winter',contentOur:av.enabled!==false,contentAdventure:ad.enabled!==false})}}catch(e){}return options},get gifts(){return npcMode?[]:[...(options.gifts||[]),...seedGifts(),...giftList5()]},get finds5(){return record().ad5?.bag||{}},get prefs(){return preferences()},get seed(){return seedInfo()},get pot(){const g=seedInfo();return plantPicture(g.count,g.cycles%12)},id:npcMode?'lumi43':scope+'case-r2-'+roomOwner,get title(){return record().starTitle||''},setTitle(v){const r=record();r.starTitle=String(v||'');persist(r);render();return true},get plate(){return record().starPlate||''},setPlate(v){const r=record();r.starPlate=String(v||'');persist(r);render();return true},get xpTotal(){return ledgerTotals().xp},stars:()=>starBalance(),starSpend:(amount,label,item)=>{const r=record();const a=finite(amount);if(!(a>0)||finite(r.stars)<a)return false;r.stars=finite(r.stars)-a;r.starHistory=[{label:label||'별 상점',amount:-a,day:dateKey(),item:item||null},...(r.starHistory||[])].slice(0,80);if(item)r.starItems=[...new Set([...(r.starItems||[]),item])];persist(r);try{doc.querySelectorAll('[data-stars]').forEach(x=>x.textContent=starBalance().toLocaleString('ko-KR'))}catch(_){}return true},
+   get fromAdventure(){return returnToVoyage},get tab(){return route==='shop'?shop45:'bag'},get landscape(){return record().landscape||[0,0]},views:views45,setView(i){let v=record();v.landscape=[i,0];persist(v)},get flowers(){return flora},studentView(){if(npcMode)switchRole(false,'room')},redraw(){if(!roomReady)return;if(route==='room'||route==='shop'){roomPreviewDirty=true;return}queueRoomPreview(180)},npc:npcMode,get options(){try{var ct=root.YSYS_CONTROL_TOWER;if(ct){var av=ct.effective('avatarOur')||{},ad=ct.effective('adventure')||{},tn=ct.timeNow?ct.timeNow():null;return Object.assign({},options,{shopSeasonal:av.shopSeasonal!==false,season:(tn&&tn.season)||'winter',contentOur:av.enabled!==false,contentAdventure:ad.enabled!==false})}}catch(e){}return options},get gifts(){return npcMode?[]:[...(options.gifts||[]),...seedGifts(),...giftList5()]},get finds5(){return record().ad5?.bag||{}},get prefs(){return preferences()},get seed(){return seedInfo()},get pot(){const g=seedInfo();return plantPicture(g.count,g.cycles%12)},id:npcMode?'lumi43':scope+'case-r2-'+roomOwner,get title(){return record().starTitle||''},setTitle(v){const r=record();r.starTitle=String(v||'');persist(r);render();return true},get plate(){return record().starPlate||''},setPlate(v){const r=record();r.starPlate=String(v||'');persist(r);render();return true},get xpTotal(){return ledgerTotals().xp},stars:()=>starBalance(),starSpend:(amount,label,item)=>{const r=record();const a=finite(amount);if(!(a>0)||finite(r.stars)<a)return false;r.stars=finite(r.stars)-a;r.starHistory=[{label:label||'별 상점',amount:-a,day:dateKey(),item:item||null},...(r.starHistory||[])].slice(0,80);if(item)r.starItems=[...new Set([...(r.starItems||[]),item])];persist(r);try{doc.querySelectorAll('[data-stars]').forEach(x=>x.textContent=starBalance().toLocaleString('ko-KR'))}catch(_){}return true},
    notify(obj){
     roomNet=obj.log.reduce((n,e)=>n+e.delta,0);
     if(obj.name!==roomLabel()){let r=record();r.roomName=obj.name;persist(r)}
    },
-   started(){roomReady=true;roomSync();if(!roomFrame.hidden)roomFrame.contentWindow.enterRoom(this.tab)},
-   exit(){roomSync();navigate(returnToVoyage?'adventure':'home')}
+   started(){roomReady=true;if(!roomFrame.hidden)roomFrame.contentWindow.enterRoom(this.tab);if(route==='room'||route==='shop'){roomPreviewDirty=true}else{queueRoomPreview(160)}},
+   exit(){var to=returnToVoyage?'adventure':'home';navigate(to);if(roomReady)queueRoomPreview(140)}
   };
   doc.body.appendChild(roomFrame)
  }
  let was=roomFrame.hidden;roomFrame.hidden=!visible;
  if(!visible&&root.YSYS_DH2F)root.YSYS_DH2F.hide();
  if(visible&&was&&roomReady)roomFrame.contentWindow.enterRoom(root.RoomHost.tab);
- if(visible){$('stage').hidden=true;mountRoomEmbed()}
+ if(visible){$('stage').hidden=true;mountRoomEmbed();roomPreviewDirty=true}
+ else if(roomPreviewDirty)queueRoomPreview(200);
  if(roomReady)roomFrame.contentWindow.styleRoom?.();applyPicture()
 }
 /* 경량화 3단계 — 아바타룸 HTML 은 assets/embedded/room.html 에서 이 화면에 처음 들어올 때 한 번만 받는다. */
@@ -1219,7 +1237,10 @@ function roomSync(){
 function roomPreviewCacheKey(){return scope+'ysystem.roomPreview.v1:'+conf.student.id}
 function saveRoomPreviewCache(url,icon){
  if(!url||url.slice(0,11)!=='data:image/')return;
- try{clearTimeout(saveRoomPreviewCache.t);saveRoomPreviewCache.t=setTimeout(()=>{const img=new Image();img.onload=()=>{try{const w=640,h=Math.max(1,Math.round(w*img.height/img.width)),c=doc.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(img,0,0,w,h);root.localStorage.setItem(roomPreviewCacheKey(),JSON.stringify({url:c.toDataURL('image/jpeg',.74),icon:icon||'',at:Date.now()}))}catch(_){}};img.src=url},600)}catch(_){}
+ /* V6.13 — 미리보기가 이미 작은 JPEG 이므로(room.html) 다시 Image→canvas→JPEG 로 굽지 않고 그대로 저장한다 */
+ if(saveRoomPreviewCache.last===url&&saveRoomPreviewCache.icon===icon)return;
+ saveRoomPreviewCache.last=url;saveRoomPreviewCache.icon=icon;
+ try{clearTimeout(saveRoomPreviewCache.t);saveRoomPreviewCache.t=setTimeout(()=>{try{root.localStorage.setItem(roomPreviewCacheKey(),JSON.stringify({url:url,icon:icon||'',at:Date.now()}))}catch(_){}},350)}catch(_){}
 }
 function applyPicture(){
  if(!roomPic){try{const v=JSON.parse(root.localStorage.getItem(roomPreviewCacheKey())||'null');if(v&&typeof v.url==='string'&&v.url.slice(0,11)==='data:image/'){roomPic=v.url;if(!roomIcon&&v.icon)roomIcon=v.icon}}catch(_){}}
@@ -1293,7 +1314,7 @@ function roomBlock(cls=''){return '<section class="room-block '+cls+'" data-area
 function noticeRow(t){return '<button type="button" class="task notice-row is-read" data-task="'+enc(t.id)+'" data-notice="'+enc(t.id)+'" data-read="1" aria-label="'+enc(t.title)+' 다시 보기">'+'<span class="task-symbol done" aria-hidden="true">✓</span>'+'<span class="task-copy"><strong>'+enc(t.title)+'</strong></span>'+'<span class="notice-badge is-read">확인함</span>'+'<span class="task-arrow" aria-hidden="true">›</span></button>'}
 function noticeCard(t,read){const badge='<span class="notice-badge '+(read?'is-read':'is-new')+'">'+(read?'확인함':'새 공지')+'</span>';return '<article class="notice-card '+(read?'is-read':'is-unread')+'" data-notice="'+enc(t.id)+'" data-read="'+(read?'1':'0')+'">'+'<div class="notice-head"><span class="task-symbol '+(read?'done':'notice')+'" aria-hidden="true">'+(read?'✓':'!')+'</span><strong class="notice-title">'+enc(t.title)+'</strong>'+badge+'</div>'+'<p class="notice-meta">'+enc((t.author||'선생님')+(t.subtitle?' · '+t.subtitle:''))+'</p>'+'<p class="notice-body">'+enc(t.body||t.subtitle||'')+'</p>'+'<div class="notice-actions"><button type="button" class="notice-check" data-task="'+enc(t.id)+'" aria-label="'+enc(t.title)+' '+(read?'다시 보기':'확인했어요')+'">'+(read?'다시 보기':'확인했어요')+'</button></div>'+'</article>'}function taskLine(t){const isNotice=t.kind==='notice',read=isNotice&&readTask(t);if(isNotice){if(read)return noticeRow(t);return noticeCard(t,false)}const isAsg=t.kind==='assignment';return '<button class="task'+(isAsg?' task--assign':' ')+'" data-task="'+enc(t.id)+'"'+(isAsg?' data-assign="1"':'')+'><span class="task-symbol book" aria-hidden="true">'+art('map-icon')+'</span><span class="task-copy"><strong>'+enc(isAsg?'과제 · '+t.title:t.title)+'</strong><small>'+enc(t.subtitle||'오늘 할 일')+'</small></span><span class="task-arrow" aria-hidden="true">›</span></button>'}
 function today(cls=''){return '<section class="today-block '+cls+'" data-area="today"><div class="today-head"><h2>오늘 할 일</h2><span data-info="task-count">'+conf.tasks.length+'가지</span></div><div class="task-list">'+(conf.tasks.length?conf.tasks.map(taskLine).join(''):'<p class="empty">오늘 새로 확인할 일은 없어요.</p>')+'</div></section>'}
-function utility(cls=''){return '<div class="utility utility--clean '+cls+'" data-area="utility"><button type="button" class="util-arcade" data-action="arcade" aria-label="Y 아케이드 열기">'+art('game')+'<span>Y 아케이드</span>'+arrow()+'</button>'+(Y67_PUPIL()?'':'<button type="button" class="util-entry" data-action="class-entry">학급코드로 입장</button>')+'<button class="credits" data-action="credits">이미지 및 폰트 출처</button></div>'}
+function utility(cls=''){return '<div class="utility utility--clean '+cls+'" data-area="utility"><button class="credits" data-action="credits">이미지 및 폰트 출처</button></div>'}
 function portal(r,cls=''){return '<button data-route="'+r+'" class="portal '+r+' '+cls+'"><span class="portal-art"></span><span class="portal-copy"><strong>'+ROUTES[r].name+'</strong><small>'+enc(r==='map'?conf.learning.shortTitle||conf.learning.title:conf.adventure.description)+'</small></span>'+arrow()+'</button>'}
 function wrap(skin,content){return '<div class="screen skin-'+skin+'" data-skin="'+skin+'">'+content+mobileNav()+'</div>'}
 /* V5 representative: a game launcher with a permanent left rail, a large world window,
@@ -1397,6 +1418,7 @@ function render(){
   }
  }
  doc.documentElement.dataset.font=prefs.font;doc.documentElement.dataset.skin=prefs.skin;
+ try{doc.body.classList.toggle('y67-from-teacher',fromTeacherQuery())}catch(_){}
  const r=$('radio-'+prefs.skin);if(r)r.checked=true;
  linkState5();if(route!=='shop'&&route!=='room')returnToVoyage=false;
  const linked=(route==='adventure'&&root.YSYS_ADAPTERS&&root.YSYS_ADAPTERS.adventure&&root.YSYS_ADAPTERS.adventure.replacesV51&&root.YSYS_ADAPTERS.adventure.replacesV51())?false:applySigmaMap(route==='adventure'||route==='map'&&conf.student.id==='demo-01');
@@ -1944,11 +1966,11 @@ function grow(){
 function profile44(){flush46();
  const faces=roomFrame?.contentWindow.portraits?.()||[];
  const id=record().face44,pick=faces.find(f=>f.id===id)||faces[0];
- openDialog('내 프로필','<div class="profile44"><div class="who44">'+(pick?'<img src="'+pick.img+'" alt="">':avatar())+'<div><b>'+enc(conf.student.name)+'</b><p>'+enc(conf.student.className)+'</p><small>누적 '+ledgerTotals().xp.toLocaleString('ko-KR')+' XP · '+balance().toLocaleString('ko-KR')+' 코인</small><small>함께한 시간　<span id="active46">'+live46()+'</span></small></div></div>'+(npcMode?'<button class="line44 return46" data-action="return46">학생으로 돌아가기　›</button>':'<button class="line44" data-action="book46">나의 학기말 모험책 <small>미리보기　›</small></button>')+'<button class="line44" data-action="wallet">나의 보상 장부 <small>기록 보기　›</small></button><h3>내 사진 고르기</h3><div class="faces44">'+faces.map(f=>'<button data-face="'+f.id+'" aria-pressed="'+(f===pick)+'"><img src="'+f.img+'" alt=""><span>'+enc(f.name)+'</span></button>').join('')+'</div><button class="line44" data-action="settings">내 화면 설정 <small>'+enc(activeSkin().name)+'　›</small></button><button class="line44" data-action="note43">선생님께 제보하기 <small>글 쓰기　›</small></button></div>','완료');
+ openDialog('내 프로필','<div class="profile44"><div class="who44">'+(pick?'<img src="'+pick.img+'" alt="">':avatar())+'<div><b>'+enc(conf.student.name)+'</b><p>'+enc(conf.student.className)+'</p><small>누적 '+ledgerTotals().xp.toLocaleString('ko-KR')+' XP · '+balance().toLocaleString('ko-KR')+' 코인</small><small>함께한 시간　<span id="active46">'+live46()+'</span></small></div></div>'+(npcMode?'<button class="line44 return46" data-action="return46">학생으로 돌아가기　›</button>':'<button class="line44" data-action="book46">나의 학기말 모험책 <small>미리보기　›</small></button>')+'<button class="line44" data-action="wallet">나의 보상 장부 <small>기록 보기　›</small></button><h3>내 사진 고르기</h3><div class="faces44">'+faces.map(f=>'<button data-face="'+f.id+'" aria-pressed="'+(f===pick)+'"><img src="'+f.img+'" alt=""><span>'+enc(f.name)+'</span></button>').join('')+'</div><button class="line44" data-action="settings">내 화면 설정 <small>'+enc(activeSkin().name)+'　›</small></button>'+((Y67_PUPIL()||npcMode)?'':'<button class="line44" data-action="class-entry">학급코드로 입장 <small>새 기기로 우리 반 연결　›</small></button>')+'<button class="line44" data-action="note43">선생님께 제보하기 <small>글 쓰기　›</small></button></div>','완료');
  $('dialog').dataset.panel='profile';profileTools51();
 }
 function choosePortrait(id){
- let r=record();r.face44=id;persist(r);roomSync();profile44();$('dialog').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+ let r=record();r.face44=id;persist(r);queueRoomPreview(200);profile44();$('dialog').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
 }
 function xpTrade(amount,label){
  if(npcMode)return true;
@@ -2069,7 +2091,8 @@ Object.defineProperty(root,'YAtlas',{get(){
  }return atlasCache
 }})
 function Y67_PUPIL(){try{return /[?&]pupil=1(?:&|$)/.test(root.location.search||'')}catch(e){return false}}
-function labButton(){return (isLab()&&!Y67_PUPIL())?'<a class="lab-open y67-teacher-link" href="teacher.html" aria-label="교사실 열기">'+(npcMode?enc(npcName51())+' · NPC':'교사실')+'</a>':''}
+function fromTeacherQuery(){try{return /[?&]from=teacher(?:&|$)/.test(root.location.search||'')}catch(e){return false}}
+function labButton(){return (!Y67_PUPIL()&&fromTeacherQuery())?'<a class="lab-open y67-teacher-link y67-teacher-back" href="teacher.html" aria-label="교사실로 돌아가기">← 교사실</a>':''}
 
 
 let journeyFrame,journeyStart,journeySignature,journeyRev=0,returnToVoyage=false;
@@ -3582,7 +3605,7 @@ function afterRender(route){
  applyRoleDom();
  if(ROLE_STATE.role!=='student'&&route!==ROLE_STATE.routeAt){ROLE_STATE.role='student';applyRoleDom()}
  if(route!=='adventure'){ADV_VIEW.open=false;ADV_VIEW.mode=''}
- try{doc.body.classList.toggle('y6-route-tower',route==='tower');doc.body.classList.toggle('y6-route-lt',route==='lt');doc.body.classList.toggle('y6-route-our',route==='our');doc.body.classList.toggle('y6-route-angae',route==='adventure'&&adapters.adventure.hasPlugin()&&ADV_VIEW.open&&ADV_VIEW.mode!=='pet');doc.body.classList.toggle('y6-route-petadv',route==='adventure'&&ADV_VIEW.open&&ADV_VIEW.mode==='pet')}catch(e){}
+ try{doc.body.classList.toggle('y6-route-tower',route==='tower');doc.body.classList.toggle('y6-route-lt',route==='lt');doc.body.classList.toggle('y6-route-our',route==='our');doc.body.classList.toggle('y6-route-angae',route==='adventure'&&adapters.adventure.hasPlugin()&&ADV_VIEW.open&&ADV_VIEW.mode!=='pet');doc.body.classList.toggle('y6-route-petadv',route==='adventure'&&ADV_VIEW.open&&ADV_VIEW.mode==='pet');}catch(e){}
  if(HANDLED.indexOf(route)>=0||route==='adventure'){
   var pane=$('pane-'+CORE.preferences().skin);
   if(pane&&route!=='adventure'){typesetFractions(pane)}
@@ -4460,7 +4483,7 @@ function sessionPupil(){try{return !!(root.YSYS_CORE&&root.YSYS_CORE.sessionInfo
 function barHTML(){
  return '<button type="button" class="y6-angae-back" data-angae-bar="hub" aria-label="모험 허브로 돌아가기">← 모험 허브로</button>'+
   '<span class="y6-angae-name">펫 어드벤처</span>'+
-  '<span class="y6-angae-sub" id="y6PetAdvSub">반려 친구와 함께 산책을 떠나 볼까요?</span>'+
+  '<span class="y6-angae-sub" id="y6PetAdvSub"></span>'+
   '<span class="y6-angae-star y6-pet-paw" aria-hidden="true">🐾</span>';
 }
 function mount(){
@@ -4849,9 +4872,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <!-- 2027-01-02 6탭 확정 보강 — Y 테스트 진입점 · 예시 응시(데모) · 학급코드 입장 버튼 · 모바일 6탭 -->
 <style id="ysysSprintCss">
 .asset-ytest{background-image:url("assets/ui/icon_challenge_banner.webp")}
-.utility.utility--clean>button[data-action="class-entry"]{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 13px;border-radius:10px;border:1px solid var(--line,#3a566b);background:var(--surface,transparent);color:var(--ink,#f4efe4);font-weight:760;font-size:14.5px;letter-spacing:-.01em;transition:background .15s,color .15s,border-color .15s}
-.utility.utility--clean>button[data-action="class-entry"]:hover{background:var(--primary,#e0a845);color:#fff;border-color:var(--primary,#e0a845)}
-.utility.utility--clean>button[data-action="class-entry"]:focus-visible{outline:2px solid var(--focus,#f3d08a);outline-offset:2px}
 .y6-ytest{gap:16px}
 .y6-ytest-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .y6-ytest-state{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px 20px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
