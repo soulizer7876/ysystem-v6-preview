@@ -1331,8 +1331,12 @@
     { id: 'timer', label: '타이머', icon: 'clock' },
     { id: 'seat', label: '자리 바꾸기', icon: 'seat' },
     { id: 'pick', label: '랜덤 뽑기', icon: 'pick' },
-    { id: 'check', label: '체크리스트', icon: 'checklist' }
+    { id: 'check', label: '체크리스트', icon: 'checklist' },
+    { id: 'noise', label: '소음계', icon: 'noise' },
+    { id: 'pulse', label: '신호등·투표', icon: 'traffic' },
+    { id: 'done', label: '다 했어요', icon: 'done' }
   ];
+  var DONE_TOOL_IDS = ['seat', 'pick', 'noise', 'traffic', 'poll', 'done'];
   var RING_C = 578.05;
 
   /* ---------- 아바타: 실제 픽셀 캐릭터 재사용 (ysystem-v6-preview/assets/our_v2/chars) ---------- */
@@ -2972,6 +2976,872 @@
     toast('체크를 모두 지웠어요');
   }
 
+  /* =====================================================================
+     2순위 알짜 3종 — 🎈 바운시 볼 소음계 · 🚦 이해도 신호등/1초 투표 · 🙌 다 했어요! 현황판
+     ===================================================================== */
+
+  /* ---------- ① 🎈 바운시 볼 아바타 소음계 ---------- */
+  var NOISE = {};
+  var NOISE_MIC = { active: false, starting: false, stream: null, ctx: null, analyser: null, buf: null, err: '' };
+  var NOISE_LIVE = { raw: 0.12, level: 0.12, band: 'quiet', lastTick: 0 };
+  var NOISE_VIEW = { raf: 0, cv: null, ctx: null, W: 0, H: 0, dpr: 1, pw: 0, ph: 0, cls: '', count: -1, balls: [], lastT: 0, floaters: [], nextFloat: 0, t: 0 };
+  var NOISE_IMGS = {};
+  var NOISE_BANDS = [
+    { id: 'quiet', emoji: '🌿', label: '조용해요', hint: '차분히 집중하는 소리예요' },
+    { id: 'ok', emoji: '😊', label: '알맞아요', hint: '발표하고 이야기하기 좋아요' },
+    { id: 'loud', emoji: '🤫', label: '조금 커요', hint: '살짝만 낮춰 볼까요?' }
+  ];
+  var NOISE_TARGETS = [60, 180, 300, 600];
+  function noiseState(clsId) {
+    if (!NOISE[clsId]) NOISE[clsId] = { sensitivity: 1, sim: 0.12, simMode: 'quiet', targetSec: 300, left: 300, running: false, done: false, loudMs: 0 };
+    return NOISE[clsId];
+  }
+  function noiseBandMeta(id) {
+    for (var i = 0; i < NOISE_BANDS.length; i++) if (NOISE_BANDS[i].id === id) return NOISE_BANDS[i];
+    return NOISE_BANDS[0];
+  }
+  function noiseBandOf(lv) { return lv <= 0.30 ? 'quiet' : lv <= 0.58 ? 'ok' : 'loud'; }
+  function noisePresetVal(id) { return id === 'quiet' ? 0.10 : id === 'ok' ? 0.42 : 0.86; }
+  function noiseSensLabel(v) { return v < 0.8 ? '낮게' : v > 1.25 ? '예민하게' : '보통'; }
+  function noiseFocusLabel(N) {
+    if (N.done) return '조용히 집중 완료! 🎉';
+    if (N.running) return NOISE_LIVE.band === 'loud' ? '조용해지면 다시 이어져요 🤫' : '조용히 집중하는 중';
+    return '조용히 집중 ' + Math.round(N.targetSec / 60) + '분';
+  }
+  function noiseActiveCanvas() {
+    if (state.tools.tvOpen) return state.tools.tvScene === 'noise' ? document.querySelector('.tv .noise-canvas') : null;
+    if (state.tab === 'tools' && state.tools.seg === 'class' && state.tools.sub === 'noise') return document.querySelector('#view .noise-canvas');
+    return null;
+  }
+
+  function noiseStageHTML(mode) {
+    var clsId = state.classId, N = noiseState(clsId);
+    var meta = noiseBandMeta(NOISE_LIVE.band);
+    var isTv = mode === 'tv';
+    var pct = (N.targetSec ? Math.max(0, Math.min(1, N.left / N.targetSec)) : 0) * 100;
+    var tvCtl = '';
+    if (isTv) {
+      var simsTv = '';
+      if (!NOISE_MIC.active) {
+        simsTv = [['quiet', '🌿 조용'], ['ok', '😊 발표'], ['loud', '🤫 소란']].map(function (p) {
+          var on = N.simMode === p[0];
+          return '<button type="button" class="noise-tv-btn' + (on ? ' on' : '') + '" data-action="noise-sim" data-val="' + p[0] + '" aria-pressed="' + on + '">' + p[1] + '</button>';
+        }).join('');
+      }
+      tvCtl = '<div class="noise-tv-ctl">' + simsTv +
+        '<button type="button" class="noise-tv-btn" data-action="noise-mic">' + (NOISE_MIC.active ? '🎤 마이크 끄기' : '🎤 마이크로 듣기') + '</button>' +
+        '<button type="button" class="noise-tv-btn primary" data-action="noise-focus">' + (N.running ? '⏸ 집중 멈추기' : N.done ? '🔁 다시 하기' : '▶ 조용히 집중') + '</button></div>';
+    }
+    return '<div class="noise-stage' + (isTv ? ' tv-noise-stage' : '') + (N.done ? ' focus-done' : '') + (N.running ? ' focus-run' : '') + '" data-noise-stage data-band="' + meta.id + '">' +
+      '<canvas class="noise-canvas" data-noise-canvas role="img" aria-label="소리 크기에 따라 통통 튀어 오르는 우리 반 아바타"></canvas>' +
+      '<div class="noise-ribbon">' +
+        '<span class="noise-band-chip" data-noise-band-chip data-band="' + meta.id + '"><b data-noise-face aria-hidden="true">' + meta.emoji + '</b><span data-noise-text>' + meta.label + '</span></span>' +
+        '<span class="noise-priv">🔒 녹음·전송 안 함</span>' +
+        '<span class="noise-mic-state" data-noise-mic-state>' + (NOISE_MIC.active ? '🎤 마이크 켜짐' : '🎤 마이크 꺼짐') + '</span>' +
+      '</div>' +
+      '<div class="noise-hud">' +
+        '<div class="noise-focus-hud"><span class="nfh-label" data-noise-focus-label>' + noiseFocusLabel(N) + '</span>' +
+          '<b class="nfh-clock tnum" data-noise-clock>' + fmtTime(Math.ceil(N.left)) + '</b>' +
+          '<div class="nfh-bar"><i data-noise-focus-bar style="width:' + pct.toFixed(1) + '%"></i></div></div>' +
+        tvCtl +
+      '</div>' +
+    '</div>';
+  }
+  function noiseToolHTML() {
+    var clsId = state.classId, N = noiseState(clsId), list = studentsOfClass(clsId);
+    var meta = noiseBandMeta(NOISE_LIVE.band);
+    var targets = NOISE_TARGETS.map(function (sec) {
+      return '<button type="button" class="noise-target' + (N.targetSec === sec ? ' on' : '') + '" data-action="noise-target" data-sec="' + sec + '" aria-pressed="' + (N.targetSec === sec) + '">' + (sec / 60) + '분</button>';
+    }).join('');
+    var legends = NOISE_BANDS.map(function (b) {
+      return '<div class="noise-legend' + (NOISE_LIVE.band === b.id ? ' on' : '') + '" data-noise-legend="' + b.id + '">' +
+        '<span class="nl-emoji" aria-hidden="true">' + b.emoji + '</span>' +
+        '<span class="nl-body"><b>' + b.label + '</b><small>' + b.hint + '</small></span></div>';
+    }).join('');
+    var sims = [['quiet', '🌿 조용'], ['ok', '😊 발표'], ['loud', '🤫 소란']].map(function (p) {
+      var on = !NOISE_MIC.active && N.simMode === p[0];
+      return '<button type="button" class="noise-sim-btn' + (on ? ' on' : '') + '" data-action="noise-sim" data-val="' + p[0] + '" aria-pressed="' + on + '">' + p[1] + '</button>';
+    }).join('');
+    var micBtn = '<button type="button" class="noise-mic-btn' + (NOISE_MIC.active ? ' on' : '') + '" data-action="noise-mic" aria-pressed="' + NOISE_MIC.active + '"' + (NOISE_MIC.starting ? ' disabled' : '') + '>' +
+      (NOISE_MIC.starting ? '🎤 마이크 켜는 중…' : NOISE_MIC.active ? '🎤 마이크 끄기' : '🎤 마이크로 듣기') + '</button>';
+    var lvPct = Math.max(0, Math.min(100, NOISE_LIVE.level * 100));
+    return '<section class="card noise-card">' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">🎈 바운시 볼 소음계</h2>' +
+      '<span class="tool-sub">우리 반 ' + list.length + '명 · 소리가 커지면 아바타가 통통 튀어 올라요</span></div></div>' +
+      noiseStageHTML('page') +
+      '<div class="noise-meter" data-noise-meter data-band="' + meta.id + '"><div class="nm-track">' +
+        '<i class="nm-split" style="left:30%"></i><i class="nm-split" style="left:58%"></i>' +
+        '<span class="nm-needle" data-noise-needle style="left:' + lvPct.toFixed(1) + '%"></span></div>' +
+        '<div class="nm-foot"><span>🌿 조용</span><span>😊 알맞아요</span><span>🤫 큰 소리</span></div></div>' +
+      '<div class="noise-legends">' + legends + '</div>' +
+      '<div class="noise-panels">' +
+        '<div class="noise-ctl"><div class="nc-head"><b>🎚 민감도</b><span data-noise-sens-label>' + noiseSensLabel(N.sensitivity) + '</span></div>' +
+          '<input class="noise-range" type="range" min="50" max="200" step="5" value="' + Math.round(N.sensitivity * 100) + '" data-noise-sens aria-label="마이크 민감도">' +
+          '<div class="nc-ends"><span>둔하게</span><span>예민하게</span></div></div>' +
+        '<div class="noise-ctl"><div class="nc-head"><b>🎯 조용히 집중 목표</b></div>' +
+          '<div class="noise-targets">' + targets + '</div>' +
+          '<div class="noise-focus-btns"><button type="button" class="btn primary noise-focus-btn" data-action="noise-focus">' + (N.running ? '⏸ 멈추기' : N.done ? '🔁 다시 하기' : '▶ 집중 시작') + '</button>' +
+          '<button type="button" class="btn soft noise-focus-reset" data-action="noise-focus-reset" aria-label="집중 시간 되돌리기">↺</button></div></div>' +
+      '</div>' +
+      '<div class="noise-sim-card"><div class="nc-head"><b>🎛 소리 시뮬레이션</b><span class="nc-hint">마이크가 없어도 버튼으로 소리 크기를 바꿔 볼 수 있어요</span></div>' +
+        '<div class="noise-sim-row">' + sims + micBtn + '</div>' +
+        '<div class="noise-sim-slider"><span aria-hidden="true">🌿</span><input class="noise-range" type="range" min="0" max="100" step="1" value="' + Math.round(N.sim * 100) + '" data-noise-sim aria-label="소리 크기 시뮬레이션"' + (NOISE_MIC.active ? ' disabled' : '') + '><span aria-hidden="true">📢</span></div>' +
+        (NOISE_MIC.err ? '<p class="noise-mic-err">' + esc(NOISE_MIC.err) + '</p>' : '') +
+        '<p class="noise-sim-note">' + (NOISE_MIC.active ? '마이크로 듣는 중이에요 · 소리는 이 기기 안에서만 재고 어디로도 보내지 않아요' : '버튼을 누르면 아바타가 그 소리만큼 통통 뛰어요') + '</p></div>' +
+      '<button type="button" class="big-go noise-go" data-action="noise-tv-open">📺 전자칠판으로 크게 보기</button>' +
+    '</section>';
+  }
+
+  function noiseSimSet(val) {
+    var N = noiseState(state.classId);
+    if (NOISE_MIC.active) noiseMicStop(true);
+    N.simMode = val === 'custom' ? 'custom' : val;
+    if (val !== 'custom') N.sim = noisePresetVal(val);
+    NOISE_MIC.err = '';
+    render();
+    SFX.tick();
+  }
+  function noiseSimInput(v) {
+    var N = noiseState(state.classId);
+    if (NOISE_MIC.active) return;
+    N.simMode = 'custom';
+    N.sim = Math.max(0, Math.min(1, Number(v) / 100));
+    $$('[data-action="noise-sim"]').forEach(function (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+  }
+  function noiseSensInput(v) {
+    var N = noiseState(state.classId);
+    N.sensitivity = Math.max(0.5, Math.min(2, Number(v) / 100));
+    $$('[data-noise-sens-label]').forEach(function (el) { el.textContent = noiseSensLabel(N.sensitivity); });
+  }
+  function noiseSetTarget(sec) {
+    var N = noiseState(state.classId);
+    N.targetSec = sec; N.left = sec; N.running = false; N.done = false;
+    render(); SFX.tick();
+  }
+  function noiseFocusToggle() {
+    var N = noiseState(state.classId);
+    if (N.done) { N.done = false; N.left = N.targetSec; N.running = true; }
+    else if (N.running) { N.running = false; }
+    else { if (N.left <= 0) N.left = N.targetSec; N.running = true; N.done = false; }
+    render(); SFX.pop();
+  }
+  function noiseFocusReset() {
+    var N = noiseState(state.classId);
+    N.running = false; N.done = false; N.left = N.targetSec;
+    render(); SFX.uncheck();
+  }
+  function noiseMicStart() {
+    if (NOISE_MIC.active || NOISE_MIC.starting) return;
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) {
+      NOISE_MIC.err = '이 기기에서는 마이크를 쓸 수 없어요 · 아래 버튼으로 소리를 흉내 내 볼 수 있어요';
+      render(); return;
+    }
+    NOISE_MIC.starting = true; NOISE_MIC.err = '';
+    render();
+    md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      NOISE_MIC.starting = false;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        NOISE_MIC.err = '이 브라우저에서는 마이크 소리를 읽을 수 없어요 · 아래 버튼으로 소리를 흉내 내 볼 수 있어요';
+        render(); return;
+      }
+      var ac = new AC();
+      var src = ac.createMediaStreamSource(stream);
+      var an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.4;
+      src.connect(an);
+      NOISE_MIC.stream = stream; NOISE_MIC.ctx = ac; NOISE_MIC.analyser = an; NOISE_MIC.buf = new Float32Array(an.fftSize); NOISE_MIC.active = true;
+      render();
+      toast('마이크로 듣기 시작했어요 · 소리는 기기 밖으로 나가지 않아요');
+    }, function () {
+      NOISE_MIC.starting = false;
+      NOISE_MIC.err = '마이크 권한이 없어요 · 아래 버튼으로 소리를 흉내 내 볼 수 있어요';
+      render();
+    });
+  }
+  function noiseMicStop(silent) {
+    if (NOISE_MIC.stream) { try { NOISE_MIC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+    if (NOISE_MIC.ctx) { try { NOISE_MIC.ctx.close(); } catch (e) {} }
+    NOISE_MIC.stream = null; NOISE_MIC.ctx = null; NOISE_MIC.analyser = null; NOISE_MIC.buf = null;
+    var was = NOISE_MIC.active || NOISE_MIC.starting;
+    NOISE_MIC.active = false; NOISE_MIC.starting = false;
+    if (was && !silent) { render(); toast('마이크를 껐어요'); }
+  }
+  function noiseMicToggle() {
+    if (NOISE_MIC.active || NOISE_MIC.starting) noiseMicStop(false);
+    else noiseMicStart();
+  }
+
+  function noiseTick() {
+    var active = (state.tools.tvOpen && state.tools.tvScene === 'noise') || (state.tab === 'tools' && state.tools.seg === 'class' && state.tools.sub === 'noise');
+    if (!active) { NOISE_LIVE.lastTick = 0; return; }
+    var N = noiseState(state.classId);
+    var now = Date.now();
+    var dt = NOISE_LIVE.lastTick ? Math.min(1, (now - NOISE_LIVE.lastTick) / 1000) : 0.25;
+    NOISE_LIVE.lastTick = now;
+    if (N.running && !N.done) {
+      if (NOISE_LIVE.band === 'loud') {
+        N.loudMs += dt * 1000;
+      } else {
+        N.loudMs = Math.max(0, N.loudMs - dt * 500);
+        N.left = Math.max(0, N.left - dt);
+        if (N.left <= 0) {
+          N.left = 0; N.running = false; N.done = true;
+          state.tools._noiseDone = state.classId;
+          render();
+          SFX.fanfare();
+          toast('조용히 집중 ' + Math.round(N.targetSec / 60) + '분 완료! 최고예요 🎉');
+          return;
+        }
+      }
+    }
+    paintNoiseLive();
+  }
+  function paintNoiseLive() {
+    var N = noiseState(state.classId);
+    var meta = noiseBandMeta(NOISE_LIVE.band);
+    $$('[data-noise-stage]').forEach(function (el) {
+      el.setAttribute('data-band', meta.id);
+      el.classList.toggle('focus-done', !!N.done);
+      el.classList.toggle('focus-run', !!N.running);
+    });
+    $$('[data-noise-face]').forEach(function (el) { el.textContent = meta.emoji; });
+    $$('[data-noise-text]').forEach(function (el) { el.textContent = meta.label; });
+    $$('[data-noise-band-chip]').forEach(function (el) { el.setAttribute('data-band', meta.id); });
+    $$('[data-noise-meter]').forEach(function (el) { el.setAttribute('data-band', meta.id); });
+    $$('[data-noise-legend]').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-noise-legend') === meta.id); });
+    var lv = Math.max(0, Math.min(1, NOISE_LIVE.level));
+    $$('[data-noise-needle]').forEach(function (el) { el.style.left = (lv * 100).toFixed(1) + '%'; });
+    var left = Math.max(0, N.left);
+    $$('[data-noise-clock]').forEach(function (el) { el.textContent = fmtTime(Math.ceil(left)); });
+    var pct = N.targetSec ? Math.max(0, Math.min(1, left / N.targetSec)) : 0;
+    $$('[data-noise-focus-bar]').forEach(function (el) { el.style.width = (pct * 100).toFixed(1) + '%'; });
+    var lbl = noiseFocusLabel(N);
+    $$('[data-noise-focus-label]').forEach(function (el) { el.textContent = lbl; });
+    var micTxt = NOISE_MIC.active ? '🎤 마이크 켜짐' : '🎤 마이크 꺼짐';
+    $$('[data-noise-mic-state]').forEach(function (el) { el.textContent = micTxt; });
+  }
+  function noiseBandChanged() {
+    var meta = noiseBandMeta(NOISE_LIVE.band);
+    $$('[data-noise-stage]').forEach(function (el) { el.setAttribute('data-band', meta.id); });
+    $$('[data-noise-meter]').forEach(function (el) { el.setAttribute('data-band', meta.id); });
+    $$('[data-noise-band-chip]').forEach(function (el) { el.setAttribute('data-band', meta.id); });
+    $$('[data-noise-face]').forEach(function (el) { el.textContent = meta.emoji; });
+    $$('[data-noise-text]').forEach(function (el) { el.textContent = meta.label; });
+    $$('[data-noise-legend]').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-noise-legend') === meta.id); });
+    if (meta.id !== 'quiet') {
+      var balls = NOISE_VIEW.balls;
+      for (var i = 0; i < balls.length; i++) if (balls[i].hgt <= 0.5) balls[i].cool = Math.min(balls[i].cool, 0.02 + Math.random() * 0.12);
+    }
+  }
+
+  /* ---------- 소음계 캔버스 물리 (중력 · 반동 · 찌그러짐) ---------- */
+  function noiseEnsureImgs() {
+    if (NOISE_IMGS._init) return;
+    NOISE_IMGS._init = true;
+    AV_BASES.forEach(function (b) {
+      var im = new Image();
+      im.src = 'assets/our_v2/chars/av_' + b + '_idle.png';
+      NOISE_IMGS[b] = im;
+    });
+  }
+  function noiseBuildBalls(clsId, w, h) {
+    var list = studentsOfClass(clsId);
+    var n = Math.max(1, list.length);
+    var narrow = w < 560;
+    var perRow = n <= 8 ? n : (narrow ? 6 : 8);
+    var rows = Math.max(1, Math.ceil(n / perRow));
+    var cols = Math.ceil(n / rows);
+    var balls = [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      var r = Math.floor(i / cols);
+      var c = i % cols;
+      var rowCount = Math.min(cols, n - r * cols);
+      var frac = rows > 1 ? r / (rows - 1) : 0;
+      var scale = 0.80 + 0.20 * frac;
+      var ground = rows === 1 ? h * 0.93 : h * (0.655 + 0.285 * frac);
+      var maxR = rows === 1 ? h * 0.24 : h * 0.092;
+      var rad = Math.min(w / (cols * 2.55), maxR) * (0.86 + 0.14 * scale);
+      rad = Math.max(11, Math.min(74, rad));
+      var lane = w / cols;
+      var offset = (w - lane * rowCount) / 2;
+      var look = avLook(s);
+      balls.push({
+        sid: s.id, base: look.base, acc: look.acc, tint: look.tint,
+        x: offset + lane * (c + 0.5), ground: ground, r: rad,
+        hgt: 0, vy: 0, sq: 0, cool: Math.random() * 0.4, seed: Math.random() * 6.28
+      });
+    }
+    NOISE_VIEW.balls = balls;
+  }
+  function noiseBindCanvas(cv) {
+    var rect = cv.getBoundingClientRect();
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    if (w < 8 || h < 8) return false;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (NOISE_VIEW.cv !== cv || NOISE_VIEW.pw !== w || NOISE_VIEW.ph !== h) {
+      NOISE_VIEW.cv = cv; NOISE_VIEW.pw = w; NOISE_VIEW.ph = h;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      NOISE_VIEW.W = w; NOISE_VIEW.H = h; NOISE_VIEW.dpr = dpr;
+      NOISE_VIEW.ctx = cv.getContext('2d');
+      if (NOISE_VIEW.ctx) NOISE_VIEW.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      NOISE_VIEW.cls = '';
+    }
+    var clsId = state.classId;
+    var n = studentsOfClass(clsId).length;
+    if (NOISE_VIEW.cls !== clsId || NOISE_VIEW.count !== n) {
+      NOISE_VIEW.cls = clsId; NOISE_VIEW.count = n;
+      noiseEnsureImgs();
+      noiseBuildBalls(clsId, w, h);
+      NOISE_VIEW.floaters = [];
+    }
+    return true;
+  }
+  function noiseUpdateLevel(dt) {
+    var N = noiseState(state.classId);
+    var raw;
+    if (NOISE_MIC.active && NOISE_MIC.analyser && NOISE_MIC.buf) {
+      try {
+        NOISE_MIC.analyser.getFloatTimeDomainData(NOISE_MIC.buf);
+        var b = NOISE_MIC.buf, sum = 0;
+        for (var i = 0; i < b.length; i++) sum += b[i] * b[i];
+        var rms = Math.sqrt(sum / b.length);
+        raw = Math.max(0, Math.min(1, rms * 4.4 * N.sensitivity));
+      } catch (e) { raw = 0; }
+    } else {
+      raw = N.sim;
+    }
+    NOISE_LIVE.raw = raw;
+    var prev = NOISE_LIVE.level;
+    var k = raw > prev ? 0.22 : 0.06;
+    NOISE_LIVE.level = prev + (raw - prev) * Math.min(1, k * dt * 60);
+    var band = noiseBandOf(NOISE_LIVE.level);
+    if (band !== NOISE_LIVE.band) { NOISE_LIVE.band = band; noiseBandChanged(); }
+  }
+  function noiseStep(dt) {
+    var V = NOISE_VIEW, H = V.H || 1;
+    V.t += dt;
+    var lv = NOISE_LIVE.level, band = NOISE_LIVE.band, quiet = band === 'quiet';
+    var g = H * 2.35;
+    for (var i = 0; i < V.balls.length; i++) {
+      var b = V.balls[i];
+      b.sq += (0 - b.sq) * Math.min(1, dt * 10);
+      if (!quiet && b.hgt <= 0.5) {
+        b.cool -= dt;
+        if (b.cool <= 0) {
+          var inten = Math.max(0.08, Math.min(1, (lv - 0.20) / 0.62));
+          var hop = H * (0.05 + 0.40 * inten) * (0.68 + Math.random() * 0.55);
+          b.vy = Math.sqrt(2 * g * Math.max(4, hop));
+          b.hgt = 0.01;
+          b.cool = band === 'loud' ? 0.05 + Math.random() * 0.22 : 0.12 + Math.random() * 0.55;
+        }
+      }
+      if (b.hgt > 0 || b.vy > 0) {
+        b.vy -= g * dt;
+        b.hgt += b.vy * dt;
+        if (b.hgt <= 0) {
+          b.hgt = 0;
+          if (b.vy < -g * 0.04) b.sq = Math.min(0.30, 0.06 + Math.abs(b.vy) / (g * 2.6));
+          b.vy = 0;
+          if (b.cool < 0) b.cool = 0.04 + Math.random() * 0.16;
+        }
+      }
+    }
+    if (V.t >= V.nextFloat) {
+      var emo = band === 'loud' ? '🤫' : band === 'ok' ? '♪' : '🌿';
+      var gap = band === 'loud' ? 0.55 : band === 'ok' ? 1.7 : 4.2;
+      V.nextFloat = V.t + gap * (0.7 + Math.random() * 0.6);
+      var cands = V.balls.filter(function (bb) { return bb.hgt > 2 || quiet; });
+      if (cands.length) {
+        var pickB = cands[Math.floor(Math.random() * cands.length)];
+        V.floaters.push({ x: pickB.x + (Math.random() * 2 - 1) * pickB.r * 0.5, y: pickB.ground - pickB.hgt - pickB.r * 2 - 2, emoji: emo, life: 0, dur: 1.25, drift: (Math.random() * 2 - 1) * 22, size: Math.max(14, pickB.r * 0.68) });
+        if (V.floaters.length > 14) V.floaters.splice(0, V.floaters.length - 14);
+      }
+    }
+    for (var f = V.floaters.length - 1; f >= 0; f--) {
+      var fl = V.floaters[f];
+      fl.life += dt; fl.y -= dt * 26; fl.x += fl.drift * dt;
+      if (fl.life >= fl.dur) V.floaters.splice(f, 1);
+    }
+  }
+  function noiseShade(hex, amt) {
+    var h = String(hex || '#EEF2F6').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) n = 0xEEF2F6;
+    var r = Math.max(0, Math.min(255, (n >> 16) + Math.round(255 * amt)));
+    var g2 = Math.max(0, Math.min(255, ((n >> 8) & 255) + Math.round(255 * amt)));
+    var b2 = Math.max(0, Math.min(255, (n & 255) + Math.round(255 * amt)));
+    return 'rgb(' + r + ',' + g2 + ',' + b2 + ')';
+  }
+  function noiseDrawBall(ctx, b, t, H) {
+    var r = b.r;
+    var cy = b.ground - b.hgt - r;
+    var cx = b.x + Math.sin(t * 2.4 + b.seed) * (b.hgt > 1 ? 1.2 : 0);
+    var sq = b.sq;
+    var stretch = b.hgt > 1 ? Math.min(0.10, Math.abs(b.vy) / (H * 15)) : 0;
+    var sx = 1 + sq - stretch * 0.45;
+    var sy = 1 - sq + stretch;
+    ctx.save();
+    ctx.translate(cx, b.ground - b.hgt);
+    ctx.scale(sx, sy);
+    var grd = ctx.createRadialGradient(-r * 0.35, -r * 1.35, r * 0.1, 0, -r, r * 1.12);
+    grd.addColorStop(0, '#FFFFFF');
+    grd.addColorStop(0.24, noiseShade(b.tint, 0.04));
+    grd.addColorStop(0.78, b.tint);
+    grd.addColorStop(1, noiseShade(b.tint, -0.10));
+    ctx.beginPath();
+    ctx.arc(0, -r, r, 0, Math.PI * 2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.6, r * 0.085);
+    ctx.strokeStyle = 'rgba(255,255,255,.94)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.36, -r * 1.36, r * 0.30, r * 0.17, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.fill();
+    var img = NOISE_IMGS[b.base];
+    if (img && img.complete && img.naturalWidth) {
+      var frame = Math.floor(t * 2.2 + b.seed) % 2;
+      var sz = r * 1.28;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, frame * 32, 0, 32, 32, -sz / 2, -r - sz / 2 + r * 0.06, sz, sz);
+      ctx.imageSmoothingEnabled = true;
+    }
+    if (b.acc) {
+      ctx.font = Math.round(r * 0.68) + 'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.acc, r * 0.62, -r * 1.54);
+    }
+    ctx.restore();
+  }
+  function noiseDraw() {
+    var V = NOISE_VIEW, ctx = V.ctx;
+    if (!ctx) return;
+    var H = V.H, t = V.t;
+    ctx.clearRect(0, 0, V.W, H);
+    var balls = V.balls, i, b;
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      var lift = Math.min(1, b.hgt / (H * 0.55));
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.ground + b.r * 0.06, b.r * (1.05 - 0.35 * lift), Math.max(2, b.r * 0.28 * (1 - 0.3 * lift)), 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(60, 84, 36, ' + (0.17 - 0.08 * lift).toFixed(3) + ')';
+      ctx.fill();
+    }
+    for (i = 0; i < balls.length; i++) noiseDrawBall(ctx, balls[i], t, H);
+    for (i = 0; i < V.floaters.length; i++) {
+      var f = V.floaters[i];
+      var a = Math.sin(Math.min(1, f.life / f.dur) * Math.PI);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, a * 0.95);
+      ctx.font = Math.round(f.size * (0.9 + 0.25 * Math.min(1, f.life * 3))) + 'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(f.emoji, f.x, f.y);
+      ctx.restore();
+    }
+  }
+  function noiseEnsureLoop() {
+    if (NOISE_VIEW.raf) return;
+    function frame(ts) {
+      NOISE_VIEW.raf = 0;
+      var cv = noiseActiveCanvas();
+      if (!cv) return;
+      var ok = noiseBindCanvas(cv);
+      if (!ok) return;
+      var dt = NOISE_VIEW.lastT ? Math.min(0.04, Math.max(0.004, (ts - NOISE_VIEW.lastT) / 1000)) : 0.016;
+      NOISE_VIEW.lastT = ts;
+      noiseUpdateLevel(dt);
+      noiseStep(dt);
+      noiseDraw();
+      NOISE_VIEW.raf = requestAnimationFrame(frame);
+    }
+    NOISE_VIEW.raf = requestAnimationFrame(frame);
+  }
+  function noiseAfterRender() {
+    var done = state.tools._noiseDone; state.tools._noiseDone = null;
+    var onPage = state.tab === 'tools' && state.tools.seg === 'class' && state.tools.sub === 'noise';
+    var inTv = state.tools.tvOpen && state.tools.tvScene === 'noise';
+    var cv = (onPage || inTv) ? noiseActiveCanvas() : null;
+    if (!cv) return;
+    if (!noiseBindCanvas(cv)) return;
+    noiseEnsureLoop();
+    if (done && done === state.classId) {
+      var stage = cv.closest ? cv.closest('.noise-stage') : null;
+      if (stage) { burstConfetti(stage, 46); burstSparkles(stage, 16); }
+    }
+  }
+
+  /* ---------- ② 🚦 이해도 신호등 · 1초 즉석 투표 ---------- */
+  var PULSE = {};
+  var PULSE_TRAFFIC = [
+    { key: 'green', emoji: '🟢', label: '알겠어요', sub: '내 힘으로 풀 수 있어요', color: '#22C55E', soft: '#EAFBF1', edge: '#86EFAC' },
+    { key: 'yellow', emoji: '🟡', label: '조금 헷갈려요', sub: '힌트가 있으면 좋아요', color: '#F59E0B', soft: '#FFF7E0', edge: '#FCD34D' },
+    { key: 'red', emoji: '🔴', label: '다시 설명해 주세요', sub: '한 번 더 들려주세요', color: '#EF4444', soft: '#FFEDEE', edge: '#FCA5A5' }
+  ];
+  var PULSE_VOTE_OX = [
+    { key: 'o', label: 'O', sub: '맞아요', color: '#2563EB', soft: '#EAF2FF', edge: '#93C5FD' },
+    { key: 'x', label: 'X', sub: '아니에요', color: '#E11D48', soft: '#FFEAF0', edge: '#FDA4AF' }
+  ];
+  var PULSE_VOTE_4 = [
+    { key: 'v1', label: '1', sub: '첫 번째', color: '#0EA5E9', soft: '#E6F7FF', edge: '#7DD3FC' },
+    { key: 'v2', label: '2', sub: '두 번째', color: '#10B981', soft: '#E6FAF3', edge: '#6EE7B7' },
+    { key: 'v3', label: '3', sub: '세 번째', color: '#F59E0B', soft: '#FFF4DC', edge: '#FCD34D' },
+    { key: 'v4', label: '4', sub: '네 번째', color: '#8B5CF6', soft: '#F1EAFF', edge: '#C4B5FD' }
+  ];
+  function pulseState(clsId) {
+    if (!PULSE[clsId]) PULSE[clsId] = { mode: 'traffic', traffic: [0, 0, 0], voteType: 'ox', question: '', votes: [0, 0, 0, 0] };
+    return PULSE[clsId];
+  }
+  function pulseOpts(P) { return P.mode === 'traffic' ? PULSE_TRAFFIC : (P.voteType === 'ox' ? PULSE_VOTE_OX : PULSE_VOTE_4); }
+  function pulseCounts(P) { return P.mode === 'traffic' ? P.traffic : P.votes; }
+  function pulseSum(opts, counts) { var t = 0; for (var i = 0; i < opts.length; i++) t += counts[i] || 0; return t; }
+  function pulseInc(idx) {
+    var P = pulseState(state.classId), opts = pulseOpts(P), counts = pulseCounts(P);
+    if (idx < 0 || idx >= opts.length) return;
+    counts[idx] = (counts[idx] || 0) + 1;
+    state.tools._pulseBurst = { cls: state.classId, idx: idx };
+    SFX.pop();
+    render();
+  }
+  function pulseDec(idx) {
+    var P = pulseState(state.classId), opts = pulseOpts(P), counts = pulseCounts(P);
+    if (idx < 0 || idx >= opts.length || !counts[idx]) return;
+    counts[idx]--;
+    SFX.uncheck();
+    render();
+  }
+  function pulseReset() {
+    var P = pulseState(state.classId), counts = pulseCounts(P), opts = pulseOpts(P);
+    var snap = counts.slice();
+    var any = pulseSum(opts, counts) > 0;
+    for (var i = 0; i < counts.length; i++) counts[i] = 0;
+    render(); SFX.pop();
+    if (any) toastUndo('응답을 모두 0으로 되돌렸어요', '되돌리기', function () {
+      for (var j = 0; j < snap.length; j++) counts[j] = snap[j];
+      render();
+    }, 3200);
+    else toast('이미 0이에요');
+  }
+  function pulseSetMode(mode) {
+    var P = pulseState(state.classId);
+    var next = mode === 'vote' ? 'vote' : 'traffic';
+    if (P.mode === next) return;
+    P.mode = next; render(); SFX.tick();
+  }
+  function pulseSetVType(t) {
+    var P = pulseState(state.classId);
+    var next = t === '4' ? '4' : 'ox';
+    if (P.voteType === next) return;
+    P.voteType = next;
+    P.votes = [0, 0, 0, 0];
+    render(); SFX.tick();
+  }
+  function pulseApplyQuestion() {
+    var inp = document.getElementById('pulseQInput');
+    var txt = ((inp && inp.value) || '').slice(0, 60).trim();
+    var P = pulseState(state.classId);
+    P.question = txt;
+    render(); SFX.tick();
+    toast(txt ? '질문을 바꿨어요' : '질문을 비웠어요');
+  }
+  function burstPulseAvatars(host, originEl) {
+    if (!host || !originEl) return;
+    var list = studentsOfClass(state.classId);
+    if (!list.length) return;
+    var layer = fxLayer(host);
+    var hr = host.getBoundingClientRect(), or = originEl.getBoundingClientRect();
+    var cx = or.left - hr.left + or.width / 2, cy = or.top - hr.top + or.height / 2;
+    var n = Math.min(6, list.length);
+    for (var i = 0; i < n; i++) {
+      var s = list[(Math.floor(Math.random() * list.length) + i) % list.length];
+      var w = document.createElement('i');
+      w.className = 'vote-pop';
+      w.innerHTML = avatarHTML(s, 'vp-av');
+      var ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+      var dist = 50 + Math.random() * 90;
+      w.style.left = cx + 'px'; w.style.top = cy + 'px';
+      w.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+      w.style.setProperty('--dy', (Math.sin(ang) * dist - 20).toFixed(0) + 'px');
+      w.style.setProperty('--rot', (Math.random() * 40 - 20).toFixed(0) + 'deg');
+      w.style.animationDelay = (i * 0.035).toFixed(2) + 's';
+      layer.appendChild(w);
+    }
+  }
+  function pulseTvBarHTML(mode) {
+    return '<div class="pulse-tv-bar">' +
+      '<button type="button" class="noise-tv-btn' + (mode === 'traffic' ? ' on' : '') + '" data-action="pulse-mode" data-mode="traffic">🚦 신호등</button>' +
+      '<button type="button" class="noise-tv-btn' + (mode === 'vote' ? ' on' : '') + '" data-action="pulse-mode" data-mode="vote">🗳 1초 투표</button>' +
+      '<button type="button" class="noise-tv-btn" data-action="pulse-reset">↺ 초기화</button>' +
+    '</div>';
+  }
+  function pulseStageHTML(mode) {
+    var P = pulseState(state.classId);
+    var opts = pulseOpts(P), counts = pulseCounts(P);
+    var total = pulseSum(opts, counts);
+    var isTv = mode === 'tv';
+    var i;
+    if (P.mode === 'traffic') {
+      var R = 74, C = 2 * Math.PI * R, acc = 0, segs = '';
+      if (total > 0) {
+        for (i = 0; i < opts.length; i++) {
+          var share = (counts[i] || 0) / total;
+          if (share > 0) {
+            var len = Math.max(0, share * C - 2);
+            segs += '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="' + opts[i].color + '" stroke-width="26" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-acc * C).toFixed(2) + '" transform="rotate(-90 100 100)" class="ps-seg"/>';
+            acc += share;
+          }
+        }
+      } else {
+        segs = '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="rgba(150,110,50,.18)" stroke-width="26"/>';
+      }
+      var gauge = '<div class="ps-gauge" aria-hidden="true"><svg viewBox="0 0 200 200">' +
+        '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="26"/>' + segs +
+        '<circle cx="100" cy="100" r="52" fill="rgba(255,255,255,.94)"/>' +
+        '</svg><div class="ps-gauge-center"><b class="tnum">' + total + '</b><span>' + (total ? '명 응답' : '아직 0명') + '</span></div></div>';
+      var optHTML = opts.map(function (o, idx) {
+        var cnt = counts[idx] || 0, pct = total ? Math.round(cnt / total * 100) : 0;
+        return '<div class="pulse-opt" data-pidx="' + idx + '" style="--pc:' + o.color + ';--ps:' + o.soft + ';--pe:' + o.edge + '">' +
+          '<button type="button" class="pulse-tap" data-action="pulse-inc" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 명 더하기') + '">' +
+            '<span class="po-emoji" aria-hidden="true">' + o.emoji + '</span>' +
+            '<span class="po-main"><b class="po-label">' + esc(o.label) + '</b><small class="po-sub">' + esc(o.sub) + '</small></span>' +
+            '<span class="po-right"><b class="po-count tnum">' + cnt + '</b><span class="po-pct tnum">' + pct + '%</span></span>' +
+            '<span class="po-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
+          '</button>' +
+          '<button type="button" class="pulse-undo" data-action="pulse-dec" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 명 되돌리기') + '"' + (cnt ? '' : ' disabled') + '>−1</button>' +
+        '</div>';
+      }).join('');
+      return '<div class="pulse-stage pulse-traffic' + (isTv ? ' tv-pulse-stage' : '') + '" data-pulse-stage data-pmode="traffic">' +
+        '<div class="ps-top"><div class="ps-question">지금 수업, 얼마나 이해했어요?</div><div class="ps-total-chip">손가락 대신 신호로 알려 줘요</div></div>' +
+        '<div class="ps-traffic-body">' + gauge + '<div class="ps-opts">' + optHTML + '</div></div>' +
+        (isTv ? pulseTvBarHTML('traffic') : '') +
+      '</div>';
+    }
+    var vHTML = opts.map(function (o, idx) {
+      var cnt = counts[idx] || 0, pct = total ? Math.round(cnt / total * 100) : 0;
+      return '<div class="pulse-opt pulse-vopt" data-pidx="' + idx + '" style="--pc:' + o.color + ';--ps:' + o.soft + ';--pe:' + o.edge + '">' +
+        '<button type="button" class="pulse-tap pulse-vtap" data-action="pulse-inc" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 선택 한 표 더하기') + '">' +
+          '<span class="pv-label">' + esc(o.label) + '</span>' +
+          '<span class="pv-sub">' + esc(o.sub) + '</span>' +
+          '<span class="pv-count tnum">' + cnt + '<small>표</small></span>' +
+          '<span class="po-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
+          '<span class="pv-pct tnum">' + pct + '%</span>' +
+        '</button>' +
+        '<button type="button" class="pulse-undo" data-action="pulse-dec" data-idx="' + idx + '" aria-label="' + esc(o.label + ' 한 표 되돌리기') + '"' + (cnt ? '' : ' disabled') + '>−1</button>' +
+      '</div>';
+    }).join('');
+    var q = P.question || '질문을 한 줄로 적어 보세요';
+    return '<div class="pulse-stage pulse-vote vote-' + (P.voteType === '4' ? 'four' : 'ox') + (isTv ? ' tv-pulse-stage' : '') + '" data-pulse-stage data-pmode="vote">' +
+      '<div class="ps-top"><div class="ps-question' + (P.question ? '' : ' ghost') + '">' + esc(q) + '</div><div class="ps-total-chip"><b class="tnum">' + total + '</b>명 참여</div></div>' +
+      '<div class="ps-vote-body">' + vHTML + '</div>' +
+      (isTv ? pulseTvBarHTML('vote') : '') +
+    '</div>';
+  }
+  function pulseToolHTML() {
+    var clsId = state.classId, P = pulseState(clsId), list = studentsOfClass(clsId);
+    var modes = [
+      { id: 'traffic', ico: '🚦', label: '이해도 신호등', sub: '초록·노랑·빨강으로 지금 마음 알리기' },
+      { id: 'vote', ico: '🗳', label: '1초 투표', sub: 'O/X 또는 1·2·3·4 즉석 선택' }
+    ].map(function (m) {
+      var on = P.mode === m.id;
+      return '<button type="button" class="pulse-mode' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-action="pulse-mode" data-mode="' + m.id + '">' +
+        '<span class="pm-ico" aria-hidden="true">' + m.ico + '</span><span class="pm-txt"><b>' + m.label + '</b><small>' + m.sub + '</small></span></button>';
+    }).join('');
+    var extra = '';
+    if (P.mode === 'vote') {
+      extra = '<div class="pulse-q-row">' +
+        '<input id="pulseQInput" class="pulse-q-in" type="text" maxlength="60" placeholder="질문을 한 줄로 적고 Enter (예: 지구는 둥글까요?)" aria-label="투표 질문" value="' + esc(P.question) + '" autocomplete="off">' +
+        '<button type="button" class="btn primary pulse-q-btn" data-action="pulse-q-apply">질문 넣기</button></div>' +
+        '<div class="pulse-sub-row"><span class="psr-label">선택지</span>' +
+          '<div class="pulse-vtype">' +
+            '<button type="button" class="' + (P.voteType === 'ox' ? 'on' : '') + '" data-action="pulse-vtype" data-vtype="ox" aria-pressed="' + (P.voteType === 'ox') + '">O / X</button>' +
+            '<button type="button" class="' + (P.voteType === '4' ? 'on' : '') + '" data-action="pulse-vtype" data-vtype="4" aria-pressed="' + (P.voteType === '4') + '">1 · 2 · 3 · 4</button>' +
+          '</div></div>';
+    }
+    return '<section class="card pulse-card">' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">🚦 이해도 신호등 · 1초 즉석 투표</h2>' +
+        '<span class="tool-sub">' + list.length + '명 · 이름 없이 학급 전체 흐름만 보여요</span></div>' +
+        '<span class="pulse-live-note">서버 실시간 연동 준비 중 · 전자칠판 즉시 모드</span></div>' +
+      '<div class="pulse-modes" role="tablist" aria-label="모드">' + modes + '</div>' + extra +
+      pulseStageHTML('page') +
+      '<div class="pulse-foot">' +
+        '<button type="button" class="big-go pulse-go" data-action="pulse-tv-open">📺 전자칠판으로 크게 보기</button>' +
+        '<button type="button" class="mini2 pulse-reset-btn" data-action="pulse-reset">↺ 초기화</button>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ---------- ③ 🙌 다 했어요! 라이브 현황판 ---------- */
+  var DONE = {};
+  var DONE_SUGGEST = [
+    { id: 'read', icon: '📖', label: '조용히 책 읽기' },
+    { id: 'map', icon: '🗺', label: '배움지도 복습' },
+    { id: 'math', icon: '🎮', label: '수학 게임 1판' }
+  ];
+  function doneState(clsId) {
+    if (!DONE[clsId]) DONE[clsId] = { task: '', done: {}, order: [], showNames: false, celebrated: false, after: '' };
+    return DONE[clsId];
+  }
+  function doneCountOf(clsId) {
+    var D = doneState(clsId), list = studentsOfClass(clsId), n = 0;
+    for (var i = 0; i < list.length; i++) if (D.done[list[i].id]) n++;
+    return n;
+  }
+  function doneStageHTML(mode) {
+    var clsId = state.classId, D = doneState(clsId), list = studentsOfClass(clsId);
+    var isTv = mode === 'tv';
+    var total = list.length, doneN = 0, i;
+    for (i = 0; i < list.length; i++) if (D.done[list[i].id]) doneN++;
+    var pct = total ? Math.round(doneN / total * 100) : 0;
+    var allDone = total > 0 && doneN === total;
+    var tiles = list.map(function (s, idx) {
+      var isDone = !!D.done[s.id];
+      return '<button type="button" class="done-tile' + (isDone ? ' done' : '') + '" data-action="done-toggle" data-sid="' + s.id + '" aria-pressed="' + isDone + '" aria-label="' + esc(s.num + '번 ' + s.name + (isDone ? ' 다 했어요 취소' : ' 다 했어요')) + '" style="--i:' + idx + '">' +
+        '<span class="dt-num tnum">' + pad2(s.num) + '</span>' +
+        avatarHTML(s, 'dt-av') +
+        (D.showNames ? '<span class="dt-name">' + esc(s.name) + '</span>' : '') +
+        '<span class="dt-badge" aria-hidden="true">🙌</span>' +
+        '<span class="dt-done-tag" aria-hidden="true">다 했어요!</span>' +
+      '</button>';
+    }).join('');
+    var firstAvs = D.order.slice(0, 4).map(function (sid) { var s = STUD_BY_ID[sid]; return s ? avatarHTML(s, 'dc-av') : ''; }).join('');
+    var cheer = doneN ? '<div class="done-cheer">' +
+      (firstAvs ? '<span class="dc-avs" aria-hidden="true">' + firstAvs + '</span>' : '') +
+      '<span class="dc-txt">먼저 끝낸 친구 <b class="tnum">' + D.order.length + '</b>명 · 멋져요!</span></div>' : '';
+    var win = '';
+    if (allDone) {
+      var cheerAvs = [0, 1, 2, 3].map(function (k) { return list[k] ? avatarHTML(list[k], 'dw-av') : ''; }).join('');
+      var chips = DONE_SUGGEST.map(function (c) {
+        var on = D.after === c.id;
+        return '<button type="button" class="done-after-chip' + (on ? ' on' : '') + '" data-action="done-after" data-val="' + c.id + '" aria-pressed="' + on + '">' + c.icon + ' ' + c.label + '</button>';
+      }).join('');
+      var picked = '';
+      for (i = 0; i < DONE_SUGGEST.length; i++) if (DONE_SUGGEST[i].id === D.after) picked = DONE_SUGGEST[i];
+      win = '<div class="done-win">' +
+        '<div class="dw-avs" aria-hidden="true">' + cheerAvs + '</div>' +
+        '<div class="dw-txt"><b>모두 완료! 다들 최고야! 🎉</b><span>' + total + '명 모두 해냈어요 · 스스로 해낸 힘이 멋져요</span></div>' +
+        '<div class="dw-after"><span class="dw-after-label">끝난 뒤에는</span>' + chips +
+          (picked ? '<span class="dw-after-pick">지금은 ' + picked.icon + ' ' + esc(picked.label) + '!</span>' : '') + '</div>' +
+      '</div>';
+    }
+    var colsStyle = '';
+    if (isTv) {
+      var tcols = Math.min(11, Math.max(4, Math.ceil(total / 2)));
+      colsStyle = ' style="grid-template-columns:repeat(' + tcols + ',minmax(0,1fr))"';
+    }
+    return '<div class="done-stage' + (isTv ? ' tv-done-stage' : '') + (allDone ? ' all-done' : '') + '" data-done-stage>' +
+      '<div class="done-head">' +
+        '<div class="done-task"><span class="dt-kicker">오늘의 과제</span><b class="dt-title">📋 ' + esc(D.task || '오늘의 할 일') + '</b></div>' +
+        '<div class="done-count"><b class="tnum">' + doneN + '</b><span>/ ' + total + '명</span></div>' +
+      '</div>' +
+      '<div class="done-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="다 했어요 진행률"><i style="width:' + pct + '%"></i></div>' +
+      cheer +
+      '<div class="done-grid"' + colsStyle + '>' + tiles + '</div>' +
+      win +
+    '</div>';
+  }
+  function doneToolHTML() {
+    var clsId = state.classId, D = doneState(clsId), list = studentsOfClass(clsId);
+    return '<section class="card done-card">' +
+      '<div class="tool-card-head"><div><h2 class="tool-title">🙌 다 했어요! 라이브 현황판</h2>' +
+        '<span class="tool-sub">' + list.length + '명 · 다 끝낸 친구가 누르면 함께 세어 줘요</span></div>' +
+        '<button type="button" class="tool-chip done-name-toggle' + (D.showNames ? ' on' : '') + '" data-action="done-names" aria-pressed="' + D.showNames + '">👀 아바타 이름 보기</button></div>' +
+      '<div class="done-task-row">' +
+        '<input id="doneTaskInput" class="done-task-in" type="text" maxlength="40" placeholder="예: 수학 익힘책 12쪽" aria-label="오늘의 과제" value="' + esc(D.task) + '" autocomplete="off">' +
+        '<button type="button" class="btn primary done-task-btn" data-action="done-task-apply">과제 바꾸기</button>' +
+      '</div>' +
+      doneStageHTML('page') +
+      '<div class="done-actions">' +
+        '<button type="button" class="big-go done-go" data-action="done-tv-open">📺 전자칠판으로 크게 보기</button>' +
+        '<button type="button" class="mini2 done-reset-btn" data-action="done-reset-ask">↺ 다음 활동으로 초기화</button>' +
+      '</div>' +
+    '</section>';
+  }
+  function doneToggle(sid) {
+    var clsId = state.classId, D = doneState(clsId);
+    var s = STUD_BY_ID[sid];
+    if (!s || s.classId !== clsId) return;
+    var list = studentsOfClass(clsId);
+    if (D.done[sid]) {
+      delete D.done[sid];
+      D.order = D.order.filter(function (x) { return x !== sid; });
+      D.celebrated = false;
+      SFX.uncheck();
+      state.tools._doneTile = { sid: sid, cls: clsId, on: false };
+      render();
+      return;
+    }
+    D.done[sid] = true;
+    if (D.order.indexOf(sid) < 0) D.order.push(sid);
+    SFX.check();
+    var allDone = list.length > 0 && list.every(function (x) { return !!D.done[x.id]; });
+    state.tools._doneTile = { sid: sid, cls: clsId, on: true };
+    if (allDone && !D.celebrated) {
+      D.celebrated = true;
+      state.tools._doneAll = clsId;
+      render();
+      setTimeout(function () { SFX.fanfare(); }, 180);
+      return;
+    }
+    render();
+  }
+  function doneToggleNames() {
+    var D = doneState(state.classId);
+    D.showNames = !D.showNames;
+    render(); SFX.tick();
+    toast(D.showNames ? '아바타 이름을 보여 줘요' : '아바타 이름을 숨겼어요 · 번호만 보여요');
+  }
+  function doneApplyTask() {
+    var inp = document.getElementById('doneTaskInput');
+    var txt = ((inp && inp.value) || '').slice(0, 40).trim();
+    if (!txt) { toast('과제를 한 줄 적어 주세요'); if (inp) { try { inp.focus(); } catch (e) {} } return; }
+    var D = doneState(state.classId);
+    D.task = txt;
+    render(); SFX.tick();
+    toast('오늘의 과제를 바꿨어요');
+  }
+  function doneResetAsk() {
+    askConfirm({
+      key: 'done-reset', okLabel: '다음 활동 시작',
+      title: '다음 활동으로 넘어갈까요?',
+      lines: ['완료 표시를 모두 지우고 새로 시작해요.', '과제는 그대로 두고 바꿔서 쓸 수 있어요.']
+    });
+  }
+  function doDoneReset() {
+    var D = doneState(state.classId);
+    D.done = {}; D.order = []; D.celebrated = false; D.after = '';
+    render(); SFX.pop();
+    toast('다음 활동을 시작할 준비를 했어요');
+  }
+  function donePickAfter(val) {
+    var D = doneState(state.classId), pick = null, i;
+    for (i = 0; i < DONE_SUGGEST.length; i++) if (DONE_SUGGEST[i].id === val) pick = DONE_SUGGEST[i];
+    if (!pick) return;
+    D.after = (D.after === val) ? '' : val;
+    render(); SFX.tick();
+    toast(D.after ? ('이제 ' + pick.icon + ' ' + pick.label + ' 할 시간이에요') : '추천 활동을 풀었어요');
+  }
+
+  /* ---------- 전자칠판 TV 무대: 2순위 도구 ---------- */
+  function tvNoiseSceneHTML() {
+    return '<div class="tv-center tv-noise-center">' + noiseStageHTML('tv') + '</div>';
+  }
+  function tvPulseSceneHTML() {
+    return '<div class="tv-center tv-pulse-center">' + pulseStageHTML('tv') + '</div>';
+  }
+  function tvDoneSceneHTML() {
+    return '<div class="tv-center tv-done-center tv-fit-center"><div class="tv-fit">' + doneStageHTML('tv') + '</div></div>';
+  }
+  function toggleTvFullscreen() {
+    try {
+      if (document.fullscreenElement) { if (document.exitFullscreen) document.exitFullscreen(); }
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } catch (e) {}
+  }
+
   /* ---------- 도구 공통: 학급 전환 · 렌더 후 처리 ---------- */
   function toolsCancelTransient() {
     Object.keys(PICK).forEach(function (k) {
@@ -2988,6 +3858,11 @@
     state.tools._focusCheck = false;
     state.tools._seatAnimStart = false;
     state.tools._seatLand = null;
+    state.tools._pulseBurst = null;
+    state.tools._doneTile = null;
+    state.tools._doneAll = null;
+    state.tools._noiseDone = null;
+    noiseMicStop(true);
   }
   function tvFitScene() {
     /* TV 16:9 무대 안에 무대(자리표·체크리스트)가 넘치지 않게 비율 맞춤 (zoom = 레이아웃 반영) */
@@ -2996,7 +3871,7 @@
     var fit = center && center.querySelector('.tv-fit');
     if (!center || !fit) return;
     fit.style.zoom = '1';
-    var avail = center.clientHeight || 0;
+    var avail = (center.clientHeight || 0) - 28;
     var need = fit.scrollHeight || 0;
     if (avail > 4 && need > avail) {
       var z = Math.max(0.45, avail / need);
@@ -3105,6 +3980,40 @@
         });
       }
     }
+    /* 6) 2순위 도구 — 소음계 캔버스 · 신호등/투표 반응 파티클 · 다 했어요 축하 */
+    noiseAfterRender();
+    var pburst = state.tools._pulseBurst;
+    if (pburst) {
+      state.tools._pulseBurst = null;
+      if (pburst.cls === state.classId) {
+        var pinTv = state.tools.tvOpen && state.tools.tvScene === 'pulse';
+        var pStage = document.querySelector((pinTv ? '.tv ' : '#view ') + '.pulse-stage');
+        var pOpt = pStage ? pStage.querySelector('.pulse-opt[data-pidx="' + pburst.idx + '"]') : null;
+        if (pStage && pOpt) {
+          burstPulseAvatars(pStage, pOpt);
+          pOpt.classList.add('pop');
+          (function (el) { setTimeout(function () { if (el && el.classList) el.classList.remove('pop'); }, 520); })(pOpt);
+        }
+      }
+    }
+    var dtile = state.tools._doneTile;
+    if (dtile) {
+      state.tools._doneTile = null;
+      if (dtile.cls === state.classId && dtile.on) {
+        var dinTv = state.tools.tvOpen && state.tools.tvScene === 'done';
+        var tEl = document.querySelector((dinTv ? '.tv ' : '#view ') + '.done-tile[data-sid="' + dtile.sid + '"]');
+        if (tEl) spawnSparkAt(tEl, 8, tEl.querySelector('.dt-badge'));
+      }
+    }
+    var dall = state.tools._doneAll;
+    if (dall) {
+      state.tools._doneAll = null;
+      if (dall === state.classId) {
+        var ainTv = state.tools.tvOpen && state.tools.tvScene === 'done';
+        var dStage = document.querySelector((ainTv ? '.tv ' : '#view ') + '.done-stage');
+        if (dStage) { burstConfetti(dStage, 60); burstSparkles(dStage, 20); }
+      }
+    }
   }
 
   /* =====================================================================
@@ -3186,8 +4095,8 @@
         var on = sub === s.id;
         return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-action="tool-sub" data-sub="' + s.id + '">' + ICONS[s.icon] + '<span>' + s.label + '</span></button>';
       }).join('') + '</div>';
-      var live = sub === 'seat' ? seatToolHTML() : sub === 'pick' ? pickToolHTML() : sub === 'check' ? checkToolHTML() : timerCardHTML();
-      var rest = M.toolCatalog.filter(function (tl) { return tl.id !== 'seat' && tl.id !== 'pick'; });
+      var live = sub === 'seat' ? seatToolHTML() : sub === 'pick' ? pickToolHTML() : sub === 'check' ? checkToolHTML() : sub === 'noise' ? noiseToolHTML() : sub === 'pulse' ? pulseToolHTML() : sub === 'done' ? doneToolHTML() : timerCardHTML();
+      var rest = M.toolCatalog.filter(function (tl) { return DONE_TOOL_IDS.indexOf(tl.id) < 0; });
       body = subTabs + live +
         '<div class="sec-row tool-sec-row"><h2>다른 수업 도구</h2><span class="sec-count">준비 중 ' + rest.length + '개</span></div>' +
         '<div class="tool-grid">' + rest.map(toolTileHTML).join('') + '</div>';
@@ -3208,6 +4117,9 @@
         '<div class="cc-row"><b>자리 바꾸기</b><span>' + esc(seatLayoutMeta(seatState(clsId).layout).name) + ' 배열 · ' + sList.length + '명</span></div>' +
         '<div class="cc-row"><b>랜덤 뽑기</b><span>남은 ' + pickInfo(clsId).pool.length + '/' + sList.length + '명</span></div>' +
         '<div class="cc-row"><b>체크리스트</b><span>' + checkDoneCount(clsId) + ' 완료</span></div>' +
+        '<div class="cc-row"><b>바운시 볼 소음계</b><span>' + noiseBandMeta(NOISE_LIVE.band).emoji + ' ' + noiseBandMeta(NOISE_LIVE.band).label + ' · 집중 ' + fmtTime(Math.ceil(noiseState(clsId).left)) + '</span></div>' +
+        '<div class="cc-row"><b>이해도 신호등 · 1초 투표</b><span>' + (function () { var Pp = pulseState(clsId); var oo = pulseOpts(Pp); return (Pp.mode === 'traffic' ? '신호등' : '1초 투표') + ' · ' + pulseSum(oo, pulseCounts(Pp)) + '명 응답'; })() + '</span></div>' +
+        '<div class="cc-row"><b>다 했어요! 현황판</b><span>' + doneCountOf(clsId) + '/' + sList.length + '명 완료</span></div>' +
         '<div class="cc-row"><b>이름</b><span>토글 OFF (아바타만)</span></div></div></div>';
     }
     return '<section class="page page-tools">' +
@@ -3220,7 +4132,7 @@
   /* =====================================================================
      전자칠판 TV 모드 (16:9 전체화면 · 타이머 · 해설 · 자리 · 뽑기 · 체크리스트)
      ===================================================================== */
-  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트' };
+  var TV_SCENE_TITLE = { timer: '타이머', explain: '1분 해설', seat: '자리 바꾸기', pick: '랜덤 뽑기', check: '교실 체크리스트', noise: '바운시 볼 소음계', pulse: '이해도 신호등·투표', done: '다 했어요! 현황판' };
   function tvSeatSceneHTML() {
     var clsId = state.classId;
     var S = seatState(clsId);
@@ -3278,6 +4190,14 @@
       center = tvPickSceneHTML();
     } else if (scene === 'check') {
       center = tvCheckSceneHTML();
+    } else if (scene === 'noise') {
+      center = tvNoiseSceneHTML();
+    } else if (scene === 'pulse') {
+      center = tvPulseSceneHTML();
+    } else if (scene === 'done') {
+      var Dn = doneState(state.classId);
+      center = tvDoneSceneHTML();
+      extraActs = '<button type="button" class="tv-chip' + (Dn.showNames ? ' amber' : '') + '" data-action="done-names" aria-pressed="' + Dn.showNames + '">👀 이름 ' + (Dn.showNames ? 'ON' : 'OFF') + '</button>';
     } else {
       center = '<div class="tv-center">' +
         '<div class="tv-label">' + (t.done ? '시간이 끝났어요!' : '남은 시간') + '</div>' +
@@ -3288,13 +4208,15 @@
         '<button type="button" class="tv-btn ghost" data-action="timer-reset">리셋</button>' +
         '</div></div>';
     }
+    var oldTvScene = scene === 'timer' || scene === 'explain' || scene === 'seat' || scene === 'pick' || scene === 'check';
     return '<div class="tv' + (state.tools.tvChrome ? '' : ' chrome-hidden') + '" data-tv data-scene="' + scene + '">' +
       '<div class="tv-stage" data-tv-stage>' +
       '<div class="tv-chrome tv-top"><span class="tv-brand">전자칠판 · ' + (TV_SCENE_TITLE[scene] || '타이머') + '</span>' +
-      '<div class="tv-acts">' + extraActs + '<button type="button" class="tv-chip" data-action="tv-names" aria-pressed="' + state.tools.tvNames + '">이름 토글 ' + (state.tools.tvNames ? 'ON' : 'OFF') + '</button>' +
+      '<div class="tv-acts">' + (oldTvScene ? '' : '<button type="button" class="tv-chip" data-action="tv-fullscreen">⛶ 전체화면</button>') + extraActs +
+      (oldTvScene ? '<button type="button" class="tv-chip" data-action="tv-names" aria-pressed="' + state.tools.tvNames + '">이름 토글 ' + (state.tools.tvNames ? 'ON' : 'OFF') + '</button>' : '') +
       '<button type="button" class="tv-chip" data-action="tv-close">닫기</button></div></div>' +
       center +
-      '<div class="tv-chrome tv-foot">' + (state.tools.tvNames ? '이름 표시' : '번호만 표시') + '</div>' +
+      (oldTvScene ? '<div class="tv-chrome tv-foot">' + (state.tools.tvNames ? '이름 표시' : '번호만 표시') + '</div>' : '') +
       '</div></div>';
   }
 
@@ -4844,6 +5766,7 @@
       case 'pin-reset': doPinReset(d.sid); break;
       case 'qr-reissue': doReissueQR(d.sid); break;
       case 'promise-del': doPromiseDel(d.id); break;
+      case 'done-reset': doDoneReset(); break;
     }
     if (state.ui.confirm) { render(); }
   }
@@ -5310,6 +6233,7 @@
     render();
   }
   function timerTick() {
+    noiseTick();
     var t = state.tools.timer;
     if (!t.running) return;
     var left = timerRemain();
@@ -5777,7 +6701,7 @@
         case 'master-undo': undoMasterApply(); break;
 
         /* 교수·학습 도구 */
-        case 'tool-seg': state.tools.seg = d.seg; state.tools.openCard = null; render(); break;
+        case 'tool-seg': if (d.seg !== 'class' && (NOISE_MIC.active || NOISE_MIC.starting)) noiseMicStop(true); state.tools.seg = d.seg; state.tools.openCard = null; render(); break;
         case 'tool-sub': if (state.tools.sub !== d.sub) { toolsCancelTransient(); state.tools.sub = d.sub; } render(); break;
         case 'tool-preview': state.tools.openCard = (state.tools.openCard === d.tool) ? null : d.tool; render(); break;
         case 'tools-sfx': state.tools.sfx = !state.tools.sfx; render(); if (state.tools.sfx) SFX.pop(); toast(state.tools.sfx ? '효과음 켜짐' : '효과음 음소거'); break;
@@ -5834,6 +6758,29 @@
         case 'tv-open': state.tools.tvScene = state.tools.tvScene === 'explain' && state.tools.tvOpen ? 'explain' : 'timer'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
         case 'tv-close': state.tools.tvOpen = false; render(); break;
         case 'tv-names': state.tools.tvNames = !state.tools.tvNames; render(); break;
+        case 'tv-fullscreen': toggleTvFullscreen(); break;
+        /* 바운시 볼 소음계 */
+        case 'noise-mic': noiseMicToggle(); break;
+        case 'noise-sim': noiseSimSet(d.val); break;
+        case 'noise-target': noiseSetTarget(Number(d.sec)); break;
+        case 'noise-focus': noiseFocusToggle(); break;
+        case 'noise-focus-reset': noiseFocusReset(); break;
+        case 'noise-tv-open': state.tools.tvScene = 'noise'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        /* 이해도 신호등 · 1초 즉석 투표 */
+        case 'pulse-mode': pulseSetMode(d.mode); break;
+        case 'pulse-inc': pulseInc(Number(d.idx)); break;
+        case 'pulse-dec': pulseDec(Number(d.idx)); break;
+        case 'pulse-reset': pulseReset(); break;
+        case 'pulse-vtype': pulseSetVType(d.vtype); break;
+        case 'pulse-q-apply': pulseApplyQuestion(); break;
+        case 'pulse-tv-open': state.tools.tvScene = 'pulse'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
+        /* 다 했어요! 라이브 현황판 */
+        case 'done-toggle': doneToggle(d.sid); break;
+        case 'done-names': doneToggleNames(); break;
+        case 'done-task-apply': doneApplyTask(); break;
+        case 'done-reset-ask': doneResetAsk(); break;
+        case 'done-after': donePickAfter(d.val); break;
+        case 'done-tv-open': state.tools.tvScene = 'done'; state.tools.tvOpen = true; state.tools.tvChrome = true; render(); break;
 
         /* 우리 반 (독립 탭) */
         case 'go-ourclass': setTab('ourclass'); break;
@@ -5868,6 +6815,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.target && e.target.id === 'aiInput' && e.key === 'Enter') { e.preventDefault(); runAi(); return; }
     if (e.target && e.target.id === 'checkInput' && e.key === 'Enter') { e.preventDefault(); checkAdd(); return; }
+    if (e.target && e.target.id === 'pulseQInput' && e.key === 'Enter') { e.preventDefault(); pulseApplyQuestion(); return; }
+    if (e.target && e.target.id === 'doneTaskInput' && e.key === 'Enter') { e.preventDefault(); doneApplyTask(); return; }
     if (e.key === 'Escape') {
       if (anyOverlayOpen()) { closeAllOverlays(); render(); }
     }
@@ -5963,6 +6912,8 @@
 
   document.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.matches && t.matches('[data-noise-sens]')) { noiseSensInput(t.value); return; }
+    if (t.matches && t.matches('[data-noise-sim]')) { noiseSimInput(t.value); return; }
     if (t.matches && t.matches('[data-reward-reason]')) { state.reward.reason = t.value; return; }
     if (t.matches && t.matches('[data-pw-cond]')) { state.master.pwCond = t.value; return; }
     if (t.id === 'rosterSearch') {
@@ -6174,6 +7125,7 @@
       render();
     },
     getTimer: function () { var t = state.tools.timer; return { total: t.total, left: timerRemain(), running: t.running, done: t.done }; },
+    setNoiseLeft: function (sec) { var NN = noiseState(state.classId); NN.left = sec; paintNoiseLive(); },
     getTools: function () {
       var clsId = state.classId;
       var S = seatState(clsId), P = pickState(clsId), C = checkState(clsId);
@@ -6187,7 +7139,10 @@
           editDesks: S.editLayout ? S.editLayout.desks.map(function (d) { return { id: d.id, gx: d.gx, gy: d.gy }; }) : null,
           anim: S.anim ? { mode: S.anim.mode, totalMs: S.anim.totalMs, stage: S.anim.stage, stageLabel: S.anim.stageLabel, pairs: S.anim.pairs, meetPlan: S.anim.meetPlan, plan: S.anim.plan, remainingMs: Math.max(0, S.anim.totalMs - (Date.now() - S.anim.t0)), finalSeats: S.anim.final.assign.seats } : null },
         pick: { exclude: P.exclude, weight: P.weight, count: P.count, picked: P.picked, hist: P.hist, stage: P.stage, winners: P.winners, seq: P.seq, at: P.at, mode: P.mode, groupSize: P.groupSize, groups: P.groups },
-        check: { preset: C.preset, items: C.items, celebrated: C.celebrated, editing: C.editing }
+        check: { preset: C.preset, items: C.items, celebrated: C.celebrated, editing: C.editing },
+        noise: (function () { var N = noiseState(clsId); return { sensitivity: N.sensitivity, sim: N.sim, simMode: N.simMode, targetSec: N.targetSec, left: Math.round(N.left), running: N.running, done: N.done, band: NOISE_LIVE.band, level: Math.round(NOISE_LIVE.level * 100) / 100, micActive: NOISE_MIC.active, micErr: NOISE_MIC.err, balls: NOISE_VIEW.balls.length, airborne: NOISE_VIEW.balls.filter(function (b) { return b.hgt > 1; }).length, canvas: { w: NOISE_VIEW.pw, h: NOISE_VIEW.ph } }; })(),
+        pulse: (function () { var Pp = pulseState(clsId); return { mode: Pp.mode, traffic: Pp.traffic.slice(), voteType: Pp.voteType, question: Pp.question, votes: Pp.votes.slice() }; })(),
+        done: (function () { var D = doneState(clsId); return { task: D.task, done: Object.keys(D.done).length, order: D.order.slice(), showNames: D.showNames, celebrated: D.celebrated, after: D.after }; })()
       });
     },
     getToolsOf: function (clsId) {
