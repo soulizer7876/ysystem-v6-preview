@@ -3124,7 +3124,17 @@ function fit() {
   const bw = layoutName === 'pc' ? 1200 : 390, bh = layoutName === 'pc' ? 800 : 844;
   let s = Math.min(vw / bw, vh / bh);
   /* V6.6: 호스트 임베드 — 모바일은 390×726 fit, PC/패드는 1104×798 cover로 남는 가로·세로를 시원하게 채운다 */
-  if (IS_EMBEDDED) s = layoutName === 'mobile' ? Math.min(vw / 390, vh / 726) : Math.max(vw / 1104, vh / 798);
+  if (IS_EMBEDDED) {
+    if (layoutName === 'mobile') {
+      /* V6.14 — 모바일 임베드: 높이 맞춤(좌우 빈 여백) 대신 폭 맞춤. 무대(390×726) 아랫변을 화면 아랫변에 붙여
+         남는 만큼은 위쪽 하늘만 잘라 내고 좌우는 100% 채운다 (균일 스케일 · 왜곡 0). */
+      s = vw / 390;
+      const shift = vh / 2 - 363 * s;
+      app.style.transform = `translateY(${shift}px) scale(${s})`;
+      return;
+    }
+    s = Math.max(vw / 1104, vh / 798);
+  }
   app.style.transform = `scale(${s})`;
 }
 function onResize() {

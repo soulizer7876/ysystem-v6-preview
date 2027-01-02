@@ -1030,7 +1030,7 @@ let t=shop?'<div class="ph shops45">'+btn('currency:coin',pic('coin')+'코인 �
  }).join('');
  if(!shop)cells+='<div class="cell empty"></div>'.repeat(N-slice.length);
  t+='<div class="scroll">'+(s.mail?.length?'<p>선물 '+s.mail.length+'개가 기다려. 가방을 비우면 들어와.</p>':'')+(shop&&s.stage===0?'<p class="mission">새 상품 열기　'+['내 모습','방 꾸미기','가구 놓기'].map((k,i)=>(s.feats.includes(['look','room','place'][i])?'✓ ':'○ ')+k).join(' · ')+'</p>':'')+'<div class="grid '+(shop?'shop':'')+'">'+cells+'</div>'+(!slice.length?'<p class="hint">여기에 담긴 물건이 없어.</p>':'')+'<div class="pages">'+pager(limit,shop)+'</div>'+(shop?'<p class="hint">물건을 누르면 내 방에 먼저 놓아 볼 수 있어.</p>':'<p class="hint">'+ic('ok')+' 지금 사용 중인 물건이야.</p>')+'</div>';
- return t+(special45?passDetail45(shop):pick?detail(book[pick],shop):'<div class="foot">'+(shop?'구매하기 전에 가격과 크기를 확인해 봐.':btn('tab:shop',pic('gift_box')+'상점 구경하기 '+ic('arrow'),'link'))+'</div>')
+ return t+(special45?passDetail45(shop):pick?detail(book[pick],shop):(shop?'<div class="foot">구매하기 전에 가격과 크기를 확인해 봐.</div>':''))
 }
 function looks(){
  let [title,n]=fields[part]||['감정',0];if(part==='face'&&in69('face',4))n=5;let a=look();

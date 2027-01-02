@@ -554,11 +554,12 @@ body.y6-in-role{overflow:auto}
  .screen .mobile-chrome .chrome-tools,.sigma-map-shell .mobile-chrome .chrome-tools{gap:3px;min-width:0}
  .screen .mobile-chrome .lab-open,.sigma-map-shell .mobile-chrome .lab-open{padding:4px 8px;font-size:12px;min-height:44px}
  .screen .mobile-chrome .wallet,.sigma-map-shell .mobile-chrome .wallet{padding:3px 4px;gap:4px;min-height:44px;min-width:0}
- .mobile-chrome .wallet .wallet-star{display:none}
- .mobile-chrome .wallet .wallet-xp,.mobile-chrome .wallet .wallet-coin{font-size:0;gap:2px;padding:4px 4px!important;min-height:44px!important;min-width:44px!important}
- .mobile-chrome .wallet strong{font-size:12px}
+ .mobile-chrome .wallet .wallet-star{display:flex;align-items:center;gap:2px;font-size:0;padding:4px 3px!important;min-height:44px!important;min-width:0!important}
+ .mobile-chrome .wallet .wallet-xp,.mobile-chrome .wallet .wallet-coin{font-size:0;gap:2px;padding:4px 3px!important;min-height:44px!important;min-width:0!important}
+ .mobile-chrome .wallet strong,.mobile-chrome .wallet .wallet-star strong{font-size:12px}
  .mobile-chrome .wallet .coin{display:none}
  .mobile-chrome .wallet .reward-xp-icon,.mobile-chrome .wallet .reward-star-icon{font-size:12px}
+ .mobile-chrome .wallet .reward-star-icon.y6-star-img{width:14px;height:14px}
  .screen .mobile-chrome .chrome-tools .profile,.sigma-map-shell .mobile-chrome .chrome-tools .profile{padding:0;min-width:48px;min-height:48px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 22%,var(--surface));border:1.5px solid color-mix(in srgb,var(--primary) 48%,var(--line));box-shadow:0 4px 12px rgba(0,0,0,.18);overflow:hidden}
  .mobile-chrome .chrome-tools .profile .avatar{width:40px;height:40px;border-radius:11px!important;border:0!important;flex:none}
  .mobile-chrome .chrome-tools .profile strong{font-size:12px}
@@ -1074,7 +1075,7 @@ const SKINS=[
  {id:'v35',name:'학교 라운지',desc:'햇살과 활기가 있는 우리 학교',colors:['#f5f1e5','#25465e','#eac66b']}
 ];
 const ROUTES={home:{name:'홈',icon:'home'},learn:{name:'배움',icon:'map-icon'},lt:{name:'꼬마 선생님',icon:'map-icon'},tower:{name:'무한의 탑',icon:'map-icon'},map:{name:'배움지도',icon:'map-icon'},adventure:{name:'별빛 항해록',icon:'adventure-icon'},room:{name:'아바타룸',icon:'cabin'},our:{name:'우리',icon:'gift'},arcade:{name:'Y 아케이드',icon:'game'},ytest:{name:'Y 테스트',icon:'ytest'},game:{name:'게임',icon:'game'},shop:{name:'상점',icon:'shop'}};
-const PILLARS=[{id:'learn',name:'배움',icon:'map-icon',route:'learn',owns:['learn','lt','tower','map']},{id:'adventure',name:'모험',icon:'adventure-icon',route:'adventure',owns:['adventure']},{id:'avatar',name:'아바타',icon:'cabin',route:'room',owns:['room','shop']},{id:'our',name:'우리',icon:'gift',route:'our',owns:['our']},{id:'arcade',name:'Y 아케이드',icon:'game',route:'arcade',owns:['arcade']},{id:'ytest',name:'Y 테스트',icon:'ytest',route:'ytest',owns:['ytest']}];
+const PILLARS=[{id:'learn',name:'배움',icon:'tab-learn',route:'learn',owns:['learn','lt','tower','map']},{id:'adventure',name:'모험',icon:'tab-adventure',route:'adventure',owns:['adventure']},{id:'avatar',name:'아바타',icon:'tab-avatar',route:'room',owns:['room','shop']},{id:'our',name:'우리',icon:'tab-our',route:'our',owns:['our']},{id:'arcade',name:'Y 아케이드',icon:'tab-arcade',route:'arcade',owns:['arcade']},{id:'ytest',name:'Y 테스트',icon:'tab-ytest',route:'ytest',owns:['ytest']}];
 const ROOMS={cabin:{name:'나의 작은 선실',asset:'cabin',alt:'지도와 보물상자가 있는 선실'},library:{name:'나만의 서재',asset:'library',alt:'책과 지구본이 있는 서재'},bedroom:{name:'포근한 나만의 방',asset:'bedroom',alt:'침대와 고양이가 있는 아늑한 방'}};
 const DEFAULT_PREF={skin:'v5',room:'cabin',font:'normal',pillars:{order:['learn','adventure','avatar','our','arcade','ytest'],hidden:[]}};
 const GREETINGS=[
@@ -2911,8 +2912,7 @@ function learnHub(){
   '</span></button>';
  return '<main class="content module-page y6-page y6-learn">'+
   '<header class="y6-mast"><div><p class="y6-eyebrow">배움</p><h1>오늘은 어느 세계에서 배울까?</h1>'+
-   '<p class="y6-sub">꼬마 선생님과 무한의 탑, 배움 지도. 지금 열린 세 세계 중에서 골라 시작해요.</p></div>'+
-   '<div class="y6-wallet"><span class="y6-star-bal">'+STAR_ICO+' 내 별 <b data-stars>'+num(st)+'</b></span><button class="y6-link" data-shop45="star">별 상점 <span>→</span></button></div></header>'+
+   '<p class="y6-sub">꼬마 선생님과 무한의 탑, 배움 지도. 지금 열린 세 세계 중에서 골라 시작해요.</p></div></header>'+
   '<div class="y6-worlds">'+ltCard+towerCard+mapCard+'</div>'+
  '</main>';
 }
@@ -2962,7 +2962,7 @@ function advProgress(){
  return {openC:openC,totalC:totalC,doneC:doneC,doneT:doneT,totalT:totalT,slot:slot,label:label,gates:gates,hasProgress:hasProgress};
 }
 function adventureHub(){
- var st=STARS.balance(),P=advProgress();
+ var P=advProgress();
  advEnsureIndex();
  var stat1='열린 성좌 '+P.openC+' / '+P.totalC+' · 완주한 테마 '+P.doneT+' / '+P.totalT;
  var stat2=P.slot?('이어서 · '+P.label+' · 관문 '+P.gates+' / 10'):'아직 출발 전이에요';
@@ -2987,8 +2987,7 @@ function adventureHub(){
   '</span></button>';
  return '<main class="content module-page y6-page y6-learn y6-adv-hub" data-adv-hub="1">'+
   '<header class="y6-mast"><div><p class="y6-eyebrow">모험</p><h1>오늘은 어떤 모험을 떠날까?</h1>'+
-   '<p class="y6-sub">시나리오 모험 〈별빛 항해록〉과 반려 친구와 걷는 〈펫 어드벤처〉. 오늘은 어느 모험으로 떠나 볼까요?</p></div>'+
-   '<div class="y6-wallet"><span class="y6-star-bal">'+STAR_ICO+' 내 별 <b data-stars>'+num(st)+'</b></span><button class="y6-link" data-shop45="star">별 상점 <span>→</span></button></div></header>'+
+   '<p class="y6-sub">시나리오 모험 〈별빛 항해록〉과 반려 친구와 걷는 〈펫 어드벤처〉. 오늘은 어느 모험으로 떠나 볼까요?</p></div></header>'+
   '<div class="y6-worlds">'+angCard+petCard+'</div>'+
  '</main>';
 }
@@ -4872,6 +4871,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <!-- 2027-01-02 6탭 확정 보강 — Y 테스트 진입점 · 예시 응시(데모) · 학급코드 입장 버튼 · 모바일 6탭 -->
 <style id="ysysSprintCss">
 .asset-ytest{background-image:url("assets/ui/icon_challenge_banner.webp")}
+/* 2027-01-02 — 메인 6탭 아이콘 리뉴얼: 단색 SVG 마스크가 글자색(currentColor)을 따라 남색·금·크림 톤과 한 세트로 통일 */
+.asset-tab-learn,.asset-tab-adventure,.asset-tab-avatar,.asset-tab-our,.asset-tab-arcade,.asset-tab-ytest{background:none;background-color:currentColor;image-rendering:auto;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
+.asset-tab-learn{-webkit-mask-image:url("assets/ui/nav/tab_learn.svg");mask-image:url("assets/ui/nav/tab_learn.svg")}
+.asset-tab-adventure{-webkit-mask-image:url("assets/ui/nav/tab_adventure.svg");mask-image:url("assets/ui/nav/tab_adventure.svg")}
+.asset-tab-avatar{-webkit-mask-image:url("assets/ui/nav/tab_avatar.svg");mask-image:url("assets/ui/nav/tab_avatar.svg")}
+.asset-tab-our{-webkit-mask-image:url("assets/ui/nav/tab_our.svg");mask-image:url("assets/ui/nav/tab_our.svg")}
+.asset-tab-arcade{-webkit-mask-image:url("assets/ui/nav/tab_arcade.svg");mask-image:url("assets/ui/nav/tab_arcade.svg")}
+.asset-tab-ytest{-webkit-mask-image:url("assets/ui/nav/tab_ytest.svg");mask-image:url("assets/ui/nav/tab_ytest.svg")}
+.skin-v5 .mobile-bottom .nav button.current{color:var(--accent)}
 .y6-ytest{gap:16px}
 .y6-ytest-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .y6-ytest-state{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px 20px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
