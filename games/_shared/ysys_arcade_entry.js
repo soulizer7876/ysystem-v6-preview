@@ -433,18 +433,23 @@
       var subject = cfg.subject, grade = cfg.grade;
       if (subject === 'all' || grade === 'all') {
         sel.innerHTML = '<option value="">전체 단원 (선택 안 함)</option>';
-        sel.disabled = true;
+        sel.disabled = true; sel.setAttribute('data-ready', '1');
         setUnitHint('과목과 학년을 고르면 단원을 고를 수 있어요.');
         return;
       }
       if (subject === 'kor') {
         sel.innerHTML = '<option value="">전체 단원 (국어는 준비 중)</option>' + (cfg.unit ? '<option value="' + esc(cfg.unit) + '" selected>' + esc(cfg.unitName || cfg.unit) + '</option>' : '');
-        sel.disabled = !cfg.unit;
+        sel.disabled = !cfg.unit; sel.setAttribute('data-ready', '1');
         setUnitHint('국어 문항은 준비되는 대로 열려요.');
         return;
       }
       sel.disabled = false;
-      if (loading) sel.innerHTML = unitOptionsHTML(fetchUnitsPeek(subject, grade), true);
+      var peek = fetchUnitsPeek(subject, grade);
+      sel.setAttribute('data-unit-key', subject + '|' + grade);
+      if (!peek) sel.removeAttribute('data-ready');
+      /* 과목·학년이 바뀌는 순간 이전 목록을 비운다 — 다른 과목·학년 단원이 남아 잘못 선택되는 것을 막는다 */
+      sel.innerHTML = unitOptionsHTML(peek || [], true);
+      if (peek) { sel.setAttribute('data-ready', '1'); sel.value = cfg.unit || ''; }
       fetchUnits(subject, grade, function (units) {
         var s2 = document.getElementById('yqeUnitSel');
         if (!s2) return;
@@ -452,6 +457,7 @@
         s2.innerHTML = unitOptionsHTML(units, false);
         s2.value = cfg.unit || '';
         if (cfg.unit && s2.value !== cfg.unit) s2.value = cfg.unit;
+        s2.setAttribute('data-ready', '1');
         setUnitHint(units.length ? ('단원 ' + units.length + '개 · 고르지 않으면 전체 단원') : '이 과목·학년은 단원 목록이 없어 전체 단원으로 진행돼요.');
       });
     }
