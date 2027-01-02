@@ -1,6 +1,6 @@
-# 별빛 서바이벌 (뱀서 학습 서바이벌) v1.0
+# 별빛 서바이벌 (학습 서바이벌) v1.0
 
-Y-SYSTEM 학생 아바타가 직접 뛰며 자동 사냥하는 **뱀파이어 서바이버즈 스타일 학습 서바이벌** 독립 HTML 게임.
+Y-SYSTEM 학생 아바타가 직접 뛰며 자동 사냥하는 **자동 공격 생존 액션 학습 서바이벌** 독립 HTML 게임.
 
 - 라이브: https://soulizer7876.github.io/ysystem-v6-preview/games/survivor/
 - 허브: https://soulizer7876.github.io/ysystem-v6-preview/games/

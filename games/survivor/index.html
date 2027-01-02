@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#152430">
-<title>별빛 뱀서 서바이벌 · Y-SYSTEM 학습 서바이벌 v1.0.1</title>
+<title>별빛 서바이벌 · Y 아케이드 1호</title>
 <style>
 @font-face{font-family:'Pretendard';src:url('../../assets/fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:'SUITE';src:url('../../assets/fonts/SUITE-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
@@ -92,6 +92,7 @@ h1,h2,h3,p{margin:0}
 .cta span{font-family:var(--font-d);font-size:22px;font-weight:900;letter-spacing:-.02em}
 .cta small{font-size:11.5px;font-weight:600;color:rgba(34,48,58,.75)}
 .title-foot{text-align:center;font-size:11.5px;color:var(--dim);padding-bottom:4px}
+.more-set{margin:10px 0 0}.more-set>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;border:1px solid var(--line);background:rgba(29,47,62,.72);color:#d7e2ea;font-size:13px;font-weight:800}.more-set>summary::-webkit-details-marker{display:none}.more-set[open]>summary{margin-bottom:8px}.more-set .sec-head,.more-set .avatar-info span,.more-set .avatar-info b{display:none}
 
 /* ---------- HUD ---------- */
 .hud{position:fixed;inset:0;z-index:10;pointer-events:none;font-variant-numeric:tabular-nums}
@@ -339,7 +340,7 @@ h1,h2,h3,p{margin:0}
 </style>
 </head>
 <body>
-<canvas id="cv" aria-label="별빛 뱀서 서바이벌 게임 화면"></canvas>
+<canvas id="cv" aria-label="별빛 서바이벌 게임 화면"></canvas>
 
 <!-- HUD -->
 <div id="hud" class="hud" hidden>
@@ -378,8 +379,7 @@ h1,h2,h3,p{margin:0}
   <div class="title-inner">
     <header class="brand">
       <div class="brand-kicker"><span class="k-star">✦</span> Y-SYSTEM 학습 서바이벌 <span class="ver">v1.0.1</span></div>
-      <h1>별빛 <em>뱀서</em> 서바이벌</h1>
-      <p class="tag">끝없이 펼쳐진 밤숲과 황금 들판에서 3분을 버텨라! 레벨업할 때마다 문제를 맞히고 무기를 진화시키자.</p>
+      <h1>별빛 <em>서바이벌</em></h1>
     </header>
 
     <section class="panel pick-class">
@@ -387,6 +387,7 @@ h1,h2,h3,p{margin:0}
       <div class="classes" id="classList" role="radiogroup" aria-label="직업 선택"></div>
     </section>
 
+    <details class="more-set"><summary>교사 설정 더 보기 · 직업 아바타</summary>
     <section class="panel pick-quiz">
       <div class="pick-col">
         <div class="sec-head"><h2>과목</h2></div>
@@ -427,11 +428,11 @@ h1,h2,h3,p{margin:0}
         <button class="btn small ghost" id="btnUseAvatar" type="button" aria-pressed="true">아바타 사용 중</button>
       </div>
     </section>
+    </details>
 
     <div class="start-wrap">
-      <button id="btnStart" class="cta" type="button"><span>모험 시작</span><small>이동: 조이스틱 · WASD/방향키 &nbsp;|&nbsp; 공격은 자동!</small></button>
+      <button id="btnStart" class="cta" type="button"><span>▶ 게임 시작</span></button>
     </div>
-    <footer class="title-foot">3분 생존 · 1분 왕슬라임 · 2분 책의 수호자 · 3분 별빛 골렘 &nbsp;·&nbsp; 중앙 문항 은행 즉시 채점 · 오프라인 시 내장 80문항</footer>
   </div>
 </div>
 
@@ -506,6 +507,8 @@ h1,h2,h3,p{margin:0}
 <script src="../_shared/sfx/arcade_sound.js"></script>
 <script src="../_shared/arcade_client.js"></script>
 <script src="../_shared/ysys_arcade_sync.js"></script>
+<script src="../_shared/qrcode.js"></script>
+<script src="../_shared/ysys_arcade_entry.js"></script>
 <script>
 
 /* ================= 02_questions.js ================= */
@@ -3763,7 +3766,7 @@ window.YSYS_SURVIVOR_DEBUG = {
       unit: G.unit || '', unitName: G.unitName || '',
       bank: { baseUrl: BANK.baseUrl, lastQStatus: BANK.lastQStatus, lastCStatus: BANK.lastCStatus, lastMode: BANK.lastMode, lastOkQ: BANK.lastOkQ, lastError: BANK.lastError, calls: BANK.calls, queue: bankQueueCount(), units: BANK.units.length, lastMs: BANK.lastMs, lastOpenMs: BANK.lastOpenMs, lastOpenCached: BANK.lastOpenCached, lastHit: BANK.lastHit, lastQueueLeft: BANK.lastQueueLeft, lastRefilling: BANK.lastRefilling, prefetch: (window.YSYSArcadeBank && window.YSYSArcadeBank.prefetchState) ? window.YSYSArcadeBank.prefetchState(bankOptsFor({})) : null },
       weapons: player ? JSON.parse(JSON.stringify(player.weapons)) : null, passives: player ? Object.assign({}, player.passives) : null,
-      iframe: player ? +player.iframe.toFixed(2) : 0, subject: G.subject, grade: G.grade, classId: G.classId, victory: G.victory, phase: G.phaseIdx,
+      iframe: player ? +player.iframe.toFixed(2) : 0, subject: G.subject, grade: G.grade, classId: G.classId, publisher: G.publisher, victory: G.victory, phase: G.phaseIdx,
       zoom: ZOOM, bullets: bullets.length, ebullets: ebullets.length
     };
   },
@@ -3805,6 +3808,24 @@ function boot() {
   try { if (window.YSYSArcadeBank && window.YSYSArcadeBank.injectMathStyles) window.YSYSArcadeBank.injectMathStyles(); } catch (e) { }
   initBank(); refreshUnits();
   try { var backHref = '../' + (location.search || ''); $('arcadeBackTitle').href = backHref; $('arcadeBackResult').href = backHref; } catch (e) { }
+  /* 공통 진입 게이트 — 교사 설정 맨 앞 · 학생 QR 바로 진입 */
+  if (window.YSYSArcadeEntry) {
+    window.YSYS_ARCADE_ENTRY_HANDLE = window.YSYSArcadeEntry.init({
+      gameId: 'survivor', title: '별빛 서바이벌', emoji: '✨',
+      defaults: { subject: 'math', grade: 5, publisher: 'iscream,chunjae,common', unit: '', unitName: '' },
+      apply: function (cfg) {
+        var ko = { math: '수학', eng: '영어', sci: '과학', soc: '사회', kor: '국어' }[cfg.subject];
+        if (ko) G.subject = ko;
+        if ([3, 4, 5, 6].indexOf(Number(cfg.grade)) >= 0) G.grade = Number(cfg.grade);
+        var pl = (window.YSYSArcadeBank && window.YSYSArcadeBank.normalizePublisherList) ? window.YSYSArcadeBank.normalizePublisherList(cfg.publisher) : null;
+        if (pl && pl.length) G.publisher = pl.join(',');
+        G.unit = cfg.unit || ''; G.unitName = cfg.unitName || '';
+        savePrefs(); updateTitleUI(); refreshUnits();
+        try { warmBank({ subject: G.subject, grade: G.grade, unit: G.unit, unitName: G.unitName }); } catch (e) { }
+      },
+      start: function () { startRun(); }
+    });
+  }
   requestAnimationFrame(frame);
   // 아바타 자동 감지 (본체의 room 렌더러가 늦게 뜨는 경우 대비 재시도 — tower 방식 60×200ms 축소판)
   detectAvatar(false);
